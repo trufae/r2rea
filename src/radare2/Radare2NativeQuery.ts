@@ -1,3 +1,8 @@
+import {
+  procedureIdentity as identity,
+  readRadare2References,
+  referenceLimits,
+} from "./Radare2References.js";
 import { readRadare2Mapping } from "./Radare2FileMapping.js";
 import type { AnalysisError } from "../domain/analysisErrorBase.js";
 import type {
@@ -55,28 +60,12 @@ const instructionList = z.object({
     .array(z.object({ addr: address, opcode: z.string().min(1) }))
     .nonempty(),
 });
-const unknownBody = {
-  available: false,
-  reason:
-    "The radare2 function inventory reports size without complete body ranges.",
-} as const;
-const identity = (at: string, name: string) => ({
-  address: at,
-  name,
-  classification: null,
-  symbol: null,
-  body: unknownBody,
-});
 const unavailable = {
   available: false,
   reason: "This radare2 query does not report this facet.",
 } as const;
 
 const strings = z.array(z.object({ vaddr: address, string: z.string() }));
-const incoming = z.array(
-  z.object({ from: address, type: z.string(), fcn_addr: address.optional() }),
-);
-const outgoing = z.array(z.object({ type: z.string(), ref: address }));
 const hex = (n: number) => "0x" + n.toString(16);
 const canonicalAddress = (value: unknown) =>
   typeof value === "string" && /^0x[0-9a-f]{1,16}$/iu.test(value)
@@ -92,7 +81,7 @@ const limits = [
 type Selection = {
   at: string;
   fn: z.infer<typeof functions>[number] | undefined;
-  rows: Row[];
+  names: ReadonlyMap<string, string>;
 };
 
 /** A single native observation owns its command list and source Evidence. */
@@ -305,7 +294,11 @@ export class Radare2NativeQuery {
       numeric ? row.address === numeric : row.value === selector,
     );
     const selected = matches.length === 1 ? matches[0] : undefined;
-    const at = operation === "xrefs" && numeric ? numeric : selected?.address;
+    const acceptAddress =
+      operation === "xrefs" ||
+      (operation === "procedure_references" &&
+        parameters.direction === "incoming");
+    const at = acceptAddress && numeric ? numeric : selected?.address;
     if (!at)
       return err(
         new AnalysisInputError(operation, {
@@ -317,39 +310,12 @@ export class Radare2NativeQuery {
       );
     const fn = parsed.data.find((entry) => hex(entry.addr) === at);
 
-    return this.#function({ at, fn, rows });
+    return this.#function({
+      at,
+      fn,
+      names: new Map(rows.map((row) => [row.address, row.value])),
+    });
   }
-  async #readReferences(
-    at: string,
-    direction: "incoming" | "outgoing" | "xrefs",
-  ): Promise<Result<string[], AnalysisError>> {
-    const command = direction === "outgoing" ? "axffj" : "axtj";
-    const output = await this.read(command + " @ " + at);
-    if (!output.ok) return output;
-    if (direction === "outgoing") {
-      const refs = outgoing.safeParse(output.value.parsed);
-      if (!refs.success) return this.malformed(command);
-      return ok([
-        ...new Set(
-          refs.data
-            .filter((ref) => ref.type === "CALL")
-            .map((ref) => hex(ref.ref)),
-        ),
-      ]);
-    }
-    const refs = incoming.safeParse(output.value.parsed);
-    if (!refs.success) return this.malformed(command);
-    const values =
-      direction === "xrefs"
-        ? refs.data.map((ref) => hex(ref.from))
-        : refs.data.flatMap((ref) =>
-            ref.type === "CALL" && ref.fcn_addr !== undefined
-              ? [hex(ref.fcn_addr)]
-              : [],
-          );
-    return ok([...new Set(values)]);
-  }
-
   async #render(at: string, pseudo: boolean): Promise<Observation> {
     const command = (pseudo ? "pdc" : "pdf") + " @ " + at;
     const output = await this.read(command);
@@ -381,25 +347,49 @@ export class Radare2NativeQuery {
             signature: fn.signature ?? null,
             locals: [],
             classification: null,
-            body: unknownBody,
+            body: procedure.body,
           },
           [...limits, "Local variables are not evaluated."],
         );
       case "procedure_assembly":
       case "procedure_pseudo_code":
         return this.#render(at, operation === "procedure_pseudo_code");
+      case "procedure_references":
       case "procedure_callers":
       case "procedure_callees":
       case "xrefs": {
-        const refs = await this.#readReferences(
+        const direction =
+          operation === "procedure_references"
+            ? (this.parameters.direction ?? "outgoing")
+            : operation === "procedure_callees"
+              ? "outgoing"
+              : "incoming";
+        if (direction !== "incoming" && direction !== "outgoing")
+          return err(new AnalysisInputError(operation));
+        const refs = await readRadare2References(
+          this,
           at,
-          operation === "xrefs"
-            ? "xrefs"
-            : operation === "procedure_callers"
-              ? "incoming"
-              : "outgoing",
+          direction,
+          selection.names,
         );
-        return refs.ok ? this.answer(refs.value, limits) : refs;
+        if (!refs.ok) return refs;
+        if (operation === "procedure_references")
+          return this.answer(
+            {
+              procedure,
+              direction,
+              reference_kinds_available: false,
+              unresolved_calls: [],
+              references: refs.value.edges,
+            },
+            referenceLimits,
+          );
+        if (operation === "xrefs")
+          return this.answer(
+            [...new Set(refs.value.edges.map((edge) => edge.source_address))],
+            limits,
+          );
+        return this.answer(refs.value.calls, limits);
       }
       case "read_function_instructions":
       case "analyze_function":
@@ -415,7 +405,7 @@ export class Radare2NativeQuery {
     }
   }
 
-  async #instructions({ at, fn, rows }: Selection): Promise<Observation> {
+  async #instructions({ at, fn, names }: Selection): Promise<Observation> {
     const operation = this.operation;
     const procedure = identity(at, fn?.name ?? at);
     const raw = await this.read("pdfj @ " + at);
@@ -433,11 +423,10 @@ export class Radare2NativeQuery {
       );
     const pseudo = await this.read("pdc @ " + at);
     if (!pseudo.ok) return pseudo;
-    const callers = await this.#readReferences(at, "incoming");
+    const callers = await readRadare2References(this, at, "incoming", names);
     if (!callers.ok) return callers;
-    const callees = await this.#readReferences(at, "outgoing");
+    const callees = await readRadare2References(this, at, "outgoing", names);
     if (!callees.ok) return callees;
-    const names = new Map(rows.map((row) => [row.address, row.value]));
     const identify = (value: string) =>
       identity(value, names.get(value) ?? value);
     const dossier = parseFunctionDossier({
@@ -448,11 +437,13 @@ export class Radare2NativeQuery {
       },
       assembly: instructions,
       pseudocode: pseudo.value.output,
-      callers: callers.value.map(identify),
-      callees: callees.value.map(identify),
+      callers: callers.value.calls.map(identify),
+      callees: callees.value.calls.map(identify),
       comments: [],
-      incoming_references: [],
-      outgoing_references: [],
+      incoming_references: callers.value.edges.filter(
+        (edge) => edge.source_procedure?.address !== at,
+      ),
+      outgoing_references: callees.value.edges,
       referenced_strings: [],
       referenced_names: [],
       basic_blocks: [],
@@ -466,12 +457,13 @@ export class Radare2NativeQuery {
         callers: { available: true },
         callees: { available: true },
         comments: unavailable,
-        references: unavailable,
+        references: { available: true },
         strings_names: unavailable,
         cfg: unavailable,
       },
       limitations: [
         ...limits,
+        ...referenceLimits,
         "pdc produces inferred pseudocode. Local variables are not evaluated.",
       ],
     });

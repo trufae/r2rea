@@ -127,6 +127,7 @@ export const RADARE2_OPERATIONS = [
   "resolve_containing_procedure",
   "procedure_assembly",
   "procedure_pseudo_code",
+  "procedure_references",
   "procedure_callers",
   "procedure_callees",
   "xrefs",

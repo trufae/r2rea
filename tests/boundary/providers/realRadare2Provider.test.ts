@@ -141,7 +141,45 @@ describe.skipIf(version === null)(
         expect(functions.value.result).toContainEqual(
           expect.objectContaining({ address: "0x400078" }),
         );
-        const fn = { procedure: "0x400078" };
+        const docs = await session.execute("list_documents", {});
+        if (!docs.ok) throw docs.error;
+        expect(docs.value.result).toEqual([path]);
+        for (const operation of [
+          "list_names",
+          "list_strings",
+          "search_strings",
+          "xrefs",
+        ] as const) {
+          const result = await session.execute(
+            operation,
+            operation === "search_strings"
+              ? { pattern: "missing" }
+              : operation === "xrefs"
+                ? { address }
+                : {},
+          );
+          if (!result.ok) throw result.error;
+          expect(result.value.result).toBeInstanceOf(Array);
+        }
+        const name = await session.execute("address_name", { address });
+        if (!name.ok) throw name.error;
+        expect(functions.value.result).toContainEqual({
+          address,
+          value: name.value.result,
+        });
+        const fn = { procedure: address };
+        for (const direction of ["incoming", "outgoing"]) {
+          const result = await session.execute("procedure_references", {
+            ...fn,
+            direction,
+          });
+          if (!result.ok) throw result.error;
+          expect(result.value.result).toMatchObject({
+            direction,
+            procedure: { address },
+            references: expect.any(Array),
+          });
+        }
         for (const operation of [
           "procedure_info",
           "read_function_instructions",
