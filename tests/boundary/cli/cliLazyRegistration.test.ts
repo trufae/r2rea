@@ -148,7 +148,7 @@ describe("lazy CLI execution", () => {
         );
       const lazy = await run([
         "--format=json",
-        "list-cutter-sessions",
+        "execute-radare2-command",
         "--timings=false",
       ]);
       expect(lazy.exitCode, lazy.stderr).toBe(0);
@@ -175,7 +175,7 @@ describe("lazy CLI execution", () => {
   processTest(
     "falls back to the complete CLI when the recorded registrar is unavailable",
     async ({ processes }) => {
-      const name = "list-cutter-sessions";
+      const name = "execute-radare2-command";
       const hook = monitorCompleteCli({ [name]: "removed-registrar" });
       const home = await createTestTempDirectory("rea-cli-stale-recording-");
       const result = await processes.run(
@@ -263,7 +263,7 @@ interface LazyDiscoveryCase {
 }
 
 const assertScopedHelp = (stdout: string): void => {
-  expect(stdout).toContain("Usage: r2rea list-cutter-sessions");
+  expect(stdout).toContain("Usage: r2rea execute-radare2-command");
   expect(stdout).not.toContain("\nCommands:\n");
 };
 
@@ -277,17 +277,17 @@ const llmsCommandRows = (stdout: string): readonly string[] =>
 const KNOWN_COMMAND_DISCOVERY_CASES: readonly LazyDiscoveryCase[] = [
   {
     label: "--help",
-    arguments: ["list-cutter-sessions", "--help"],
+    arguments: ["execute-radare2-command", "--help"],
     assertOutput: assertScopedHelp,
   },
   {
     label: "-h",
-    arguments: ["list-cutter-sessions", "-h"],
+    arguments: ["execute-radare2-command", "-h"],
     assertOutput: assertScopedHelp,
   },
   {
     label: "--schema",
-    arguments: ["list-cutter-sessions", "--schema", "--json"],
+    arguments: ["execute-radare2-command", "--schema", "--json"],
     assertOutput: (stdout) => {
       const schema = JSON.parse(stdout) as Record<string, unknown>;
       expect(schema).toMatchObject({
@@ -299,21 +299,21 @@ const KNOWN_COMMAND_DISCOVERY_CASES: readonly LazyDiscoveryCase[] = [
   },
   {
     label: "--llms",
-    arguments: ["list-cutter-sessions", "--llms"],
+    arguments: ["execute-radare2-command", "--llms"],
     assertOutput: (stdout) => {
       const rows = llmsCommandRows(stdout);
       expect(rows).toHaveLength(1);
-      expect(rows[0]).toContain("`r2rea list-cutter-sessions`");
+      expect(rows[0]).toContain("`r2rea execute-radare2-command`");
     },
   },
   {
     label: "--llms-full",
-    arguments: ["list-cutter-sessions", "--llms-full"],
+    arguments: ["execute-radare2-command", "--llms-full"],
     assertOutput: (stdout) => {
       const headings = stdout
         .split("\n")
         .filter((line) => line.startsWith("# rea "));
-      expect(headings).toEqual(["# r2rea list-cutter-sessions"]);
+      expect(headings).toEqual(["# r2rea execute-radare2-command"]);
     },
   },
 ];

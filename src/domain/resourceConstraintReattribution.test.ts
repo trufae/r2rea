@@ -13,9 +13,9 @@ it("keeps the structured limit when a resource refusal is reattributed", () => {
     "runtime",
   );
   const original = new AnalysisResourceConstraintError(
-    "cutter_command",
+    "radare2_command",
     "transport",
-    "Cutter status exceeded the request ceiling.",
+    "Radare2 status exceeded the request ceiling.",
     { max_request_bytes: 8192 },
     {
       remediationAction: "Raise bridge.max_request_bytes.",
@@ -24,10 +24,10 @@ it("keeps the structured limit when a resource refusal is reattributed", () => {
     },
   );
   const discovery = reattributedResourceConstraint(
-    "list_cutter_sessions",
+    "radare2_session_status",
     original,
   );
-  expect(discovery.operation).toBe("list_cutter_sessions");
+  expect(discovery.operation).toBe("radare2_session_status");
   expect(discovery.limit).toEqual(original.limit);
   expect(discovery.recovery).toEqual(original.recovery);
   expect(discovery.reportedLimits).toEqual(original.reportedLimits);

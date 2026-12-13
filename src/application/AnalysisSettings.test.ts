@@ -296,12 +296,6 @@ it("exposes shared provider controls and preserves the explicit unbounded decomp
     "bridge.max_request_bytes",
     "bridge.max_reply_bytes",
   ]);
-  for (const operation of ["list_cutter_sessions", "cutter_command"] as const)
-    expect(
-      inspected(store, { provider: "cutter", operation }).settings.map(
-        ({ setting }) => setting,
-      ),
-    ).toContain("bridge.max_request_bytes");
   expect(
     inspected(store, {
       provider: "radare2",

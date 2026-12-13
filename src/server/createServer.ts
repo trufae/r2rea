@@ -256,7 +256,6 @@ export const createServer = (
     uefiAnalysis,
     firmwareAnalysis,
     gdbSessions,
-    rizinDebugSessions,
     radare2Sessions,
     android,
     pcap,
@@ -270,7 +269,6 @@ export const createServer = (
     apktool,
     jeb,
     adbDevice,
-    cutter,
   } = capabilities.services;
   const startedAt = options.startedAt ?? new Date().toISOString();
   const logger = options.logger ?? silentLogger;
@@ -414,9 +412,7 @@ export const createServer = (
       registerServiceTools(
         server,
         {
-          cutter: { service: cutter, session },
           gdb: { manager: gdbSessions, session },
-          rizinDebug: { manager: rizinDebugSessions, session },
           radare2: { manager: radare2Sessions, session },
         },
         { logger: toolLogger, recordEvidence, evidenceById },

@@ -7,13 +7,11 @@ import {
   loadFridaScript,
   startFridaSession,
 } from "../application/frida/fridaContractRequests.js";
-import type { CutterBridgeService } from "../cutter/CutterBridgeService.js";
 import { analysisErrorWithCleanupDependencies } from "../domain/analysisErrorCleanup.js";
 import { AnalysisOutputError } from "../domain/analysisErrorCore.js";
 import {
   GDB_SESSION_TOOLS,
   RADARE2_SESSION_TOOLS,
-  RIZIN_DEBUG_SESSION_TOOLS,
   unknownDebuggerSessionError,
 } from "../domain/debuggerSessionErrors.js";
 import type { Evidence } from "../domain/evidence.js";
@@ -21,19 +19,9 @@ import { ownedJsonValueSchema, type JsonValue } from "../domain/jsonValue.js";
 import { err, ok, type Result } from "../domain/result.js";
 import type { GdbSessionManager } from "../gdb/GdbSessionManager.js";
 import type { Radare2SessionManager } from "../radare2/Radare2SessionManager.js";
-import type { RizinDebugSessionManager } from "../rizin/RizinDebugSessionManager.js";
 import type { ContractToolBindings } from "./contractToolBindings.js";
 import type { ExternalMutationAdmission } from "./externalMutationAdmission.js";
 import { jsonValueResult } from "./jsonValueResult.js";
-
-/** Rizin debugger sessions a manager owns and the session they may change. */
-export interface RizinDebugToolOptions {
-  readonly manager: Pick<
-    RizinDebugSessionManager,
-    "start" | "execute" | "status" | "close" | "retryCleanupFailures"
-  >;
-  readonly session: ExternalMutationAdmission | undefined;
-}
 
 /** Persistent Radare2 sessions a manager owns and the session they may change. */
 export interface Radare2SessionToolOptions {
@@ -52,115 +40,6 @@ export interface GdbToolOptions {
   >;
   readonly session: ExternalMutationAdmission | undefined;
 }
-
-/** The Cutter bridge and the session its commands may change. */
-export interface CutterToolOptions {
-  readonly service: Pick<
-    CutterBridgeService,
-    "listSessions" | "execute" | "retryCleanup"
-  >;
-  readonly session: ExternalMutationAdmission | undefined;
-}
-
-/** Bind Cutter discovery and external-mutation command tools. */
-export const bindCutterTools = ({
-  service,
-  session,
-}: CutterToolOptions): ContractToolBindings => ({
-  list_cutter_sessions: {
-    admission: "sdk",
-    value: async (_input, { signal }) => {
-      const listed = await service.listSessions({ signal });
-      return listed.ok
-        ? ok({ ...listed.value, sessions: [...listed.value.sessions] })
-        : listed;
-    },
-  },
-  cutter_command: {
-    admission: "sdk",
-    session,
-    mutation: {
-      kind: "evidence",
-      retryCleanup: () => service.retryCleanup(),
-      run: (input, signal) => service.execute(input, { signal }),
-    },
-  },
-});
-
-/** Bind Rizin debugger session lifecycle and external-mutation command tools. */
-export const bindRizinDebugTools = ({
-  manager,
-  session,
-}: RizinDebugToolOptions): ContractToolBindings => {
-  const retryCleanup = () => manager.retryCleanupFailures();
-  return {
-    start_rizin_debug_session: {
-      admission: "sdk",
-      session,
-      mutation: {
-        kind: "value",
-        retryCleanup,
-        run: async (input, signal) => {
-          const started = await manager.start(
-            {
-              path: input.path,
-              inferior_tty: input.inferior_tty,
-              ...(input.backend === undefined
-                ? {}
-                : { backend: input.backend }),
-            },
-            signal,
-          );
-          return started.ok
-            ? ok({
-                value: started.value,
-                retained: { session_id: started.value.session_id },
-              })
-            : started;
-        },
-      },
-    },
-    rizin_debug_command: {
-      admission: "sdk",
-      session,
-      mutation: {
-        kind: "evidence",
-        retryCleanup,
-        run: async (input, signal) => {
-          const executed = await manager.execute(
-            input.session_id,
-            input.command,
-            signal,
-          );
-          return executed.ok ? ok(executed.value.evidence) : executed;
-        },
-      },
-    },
-    rizin_debug_session_status: {
-      admission: "sdk",
-      value: async (input) => {
-        const status = manager.status(input.session_id);
-        return status === undefined
-          ? err(
-              unknownDebuggerSessionError(
-                RIZIN_DEBUG_SESSION_TOOLS,
-                "rizin_debug_session_status",
-              ),
-            )
-          : ok({ ...status, recent_output: [...status.recent_output] });
-      },
-    },
-    close_rizin_debug_session: {
-      admission: "sdk",
-      session,
-      mutation: {
-        kind: "owned-cleanup",
-        resource: (input) => input.session_id,
-        run: (input) => manager.close(input.session_id),
-      },
-    },
-  };
-};
 
 /** Bind Radare2 session lifecycle and external-mutation command tools. */
 export const bindRadare2Tools = ({

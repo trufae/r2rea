@@ -1039,16 +1039,10 @@ it.each(["darwin", "linux", "win32"])(
 it("keeps independent native sessions discoverable without an unrelated binary target", () => {
   const entries = buildCapabilityInventory(status(), enabledPolicy);
   for (const name of [
-    "list_cutter_sessions",
-    "cutter_command",
     "start_gdb_session",
     "gdb_console",
     "gdb_session_status",
     "close_gdb_session",
-    "start_rizin_debug_session",
-    "rizin_debug_command",
-    "rizin_debug_session_status",
-    "close_rizin_debug_session",
     "inspect_with_objdump",
     "execute_radare2_command",
   ]) {
@@ -1099,7 +1093,7 @@ it.each(["darwin", "linux", "win32"] as const)(
         persistentDebugger: !persistentDebuggerHostSupported(platform),
       },
     });
-    for (const name of ["start_gdb_session", "start_rizin_debug_session"])
+    for (const name of ["start_gdb_session"])
       expect(entries.find((entry) => entry.name === name)).toMatchObject(
         platform === "linux"
           ? { available: true, reason: "available" }
@@ -1109,7 +1103,7 @@ it.each(["darwin", "linux", "win32"] as const)(
               remediation: expect.stringContaining("Linux"),
             },
       );
-    for (const name of ["gdb_session_status", "close_rizin_debug_session"])
+    for (const name of ["gdb_session_status"])
       expect(entries.find((entry) => entry.name === name)).toMatchObject({
         available: true,
       });

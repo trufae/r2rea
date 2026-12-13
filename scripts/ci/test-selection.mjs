@@ -74,14 +74,6 @@ const BRIDGE_OWNERS = [
     ownerGlobs: adapterTestGlobs("hopper"),
   },
   {
-    patterns: ["bridge/cutter/*.py"],
-    explicitTests: [
-      ...PACKAGED_BRIDGE_TESTS,
-      "tests/boundary/providers/CutterBridgeClient.test.ts",
-    ],
-    ownerGlobs: [...adapterTestGlobs("cutter"), "tests/**/*Cutter*.test.ts"],
-  },
-  {
     patterns: ["bridge/android/*.java"],
     explicitTests: PACKAGED_BRIDGE_TESTS,
     ownerGlobs: [

@@ -33,7 +33,6 @@ export const CLI_COMMANDS = Object.freeze({
   importReferenceSource: "import-reference-source",
   listObjdumpArchitectures: "list-objdump-architectures",
   debugWithGdb: "debug-with-gdb",
-  debugWithRizin: "debug-with-rizin",
   inspectEvidenceBundle: "inspect-evidence-bundle",
   evidenceImport: "evidence-import",
   evidenceExport: "evidence-export",

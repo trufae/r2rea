@@ -317,9 +317,9 @@ it.each([false, true])(
   "preserves whether a transport refusal sent its request (%s) through redaction",
   (requestSent) => {
     const source = new AnalysisResourceConstraintError(
-      "cutter_command",
+      "radare2_command",
       "transport",
-      "Cutter request exceeds its frame limit",
+      "Radare2 request exceeds its frame limit",
       { max_request_bytes: 8192 },
       { requestSent },
     );

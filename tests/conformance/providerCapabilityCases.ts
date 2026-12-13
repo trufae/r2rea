@@ -49,7 +49,6 @@ export const PROVIDER_CAPABILITY_CONFORMANCE: Readonly<
   byteEntropy: {
     cases: ["tests/acceptance/byteEntropyWindowsIdentity.test.ts"],
   },
-  cutter: { cases: ["tests/boundary/cli/cutterStatusAttributionCli.test.ts"] },
   debPackage: { cases: ["tests/acceptance/debPackageCli.test.ts"] },
   desktopApplication: {
     cases: ["tests/boundary/cli/desktopApplicationCli.test.ts"],
@@ -194,9 +193,6 @@ export const PROVIDER_CAPABILITY_CONFORMANCE: Readonly<
       "tests/boundary/mcp/radare2SessionMcp.test.ts",
       "tests/boundary/mcp/radare2StartCleanupBinding.test.ts",
     ],
-  },
-  rizinDebugSessions: {
-    cases: ["tests/boundary/mcp/rizinDebuggerCancellationMcp.test.ts"],
   },
   rustBinary: { cases: ["tests/acceptance/rustBinaryCli.test.ts"] },
   signalRecording: { cases: ["tests/boundary/mcp/signalRecordingMcp.test.ts"] },

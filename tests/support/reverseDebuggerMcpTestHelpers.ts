@@ -22,7 +22,7 @@ export const waitForStartedFile = async (path: string): Promise<void> => {
 
 export const validateDebuggerStatusResponse = async (
   client: Client,
-  name: "gdb_session_status" | "rizin_debug_session_status",
+  name: "gdb_session_status",
   sessionId: string,
 ): Promise<Record<string, unknown>> => {
   const listed = (await client.listTools()).tools.find(

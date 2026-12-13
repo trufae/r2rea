@@ -151,13 +151,13 @@ it.each(["started", "failed"] as const)(
         }) as never,
     );
     expect((await session.open(target)).ok).toBe(true);
-    const failure = new AnalysisInputError("start_rizin_debug_session");
+    const failure = new AnalysisInputError("start_gdb_session");
     const reason = { stage: "retirement" };
     const controller = new AbortController();
     try {
       const pending = runWithExternalMutationAdmission(
         session,
-        "start_rizin_debug_session",
+        "start_gdb_session",
         controller.signal,
         async () =>
           mode === "started" ? ok({ session_id: "retained" }) : err(failure),

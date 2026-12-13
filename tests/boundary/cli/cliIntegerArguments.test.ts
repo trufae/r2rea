@@ -143,17 +143,6 @@ describe("CLI integer arguments", () => {
   );
 
   cliTest.for(NON_INTEGER_TEXT)(
-    "rejects %j as a Cutter expected generation",
-    async (value, { cli }) => {
-      const result = await cli.run({
-        arguments: ["cutter-command", SESSION_ID, value, "pdi", "--json"],
-      });
-
-      expectCliValidationError(result, "expectedGeneration");
-    },
-  );
-
-  cliTest.for(NON_INTEGER_TEXT)(
     "rejects %j as a web module script index",
     async (value, { cli }) => {
       const result = await cli.run({

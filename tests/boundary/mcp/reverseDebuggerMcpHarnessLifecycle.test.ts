@@ -13,7 +13,7 @@ const inputSource = "selected input bytes\n";
 
 const selectedProviderFiles = async () => {
   const directory = await createTestTempDirectory("rea-provider-owner-");
-  const provider = join(directory, "selected-rizin");
+  const provider = join(directory, "selected-radare2");
   const input = join(directory, "fixture.bin");
   await Promise.all([
     writeFile(provider, providerSource, { mode: 0o700 }),
@@ -23,7 +23,7 @@ const selectedProviderFiles = async () => {
 };
 
 const providerOptions = (provider: string, close: () => Promise<void>) => ({
-  environment: { REA_RIZIN_COMMAND: provider },
+  environment: { REA_R2_COMMAND: provider },
   adbDeviceAnalysis: {
     inspectAvailability: async () => ({
       status: "available" as const,

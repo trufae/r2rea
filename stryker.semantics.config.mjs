@@ -24,33 +24,5 @@ const config = {
 
 export default {
   ...config,
-  mutate: [
-    ...mutationRanges("src/cutter/CutterBridgeClient.ts", [
-      {
-        kind: "expression",
-        text: "status.data.current_file === undefined",
-      },
-      {
-        kind: "expression",
-        text: "response.current_file === undefined",
-      },
-    ]),
-    ...mutationRanges("src/rizin/RizinDebugFrames.ts", [
-      {
-        kind: "expression",
-        text: "remaining <= 0",
-      },
-      {
-        kind: "declaration",
-        name: "snapshot",
-        withinBlockWithBinding: "output",
-      },
-    ]),
-    ...mutationRanges("src/rizin/RizinDebugEvidence.ts", [
-      {
-        kind: "declaration",
-        name: "createRizinCommandTimeoutEvidence",
-      },
-    ]),
-  ],
+  mutate: [],
 };

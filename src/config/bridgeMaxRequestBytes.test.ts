@@ -31,12 +31,7 @@ it("advertises the bridge ceiling for every bridge-backed operation", () => {
   const advertised = new Set(
     analysisSettingDefinition("bridge.max_request_bytes").operations,
   );
-  const required = [
-    ...HOPPER_OPERATIONS,
-    ...GHIDRA_OPERATIONS,
-    "list_cutter_sessions",
-    "cutter_command",
-  ];
+  const required = [...HOPPER_OPERATIONS, ...GHIDRA_OPERATIONS];
   expect(required.filter((operation) => !advertised.has(operation))).toEqual(
     [],
   );

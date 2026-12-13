@@ -333,8 +333,6 @@ const pathRequests: readonly [string, Record<string, unknown>][] = [
       path: nul,
     },
   ],
-  ["start_rizin_debug_session", { path: nul, inferior_tty: "/dev/pts/7" }],
-  ["start_rizin_debug_session", { path: "/tmp/program", inferior_tty: nul }],
   ["start_gdb_session", { inferior_tty: nul }],
 ];
 
@@ -410,16 +408,6 @@ it.each([
     "output_directory",
   ],
   ["inspect_pcap_capture", { path: "capture.pcap" }, "path"],
-  [
-    "start_rizin_debug_session",
-    { path: "program", inferior_tty: "/dev/pts/7" },
-    "path",
-  ],
-  [
-    "start_rizin_debug_session",
-    { path: "/tmp/program", inferior_tty: "pts/7" },
-    "inferior_tty",
-  ],
   ["start_gdb_session", { inferior_tty: "pts/7" }, "inferior_tty"],
 ] as const)(
   "refuses a relative local path for %s through the advertised MCP contract",

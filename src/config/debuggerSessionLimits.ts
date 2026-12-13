@@ -20,7 +20,7 @@ import { err, ok, type Result } from "../domain/result.js";
 import { positiveDecimalIntegerSchema } from "../domain/positiveDecimalInteger.js";
 
 /**
- * Launch caps shared by GDB and Rizin. Each setting is declared here once.
+ * Launch caps shared by GDB and radare2. Each setting is declared here once.
  * Startup validation spreads {@link debuggerSessionLimitEnvironmentShape};
  * it does not restate the name, bounds, or schema.
  */
@@ -319,7 +319,7 @@ export const debuggerConstructionLimits = (
 };
 
 /**
- * Fixed budget for Rizin cleanup readback and GDB startup or detach MI.
+ * Fixed budget for  GDB startup or detach MI.
  * This is not `REA_DEBUGGER_MAX_COMMAND_OUTPUT_BYTES`. A caller cap below
  * this budget must not truncate those required replies, and recovery for
  * this budget is not an environment setting.

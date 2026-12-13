@@ -304,42 +304,6 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
       ),
     ),
   ),
-  "cutter.python-plugin": {
-    ownership: "connection",
-    stages: {
-      launch: ATTACH_ONLY,
-      handshake: covered(
-        test(
-          "tests/boundary/providers/cutterBridgeProducer.test.ts",
-          "authenticates bridge peers before payloads and permits status recovery after a poisoned UI timeout",
-        ),
-      ),
-      operation: covered(
-        test(
-          "tests/boundary/mcp/cutterMcp.test.ts",
-          "preserves live Cutter command Evidence and parity through the MCP boundary",
-        ),
-      ),
-      cancel: covered(
-        test(
-          "tests/boundary/mcp/cutterCancellationMcp.test.ts",
-          "propagates MCP cancellation into an active Cutter command",
-        ),
-      ),
-      cleanup: covered(
-        test(
-          "tests/boundary/providers/CutterBridgeService.test.ts",
-          "clears a poisoned command only after its exact UI-dispatcher receipt",
-        ),
-      ),
-      retry: covered(
-        test(
-          "tests/boundary/providers/cutterBridgeProducer.test.ts",
-          "retains failed receipt acknowledgements and retries before another command",
-        ),
-      ),
-    },
-  },
   "electron-fuses": inProcess(
     covered(
       test(
@@ -2152,87 +2116,6 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
         test(
           REVERSE_EDGE_CASES,
           "releases a retained provider owner after cleanup succeeds",
-        ),
-      ),
-    },
-  },
-  rizin: {
-    ownership: "process",
-    stages: {
-      launch: covered(
-        test(
-          REVERSE_LAUNCH_ERRORS,
-          "preserves provider-launch ENOENT for a real execute_radare2_command target and records launch failure",
-        ),
-      ),
-      handshake: ONE_SHOT,
-      operation: covered(
-        test(
-          "tests/composition/reverseEngineering.test.ts",
-          "passes decoder and map inputs to Rizin before the path and records them",
-        ),
-      ),
-      cancel: covered(
-        test(
-          "tests/composition/reverseEngineeringCancellation.test.ts",
-          "waits for a Rizin process cancelled during its %s to exit before returning",
-        ),
-      ),
-      cleanup: covered(
-        test(
-          REVERSE_EDGE_CASES,
-          "retains a capability failure when its injected owned runner also reports incomplete cleanup",
-        ),
-      ),
-      retry: covered(
-        test(
-          REVERSE_EDGE_CASES,
-          "releases a retained provider owner after cleanup succeeds",
-        ),
-      ),
-    },
-  },
-  "rizin.debugger": {
-    ownership: "process",
-    stages: {
-      launch: covered(
-        test(
-          "tests/boundary/providers/RizinDebugSessionCoverage.part2.test.ts",
-          "maps injected spawn errors and startup protocol failure",
-        ),
-      ),
-      handshake: covered(
-        test(
-          "tests/boundary/providers/RizinDebugSessionCoverage.part1.test.ts",
-          "times out startup through the frame wait when Rizin never emits a frame",
-        ),
-        test(
-          "tests/boundary/providers/RizinDebugSessionReviewRegressions.test.ts",
-          "rejects startup when Rizin exits immediately after its initial frame",
-        ),
-      ),
-      operation: covered(
-        test(
-          "tests/boundary/providers/RizinDebugSessionCoverage.part3.test.ts",
-          "correlates an injected command frame with its generated marker",
-        ),
-      ),
-      cancel: covered(
-        test(
-          "tests/boundary/mcp/rizinDebuggerCancellationMcp.test.ts",
-          "propagates MCP cancellation into a running Rizin debugger command",
-        ),
-      ),
-      cleanup: covered(
-        test(
-          "tests/boundary/providers/RizinDebugSessionCoverage.part1.test.ts",
-          "retains owned fixture processes and files until a failed cleanup can complete",
-        ),
-      ),
-      retry: covered(
-        test(
-          "tests/boundary/providers/RizinDebugSessionCoverage.part1.test.ts",
-          "retains close failures and resolves their owner after cleanup retry",
         ),
       ),
     },

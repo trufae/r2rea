@@ -169,13 +169,6 @@ export interface DebuggerCleanupIncomplete {
   readonly reason: string;
 }
 
-export const RIZIN_DEBUG_SESSION_TOOLS = {
-  providerId: "rizin",
-  name: "Rizin",
-  start: "start_rizin_debug_session",
-  close: "close_rizin_debug_session",
-} as const satisfies DebuggerSessionTools;
-
 export const RADARE2_SESSION_TOOLS = {
   providerId: "radare2",
   name: "Radare2",

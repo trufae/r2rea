@@ -187,34 +187,6 @@ export default {
         name: "waitForInferiorDetach",
       },
     ]),
-    ...mutationRanges("src/rizin/RizinDebugSessionManager.ts", [
-      {
-        kind: "guard",
-        owner: "RizinDebugSessionManager",
-        method: "execute",
-        condition: "captured.outputTruncated",
-      },
-      {
-        kind: "declaration",
-        owner: "RizinDebugSessionManager",
-        method: "execute",
-        name: "result",
-        withinBlockWithBinding: "captured",
-      },
-      {
-        kind: "declaration",
-        owner: "RizinDebugSessionManager",
-        method: "execute",
-        name: "evidence",
-        withinBlockWithBinding: "captured",
-      },
-      {
-        kind: "declaration",
-        owner: "RizinDebugSessionManager",
-        method: "#receive",
-        name: "nextOffset",
-      },
-    ]),
     ...mutationRanges("src/domain/analysisResourceLimits.ts", [
       {
         kind: "declaration",
@@ -225,20 +197,6 @@ export default {
       {
         kind: "command-handler",
         command: "debugWithGdb",
-      },
-      {
-        kind: "command-handler",
-        command: "debugWithRizin",
-      },
-    ]),
-    ...mutationRanges("src/cutter/CutterBridgeClient.ts", [
-      {
-        kind: "expression",
-        text: "status.data.current_file === undefined",
-      },
-      {
-        kind: "expression",
-        text: "response.current_file === undefined",
       },
     ]),
   ],

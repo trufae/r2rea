@@ -82,7 +82,6 @@ const REQUIRED_NUMERIC_FIELDS = [
   "extract-firmware options.maxDepth",
   "execute-radare2-command options.asmBits",
   "trace-web-source-location args.line",
-  "cutter-command args.expectedGeneration",
   "observe-native-ui options.maxNodes",
   "inspect-web-network-capture options.record",
   "environment-serve options.port",

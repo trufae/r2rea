@@ -14,11 +14,7 @@ import {
   createBinarySessionTargets,
   createTestBinarySession,
 } from "../../fixtures/binarySession.js";
-import {
-  cutterMcpServer,
-  gdbMcpServer,
-  rizinDebugMcpServer,
-} from "../../fixtures/debuggerMcp.js";
+import { gdbMcpServer } from "../../fixtures/debuggerMcp.js";
 import { phaseGate } from "../../support/lifecycleHarness.js";
 import { waitFor } from "../../support/testWait.js";
 import { createMcpSchemaValidation } from "../../fixtures/mcpSchemaValidation.js";
@@ -82,63 +78,6 @@ const commandEvidence = (
     },
   );
 
-const RIZIN: Debugger = {
-  name: "Rizin",
-  evidence: () =>
-    commandEvidence(
-      { id: "rizin", name: "Rizin" },
-      "rizin_debug_command",
-      { session_id: SESSION_ID, command: "dr" },
-      {
-        command: "dr",
-        output: "rip = 0x1000",
-        output_scope: "command_and_interleaved_session_output",
-        output_truncated: false,
-        completion_status: "complete",
-        backend: null,
-      },
-    ),
-  serve: (operations, session, recordEvidence) =>
-    rizinDebugMcpServer(
-      "rizin-lifecycle",
-      {
-        start: async () => {
-          const started = await operations.start();
-          return started.ok
-            ? ok({ session_id: SESSION_ID, backend: null })
-            : started;
-        },
-        execute: async () => {
-          const executed = await operations.execute();
-          return executed.ok
-            ? // The tools deliver only the Evidence.
-              ok({ result: null as never, evidence: executed.value })
-            : executed;
-        },
-        status: () => undefined,
-        close: () => operations.close(),
-        retryCleanupFailures: () => operations.retryCleanup(),
-      },
-      session,
-      recordEvidence,
-    ),
-  command: {
-    name: "rizin_debug_command",
-    arguments: { session_id: SESSION_ID, command: "dr" },
-  },
-  next: {
-    call: {
-      name: "start_rizin_debug_session",
-      arguments: { path: "/fixture/target", inferior_tty: "/dev/null" },
-    },
-    runs: "start",
-  },
-  close: {
-    name: "close_rizin_debug_session",
-    arguments: { session_id: SESSION_ID },
-  },
-};
-
 const GDB_CONSOLE = { session_id: SESSION_ID, command: "info registers" };
 
 const GDB: Debugger = {
@@ -194,52 +133,6 @@ const GDB: Debugger = {
   close: { name: "close_gdb_session", arguments: { session_id: SESSION_ID } },
 };
 
-const CUTTER_COMMAND = {
-  session_id: SESSION_ID,
-  expected_generation: 1,
-  command: "i",
-};
-
-const CUTTER: Debugger = {
-  name: "Cutter",
-  evidence: () =>
-    commandEvidence(
-      { id: "cutter", name: "Cutter" },
-      "cutter_command",
-      CUTTER_COMMAND,
-      {
-        command: "i",
-        output: "fixture",
-        execution_state: "complete",
-        error: null,
-        message: null,
-        output_truncated: false,
-        cutter_version: null,
-        current_file: null,
-        document_generation: 1,
-        identity_status: "partial",
-      },
-    ),
-  serve: (operations, session, recordEvidence) =>
-    cutterMcpServer(
-      "cutter-lifecycle",
-      {
-        listSessions: async () => {
-          throw new Error("The lifecycle regressions do not discover sessions");
-        },
-        execute: () => operations.execute(),
-        retryCleanup: () => operations.retryCleanup(),
-      },
-      session,
-      recordEvidence,
-    ),
-  command: { name: "cutter_command", arguments: CUTTER_COMMAND },
-  next: {
-    call: { name: "cutter_command", arguments: CUTTER_COMMAND },
-    runs: "execute",
-  },
-};
-
 /**
  * A failed detach that stays owned until `release()`; the session reads its
  * completion from the claim, as it does from the debugger managers.
@@ -261,7 +154,7 @@ const ownedDetachFailure = (operation: string) => {
   };
 };
 
-describe.each([RIZIN, GDB, CUTTER])(
+describe.each([GDB])(
   "$name under external-mutation admission",
   (debuggerTools) => {
     /** Bind the debugger's tools under a real session's admission. */

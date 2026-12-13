@@ -224,7 +224,7 @@ export const MAXIMUM_CAPTURE_DECODER_OLD_GENERATION_MIB = 16_384;
 export const DEFAULT_JADX_OPERATION_TIMEOUT_MS = 120_000;
 
 /**
- * Shared GDB and Rizin command deadline used when the setting is unset.
+ * Shared GDB and radare2 command deadline used when the setting is unset.
  * Today's fixed 120 s constant.
  */
 export const DEFAULT_DEBUGGER_COMMAND_DEADLINE_MS = 120_000;
@@ -283,13 +283,13 @@ export const MAXIMUM_DEBUGGER_MAX_COMMAND_OUTPUT_BYTES = Math.floor(
 );
 
 /**
- * Bytes reserved for debugger control replies (Rizin cleanup readback and
+ * Bytes reserved for debugger control replies (
  * GDB startup or detach MI). This is not `REA_DEBUGGER_MAX_COMMAND_OUTPUT_BYTES`:
  * a caller cap below this budget must not truncate those required replies.
  */
 export const DEBUGGER_CONTROL_REPLY_BYTES = 16 * 1024 * 1024;
 
-/** Hopper, Ghidra, and Cutter request payload ceiling. Same bound as the bridge owner. */
+/** Hopper and Ghidra request payload ceiling. Same bound as the bridge owner. */
 export const DEFAULT_BRIDGE_MAX_REQUEST_BYTES = 16 * 1024 * 1024;
 export const MINIMUM_BRIDGE_MAX_REQUEST_BYTES = 7464;
 export const MAXIMUM_BRIDGE_MAX_REQUEST_BYTES = 536_870_888 - 1;

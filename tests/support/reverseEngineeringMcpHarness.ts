@@ -48,7 +48,7 @@ export const createReverseEngineeringMcpHarness = (): {
   };
 };
 
-/** Bind objdump and Rizin through the shared table, as composition does. */
+/** Bind objdump and radare2 through the shared table, as composition does. */
 export const registerReverseEngineeringTools = (
   server: EvidenceMcpServer,
   service: ReverseEngineeringToolOptions["service"],

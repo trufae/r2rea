@@ -79,11 +79,7 @@ import { createApktoolResourceAnalysisProvider } from "./apktool.js";
 import { createJebAnalysisProvider } from "./jeb.js";
 import { createAdbDeviceAnalysisProvider } from "./adb.js";
 import { createFridaInstrumentationProvider } from "./frida.js";
-import { createCutterBridgeService } from "./cutter.js";
-import {
-  createGdbSessionManager,
-  createRizinDebugSessionManager,
-} from "./debuggerSessions.js";
+import { createGdbSessionManager } from "./debuggerSessions.js";
 import { Radare2SessionManager } from "../radare2/Radare2SessionManager.js";
 import { persistentDebuggerHostSupported } from "../process/PersistentDebuggerHost.js";
 import { pcapCaptureHostSupported } from "../domain/pcap/pcapAnalysis.js";
@@ -574,11 +570,6 @@ const modules = {
       },
     }),
   ),
-  rizinDebugSessions: capability(
-    ({ providerEnvironment, platform }) =>
-      createRizinDebugSessionManager(providerEnvironment, { platform }),
-    (value) => value.closeAll(),
-  ),
   radare2Sessions: capability(
     ({ providerEnvironment }) => new Radare2SessionManager(providerEnvironment),
     (value) => value.closeAll(),
@@ -730,9 +721,6 @@ const modules = {
           value.inspectAvailability(signal),
       },
     }),
-  ),
-  cutter: service(({ providerEnvironment, settings }) =>
-    createCutterBridgeService(providerEnvironment, { read: settings }),
   ),
   browserObservation: capability(
     ({ options }) => options.browserObservation,

@@ -36,10 +36,6 @@ export const CLI_COMMAND_REGISTRATIONS = {
     () => import("./reverseEngineeringCommands.js"),
     "registerReverseEngineeringCommands",
   ),
-  cutter: cliRegistrarWithEnvironment(
-    () => import("./cutterCommands.js"),
-    "registerCutterCommands",
-  ),
   userConfig: cliRegistrarWithEnvironment(
     () => import("./userConfigCommands.js"),
     "registerUserConfigCommands",
@@ -345,7 +341,7 @@ const CLI_FAMILY_REGISTRATIONS: {
   setup: ["setup", "userConfig"],
   direct: ["coreAnalysis"],
   enhanced: [],
-  native: ["reverseEngineering", "cutter", "utility", "binaryDiagnostics"],
+  native: ["reverseEngineering", "utility", "binaryDiagnostics"],
   artifact: [
     "wasm",
     "apkSignature",

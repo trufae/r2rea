@@ -23,7 +23,6 @@ import {
   PLAYWRIGHT_ELECTRON_ACTIVE_PROVIDER_IDENTITY,
 } from "../browser/providerIdentities.js";
 import { TSHARK_PROVIDER_IDENTITY } from "../captures/TsharkProviderIdentity.js";
-import { CUTTER_PROVIDER_IDENTITY } from "../cutter/CutterProviderIdentity.js";
 import {
   ANALYSIS_VIEW_PROVIDER,
   ANDROID_APPLICATION_PROVIDER,
@@ -118,7 +117,6 @@ import {
 } from "../radare2/Radare2Command.js";
 import { RADIFF2_PROVIDER_IDENTITY } from "../radare2/Radiff2Command.js";
 import { RADARE2_SESSION_PROVIDER_IDENTITY } from "../radare2/Radare2SessionManager.js";
-import { RIZIN_DEBUGGER_PROVIDER_IDENTITY } from "../rizin/RizinDebuggerProviderIdentity.js";
 import { RUST_BINARY_PROVIDER_IDENTITY } from "../rust/RustBinaryProviderIdentity.js";
 import { SIGROK_PROVIDER_IDENTITY } from "../signals/SigrokProviderIdentity.js";
 import { WABT_PROVIDER_IDENTITY } from "../wasm/WabtRelease.js";
@@ -235,13 +233,6 @@ export const CAPABILITY_DECLARATIONS = {
     ],
   },
   byteEntropy: singleOperation(BYTE_ENTROPY_PROVIDER, "inspect_byte_entropy"),
-  cutter: {
-    providers: [
-      providerBinding(CUTTER_PROVIDER_IDENTITY, {
-        group: "CUTTER_TOOL_CONTRACTS",
-      }),
-    ],
-  },
   desktopApplication: {
     providers: [
       providerBinding(ARTIFACT_GRAPH_PROVIDER, {
@@ -613,13 +604,6 @@ export const CAPABILITY_DECLARATIONS = {
     providers: [
       providerBinding(RADARE2_SESSION_PROVIDER_IDENTITY, {
         group: "RADARE2_SESSION_TOOL_CONTRACTS",
-      }),
-    ],
-  },
-  rizinDebugSessions: {
-    providers: [
-      providerBinding(RIZIN_DEBUGGER_PROVIDER_IDENTITY, {
-        group: "RIZIN_DEBUG_TOOL_CONTRACTS",
       }),
     ],
   },

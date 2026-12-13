@@ -3,10 +3,8 @@ import { silentLogger } from "../../src/logger.js";
 import { EvidenceMcpServer } from "../../src/server/EvidenceMcpServer.js";
 import type { ExternalMutationAdmission } from "../../src/server/externalMutationAdmission.js";
 import type {
-  CutterToolOptions,
   GdbToolOptions,
   Radare2SessionToolOptions,
-  RizinDebugToolOptions,
 } from "../../src/server/debuggerToolBindings.js";
 import {
   registerServiceTools,
@@ -44,19 +42,6 @@ const debuggerMcpServer = (
   return server;
 };
 
-/** An MCP server binding only the Rizin debugger tools over `manager`. */
-export const rizinDebugMcpServer = (
-  name: string,
-  manager: RizinDebugToolOptions["manager"],
-  session?: ExternalMutationAdmission,
-  recordEvidence?: RecordEvidence,
-): EvidenceMcpServer =>
-  debuggerMcpServer(
-    name,
-    { rizinDebug: { manager, session } },
-    { recordEvidence },
-  );
-
 /** An MCP server binding only the Radare2 session tools over `manager`. */
 export const radare2McpServer = (
   name: string,
@@ -74,12 +59,3 @@ export const gdbMcpServer = (
   ledger: DebuggerMcpLedger = {},
 ): EvidenceMcpServer =>
   debuggerMcpServer(name, { gdb: { manager, session } }, ledger);
-
-/** An MCP server binding only the Cutter tools over `service`. */
-export const cutterMcpServer = (
-  name: string,
-  service: CutterToolOptions["service"],
-  session?: ExternalMutationAdmission,
-  recordEvidence?: RecordEvidence,
-): EvidenceMcpServer =>
-  debuggerMcpServer(name, { cutter: { service, session } }, { recordEvidence });

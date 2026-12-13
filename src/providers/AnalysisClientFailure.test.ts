@@ -157,7 +157,7 @@ it("keeps the structured limit when a resource refusal changes operation", () =>
     "runtime",
   );
   const source = new AnalysisResourceConstraintError(
-    "cutter_command",
+    "radare2_command",
     "transport",
     "status exceeded the ceiling",
     { max_request_bytes: 8192 },

@@ -1243,9 +1243,9 @@ it.each([undefined, false, true])(
   (requestSent) => {
     const details = projectAnalysisError(
       new AnalysisResourceConstraintError(
-        "cutter_command",
+        "radare2_command",
         "transport",
-        "Cutter request exceeds its frame limit",
+        "Radare2 request exceeds its frame limit",
         { max_request_bytes: 8192 },
         requestSent === undefined ? {} : { requestSent },
       ),

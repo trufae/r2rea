@@ -31,7 +31,6 @@ import {
 const exec = promisify(execFile);
 const packedFiles = [
   "package/bridge/hopper_bridge.py",
-  "package/bridge/cutter/rea_bridge.py",
   "package/bridge/agentenv/capture.py",
   "package/bridge/agentenv/computer.py",
   "package/bridge/agentenv/solve.py",

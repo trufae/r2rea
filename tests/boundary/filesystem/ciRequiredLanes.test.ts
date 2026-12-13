@@ -655,7 +655,6 @@ it("binds provider build reuse to the current run while keeping standalone dispa
     "packet_capture",
     "signal_recording",
     "go_binary",
-    "rizin_provider",
     "ghidra_bridge",
   ];
   const { build_cache: cacheOutput } = z
@@ -784,7 +783,10 @@ it("leaves cancellation ownership with CI so child lanes cannot cancel another t
 
 it("runs CI only by request", async () => {
   const { on } = await workflow("ci.yml");
-  expect(Object.keys(on).sort()).toEqual(["workflow_call", "workflow_dispatch"]);
+  expect(Object.keys(on).sort()).toEqual([
+    "workflow_call",
+    "workflow_dispatch",
+  ]);
 });
 
 it("keeps fast feedback separate from complete qualification and release proof", async () => {
@@ -1195,7 +1197,6 @@ it("binds each canonical lane to its explicit fast and full workflow jobs", asyn
         "web_source_map",
         "agentenv",
         "go_binary",
-        "rizin_provider",
         "nativeaot",
         "ghidra_bridge",
         "android_metadata",

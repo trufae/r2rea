@@ -542,15 +542,8 @@ export const ANALYSIS_SETTINGS = {
     unit: "bytes",
     appliesAt: "next_operation",
     provider: "hopper",
-    relatedProviders: ["ghidra", "cutter"],
-    // Every Hopper bridge operation, every Ghidra bridge operation, and the
-    // Cutter bridge calls. bridgeMaxRequestBytes.test.ts fails when a registry
-    // gains an operation that is missing here.
-    operations: [
-      ...hopperAndGhidraBridgeOperations,
-      "list_cutter_sessions",
-      "cutter_command",
-    ],
+    relatedProviders: ["ghidra"],
+    operations: hopperAndGhidraBridgeOperations,
   },
   "bridge.max_reply_bytes": {
     updateMode: "runtime",
@@ -572,14 +565,11 @@ export const ANALYSIS_SETTINGS = {
     minimum: MINIMUM_DEBUGGER_COMMAND_DEADLINE_MS,
     maximum: MAX_NODE_TIMER_DELAY_MS,
     provider: "gdb",
-    relatedProviders: ["rizin", "radare2"],
+    relatedProviders: ["radare2"],
     operations: [
       "start_gdb_session",
       "gdb_console",
       "close_gdb_session",
-      "start_rizin_debug_session",
-      "rizin_debug_command",
-      "close_rizin_debug_session",
       "start_radare2_session",
       "radare2_command",
     ],
@@ -593,8 +583,7 @@ export const ANALYSIS_SETTINGS = {
     unit: "bytes",
     appliesAt: "next_operation",
     provider: "gdb",
-    relatedProviders: ["rizin"],
-    operations: ["gdb_console", "rizin_debug_command"],
+    operations: ["gdb_console"],
   },
   "hopper.caller_scan_budget_ms": {
     updateMode: "runtime",

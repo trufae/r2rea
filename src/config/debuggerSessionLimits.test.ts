@@ -16,7 +16,6 @@ import {
   MINIMUM_DEBUGGER_MAX_SESSIONS,
   MAX_NODE_TIMER_DELAY_MS,
 } from "../domain/analysisResourceLimits.js";
-import { RizinDebugSessionManager } from "../rizin/RizinDebugSessionManager.js";
 import { runWithAnalysisOperationSnapshot } from "../domain/analysisOperationSnapshot.js";
 import { parseEnvironment } from "./environment.js";
 import {
@@ -197,62 +196,4 @@ it("keeps the command-output maximum inside one Evidence hash string", () => {
   expect(
     MAXIMUM_DEBUGGER_MAX_COMMAND_OUTPUT_BYTES * expansion + envelope,
   ).toBeLessThanOrEqual(nodeMaxStringLength);
-});
-
-it("enforces each Rizin manager's cap and reports which setting refused a start", async () => {
-  const root = await createTestTempDirectory("rea-rizin-capacity-");
-  const first = new RizinDebugSessionManager(
-    { [DEBUGGER_MAX_SESSIONS_SETTING]: "1" },
-    { platform: "linux" },
-  );
-  const second = new RizinDebugSessionManager(
-    { [DEBUGGER_MAX_SESSIONS_SETTING]: "1" },
-    { platform: "linux" },
-  );
-  const input = {
-    path: join(root, "selected"),
-    inferior_tty: join(root, "missing-tty"),
-  };
-  const held = first.start(input);
-  const independent = second.start(input);
-  const blocked = first.start({
-    ...input,
-    path: join(root, "another-target"),
-  });
-  try {
-    const independentResult = await independent;
-    if (independentResult.ok)
-      throw new Error("expected the missing terminal to fail");
-    expect(projectAnalysisError(independentResult.error)).toMatchObject({
-      code: "invalid_request",
-      details: {
-        issues: [{ path: ["inferior_tty"], reason: "invalid_value" }],
-      },
-    });
-    const blockedResult = await blocked;
-    if (blockedResult.ok)
-      throw new Error("expected the first manager to stay capped");
-    expect(projectAnalysisError(blockedResult.error)).toMatchObject({
-      code: "resource_constraint",
-      details: {
-        resource: "memory",
-        reported_limits: {
-          setting: DEBUGGER_MAX_SESSIONS_SETTING,
-          effective_value: 1,
-          source: "setting",
-          minimum: MINIMUM_DEBUGGER_MAX_SESSIONS,
-          maximum: MAXIMUM_DEBUGGER_MAX_SESSIONS,
-          unit: "sessions",
-          update_mode: "restart",
-          pending_restart: false,
-          max_sessions: 1,
-          active_or_reserved_sessions: 1,
-        },
-      },
-    });
-  } finally {
-    await held;
-    await independent;
-    await blocked;
-  }
 });

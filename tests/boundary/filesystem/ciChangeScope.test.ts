@@ -277,9 +277,6 @@ it.each([
   ["src/server/browserToolBindings.ts", "web_runtime"],
   ["src/go/GoBinaryProvider.ts", "go_binary"],
   ["scripts/verify-go-binary.mjs", "go_binary"],
-  // The real Rizin gates' own helpers import this shared process owner, so
-  // it selects the Rizin lane even on the fast tier's shared boundary.
-  ["src/process/ownedDebuggerSession.ts", "rizin_provider"],
   ["src/process/ownedDebuggerSession.ts", "reverse_tools"],
   ["bridge/android/ReaJadxBridge.java", "android_metadata"],
   ["src/android/JadxRelease.ts", "android_metadata"],
@@ -294,32 +291,6 @@ it.each([
   expect(await classifyPaths([path])).toMatchObject({
     [scope]: true,
   });
-});
-
-it("selects the real Rizin lane for its gates and every file they import", async () => {
-  const root = new URL("../../../", import.meta.url);
-  const workflow = await readFile(
-    new URL(".github/workflows/real-rizin.yml", root),
-    "utf8",
-  );
-  const gates = [...new Set(workflow.match(/tests\/\S+\.test\.ts/gu))];
-  expect(gates).not.toEqual([]);
-  const inputs = new Set(gates);
-  for (const gate of gates)
-    for (const { fileName } of ts.preProcessFile(
-      await readFile(new URL(gate, root), "utf8"),
-    ).importedFiles)
-      if (fileName.startsWith("."))
-        inputs.add(
-          posix
-            .join(posix.dirname(gate), fileName)
-            .replace(/\.(m?)js$/u, ".$1ts"),
-        );
-  const unselected: string[] = [];
-  for (const input of inputs)
-    if ((await classifyPaths([input])).rizin_provider !== true)
-      unselected.push(input);
-  expect(unselected).toEqual([]);
 });
 
 it.each(["src/domain/webCaptureDiffSchemas.ts", "src/domain/webScreenshot.ts"])(
@@ -890,18 +861,12 @@ it.each(["modify", "delete", "rename"])(
 
 it.each([
   "src/gdb/GdbSessionManager.ts",
-  "src/rizin/RizinDebugSessionManager.ts",
-  "src/cutter/CutterBridgeClient.ts",
   "src/objdump/ObjdumpCommand.ts",
   "tests/boundary/providers/GdbSessionManagerCoverage.test.ts",
   "tests/boundary/providers/GdbCommandQueue.test.ts",
-  "tests/boundary/providers/RizinDebugSessionCoverage.part3.test.ts",
   "tests/boundary/providers/GdbSessionReviewRegressions.test.ts",
   "tests/boundary/providers/gdbTestHelpers.ts",
-  "tests/boundary/providers/RizinDebugSessionReviewRegressions.test.ts",
   "tests/boundary/mcp/gdbCancellationMcp.test.ts",
-  "tests/boundary/mcp/rizinDebuggerCancellationMcp.test.ts",
-  "tests/boundary/mcp/rizinPendingOutput.test.ts",
   "tests/composition/reverseEngineeringAdmission.test.ts",
   "tests/support/reverseEngineeringMcpHarness.ts",
   "tests/support/reverseEngineeringCompositionEdgeCases.ts",
@@ -1890,7 +1855,6 @@ it.each([
   ["web_runtime", "real-web-runtime"],
   ["web_source_map", "real-web-source-map"],
   ["agentenv", "real-agentenv"],
-  ["rizin_provider", "real-rizin"],
   ["nativeaot", "nativeaot-fixtures"],
   ["ghidra_bridge", "ghidra-bridge-sources"],
   ["website", "website-check"],

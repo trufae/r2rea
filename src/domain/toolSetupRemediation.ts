@@ -33,8 +33,6 @@ export const EXTERNAL_TOOL_ABOUT = {
     "pwntools is an open-source Python library for working with compiled programs; setting it up installs Python packages.",
   radare2:
     "radare2 reads local files and provides the native analysis engine for r2rea. Install it separately, then run r2rea doctor --provider radare2.",
-  rizin:
-    "Rizin is an open-source reverse-engineering framework; setting it up installs Rizin.",
   sigrok:
     "sigrok-cli is the open-source sigrok tool that decodes logic-analyzer recordings; setting it up installs sigrok-cli and its decoders.",
   tshark:

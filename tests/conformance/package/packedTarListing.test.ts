@@ -9,7 +9,6 @@ import { parseTarListing } from "../../../scripts/lib/verify-package-listing.mjs
  */
 const packedBridges = [
   "package/bridge/hopper_bridge.py",
-  "package/bridge/cutter/rea_bridge.py",
   "package/bridge/ghidra/ReaGhidraBridge.java",
   "package/bridge/ghidra/ReaGhidraBundleActivator.java",
 ];

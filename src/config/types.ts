@@ -80,7 +80,7 @@ export interface AppConfig {
   readonly hopperLoaderArgs: readonly string[];
   readonly logLevel: LogLevel;
   readonly referenceSourcePolicy: ReferenceSourcePolicy;
-  /** Hopper and Cutter request payload ceiling resolved at startup. */
+  /** Hopper request payload ceiling resolved at startup. */
   readonly bridgeMaxRequestBytes: BridgeMaxRequestBytes;
   /** Hopper and Ghidra reply line ceiling resolved at startup. */
   readonly bridgeMaxReplyBytes: BridgeMaxReplyBytes;

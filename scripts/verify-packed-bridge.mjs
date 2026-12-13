@@ -5,7 +5,6 @@ import { AGENTENV_BRIDGE_SOURCES } from "../src/desktop/AgentEnvBridgeSources.ts
 import { GHIDRA_BRIDGE_SOURCES } from "../src/ghidra/GhidraBridgeSources.ts";
 
 const packedHopperBridge = "package/bridge/hopper_bridge.py";
-const packedCutterBridge = "package/bridge/cutter/rea_bridge.py";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const packedAgentEnvSources = Object.values(AGENTENV_BRIDGE_SOURCES).map(
   (url) => `package/${relative(root, fileURLToPath(url)).split(sep).join("/")}`,
@@ -22,7 +21,6 @@ export async function verifyPackedBridge({ tarball, packedFiles, commands }) {
   }
   for (const path of [
     packedHopperBridge,
-    packedCutterBridge,
     ...packedAgentEnvSources,
     ...Object.values(GHIDRA_BRIDGE_SOURCES).map(
       (name) => `package/bridge/ghidra/${name}`,

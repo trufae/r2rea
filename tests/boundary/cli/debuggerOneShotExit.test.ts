@@ -1,3 +1,53 @@
+import { spawn } from "@lydell/node-pty";
+
+let ttyPathPromise: Promise<string> | undefined;
+
+/** Matches the terminal device a test shell prints from `tty` on this host. */
+const gdbTestTtyPathPattern =
+  process.platform === "darwin" ? /\/dev\/ttys[0-9a-z]+/u : /\/dev\/pts\/\d+/u;
+
+const gdbTestInferiorTty = (): Promise<string> => {
+  if (process.platform === "win32")
+    return Promise.reject(new Error("The GDB test TTY requires a POSIX host."));
+  ttyPathPromise ??= new Promise<string>((resolve, reject) => {
+    const terminal = spawn("sh", ["-c", "tty; exec sleep 600"], {
+      name: "xterm",
+      cols: 80,
+      rows: 24,
+      encoding: "utf8",
+    });
+    let output = "";
+    const timer = setTimeout(
+      () => reject(new Error("test TTY path timeout")),
+      2_000,
+    );
+    let exited = false;
+    const ended = new Promise<void>((resolveExit) =>
+      terminal.onExit(() => {
+        exited = true;
+        resolveExit();
+      }),
+    );
+    // MCP workers reuse this module across files. A file-scoped afterAll would
+    // leave later files holding a cached path whose native TTY was destroyed.
+    onTestFinished(async () => {
+      clearTimeout(timer);
+      ttyPathPromise = undefined;
+      if (!exited) terminal.kill();
+      await ended;
+    });
+    terminal.onData((chunk) => {
+      output += chunk;
+      const match = gdbTestTtyPathPattern.exec(output);
+      if (match !== null) {
+        clearTimeout(timer);
+        resolve(match[0]);
+      }
+    });
+  });
+  return ttyPathPromise;
+};
+
 import { chmod, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
@@ -18,11 +68,10 @@ import type {
   ProcessResult,
   TestProcesses,
 } from "../../support/process/processFixture.js";
-import { rizinTestInferiorTty } from "../providers/RizinTestInferiorTty.js";
 import { fakeGdbStartupPreamble } from "../providers/gdbTestHelpers.js";
 
 /**
- * Fake debuggers behind the compiled public entrypoint. Real Rizin and GDB are
+ * Fake debuggers behind the compiled public entrypoint. Real GDB are
  * not exercised: what they do once REA's end of their pipes closes is unverified.
  * Every retained mode stays alive after stdin ends, like a debugger that ignores
  * EOF, so a passing test also shows that REA did not stop what it reports retained.
@@ -47,25 +96,6 @@ const onLines = (receive) => {
     }
   });
 };
-`;
-
-const fakeRizin = `${fakeDebuggerPrelude}
-process.stdout.write("\\0");
-let silent = false;
-onLines((line) => {
-  if (line === "dr") process.stdout.write("rax=0x1234\\0");
-  else if (line === "olj") {
-    if (silent) return;
-    note("inventory-request");
-    if (mode === "unanswered") silent = true;
-    else process.stdout.write(mode === "clean" ? "[]\\0" : "not-json\\0");
-  } else if (/^!echo __REA_(COMMAND|CLEANUP)_COMPLETE_[0-9a-f]+__$/u.test(line)) {
-    if (!silent) process.stdout.write(line.slice(6) + "\\n\\0");
-  } else {
-    note("unmodeled " + line);
-    process.stdout.write("unmodeled\\0");
-  }
-});
 `;
 
 const fakeGdb = `${fakeDebuggerPrelude}
@@ -105,27 +135,6 @@ onLines((line) => {
 `;
 
 const debuggers = {
-  rizin: {
-    environmentKey: "REA_RIZIN_COMMAND",
-    source: fakeRizin,
-    arguments: (tty: string) => [
-      "debug-with-rizin",
-      process.execPath,
-      "dr",
-      "--inferior-tty",
-      tty,
-      "--format",
-      "json",
-    ],
-    operation: "rizin_debug_command",
-    startTool: {
-      name: "start_rizin_debug_session",
-      arguments: (tty: string) => ({
-        path: process.execPath,
-        inferior_tty: tty,
-      }),
-    },
-  },
   gdb: {
     environmentKey: "REA_GDB_COMMAND",
     source: fakeGdb,
@@ -280,14 +289,12 @@ describe.skipIf(process.platform === "win32")(
   "debugger processes that outlive their cleanup",
   () => {
     cliTest.for([
-      ["rizin", "malformed"],
-      ["rizin", "unanswered"],
       ["gdb", "malformed"],
       ["gdb", "unanswered"],
     ] as const)(
       "ends one-shot %s with a retained debugger whose cleanup is %s",
       async ([name, mode], { processes, cliCompileCache }) => {
-        const tty = await rizinTestInferiorTty();
+        const tty = await gdbTestInferiorTty();
         const launch = await prepareLaunch(name, mode, cliCompileCache);
 
         const result = await processes.run(
@@ -307,10 +314,10 @@ describe.skipIf(process.platform === "win32")(
       },
     );
 
-    cliTest.for(["rizin", "gdb"] as const)(
+    cliTest.for(["gdb"] as const)(
       "keeps a one-shot %s success and its exit status when cleanup is confirmed",
       async (name, { processes, cliCompileCache }) => {
-        const tty = await rizinTestInferiorTty();
+        const tty = await gdbTestInferiorTty();
         const launch = await prepareLaunch(name, "clean", cliCompileCache);
 
         const result = await processes.run(
@@ -330,10 +337,10 @@ describe.skipIf(process.platform === "win32")(
       },
     );
 
-    cliTest.for(["rizin", "gdb"] as const)(
+    cliTest.for(["gdb"] as const)(
       "ends one-shot %s with its signal status when interrupted during final cleanup",
       async (name, { processes, cliCompileCache }) => {
-        const tty = await rizinTestInferiorTty();
+        const tty = await gdbTestInferiorTty();
         const launch = await prepareLaunch(name, "unanswered", cliCompileCache);
 
         const child = processes.spawn(
@@ -362,13 +369,12 @@ describe.skipIf(process.platform === "win32")(
     );
 
     cliTest.for([
-      ["rizin", "client disconnect"],
       ["gdb", "client disconnect"],
-      ["rizin", "SIGTERM"],
+      ["gdb", "SIGTERM"],
     ] as const)(
       "ends the stdio MCP server holding a retained %s session on %s and names it",
       async ([name, trigger], { processes, cliCompileCache }) => {
-        const tty = await rizinTestInferiorTty();
+        const tty = await gdbTestInferiorTty();
         const launch = await prepareLaunch(name, "malformed", cliCompileCache);
 
         const { child, stderr } = await startMcpSession(

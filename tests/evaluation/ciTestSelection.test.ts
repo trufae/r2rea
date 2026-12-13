@@ -284,8 +284,6 @@ it("selects adapter and packaging tests for every owned bridge group and fails c
     "tests/boundary/providers/hopper/hopperBookmarks.test.ts": "",
     "src/ida/IdaHexRaysProtocol.test.ts": "",
     "tests/boundary/providers/ida/idaQuery.test.ts": "",
-    "src/cutter/CutterBridge.test.ts": "",
-    "tests/boundary/providers/CutterBridgeClient.test.ts": "",
     "src/android/AndroidMetadata.test.ts": "",
     "tests/boundary/android/jadxBridge.test.ts": "",
     "src/desktop/BuildComputerController.test.ts": "",
@@ -335,14 +333,6 @@ it("selects adapter and packaging tests for every owned bridge group and fails c
         ...packagedTests,
         "src/ida/IdaHexRaysProtocol.test.ts",
         "tests/boundary/providers/ida/idaQuery.test.ts",
-      ],
-    ],
-    [
-      "bridge/cutter/rea_bridge.py",
-      [
-        ...packagedTests,
-        "src/cutter/CutterBridge.test.ts",
-        "tests/boundary/providers/CutterBridgeClient.test.ts",
       ],
     ],
     [
@@ -442,13 +432,6 @@ it("selects adapter and packaging tests for every owned bridge group and fails c
       omit("tests/boundary/process/darwinProcessRunTokenReader.test.ts"),
     ),
     "Missing test owner tests/boundary/process/darwinProcessRunTokenReader.test.ts for bridge/process/ProcessRunTokenReader.swift",
-  );
-  expectFullPlan(
-    plan(
-      ["bridge/cutter/rea_bridge.py"],
-      omit("tests/boundary/providers/CutterBridgeClient.test.ts"),
-    ),
-    "Missing test owner tests/boundary/providers/CutterBridgeClient.test.ts for bridge/cutter/rea_bridge.py",
   );
   // Unowned or non-code bridge inputs remain untraced and fail closed.
   expectFullPlan(

@@ -55,7 +55,6 @@ export const UNIT_LAYERS = Object.freeze(
       "artifacts",
       "browser",
       "captures",
-      "cutter",
       "deb",
       "desktop",
       "dotnet",
@@ -86,7 +85,6 @@ export const UNIT_LAYERS = Object.freeze(
       "python",
       "radare2",
       "reference",
-      "rizin",
       "rust",
       "signals",
       "sqlite",
@@ -277,11 +275,6 @@ export const ENTRY_FILES = Object.freeze(
         "providerIdentities.ts",
       ],
       captures: ["TsharkCaptureProvider.ts", "TsharkProviderIdentity.ts"],
-      cutter: [
-        "CutterBridgeClient.ts",
-        "CutterBridgeService.ts",
-        "CutterProviderIdentity.ts",
-      ],
       deb: ["DebPackageProvider.ts", "DebPackageProviderIdentity.ts"],
       desktop: [
         "AgentEnvComputer.ts",
@@ -438,10 +431,6 @@ export const ENTRY_FILES = Object.freeze(
         "ReferenceSourceFailureBuilders.ts",
         "ReferenceSourceReader.ts",
         "ReferenceSourceReaderTypes.ts",
-      ],
-      rizin: [
-        "RizinDebugSessionManager.ts",
-        "RizinDebuggerProviderIdentity.ts",
       ],
       rust: ["RustBinaryProvider.ts", "RustBinaryProviderIdentity.ts"],
       signals: ["SigrokProviderIdentity.ts", "SigrokRecordingProvider.ts"],

@@ -25,7 +25,7 @@ it("reports debugger start host restrictions without requiring an analysis targe
   };
   for (const detail of ["summary", "complete"] as const) {
     const tools = await entries(detail);
-    for (const name of ["start_gdb_session", "start_rizin_debug_session"]) {
+    for (const name of ["start_gdb_session"]) {
       expect(tools.find((tool) => tool.name === name)).toMatchObject(
         process.platform === "linux"
           ? { available: true, reason: "available" }
@@ -41,13 +41,7 @@ it("reports debugger start host restrictions without requiring an analysis targe
     ).toMatchObject({ available: true });
   }
   if (process.platform !== "linux") {
-    for (const [name, args] of [
-      ["start_gdb_session", {}],
-      [
-        "start_rizin_debug_session",
-        { path: "/absent.bin", inferior_tty: "/dev/null" },
-      ],
-    ] as const) {
+    for (const [name, args] of [["start_gdb_session", {}]] as const) {
       const response = await client.callTool({ name, arguments: args });
       expect(response.isError).toBe(true);
       expect(parseMcpToolError(response)).toMatchObject({
@@ -55,7 +49,7 @@ it("reports debugger start host restrictions without requiring an analysis targe
       });
     }
     const after = await entries("complete");
-    for (const name of ["start_gdb_session", "start_rizin_debug_session"])
+    for (const name of ["start_gdb_session"])
       expect(after.find((tool) => tool.name === name)).toMatchObject({
         available: false,
         reason: "unsupported_host",

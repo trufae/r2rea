@@ -57,15 +57,11 @@ import {
 import type { ExternalMutationAdmission } from "./externalMutationAdmission.js";
 import type { EvidenceCommand } from "./externalMutationToolHandler.js";
 import {
-  bindCutterTools,
   bindFridaTools,
   bindGdbTools,
   bindRadare2Tools,
-  bindRizinDebugTools,
-  type CutterToolOptions,
   type GdbToolOptions,
   type Radare2SessionToolOptions,
-  type RizinDebugToolOptions,
 } from "./debuggerToolBindings.js";
 import {
   bindBrowserObservationTools,
@@ -478,9 +474,6 @@ const SERVICE_TOOL_BINDINGS = {
         jsonValueResult(await readGuidanceSection(input, resources)),
     },
   })) satisfies Bind<ArtifactResourceScope>,
-  // Cutter discovery reads only; an arbitrary command may change the bound
-  // artifact, so it runs under external-mutation admission.
-  cutter: bindCutterTools satisfies Bind<CutterToolOptions>,
   // Runtime settings remain usable without an active target or healthy
   // provider, so they run outside analysis admission.
   analysisSettings: (({ settings, delivery }) => ({
@@ -562,9 +555,6 @@ const SERVICE_TOOL_BINDINGS = {
       run: (input, options) => service.compareWithRadiff2(input, options),
     },
   })) satisfies Bind<ReverseEngineeringToolOptions>,
-  // Rizin debugger sessions may change the bound artifact; each command
-  // runs under external-mutation admission and keeps a failed cleanup owned.
-  rizinDebug: bindRizinDebugTools satisfies Bind<RizinDebugToolOptions>,
   // Radare2 sessions may change the bound artifact through commands and
   // plugins; each operation keeps a failed cleanup owned and retryable.
   radare2: bindRadare2Tools satisfies Bind<Radare2SessionToolOptions>,

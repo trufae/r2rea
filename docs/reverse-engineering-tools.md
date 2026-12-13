@@ -1,9 +1,9 @@
 # Reverse-engineering tool integrations
 
-REA can call caller-supplied GNU objdump, GDB, Rizin, and Radare2 installations. REA does not install or update these tools. Static objdump/Rizin/Radare2 workflows use the same services from CLI and MCP. GDB's persistent MCP sessions and ephemeral CLI command are available only on Linux. Persistent debugger sessions exist only for the lifetime of the REA MCP server process.
+REA can call caller-supplied GNU objdump, GDB and radare2 installations. REA does not install or update these tools. Static objdump/Rizin/Radare2 workflows use the same services from CLI and MCP. GDB's persistent MCP sessions and ephemeral CLI command are available only on Linux. Persistent debugger sessions exist only for the lifetime of the REA MCP server process.
 
-In a shared MCP server, unrestricted Rizin, Radare2, and Cutter commands, GDB console
-commands, Rizin debugger start/close, and GDB debugger close retire any active
+In a shared MCP server, unrestricted radare2 commands, GDB console
+commands, and GDB debugger close retire any active
 binary analysis session after the operation. This prevents a fresh analysis
 provider from being rebound automatically while command effects may still be
 writing. After the command and any background writers have stopped, call
@@ -88,57 +88,6 @@ gdb_session_status {"session_id":"…"}
 close_gdb_session {"session_id":"…"}
 ```
 
-## Rizin
-
-`start_rizin_debug_session` and `rea debug-with-rizin` require an explicit `inferior_tty` on Linux. REA asks Rizin to launch the target with stdin, stdout and stderr routed to that caller-selected TTY and `dbg.exitkills=false`; the target can therefore continue running, reading input from the TTY and writing to it after REA closes the debugger. This is a visible target input and output effect, and the caller is responsible for selecting a suitable terminal that remains available. REA sends Rizin its commands on Rizin's own stdin, so a target left on that stream would read them. Before closing, REA serializes after the active command, parses the structured `olj` descriptor list, detaches only a unique `ptrace://` descriptor, confirms its absence, reads back `dbg.exitkills=false`, verifies `/proc/<pid>/fd/1` and `/proc/<pid>/fd/2` still identify the selected TTY by device and inode, and refuses to detach while `/proc/<pid>/fd/0` is Rizin's command stream. A target may close or replace its own stdin. If a previously identified inferior exits after Rizin confirms detach, REA verifies that the original process has ended instead of requiring output descriptors from an exited process. Unresolved identity or ambiguous readback keeps the Rizin session owned for retry. After output limits or a failed command interval, cleanup first waits up to 500 ms for a fresh private NUL-delimited marker, discarding earlier frames before obtaining that new inferior readback. Synchronization never reopens user command admission. When that marker is observed, the following inferior readback still decides detach; an unknown inferior identity or a refused detach retains the cleanup owner for retry. When it is not observed — the debugger is blocked in a running command or its command transport is unavailable — REA terminates the directly owned Rizin process and reports the target's state and output route as unknown; the target may continue running. Caller cancellation keeps its exact reason and typed cancellation outcome even when cleanup remains incomplete; a successful retry resolves that retained cleanup state. Cancellation during final cleanup retains the captured observation and cleanup owner. An already observed startup or protocol failure remains primary and retains a later cancellation as a secondary failure; recovering the transport does not erase that original diagnosis. Persistent Rizin debugger sessions are unavailable outside Linux because this verification depends on `/proc`.
-
-Persistent command Evidence retains the caller-selected and resolved startup paths in `parameters.launch_provenance`. These paths describe launch provenance, not the current target after unrestricted commands. Command Evidence names the session as its subject, `{ "kind": "session", "session_kind": "rizin", "id": <session_id>, "target": … }`, where `target` is the launch file REA hashed before Rizin started (`{ "kind": "file", "sha256", "format": "file", "architecture": null, "selection": null }`). Later debugger commands do not rebind it. If the launch file cannot be hashed (for example it does not exist or is not a regular file), the session still starts, `target` is `{ "kind": "unknown", "reason": "not-observed" }`, and a limitation records the reason; cancellation or a descriptor that cannot be closed during the hash fails the start. `rizin_debug_session_status.output_invalid_utf8` reports whether lossy frame decoding has been observed during the session. Command Evidence sets `output_invalid_utf8` only when loss was observed in frames collected for that command, including retained partial output; earlier startup or command frames do not mark later valid output as lossy.
-
-Session status retains up to 64 recent protocol frames. Each history entry keeps a complete-character UTF-8 prefix of at most 16 KiB, plus a truncation marker when needed; `recent_output_truncated` reports omitted history. This history budget also accounts for replacement characters from invalid UTF-8. It does not shorten command Evidence, whose output budget defaults to 16 MiB. Rizin debug startup waits 30000 ms with no runtime override. Each command frame defaults to 120000 ms; its deadline, command-output budget, session capacity and pending-command queue use the [shared debugger launch settings](#debugger-launch-settings). The 16777216-byte frame cap and 4096-frame command cap remain fixed. Evidence names the cap that stopped the command. The one-shot `command_timeout_ms` setting does not change a debug session.
-
-### Stopped debugger sessions
-
-A Rizin or GDB session stops accepting commands when REA stops it, for example after an output or frame limit, a command deadline, cancellation or a protocol failure, or when the debugger process exits. REA keeps the stopped session and the first reason it observed until `close_rizin_debug_session` or `close_gdb_session` releases it, including after a retried cleanup succeeds. `rizin_debug_session_status` and `gdb_session_status` then report `state: "closed"` with that reason in `closed_reason` and its code in `closed_reason_code`: `input-stream-failure`, `output-correlation-failure`, `command-deadline`, `command-cancelled`, `server-shutdown`, `close-requested`, `process-exited` or `stopped`. A later `rizin_debug_command` or `gdb_console` on the session fails with `capability_unavailable`; `details.reason` carries the same reason and `details.diagnostics.session_stop` the same code (when that failure also left cleanup incomplete and REA reports `cleanup_incomplete`, the stopping failure and its code are under `details.diagnostics.primary_error`), and the remediation is to close the session and start a new one. A `session_id` that this server never returned, or that close already released, fails with `invalid_request` instead.
-
-When REA cannot confirm that an owned Rizin or GDB process stopped, it keeps the session for cleanup retry and the failure carries `details.diagnostics.debugger_cleanup`: `output-unsettled`, `detach-pending`, `inferior-disposition-unverified`, `inferior-identity-unverified`, `windows-stop-unsafe`, `detach-unsupported`, `detach-timeout`, `detach-unconfirmed`, `inferior-state-unknown`, `multiple-inferiors`, `no-durable-output-sink`, `inferior-tty-changed`, `detach-failed`, `process-did-not-exit` or `stop-failed`. For example, closing a GDB session whose debugger exited before its inferior was detached or confirmed absent reports `inferior-disposition-unverified`, and a GDB session with several live inferiors reports `multiple-inferiors` when REA closes every session. The code is on the returned failure itself, including startup failures, cancellations and composed `cleanup_incomplete` results. When `rea debug-with-gdb` or `rea debug-with-rizin` cannot confirm its final cleanup, `details.diagnostics.debugger_cleanup_codes` lists the codes beside `retained_debugger_pids`.
-
-### Debugger launch settings
-
-GDB and Rizin share these settings in the environment that launches REA.
-Persistent Radare2 session commands share the command deadline, and
-`radare2_command` and `start_radare2_session` accept a per-call
-`command_timeout_ms` that overrides it:
-
-| Setting                                 | Default        | Accepted decimal integer |
-| --------------------------------------- | -------------- | ------------------------ |
-| `REA_DEBUGGER_COMMAND_DEADLINE_MS`      | 120000 ms      | 1 to 2147483647 ms       |
-| `REA_DEBUGGER_MAX_COMMAND_OUTPUT_BYTES` | 16777216 bytes | 1 to 89303718 bytes      |
-| `REA_DEBUGGER_MAX_SESSIONS`             | 8              | 1 to 64                  |
-| `REA_DEBUGGER_MAX_PENDING_COMMANDS`     | 16             | 1 to 256                 |
-
-Unset settings keep the defaults. Invalid values are refused when the setting
-is used instead of falling back. Change the command deadline and output budget
-for subsequent operations with `update_analysis_settings` using
-`debugger.command_deadline_ms` and `debugger.max_command_output_bytes`. Session
-and pending-command capacities require a restart. To change the launch values,
-update REA's environment and restart; for MCP, edit the client registration and
-restart that server.
-
-These settings also apply to one-shot `rea debug-with-gdb` and
-`rea debug-with-rizin` commands. They do not change the fixed initial-prompt
-or owned-cleanup waits, Rizin's fixed frame and frame-count limits, or the
-limits of `inspect_with_objdump` and `execute_radare2_command`. GDB
-initialization and normal-close detach MI requests use the configured command
-deadline, so a shorter selection can also time out those control commands.
-Startup/detach control replies have a separate 16 MiB allowance that a smaller command-output setting
-does not lower. A larger command deadline does not establish that a blocked
-debugger can detach or that cleanup will succeed; retain and inspect any
-`cleanup_incomplete` result before retrying.
-
-```sh
-rea debug-with-rizin --inferior-tty /dev/pts/7 ./program dr
-```
-
 ## Radare2
 
 `execute_radare2_command` and `r2rea execute-radare2-command` run one selected Radare2 command against a local artifact. The one-shot profile uses `-N -q -c`, suppressing user rcfiles while leaving plugins available. Commands and plugins run with the REA process user's security context and may access files, the network, or perform other actions. REA preserves raw output and does not claim that command-specific JSON has one universal schema; JSON-producing commands (the `j` suffix) return whatever the installed Radare2 emits.
@@ -179,144 +128,12 @@ ESIL emulation is available through session commands; REA adds no dedicated tool
 
 radare2 leaves relocations unapplied by default (`HINT: Relocs not applied`). REA keeps that engine default, because applying them never changed function or string discovery in measurements and buys cross references at an `aaa` time cost: on macOS Mach-O (`/bin/ls`, `/usr/bin/ssh`) the gain was 0.1-0.3% references for ~2% time, while on a relocation-heavy aarch64 Linux ELF (`libc++_shared.so`, 9.1 MiB) it was +2% references (95,192 → 97,124) for +5% time. When you want the fuller reference set, opt in per command by prefixing `e bin.relocs.apply=true` (for example `e bin.relocs.apply=true; aaa; axtj @ sym.func.main`); large ELF targets benefit the most.
 
-## Cutter bridge
-
-Cutter commands use the local REA Python bridge and authenticated loopback messages.
-Discovery reads the session descriptors that the plugin publishes in the bridge
-directory. Set `REA_CUTTER_BRIDGE_DIR` in both REA's environment and the environment
-that starts Cutter to select a custom directory. Both expand `~` and `~/` paths
-against the current user's home, including `~\` paths on Windows. By default,
-they use `%LOCALAPPDATA%\REA\CutterBridge` on Windows when `LOCALAPPDATA` is set,
-and `~/.cache/rea/cutter-bridge` otherwise. The two processes must resolve the
-same directory for discovery to find the published sessions.
-
-REA's npm package includes the plugin as `bridge/cutter/rea_bridge.py`. Use the
-copy from the REA version you run (`rea --version`, or the version in an
-`npx rea-agents@<version>` registration). An `npx` installation keeps that
-package in npm's cache rather than a stable folder, so take the file from the
-published package of the same version instead (in Windows PowerShell, use
-`npm.cmd`):
-
-```sh
-npm pack rea-agents@<version>
-tar -xzf rea-agents-<version>.tgz package/bridge/cutter/rea_bridge.py
-```
-
-Copy the extracted `package/bridge/cutter/rea_bridge.py` into the `python`
-subdirectory of Cutter's plugin directory, then restart Cutter. Cutter shows that
-directory and the loaded plugins under Edit > Preferences > Plugins. When no
-session in the bridge directory answers, `list_cutter_sessions` reports
-`no_live_bridge_found` with a limitation that names the possible causes. Whether
-or not a session answers, it also counts descriptor files it could not read,
-without claiming they belong to a session, and published sessions that did not
-answer, because neither is listed. If Cutter lists the plugin as loaded but
-discovery still finds no session, check that the bridge directory is writable
-and has free space: the bridge does not log a failure to publish its session.
-
-Official Cutter 2.5.0 builds have been observed to reject Python plugins at
-startup: Cutter's own sample plugin in the Linux AppImage, and this bridge and a
-minimal independent plugin on macOS arm64
-([rizinorg/cutter#3659](https://github.com/rizinorg/cutter/issues/3659)). The
-log then shows `Plugin's create_cutter_plugin() function did not return an
-instance of CutterPlugin` and `Loaded 0 plugin(s)`, and no session is
-published. Because a minimal plugin fails the same way, a change to REA's
-bridge is not expected to help; the cause is unconfirmed upstream. Cutter 2.4.1
-loaded the bridge on the same macOS arm64 host, where discovery and an `ij`
-command worked. Other hosts and Cutter builds have not been checked.
-
-The plugin publishes the SHA-256 of its own file on its session descriptor.
-Discovery reports each session's `bridge_source`: `packaged` when it matches
-REA's packaged `bridge/cutter/rea_bridge.py`, `modified` when it differs, and
-`unknown` when the plugin predates this field. `cutter_command` refuses a
-`modified` session before sending anything and names the packaged plugin to
-copy into Cutter's `plugins/python` directory. An `unknown` session still runs.
-For `modified` and `unknown` sessions, discovery also returns
-`bridge_source_recovery`, which names the packaged plugin to copy before
-restarting Cutter.
-
-The client and plugin must support the current v2 handshake; older peers are
-rejected before dispatch because they cannot preserve cross-caller recovery proof.
-The client checks the final encoded request against
-`REA_BRIDGE_MAX_REQUEST_BYTES` before dispatch. The budget applies to request
-payload bytes and excludes the terminating LF. Unset, the ceiling is 16777216
-bytes (16 MiB). A decimal integer from 7464 to 536870887 is accepted. The floor
-fits the largest bounded symbol-name command inside an authenticated Cutter
-frame. A Cutter status keeps its session id, connection proof, and up to 64
-completion receipts when the frame is tight. The observed `current_file` is
-included when it fits. When it does not, the status reports that path as
-unknown, and the client does not reuse the descriptor path with the new
-generation. The maximum is one byte under Node's 536870888-character string ceiling
-so the framing LF still fits. The ceiling counts the encoded payload. A JSON
-escape is measured before serialization and is not divided into the maximum
-again. A structured Cutter reply is admitted when that encoded payload fits,
-including a dense array of numbers. Cutter hashes the HMAC prefix and the payload as separate updates, so
-an exact-limit frame does not build one preimage string. The plugin measures and signs the response
-from bounded JSON pieces, then writes the authenticated frame in 64 KiB chunks. The bridge searches only the newly read bytes for the framing LF. The client unescapes each socket chunk into one response string, checks the proof, and then parses that string. A fitting reply keeps
-the original output and does not retain the paged wire frame plus another concatenated copy. Zero, negative, non-decimal, and out-of-range
-values are `configuration_invalid` and do not fall back to the default. The
-bridge accepts that full payload size and rejects a larger payload while
-bounding the read. An incomplete frame is still `Incomplete bridge request
-frame`. An oversized command does not retain a cleanup owner. Hopper uses the
-same request payload budget. A Hopper request is serialized when it reaches
-the bridge, so one waiting behind Hopper's serial bridge does not retain
-another copy of the encoded frame. REA injects a caller-selected value into the
-Hopper bootstrap and the bridge also reads the process environment; an injected
-value wins. Cutter reads the environment that starts Cutter and publishes
-`max_request_bytes` on its session descriptor. A Hopper or Cutter process
-started out of band without the setting uses 16777216 bytes. The client
-compares that advertisement with its own ceiling before a discovery status probe and before sending a command. A different ceiling is a mismatch only after the hello proves that descriptor is a live authenticated bridge; a stale descriptor is ignored. That hello does not send a status request. Discovery fails if any such live ceiling differs, even when another live session matches. A hello that
-never sends its authenticated frame does not hold the bridge accept loop.
-At most 8 connections hold a slot. When all are taken, a new accept evicts the oldest connection that has not yet proved the session token; if every slot holds an authenticated connection, the new accept is closed. An authenticated connection is never evicted. An evicted connection keeps its slot until its thread exits, so at most 8 connection threads run; the new accept waits up to 1 second per evicted peer, trying the next-oldest unauthenticated peer after each wait, for at most 8 seconds in total, and is closed if a slot is still held. A failure to start a thread closes that socket without stopping the listener. A status `completed_connection` is the longest prefix of accepted connections that have terminated. It does not treat an earlier connection as finished because a later status reached the command lock first. Scalar values in one Cutter reply are encoded in bounded batches.
-A command reply that does not fit keeps its completion state and document
-generation, and reports an oversized path as unknown. Cutter response frames use this same ceiling and
-also exclude the terminating LF. A command response the client discards because it exceeds that ceiling stays an unknown execution and sets `output_truncated`, so Evidence records the omitted output. Hopper and Ghidra reply lines are bounded separately by
-`REA_BRIDGE_MAX_REPLY_BYTES` (`bridge.max_reply_bytes`): default 268435456 bytes
-(256 MiB), from 1048576 to 536870888. The client admits the value with each
-request. A reply line, or an unterminated tail, above it is refused as a typed
-`transport` resource constraint naming the setting; REA discards the bytes and
-closes that bridge connection rather than retaining them.
-`cutter_command` reports `output_truncated` and `document_generation` as `null`
-when the plugin did not declare them, for example when no reply was read, the
-reply was malformed, or an older plugin omitted them. A null generation means
-the document may have changed; list sessions again before choosing an
-`expected_generation`. Evidence carries a limitation for each unknown field.
-With `json: true`, Cutter command output retains integer literals outside
-JavaScript's safe integer range as decimal strings, so 64-bit addresses and
-offsets keep their original digits.
-Each bridge request waits 25000 ms. The Cutter hello frame still must arrive
-within 1 second. The authenticated command frame is read with one second per
-mebibyte of `REA_BRIDGE_MAX_REQUEST_BYTES`, and that read never waits longer
-than the same 25000 ms. Discovery admits at most 256 descriptor
-candidates and reads and probes at most eight concurrently. A larger directory
-reports `bridge_directory_capacity_exceeded`. This release has no runtime
-override for the 25000 ms request deadline or the 256-candidate discovery
-budget. Those limits do not follow `REA_BRIDGE_MAX_REQUEST_BYTES`.
-
-Terminal receipts are recovered before another command, including from a new CLI
-invocation. A signed status response also confirms completion of older bridge
-connections after its UI dispatch, preserving recovery proof for a caller whose
-receipt another caller has acknowledged. Neither receipt recovery nor a status
-probe retries the original command. Failed acknowledgements remain pending and
-block new commands until they can be retried successfully. Status proof failures
-identify `cutter_command` and retain `status` in
-`details.diagnostics.auxiliary_operation`; malformed proof still blocks dispatch.
-Descriptor failures likewise retain the requesting operation through cleanup.
-If a completion-proof read fails while an earlier command is unresolved, retry
-admission preserves both errors and their independently owned resources. Releasing
-one owner does not settle the other, and the command is not replayed to recover proof.
-Command admission reports typed cancellation and treats the caller's abort reason
-as opaque metadata, without inferring cleanup ownership from it. A generation
-mismatch is an input correction only when the authenticated reply confirms
-`not_started`. Missing or ambiguous execution state retains the command's
-completion uncertainty until terminal proof arrives, even if the reply names a
-generation error.
-
 ## Configuration and coverage
 
 The [Radare2 transport proposal](radare2-proposal.md) describes separate
 experiments with caller-owned HTTP sessions, r2mcp, and decompiler selection.
 Those experiments remain isolated from the provider described above.
 
-The optional `REA_OBJDUMP_COMMAND`, `REA_GDB_COMMAND`, `REA_RIZIN_COMMAND`, `REA_R2_COMMAND`, and `REA_RADIFF2_COMMAND` values select executable names or paths; otherwise REA searches `PATH`. On Windows, REA searches `PATH` and `PATHEXT` for a bare objdump, Rizin, or radare2 name itself and refuses with `capability_unavailable` (`boundary: "provider-lookup"`) when it is not found, rather than letting Windows also search the current directory. Values are passed directly to process spawning, not expanded as shell command lines. A host executable launch refusal preserves the selected command and host error code, with recovery through the corresponding command setting, PATH, or execute/search permissions. GDB does not retry that refusal with MI2; its MI2 fallback applies to protocol initialization failures. Provider versions and capabilities remain unknown until observed from the installed tool and verified in the corresponding real-provider lane. The Rizin version that Evidence records is the installed tool's `-v` banner, described above; it is an observation, not lane verification.
+The optional `REA_OBJDUMP_COMMAND`, `REA_GDB_COMMAND`, `REA_R2_COMMAND`, and `REA_RADIFF2_COMMAND` values select executable names or paths; otherwise REA searches `PATH`. On Windows, REA searches `PATH` and `PATHEXT` for a bare objdump, Rizin, or radare2 name itself and refuses with `capability_unavailable` (`boundary: "provider-lookup"`) when it is not found, rather than letting Windows also search the current directory. Values are passed directly to process spawning, not expanded as shell command lines. A host executable launch refusal preserves the selected command and host error code, with recovery through the corresponding command setting, PATH, or execute/search permissions. GDB does not retry that refusal with MI2; its MI2 fallback applies to protocol initialization failures. Provider versions and capabilities remain unknown until observed from the installed tool and verified in the corresponding real-provider lane. The Rizin version that Evidence records is the installed tool's `-v` banner, described above; it is an observation, not lane verification.
 
 Provider capture limits are separate from the MCP response budget. A result that fits the provider limit may still exceed the default 10 MiB MCP response budget and return a transport `resource_constraint`. Configure `REA_MCP_MAX_RESPONSE_BYTES` to match a larger client receive buffer when that client supports one; otherwise use retained Evidence/export or complete CLI JSON output. See [MCP response limits](reference/mcp-contracts.md#tool-results).

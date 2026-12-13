@@ -30,10 +30,7 @@ import {
   type ContractCommandContext,
 } from "./contractCommand.js";
 import type { ReverseEngineeringService } from "../application/reverse/ReverseEngineeringService.js";
-import {
-  createGdbSessionManager,
-  createRizinDebugSessionManager,
-} from "../composition/debuggerSessions.js";
+import { createGdbSessionManager } from "../composition/debuggerSessions.js";
 import { gdbOneShotCommandMayInvalidateDetachProof } from "../gdb/GdbCommandClassification.js";
 import { ProviderCleanupError } from "../domain/providerCleanupError.js";
 import {
@@ -371,86 +368,6 @@ export const registerReverseEngineeringCommands = (
     },
     {
       operations: [{ name: "gdb_console", flags: {} }],
-    },
-  );
-  registerCliCommand(
-    cli,
-    CLI_COMMANDS.debugWithRizin,
-    {
-      description:
-        "Run one unrestricted Rizin debugger command in an ephemeral session",
-      args: z.object({
-        path: localPathStringSchema.describe(
-          "Path to the local artifact to debug.",
-        ),
-        command: z
-          .string()
-          .min(1)
-          .describe("One unrestricted Rizin debugger command.")
-          .refine((value) => !/[\r\n]/u.test(value)),
-      }),
-      options: z.object({
-        inferiorTty: z
-          .string()
-          .min(1)
-          .describe(
-            "Caller-selected Linux TTY for inferior stdin, stdout and stderr.",
-          ),
-        backend: z
-          .string()
-          .min(1)
-          .optional()
-          .describe("Optional Rizin IO debugger backend name."),
-      }),
-      run: ({ args, options }) =>
-        withCommandCancellation((signal) =>
-          logCliCommand(logger, CLI_COMMANDS.debugWithRizin, async () => {
-            const manager = createRizinDebugSessionManager(environment);
-            let sessionId: string | undefined;
-            return finishAnalysisCommand(
-              async () => {
-                const started = await manager.start(
-                  {
-                    ...args,
-                    inferior_tty: options.inferiorTty,
-                    ...(options.backend === undefined
-                      ? {}
-                      : { backend: options.backend }),
-                  },
-                  signal,
-                );
-                if (!started.ok) return started;
-                sessionId = started.value.session_id;
-                const executed = await manager.execute(
-                  sessionId,
-                  args.command,
-                  signal,
-                );
-                return executed.ok ? ok(executed.value.evidence) : executed;
-              },
-              {
-                close: () =>
-                  closeDebuggerCommandSession(
-                    manager,
-                    sessionId,
-                    "rizin",
-                    "rizin_debug_command",
-                    (cleanup) =>
-                      logger.error(
-                        { command: CLI_COMMANDS.debugWithRizin, cleanup },
-                        "Rizin cleanup failed after collecting command output",
-                      ),
-                  ),
-              },
-              "rizin",
-              "rizin_debug_command",
-              signal,
-            ).then(projectCliAnalysisResult);
-          }),
-        ),
-    },
-    {
-      operations: [{ name: "rizin_debug_command", flags: {} }],
     },
   );
 };
