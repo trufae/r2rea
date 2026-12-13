@@ -1,3 +1,8 @@
+import pino from "pino";
+import { createBinarySession } from "../../../src/composition/binary.js";
+import { parseConfig } from "../../../src/config/parseConfig.js";
+import { minimalElfImage } from "../../fixtures/nativeHeaders.js";
+import { createTestTempFile } from "../../fixtures/temporaryDirectory.js";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -68,6 +73,90 @@ describe.skipIf(version === null)(
       expect(JSON.parse(stdout)).toContainEqual(
         expect.objectContaining({ from: 8192, delta: 0 }),
       );
+    });
+
+    it("uses radare2 for native queries on a single read-only session", async () => {
+      // Tiny ELF64 PT_LOAD with a single return instruction, never executed.
+      const bytes = minimalElfImage(121);
+      bytes.writeBigUInt64LE(0x400078n, 24);
+      bytes.writeBigUInt64LE(64n, 32);
+      bytes.writeUInt16LE(56, 54);
+      bytes.writeUInt16LE(1, 56);
+      bytes.writeUInt32LE(1, 64);
+      bytes.writeUInt32LE(5, 68);
+      bytes.writeBigUInt64LE(0x400000n, 80);
+      bytes.writeBigUInt64LE(0x400000n, 88);
+      bytes.writeBigUInt64LE(BigInt(bytes.length), 96);
+      bytes.writeBigUInt64LE(BigInt(bytes.length), 104);
+      bytes.writeBigUInt64LE(4096n, 112);
+      bytes[120] = 0xc3;
+      const path = await createTestTempFile(
+        "rea-native-radare2-",
+        "sample.elf",
+        bytes,
+      );
+      const config = parseConfig({});
+      if (!config.ok) throw config.error;
+      const session = createBinarySession(
+        config.value,
+        pino({ level: "silent" }),
+        process.env,
+      );
+      try {
+        const opened = await session.open(path);
+        if (!opened.ok) throw opened.error;
+        const functions = await session.execute("list_procedures", {});
+        if (!functions.ok) throw functions.error;
+        expect(functions.value.provider).toMatchObject({
+          id: "radare2",
+          version,
+        });
+        expect(functions.value.result).toContainEqual(
+          expect.objectContaining({ address: "0x400078" }),
+        );
+        const fn = { procedure: "0x400078" };
+        for (const operation of [
+          "procedure_info",
+          "read_function_instructions",
+          "analyze_function",
+          "procedure_address",
+          "procedure_assembly",
+          "procedure_pseudo_code",
+          "procedure_callers",
+          "procedure_callees",
+        ] as const) {
+          const result = await session.execute(operation, fn);
+          if (!result.ok) throw result.error;
+          expect(result.value.analysisProfile?.digest).toBe(
+            functions.value.analysisProfile?.digest,
+          );
+          if (operation === "read_function_instructions")
+            expect(result.value.result).toMatchObject({
+              instructions: [expect.stringContaining("ret")],
+            });
+        }
+        const owner = await session.execute("resolve_containing_procedure", {
+          address: fn.procedure,
+        });
+        if (!owner.ok) throw owner.error;
+        expect(owner.value.result).toMatchObject({
+          found: true,
+          procedure: { address: fn.procedure },
+        });
+        const invalid = await session.execute("procedure_address", {
+          procedure: "0x400078;?e unexpected",
+        });
+        expect(invalid.ok).toBe(false);
+        const searched = await session.execute("search_procedures", {
+          pattern: ".+",
+          mode: "regex",
+        });
+        if (!searched.ok) throw searched.error;
+        expect(searched.value.result).toEqual(functions.value.result);
+      } finally {
+        const closed = await session.close();
+        if (!closed.ok) throw closed.error;
+      }
     });
 
     it("answers session commands over the r2pipe2 protocol", async () => {

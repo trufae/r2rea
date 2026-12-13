@@ -1,3 +1,4 @@
+import { Radare2Provider } from "../radare2/Radare2Provider.js";
 import type { SessionLimitationDelivery } from "../application/binary/SessionLimitationContext.js";
 import type { AnalysisSettingsReader } from "../domain/analysisSettings.js";
 import { runtimeAnalysisConfig } from "../config/runtimeAnalysisSettings.js";
@@ -69,21 +70,30 @@ const composeDeepBinarySession = (
 ): BinarySession => {
   const platform = HOST_PLATFORM.platform;
   const environment = snapshotEnvironment(selectedEnvironment, platform);
-  const hopper = new HopperProvider(
-    config,
-    logger,
-    environment,
-    platform,
-    LINUX_HOPPER_LAUNCHER_VERIFICATION,
-  );
-  const ghidra = new GhidraProvider(config, logger, environment);
-  const ida = new IdaProvider(config, environment, (registration, selected) =>
-    createIdaMcpConnection(registration, selected, { platform }),
-  );
-  const kuna = new KunaProvider(environment, {
-    regexMatchingDeadline: config.regexMatchingDeadline,
-    regexWorkerHeapRequest: config.regexWorkerHeapRequest,
-  });
+  const radare2 = new Radare2Provider(environment, config);
+  // Only an explicit legacy configuration can bring up another native engine
+  // while its remaining operations are being migrated.
+  const providers =
+    config.analysisProvider === "auto" || config.analysisProvider === "radare2"
+      ? [radare2]
+      : [
+          radare2,
+          new HopperProvider(
+            config,
+            logger,
+            environment,
+            platform,
+            LINUX_HOPPER_LAUNCHER_VERIFICATION,
+          ),
+          new GhidraProvider(config, logger, environment),
+          new IdaProvider(config, environment, (registration, selected) =>
+            createIdaMcpConnection(registration, selected, { platform }),
+          ),
+          new KunaProvider(environment, {
+            regexMatchingDeadline: config.regexMatchingDeadline,
+            regexWorkerHeapRequest: config.regexWorkerHeapRequest,
+          }),
+        ];
   const auxiliaryDeclarations = auxiliaryAnalysisProviderDeclarations(
     environment,
     platform,
@@ -98,7 +108,7 @@ const composeDeepBinarySession = (
     );
   return composeBinarySession(
     new AnalysisProviderRegistry(
-      [hopper, ghidra, ida, kuna],
+      providers,
       config.analysisProvider,
       nativeInspectionAvailable ? isAppleDispatchMetadataTarget : undefined,
     ),

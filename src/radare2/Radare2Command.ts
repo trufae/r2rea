@@ -1,3 +1,4 @@
+import type { CapabilityDescriptor } from "../ports/AnalysisProvider.js";
 import { absoluteCallerPath } from "../filesystem/callerPath.js";
 import type { Radare2Input } from "../domain/reverseEngineering.js";
 
@@ -48,3 +49,22 @@ export const radare2CommandLimitations = (
         "Raw mapping bypasses format loaders. Use omj to verify the effective map.",
       ]),
 ];
+
+export const RADARE2_OPERATIONS = [
+  "list_documents",
+  "list_procedures",
+  "search_procedures",
+  "list_strings",
+  "search_strings",
+  "procedure_address",
+  "address_name",
+  "procedure_info",
+  "read_function_instructions",
+  "analyze_function",
+  "resolve_containing_procedure",
+  "procedure_assembly",
+  "procedure_pseudo_code",
+  "procedure_callers",
+  "procedure_callees",
+  "xrefs",
+] as const satisfies readonly CapabilityDescriptor["operation"][];

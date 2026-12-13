@@ -41,6 +41,24 @@ The upstream distribution still uses `npx rea-agents setup` and
 `npx rea-agents@latest setup`. Those commands install upstream REA.
 Use the checkout commands above for this fork.
 
+## Native analysis
+
+The default native engine is radare2 5.9 or later. Try a single ELF, PE or
+thin Mach-O file. Use the exact name or address from the first command in
+place of `main` if needed.
+
+```sh
+r2rea list-procedures ./program
+r2rea instructions ./program main
+r2rea decompile ./program main
+r2rea function ./program main
+```
+
+In MCP, open the file with `open_binary`. Procedure and string searches,
+address lookups, direct callers, callees, references, instructions and
+pseudocode share a radare2 session. Static analysis can miss indirect calls.
+The pseudocode is an interpretation of the compiled code.
+
 ## Files and radare2 plugins
 
 Run `r2rea doctor --provider radare2` to see which optional plugins are loaded.
