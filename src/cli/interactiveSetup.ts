@@ -200,18 +200,6 @@ const selectSetupActions = async (
       if (included) selectedActionIds.push(skill.id);
     }
   }
-  const hopper = actions.find(({ kind }) => kind === "install_hopper");
-  if (hopper !== undefined) {
-    const included = await confirm({
-      ...promptStreams,
-      ...(signal === undefined ? {} : { signal }),
-      message: "Install Hopper for deep binary analysis?",
-      initialValue: false,
-      vertical: accessible,
-    });
-    if (isCancel(included)) return undefined;
-    if (included) selectedActionIds.push(hopper.id);
-  }
   return selectedActionIds;
 };
 

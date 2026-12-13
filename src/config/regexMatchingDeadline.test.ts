@@ -1,7 +1,5 @@
 import { expect, it, vi } from "vitest";
 
-import { HopperProvider } from "../hopper/HopperProvider.js";
-import { silentLogger } from "../logger.js";
 import { projectAnalysisError } from "../domain/analysisErrorProjection.js";
 import {
   MAX_NODE_TIMER_DELAY_MS,
@@ -117,20 +115,6 @@ it("uses selected regex budgets for provider capabilities", () => {
     conflicting.REA_REGEX_WORKER_HEAP_REQUEST_MIB,
   );
   try {
-    const providers = [
-      new HopperProvider(parsed.value, silentLogger, conflicting),
-    ];
-    for (const provider of providers) {
-      for (const operation of ["search_procedures", "search_strings"]) {
-        const facts = provider
-          .capabilities()
-          .find((item) => item.operation === operation)
-          ?.limitations.join(" ");
-        expect(facts).toContain("10000 ms matching deadline (source setting)");
-        expect(facts).toContain("256 MiB worker heap request (source setting)");
-      }
-    }
-
     const defaults = parseConfig({});
     if (!defaults.ok) throw defaults.error;
     expect(defaults.value).toMatchObject({

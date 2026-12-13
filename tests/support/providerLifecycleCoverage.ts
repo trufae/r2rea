@@ -499,55 +499,6 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
       ),
     ),
   ),
-  hopper: {
-    ownership: "process",
-    stages: {
-      launch: covered(
-        test(
-          "tests/acceptance/providers/hopperStartupRecovery.test.ts",
-          "recovers a denied Hopper launch through the same stdio MCP session and CLI",
-        ),
-        test(
-          "tests/boundary/providers/hopper/hopperClient.protocol.test.ts",
-          "records process exit code, stage, and restart guidance on unexpected exit",
-        ),
-      ),
-      handshake: covered(
-        test(
-          "tests/boundary/providers/hopper/hopperClient.health.test.ts",
-          "reports launch work until the first authenticated handshake completes",
-        ),
-        test(
-          "tests/boundary/providers/hopper/hopperClient.handshakeRecovery.test.ts",
-          "recovers an application exit after the first valid handshake occurs during cleanup",
-        ),
-      ),
-      operation: covered(
-        test(
-          "tests/boundary/providers/hopper/hopperClient.protocol.test.ts",
-          "does not start cold and preserves normal dispatch once ready",
-        ),
-      ),
-      cancel: covered(
-        test(
-          "tests/boundary/providers/hopper/hopperClient.progress.test.ts",
-          "cancels and ignores late responses without corrupting the session",
-        ),
-      ),
-      cleanup: covered(
-        test(
-          "tests/boundary/providers/hopper/hopperClient.cleanupRetry.test.ts",
-          "retains failed startup cleanup until an owned process and its backing image are closed",
-        ),
-      ),
-      retry: covered(
-        test(
-          "tests/boundary/providers/hopper/hopperClient.cleanupRetry.test.ts",
-          "retries a failed lease release after document, process, and runtime cleanup are confirmed",
-        ),
-      ),
-    },
-  },
   "il2cpp-metadata": inProcess(
     covered(
       test(

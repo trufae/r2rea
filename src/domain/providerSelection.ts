@@ -18,7 +18,6 @@ export const analysisProviderSelectorSchema = z.union([
 /** Providers that analyze native machine code, such as a Windows .exe. */
 export const NATIVE_ANALYSIS_PROVIDER_IDS: ReadonlySet<string> = new Set([
   "radare2",
-  "hopper",
 ]);
 
 /** Stable reasons a deep provider cannot participate in target selection. */

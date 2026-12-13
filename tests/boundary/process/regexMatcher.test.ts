@@ -12,7 +12,6 @@ import {
   MINIMUM_REGEX_WORKER_HEAP_REQUEST_MIB,
 } from "../../../src/domain/analysisResourceLimits.js";
 import { ok } from "../../../src/domain/result.js";
-import { HopperRegexSearch } from "../../../src/hopper/HopperRegexSearch.js";
 import { projectAnalysisError } from "../../../src/domain/analysisErrorProjection.js";
 import {
   launchRegexMatchingLimitation,
@@ -598,42 +597,6 @@ it("names the rejected pattern field for a default invalid-pattern refusal", asy
       ],
     },
   });
-});
-
-it("keeps Hopper's result projection and invalid-pattern contract with the shared worker", async () => {
-  const search = new HopperRegexSearch({
-    callTool: async () =>
-      ok([
-        { address: "0x10", value: "Δelta" },
-        { address: "0x20", value: "other" },
-      ]),
-  });
-  expect(
-    await search.execute("search_strings", { pattern: "^δ", mode: "regex" }),
-  ).toEqual(ok([{ address: "0x10", value: "Δelta" }]));
-  const invalid = await search.execute("search_strings", {
-    pattern: "[",
-    mode: "regex",
-  });
-  if (invalid.ok) throw new Error("Expected invalid-pattern refusal");
-  expect(projectAnalysisError(invalid.error)).toMatchObject({
-    code: "invalid_request",
-    category: "invalid_input",
-    message: expect.stringContaining("Invalid regex pattern"),
-    remediation: { action: expect.stringMatching(/pattern.*mode literal/u) },
-    recovery: { kind: "inspect_input_contract", operation: "search_strings" },
-    details: {
-      operation: "search_strings",
-      issues: [
-        {
-          path: ["pattern"],
-          reason: "invalid_format",
-          message: expect.stringContaining("Invalid regular expression"),
-        },
-      ],
-    },
-  });
-  await search.close();
 });
 
 it("matches a 1M inventory inside a constrained 16 MiB worker heap without structured-clone OOM", async () => {

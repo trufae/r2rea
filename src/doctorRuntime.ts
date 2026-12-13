@@ -4,26 +4,13 @@ import {
   type DoctorHost,
   type DoctorProviderConfiguration,
 } from "./application/Doctor.js";
-import type {
-  DoctorCheck,
-  DoctorProviderInspection,
-} from "./ports/DoctorProviderInspection.js";
-import { fileURLToPath } from "node:url";
+import type { DoctorProviderInspection } from "./ports/DoctorProviderInspection.js";
 import { readDesktopBuildFacts } from "./desktop/DesktopBuildDoctorFacts.js";
-import {
-  JADX_DOCTOR_SETTINGS,
-  inspectJadxProvider,
-} from "./android/JadxDoctor.js";
 import {
   RADARE2_DOCTOR_SETTINGS,
   inspectRadare2Provider,
   radare2SettingAffectsProbe,
 } from "./radare2/Radare2Doctor.js";
-import { selectLinuxPrivateDisplayStrategy } from "./hopper/LinuxPrivateDisplayProbe.js";
-import {
-  createMacHopperPythonHost,
-  inspectMacHopperPython,
-} from "./hopper/MacHopperPython.js";
 import { ok } from "./domain/result.js";
 import { cancelledBy, carriedReason } from "./domain/analysisErrorCore.js";
 import { ProviderCleanupError } from "./domain/providerCleanupError.js";
@@ -59,12 +46,6 @@ import {
   userConfigLocationSettings,
 } from "./application/UserConfigurationLocation.js";
 import { loadUserConfigurationDefaults } from "./application/UserConfigurationStore.js";
-import {
-  inspectLinuxHopperPythonRuntime,
-  linuxHopperPythonUnavailable,
-} from "./application/LinuxHopperPython.js";
-import { settleConcurrent } from "./application/settleConcurrent.js";
-
 /**
  * A selected client's own environment, when its registration records one.
  * Provider checks read the terminal by default; a caller that asked about one
@@ -251,15 +232,12 @@ const readSelectedRegistration = async (
 
 /** Registration settings read by each provider's readiness probe. */
 const PROVIDER_SETTINGS: Readonly<Record<string, readonly string[]>> = {
-  jadx: JADX_DOCTOR_SETTINGS,
   radare2: RADARE2_DOCTOR_SETTINGS,
 };
 
 /**
  * Whether a setting an unresolved expression removed is one this probe actually
- * reads for the configuration the client supplied. A literal `JAVA_HOME` and
- * jar path make JADX never consult `PATH`, so failing that probe closed would
- * report `unknown` for a provider that has everything it needs.
+ * reads in the effective registration environment.
  */
 export const settingAffectsProbe = (
   id: string,
@@ -267,12 +245,7 @@ export const settingAffectsProbe = (
   environment: Readonly<Record<string, string | undefined>>,
   platform: NodeJS.Platform,
 ): boolean => {
-  const read = (key: string) =>
-    environment[platform === "win32" ? key.toUpperCase() : key];
   switch (id) {
-    case "jadx":
-      // Java comes from JAVA_HOME when it is explicit; only then is PATH unused.
-      return name !== "PATH" || read("JAVA_HOME") === undefined;
     case "radare2":
       return radare2SettingAffectsProbe(name, environment, platform);
     default:
@@ -308,7 +281,6 @@ const providerSettingOrigins = (
 
 const PROVIDER_CONFIGURATION_KEYS: Readonly<Record<string, string>> = {
   radare2: "REA_R2_COMMAND",
-  jadx: "REA_JADX_MCP_JAR",
 };
 
 const providerConfigurationPresent = (
@@ -385,7 +357,6 @@ export const createSystemDoctorHost = (
   host: HostPlatform = HOST_PLATFORM,
   savedDefaults?: ReadonlySet<string>,
   registrationScope: "user" | "all" = "all",
-  engineScope: "radare2" | "all" = "all",
 ): DoctorHost => {
   const { platform } = host;
   const projectDirectory =
@@ -420,9 +391,8 @@ export const createSystemDoctorHost = (
     }
     return read;
   };
-  const radare2Only = engineScope === "radare2";
   return systemDoctorHost({
-    radare2Only,
+    radare2Only: true,
     environment,
     platform,
     architecture: host.architecture,
@@ -530,22 +500,15 @@ export const createSystemDoctorHost = (
         failure,
       } = configuration;
       if (failure !== undefined)
-        return (radare2Only ? ["radare2"] : Object.keys(PROVIDER_SETTINGS)).map(
-          (id) =>
-            unresolvedProviderInspection(
-              id,
-              providerConfigurationPresent(id, inspectionEnvironment)
-                ? true
-                : null,
-              failure,
-            ),
+        return Object.keys(PROVIDER_SETTINGS).map((id) =>
+          unresolvedProviderInspection(
+            id,
+            providerConfigurationPresent(id, inspectionEnvironment)
+              ? true
+              : null,
+            failure,
+          ),
         );
-      const jadxUnresolved = unresolvedProvider(
-        "jadx",
-        unresolved,
-        inspectionEnvironment,
-        platform,
-      );
       const radare2Unresolved = unresolvedProvider(
         "radare2",
         unresolved,
@@ -558,24 +521,7 @@ export const createSystemDoctorHost = (
           : inspectRadare2Provider(inspectionEnvironment, {
               signal: inspectionSignal,
             });
-      const inspections = radare2Only
-        ? [await probeRadare2()]
-        : await settleConcurrent([
-            jadxUnresolved !== undefined
-              ? Promise.resolve(jadxUnresolved)
-              : withProbeResourceScope(
-                  resourceScope,
-                  "jadx-doctor",
-                  (probeScope) =>
-                    inspectJadxProvider(
-                      inspectionEnvironment,
-                      probeScope,
-                      host,
-                      inspectionSignal,
-                    ),
-                ),
-            probeRadare2(),
-          ]);
+      const inspections = [await probeRadare2()];
       return inspections.map((inspection) =>
         providerSettingOrigins(
           inspection,
@@ -585,166 +531,5 @@ export const createSystemDoctorHost = (
       );
     },
     desktopBuildFacts: readDesktopBuildFacts,
-    linuxDemoRuntimeCheck: (
-      resourceScope,
-      inspectionSignal,
-      probeEnvironment,
-    ) =>
-      withProbeResourceScope(
-        resourceScope,
-        "hopper-demo-runtime",
-        (probeScope) =>
-          inspectLinuxHopperDemoRuntime(
-            probeEnvironment,
-            probeScope,
-            inspectionSignal,
-          ),
-      ),
-    macHopperPythonCheck: ({
-      launcherPath,
-      run,
-      resourceScope,
-      signal: inspectionSignal,
-      environment: probeEnvironment,
-    }) =>
-      withProbeResourceScope(resourceScope, "hopper-python", (probeScope) =>
-        inspectMacHopperPython(
-          createMacHopperPythonHost({
-            run,
-            environment: probeEnvironment,
-            architecture: host.architecture,
-            resourceScope: probeScope,
-            signal: inspectionSignal,
-          }),
-          launcherPath,
-        ),
-      ),
   });
-};
-
-const HOPPER_DEMO_HELPER_PATH = fileURLToPath(
-  new URL("../scripts/hopper-demo-x11.py", import.meta.url),
-);
-
-const inspectLinuxHopperDemoRuntime = async (
-  environment: Readonly<NodeJS.ProcessEnv>,
-  resourceScope: RetainedResourceScope,
-  signal?: AbortSignal,
-): Promise<DoctorCheck> => {
-  const selection = await selectLinuxPrivateDisplayStrategy({
-    helperPath: HOPPER_DEMO_HELPER_PATH,
-    environment,
-    ...(signal === undefined ? {} : { signal }),
-  });
-  if (!selection.ok && selection.cleanup !== undefined) {
-    const { lease, reason } = selection.cleanup;
-    resourceScope.retain(lease.asCloseOwner(), "hopper-private-display-probe");
-    const cleanup = {
-      reason,
-      resources: [
-        ...(lease.cleanupResources ?? ["hopper-private-display-probe"]),
-      ],
-    };
-    const diagnostics = {
-      hopper_demo_runtime: { private_display: { ...selection.diagnostic } },
-    };
-    const failure =
-      signal?.aborted === true
-        ? cancelledBy("doctor", signal, { cleanup, diagnostics })
-        : new ProviderCleanupError(
-            "hopper",
-            cleanup.resources,
-            { reason, ...diagnostics },
-            { operation: "doctor" },
-          );
-    new AnalysisCleanupLeaseGroup(failure, [lease]);
-    throw failure;
-  }
-  if (signal?.aborted === true)
-    throw cancelledBy("doctor", signal, {
-      diagnostics: {
-        hopper_demo_runtime: { private_display: { ...selection.diagnostic } },
-      },
-    });
-  const python = await inspectLinuxHopperPythonRuntime(environment, signal);
-  const pythonFailure = !python.ok
-    ? python.error
-    : python.value.library.status !== "loadable"
-      ? linuxHopperPythonUnavailable(python.value.library)
-      : undefined;
-  const pythonDiagnostic = {
-    scope: "system_interpreter",
-    hopper_interpreter: "unknown",
-    ...(python.ok
-      ? { status: "observed", ...python.value }
-      : {
-          status: "unknown",
-          reason: python.error.reason,
-          message: python.error.message,
-        }),
-  };
-  const value = selection.diagnostic;
-  const detail = [
-    `strategy=${selection.strategy}`,
-    `socket_directory=${value.socket_directory}`,
-    `mode=${value.socket_directory_mode ?? "unknown"}`,
-    `mount_read_only=${String(value.mount_read_only)}`,
-    `effective_mode=${value.effective_socket_directory_mode ?? "unknown"}`,
-    `effective_mount_read_only=${String(value.effective_mount_read_only)}`,
-    `wsl=${String(value.wsl)}`,
-    `system_python=${python.ok ? python.value.library.status : "unknown"}`,
-  ].join("; ");
-  const details = {
-    private_display: { ...value },
-    embedded_python: pythonDiagnostic,
-  };
-  if (!python.ok && python.error.reason === "cancelled")
-    throw cancelledBy("doctor", carriedReason(python.error.cause), {
-      diagnostics: { hopper_demo_runtime: details },
-    });
-  if (selection.ok && pythonFailure === undefined)
-    return {
-      name: "hopper-demo-runtime",
-      ok: true,
-      classification: "healthy",
-      detail,
-      details,
-    };
-  const missingDependency =
-    value.failure_code === "runtime_dependency_unavailable" ||
-    value.failure_code === "x11_authorization_failed" ||
-    (python.ok && python.value.library.status === "unavailable");
-  const pythonRemediation =
-    pythonFailure === undefined
-      ? undefined
-      : pythonFailure.reason === "runtime_unavailable"
-        ? pythonFailure.message +
-          " On a supported system run r2rea setup --install-hopper, then rerun r2rea doctor --provider hopper. This checks the system interpreter; a custom Hopper Python interpreter needs its own matching shared runtime."
-        : pythonFailure.reason === "configuration_unknown"
-          ? pythonFailure.message +
-            " Inspect this interpreter's shared-runtime configuration, then rerun r2rea doctor --provider hopper."
-          : pythonFailure.message +
-            " Retry r2rea doctor --provider hopper and inspect /usr/bin/python3 if its runtime remains unknown.";
-  const displayRemediation = selection.ok
-    ? undefined
-    : value.failure_code === "x11_socket_directory_unusable"
-      ? "Enable unprivileged user and mount namespaces, or provide a writable mode-1777 /tmp/.X11-unix directory. Do not mutate the current host mount with sudo; then rerun r2rea doctor --provider hopper."
-      : value.failure_code === "runtime_dependency_unavailable" ||
-          value.failure_code === "x11_authorization_failed"
-        ? "Install Xvfb, xauth, Python 3, libX11, and libXtst, then rerun r2rea doctor --provider hopper."
-        : "Inspect the private-display diagnostic, correct the reported local condition, and rerun r2rea doctor --provider hopper.";
-  return {
-    name: "hopper-demo-runtime",
-    ok: false,
-    classification: missingDependency
-      ? "missing_dependency"
-      : selection.ok
-        ? "unknown"
-        : "config_drift",
-    detail,
-    details,
-    remediation: [pythonRemediation, displayRemediation]
-      .filter((message) => message !== undefined)
-      .join(" "),
-  };
 };

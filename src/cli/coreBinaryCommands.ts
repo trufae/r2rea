@@ -63,10 +63,10 @@ export const registerCoreBinaryCommands = (
   registerContractBinaryCommands(cli, logger, run);
 };
 
-/** The CLI has no Hopper document selection; it opens one target per call. */
+/** The CLI opens one target per call. */
 const noDocument = {
   document:
-    "The CLI opens one target per invocation and selects no Hopper document",
+    "The CLI opens one target per invocation. Use the target path to select a document.",
 } as const;
 
 const program = nativeTarget("App or program path", true);

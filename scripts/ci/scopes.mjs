@@ -195,14 +195,6 @@ const PATH_SCOPES = {
     "src/domain/n64Rom*.ts",
     "src/artifacts/PsxExeArtifactReader*.ts",
     "src/domain/psxExe*.ts",
-    "src/hopper/BridgeLauncher.ts",
-    "src/hopper/HopperErrors.ts",
-    "tests/boundary/providers/hopper/hopperMacLaunchArguments.test.ts",
-    "tests/acceptance/providers/hopperStartupRecovery.test.ts",
-    "tests/boundary/providers/hopper/hopperClient.helperFailure.test.ts",
-    "tests/boundary/providers/hopper/bridgeBootstrapCleanup.test.ts",
-    "tests/boundary/providers/hopper/bridgeTargetLease.integration.test.ts",
-    "tests/boundary/cli/hopperLaunchFailureCli.test.ts",
     "src/artifacts/NativeDmg*.ts",
     "src/native/Apple*",
     "src/native/NativeMacOS*",
@@ -336,9 +328,6 @@ const PATH_SCOPES = {
     // are built from. Check a change to either side before merge, not after.
     "tests/fixtures/fakeLauncher.mjs",
     "tests/fixtures/fakeHopper*.mjs",
-    "bridge/hopper_bridge.py",
-    "src/hopper/HopperReplyContracts.ts",
-    "src/hopper/HopperProvider.ts",
     // The contracts import native domain schemas transitively; cover them
     // all rather than a hand list that drifts.
     "src/domain/native/!(*.test).ts",
@@ -392,7 +381,6 @@ const PATH_SCOPES = {
     "tests/boundary/filesystem/asarInventoryFreshness.test.ts",
     "tests/boundary/filesystem/javascript-applications/javascriptArtifactReconstruction.test.ts",
     "tests/boundary/providers/adb/adbInputSnapshotOwnership.test.ts",
-    "tests/boundary/providers/hopper/hopperClient.cleanupRetry.test.ts",
     "src/windows/WindowsNativeLoader.test.ts",
     "src/windows/WindowsOwnedProcess.test.ts",
     "src/process/ProcessOwnership.test.ts",
@@ -882,7 +870,6 @@ export const CI_FLAGS = Object.keys(CI_LANES);
 // broad inputs.
 export const MANUAL_VERIFIERS = [
   "scripts/verify-real-electron.mjs",
-  "scripts/verify-real-hopper*.mjs",
   "scripts/verify-*-client.mjs",
   "scripts/verify-native-agent-client.mjs",
   "scripts/verify-jeb.mjs",

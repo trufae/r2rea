@@ -83,10 +83,6 @@ import { FRIDA_PROVIDER_IDENTITY } from "../frida/FridaProviderIdentity.js";
 import { GDB_PROVIDER_IDENTITY } from "../gdb/GdbProviderIdentity.js";
 import { GO_BINARY_PROVIDER_IDENTITY } from "../go/GoBinaryProviderIdentity.js";
 import { GPU_CODE_OBJECTS_PROVIDER_IDENTITY } from "../gpu/GpuCodeObjectsProviderIdentity.js";
-import {
-  HOPPER_OPERATIONS,
-  HOPPER_PROVIDER_IDENTITY,
-} from "../hopper/HopperProviderMetadata.js";
 import { IL2CPP_METADATA_PROVIDER_IDENTITY } from "../il2cpp/Il2CppMetadataProviderIdentity.js";
 import { V8_INSPECTOR_PROVIDER_IDENTITY } from "../inspector/providerIdentity.js";
 import { WAKARU_PROVIDER_IDENTITY } from "../javascript/recovery/WakaruProviderIdentity.js";
@@ -347,9 +343,6 @@ export const CAPABILITY_DECLARATIONS = {
     HARMONY_APPLICATION_PROVIDER,
     "project_harmony_application_graph",
   ),
-  hopper: {
-    providers: [providerBinding(HOPPER_PROVIDER_IDENTITY, HOPPER_OPERATIONS)],
-  },
   il2cppMetadata: {
     providers: [
       providerBinding(IL2CPP_METADATA_PROVIDER_IDENTITY, {

@@ -335,12 +335,6 @@ export const ENTRY_FILES = Object.freeze(
       ],
       go: ["GoBinaryProvider.ts", "GoBinaryProviderIdentity.ts"],
       gpu: ["GpuCodeObjectsProvider.ts", "GpuCodeObjectsProviderIdentity.ts"],
-      hopper: [
-        "HopperProvider.ts",
-        "HopperProviderMetadata.ts",
-        "LinuxPrivateDisplayProbe.ts",
-        "MacHopperPython.ts",
-      ],
       il2cpp: [
         "Il2CppMetadataProviderIdentity.ts",
         "Il2cppMetadataProvider.ts",

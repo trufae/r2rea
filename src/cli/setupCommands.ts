@@ -4,10 +4,7 @@ import { z } from "zod";
 
 import { omitEnvironmentSettings } from "../process/snapshotEnvironment.js";
 import type { DoctorScope } from "../application/Doctor.js";
-import {
-  DESKTOP_BUILD_PROVIDER_ID,
-  DOCTOR_PROVIDER_IDS,
-} from "../domain/doctorProviderIds.js";
+import { DESKTOP_BUILD_PROVIDER_ID } from "../domain/doctorProviderIds.js";
 import {
   isSetupFailure,
   type SetupOptions,
@@ -63,17 +60,13 @@ const registerSetupCommand = (
   savedDefaults: ReadonlySet<string> | undefined,
 ): void => {
   registerCliCommand(cli, CLI_COMMANDS.setup, {
-    description: "Configure agent integrations and optional analysis providers",
+    description: "Configure R2REA agent integrations",
     outputPolicy: "agent-only",
     options: z.object({
       yes: z
         .boolean()
         .default(false)
         .describe("Approve user-owned setup actions without prompting"),
-      installHopper: z
-        .boolean()
-        .default(false)
-        .describe("Also approve Hopper installation with --yes"),
       desktopBuild: z
         .boolean()
         .default(false)
@@ -166,7 +159,7 @@ const registerDoctorCommand = (
         .default([])
         .describe("Agent registration whose readiness is required; repeatable"),
       provider: z
-        .array(z.enum(DOCTOR_PROVIDER_IDS))
+        .array(z.enum(["radare2", DESKTOP_BUILD_PROVIDER_ID]))
         .default([])
         .describe(
           "Deep-analysis provider, or desktop_build for a desktop build host, whose readiness is required",
@@ -192,9 +185,6 @@ const registerDoctorCommand = (
               HOST_PLATFORM,
               savedDefaults,
               "all",
-              options.provider.every((id) => id === "radare2")
-                ? "radare2"
-                : "all",
             ),
             doctorScope(options),
           );
@@ -277,7 +267,6 @@ const registerMaintenanceCommands = (
 
 interface SetupCommandOptions {
   readonly yes: boolean;
-  readonly installHopper: boolean;
   readonly desktopBuild: boolean;
   readonly installAgentenv: boolean;
   readonly client: readonly string[];
@@ -322,7 +311,6 @@ const runSetupCommand = async (
         HOST_PLATFORM,
         savedDefaults,
         "user",
-        options.installHopper ? "all" : "radare2",
       ),
       environment,
       savedDefaults,
@@ -376,17 +364,15 @@ const setupRunOptions = (
   const agentIntegrationSelected =
     options.allDetected || hasSelectedClients || desktopBuild;
   const hasExplicitScope =
-    agentIntegrationSelected ||
-    options.skill !== undefined ||
-    options.installHopper;
+    agentIntegrationSelected || options.skill !== undefined;
   const installSkill = options.skill ?? agentIntegrationSelected;
   return {
     approved: options.yes && !options.dryRun,
-    installHopper: options.installHopper,
+    installHopper: false,
     structured: input.structuredOutput || options.dryRun,
     dryRun: options.dryRun,
     allDetectedClients: options.allDetected,
-    proposeHopper: options.installHopper,
+    proposeHopper: false,
     ...(desktopBuild
       ? { desktopBuild: true, installAgentenv: options.installAgentenv }
       : {}),
@@ -406,7 +392,7 @@ const setupRunOptions = (
             clients: options.client,
             ...(hasSkillClients ? { skillClients: options.skillClient } : {}),
             providers: [
-              ...(options.installHopper ? ["hopper"] : []),
+              "radare2",
               ...(desktopBuild ? [DESKTOP_BUILD_PROVIDER_ID] : []),
             ],
             skill: installSkill,

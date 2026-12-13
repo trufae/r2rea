@@ -45,19 +45,6 @@ export const NUMERIC_LIMIT_REGISTRY = [
       "Caps how many debugger sessions the session manager created at startup will admit. Changing the pool size of a manager that already exists requires a new REA process.",
   },
   {
-    name: "REA_HOPPER_DEMO_DIALOG_TIMEOUT_MS",
-    update_mode: "restart",
-    policy: "restart-only",
-    read: "startup",
-    reason:
-      "The Linux private-display adapter reads this watch from the process environment when that helper starts. A running adapter does not observe a value stored only in the REA process.",
-    provenance: {
-      kind: "external-reader",
-      source: "scripts/hopper-demo-x11.py",
-      witness: "tests/boundary/providers/hopper/linuxPrivateDisplay.test.ts",
-    },
-  },
-  {
     name: "REA_JADX_ACTIVE_PROCESSOR_COUNT",
     update_mode: "restart",
     policy: "restart-only",
@@ -128,21 +115,6 @@ export const NUMERIC_LIMIT_REGISTRY = [
     read: "startup",
     reason:
       "Sizes one MCP tools/list page for the server created at process start. A running server does not rebuild that page budget for a new value.",
-  },
-  {
-    name: "REA_RECONNECT_TIMEOUT_SECONDS",
-    update_mode: "restart",
-    policy: "restart-only",
-    read: "startup",
-    reason:
-      "Fixed 30-second value written into the Hopper bridge helper from HOPPER_SHUTDOWN_TIMEOUT_MS. It is not a caller-selected launch setting.",
-    provenance: {
-      kind: "generated-control",
-      source: "bridge/hopper_bridge.py",
-      generator: "src/hopper/BridgeLauncher.ts",
-      generatorWitness: "src/hopper/bridgeBootstrapLimit.test.ts",
-      witness: "tests/boundary/providers/hopper/hopperBridgeReconnect.test.ts",
-    },
   },
   {
     name: "REA_SWIFTC_COMPILE_TIMEOUT_MS",

@@ -146,17 +146,17 @@ const registerCapabilityCommands = (
 const registerNativeCommands = (register: NativeRegistrar): void => {
   const machoTarget = { description: "Mach-O or app path" };
   register(contractNamed(NATIVE_TOOL_CONTRACTS, "inspect_macho"), {
-    description: "Run inspect_macho without launching Hopper",
+    description: "Run inspect_macho",
     sessionTarget: machoTarget,
     evidenceDelivery: true,
   });
   for (const tool of ["inspect_signature", "list_architectures"] as const)
     register(contractNamed(NATIVE_TOOL_CONTRACTS, tool), {
-      description: `Run ${tool} without launching Hopper`,
+      description: `Run ${tool}`,
       sessionTarget: machoTarget,
     });
   register(contractNamed(NATIVE_TOOL_CONTRACTS, "inspect_plist"), {
-    description: "Parse app plist metadata without launching Hopper",
+    description: "Parse app plist metadata",
     sessionTarget: { description: "App, Mach-O or plist path" },
     fields: {
       path: {
@@ -167,7 +167,7 @@ const registerNativeCommands = (register: NativeRegistrar): void => {
     },
   });
   register(contractNamed(NATIVE_TOOL_CONTRACTS, "demangle_swift"), {
-    description: "Demangle Swift symbols without Hopper",
+    description: "Demangle Swift symbols",
     sessionTarget: {
       description: "Artifact path used for evidence identity",
     },

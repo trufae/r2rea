@@ -3,8 +3,6 @@ import { compareUnicodeCodePoints } from "../domain/unicodeCodePointOrder.js";
 /** Explicit registration seeds setup may copy from the launch environment. */
 export const SELECTED_REGISTRATION_SETTINGS = [
   "JAVA_HOME",
-  "HOPPER_LAUNCHER_PATH",
-  "HOPPER_LOADER_ARGS_JSON",
   "REA_ILSPY_CMD_PATH",
   "REA_ADB_PATH",
   "REA_APKTOOL_COMMAND",
@@ -51,8 +49,6 @@ export const SELECTED_REGISTRATION_SETTINGS = [
   "REA_BRIDGE_MAX_REPLY_BYTES",
   "REA_CAPTURE_DECODER_OLD_GENERATION_MIB",
   "REA_CAPTURE_PACKET_JSON_EXPANSION_BYTES",
-  "REA_HOPPER_CALLER_SCAN_BUDGET_MS",
-  "REA_HOPPER_STARTUP_TIMEOUT_MS",
   "REA_JEB_MCP_URL",
   "REA_JEB_MCP_TIMEOUT_MS",
   "REA_JAVASCRIPT_MEMBER_MUTATION_ALIAS_STATES",
@@ -82,10 +78,7 @@ export const SELECTED_REGISTRATION_SETTINGS = [
  * registration settings echo explicit selections. Update maintenance does not
  * run that discovery, so it cannot tell what setup would write for these.
  */
-export const DISCOVERED_REGISTRATION_SETTINGS = [
-  "HOPPER_LAUNCHER_PATH",
-  "JAVA_HOME",
-] as const;
+export const DISCOVERED_REGISTRATION_SETTINGS = ["JAVA_HOME"] as const;
 
 /** Explicit selections override discovered defaults even when a provider is unavailable.
  * This is a registration policy, not a prefix match against the ambient environment.

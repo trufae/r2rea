@@ -1,4 +1,3 @@
-import type { AnalysisProviderCandidate } from "../ports/AnalysisProvider.js";
 import { Radare2Provider } from "../radare2/Radare2Provider.js";
 import type { SessionLimitationDelivery } from "../application/binary/SessionLimitationContext.js";
 import type { AnalysisSettingsReader } from "../domain/analysisSettings.js";
@@ -7,7 +6,6 @@ import { isAppleDispatchMetadataTarget } from "../domain/native/objcSwiftMetadat
 import { snapshotEnvironment } from "../process/snapshotEnvironment.js";
 import type { AppConfig } from "../config/types.js";
 import type { BinarySession } from "../application/binary/BinarySession.js";
-import { HopperProvider } from "../hopper/HopperProvider.js";
 import type { Logger } from "pino";
 import {
   auxiliaryAnalysisProviderDeclarations,
@@ -15,7 +13,6 @@ import {
 } from "./auxiliaryAnalysisProviders.js";
 import { AnalysisProviderRegistry } from "../application/binary/AnalysisProviderRegistry.js";
 import { composeBinarySession } from "../application/binary/BinarySessionComposition.js";
-import { LINUX_HOPPER_LAUNCHER_VERIFICATION } from "../application/LinuxHopper.js";
 import { LazyAnalysisProvider } from "../application/binary/LazyAnalysisProvider.js";
 import { HOST_PLATFORM } from "../platform/HostPlatform.js";
 import { createBundleResourceFactory } from "./bundleResources.js";
@@ -68,18 +65,6 @@ const composeDeepBinarySession = (
   const platform = HOST_PLATFORM.platform;
   const environment = snapshotEnvironment(selectedEnvironment, platform);
   const radare2 = new Radare2Provider(environment, config);
-  // Only explicitly requested legacy workflows may start a second engine.
-  const providers: AnalysisProviderCandidate[] = [radare2];
-  if (config.analysisProvider === "hopper")
-    providers.push(
-      new HopperProvider(
-        config,
-        logger,
-        environment,
-        platform,
-        LINUX_HOPPER_LAUNCHER_VERIFICATION,
-      ),
-    );
   const auxiliaryDeclarations = auxiliaryAnalysisProviderDeclarations(
     environment,
     platform,
@@ -94,7 +79,7 @@ const composeDeepBinarySession = (
     );
   return composeBinarySession(
     new AnalysisProviderRegistry(
-      providers,
+      [radare2],
       config.analysisProvider,
       nativeInspectionAvailable ? isAppleDispatchMetadataTarget : undefined,
     ),

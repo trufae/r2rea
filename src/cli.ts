@@ -156,7 +156,7 @@ const CLI_COMMAND_MODULES: CliCommandModules = {
 };
 
 /**
- * Build the complete one-shot Incur CLI without starting Hopper at import time.
+ * Build the complete one-shot Incur CLI.
  * Analysis commands acquire and close their own sessions; bare `mcp` and
  * `--mcp` are intercepted by the executable dispatcher before this module loads.
  * One-shot commands load only their own registrars; see `cliLoader.ts`.

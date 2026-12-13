@@ -17,10 +17,10 @@ import { runDirectOnTarget } from "./contractCommandRunners.js";
 const executable = nativeTarget("Local executable path");
 const nativeApplication = nativeTarget("Local native executable or app path");
 
-/** The CLI has no Hopper document selection; it opens one target per call. */
+/** The CLI opens one target per call. */
 const noDocument = {
   document:
-    "The CLI opens one target per invocation and selects no Hopper document",
+    "The CLI opens one target per invocation. Use the target path to select a document.",
 } as const;
 
 /** Register native load-image, memory, and annotation CLI commands. */
@@ -35,14 +35,12 @@ export const registerCoreNativeCommands = (
     logger,
     contractNamed(OFFICIAL_TOOL_CONTRACTS, "annotate_native_function"),
     {
-      description:
-        "Edit function annotations and return refreshed analysis.",
+      description: "Edit function annotations and return refreshed analysis.",
       sessionTarget: executable,
       positionals: ["procedure"],
       fields: {
         procedure: {
-          description:
-            "Function name or address",
+          description: "Function name or address",
         },
         name: { description: "Analyst function name" },
         comment: { description: "Regular entry comment; empty text clears it" },

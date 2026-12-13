@@ -1040,8 +1040,6 @@ jobs:
           tests/acceptance/inesContainer.test.ts
           tests/boundary/filesystem/inesArtifact.test.ts
           tests/boundary/filesystem/inesCancellation.test.ts
-          tests/boundary/providers/hopper/bridgeBootstrapCleanup.test.ts
-          tests/boundary/providers/hopper/bridgeTargetLease.integration.test.ts
           tests/boundary/filesystem/installScript.test.ts
           tests/boundary/mcp/nativeSignatureTargetBindingMcp.test.ts
           src/process/capture/FilesystemSnapshot.test.ts
@@ -1227,7 +1225,6 @@ jobs:
           tests/boundary/filesystem/asarInventoryFreshness.test.ts
           tests/boundary/filesystem/javascript-applications/javascriptArtifactReconstruction.test.ts
           tests/boundary/providers/adb/adbInputSnapshotOwnership.test.ts
-          tests/boundary/providers/hopper/hopperClient.cleanupRetry.test.ts
           src/windows/WindowsNativeLoader.test.ts
           src/windows/WindowsOwnedProcess.test.ts
           src/process/ProcessOwnership.test.ts

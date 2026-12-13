@@ -1146,15 +1146,6 @@ const phaseBound = (budget) => {
 /** Restart-only bounds from the constants each owner parser enforces. */
 const restartOnlyBounds = (owners) => {
   const phases = owners.mcpBudgets.resolveMcpStartupBudgets({});
-  const reconnectSeconds = exportedNumber(
-    owners.hopperSession,
-    "HOPPER_SHUTDOWN_TIMEOUT_MS",
-  );
-  if (reconnectSeconds % 1000 !== 0)
-    throw new Error(
-      "HOPPER_SHUTDOWN_TIMEOUT_MS is not a whole number of seconds",
-    );
-  const seconds = reconnectSeconds / 1000;
   const restart = [
     bound(
       "REA_DEBUGGER_MAX_PENDING_COMMANDS",
@@ -1167,18 +1158,6 @@ const restartOnlyBounds = (owners) => {
       exportedNumber(owners.limits, "DEFAULT_DEBUGGER_MAX_SESSIONS"),
       exportedNumber(owners.limits, "MINIMUM_DEBUGGER_MAX_SESSIONS"),
       exportedNumber(owners.limits, "MAXIMUM_DEBUGGER_MAX_SESSIONS"),
-    ),
-    bound(
-      "REA_HOPPER_DEMO_DIALOG_TIMEOUT_MS",
-      exportedNumber(
-        owners.hopperStartup,
-        "DEFAULT_HOPPER_DEMO_DIALOG_TIMEOUT_MS",
-      ),
-      exportedNumber(
-        owners.hopperStartup,
-        "MINIMUM_HOPPER_DEMO_DIALOG_TIMEOUT_MS",
-      ),
-      exportedNumber(owners.limits, "MAX_NODE_TIMER_DELAY_MS"),
     ),
     bound(
       "REA_JADX_ACTIVE_PROCESSOR_COUNT",
@@ -1214,7 +1193,6 @@ const restartOnlyBounds = (owners) => {
       exportedNumber(owners.limits, "MINIMUM_MCP_TOOLS_LIST_PAGE_BYTES"),
       exportedNumber(owners.limits, "MAXIMUM_MCP_TOOLS_LIST_PAGE_BYTES"),
     ),
-    bound("REA_RECONNECT_TIMEOUT_SECONDS", seconds, seconds, seconds),
     bound(
       "REA_SWIFTC_COMPILE_TIMEOUT_MS",
       exportedNumber(
@@ -1265,8 +1243,6 @@ export const loadExportedNumericLimitBounds = async () => {
     settings,
     limits,
     registry,
-    hopperStartup,
-    hopperSession,
     jadx,
     mcpBudgets,
     mcpInput,
@@ -1277,8 +1253,6 @@ export const loadExportedNumericLimitBounds = async () => {
     source("../../src/domain/analysisSettingDefinitions.ts"),
     source("../../src/domain/analysisResourceLimits.ts"),
     source("../../src/domain/numericLimitRegistry.ts"),
-    source("../../src/hopper/HopperStartupFailure.ts"),
-    source("../../src/hopper/HopperSessionValues.ts"),
     source("../../src/android/JadxConfiguration.ts"),
     source("../../src/config/mcpStartupBudgets.ts"),
     source("../../src/config/mcpInputBudget.ts"),
@@ -1288,8 +1262,6 @@ export const loadExportedNumericLimitBounds = async () => {
   ]);
   const owners = {
     limits,
-    hopperStartup,
-    hopperSession,
     jadx,
     mcpBudgets,
     mcpInput,

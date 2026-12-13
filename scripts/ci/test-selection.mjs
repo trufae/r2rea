@@ -53,21 +53,6 @@ const PACKAGED_BRIDGE_TESTS = [
 // unmatched bridge paths remain untraced and fall back to the complete suite.
 const BRIDGE_OWNERS = [
   {
-    patterns: ["bridge/hopper_bridge.py"],
-    explicitTests: [
-      ...PACKAGED_BRIDGE_TESTS,
-      "tests/boundary/providers/hopper/hopperBridgeFacade.test.ts",
-    ],
-    ownerGlobs: adapterTestGlobs("hopper"),
-  },
-  {
-    patterns: ["bridge/test_hopper_bridge.py"],
-    explicitTests: [
-      "tests/boundary/providers/hopper/hopperBridgeFacade.test.ts",
-    ],
-    ownerGlobs: adapterTestGlobs("hopper"),
-  },
-  {
     patterns: ["bridge/android/*.java"],
     explicitTests: PACKAGED_BRIDGE_TESTS,
     ownerGlobs: [
