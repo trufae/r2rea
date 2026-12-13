@@ -9,14 +9,17 @@ We wanted to build REA around radare2. After the upstream maintainers
 [declined to merge our radare2 prototype as submitted](https://github.com/morluto/rea/pull/4148#issuecomment-6778683748),
 we started R2REA so we could develop and try out those ideas independently.
 
-Here’s what we’re changing.
+The main differences are visible in day-to-day use.
 
-- **One analysis engine.** R2REA uses radare2 by default for native analysis.
-  We removed the IDA and Kuna adapters and moved one-shot Rizin commands to
-  radare2. We’re retiring other integrations as their workflows move to
-  radare2 and its plugins.
+- **One native engine.** R2REA uses radare2 for native analysis and its
+  companion radiff2 for comparisons. It keeps local format readers and
+  evidence workflows. The CLI and MCP server no longer offer IDA, Ghidra,
+  Rizin, Cutter, Hopper or Kuna. There is no Binary Ninja integration.
 - **Less maintenance.** No mandatory Git hooks or exact Node.js version.
   Upstream automation is opt-in, and `npm test` runs a smaller radare2 suite.
+  The package, executable, MCP registration, skill and configuration
+  directory use the name `r2rea`. Existing `REA_*` environment names remain
+  available for configuration.
 - **Room to experiment.** Try the same file and question in R2REA and REA.
   Compare the results, the evidence behind them and the time each took.
   If something radare2 does here could help the original project, feel free
@@ -44,7 +47,7 @@ Use the checkout commands above for this fork.
 
 ## Native analysis
 
-The default native engine is radare2 5.9 or later. Try a single ELF, PE or
+Use radare2 5.9 or later. Try a single ELF, PE or
 thin Mach-O file. Use the exact name or address from the first command in
 place of `main` if needed.
 
@@ -61,9 +64,38 @@ address lookups, direct callers, callees, references, instructions and
 pseudocode share a radare2 session. Static analysis can miss indirect calls.
 The pseudocode is an interpretation of the compiled code.
 
+Use `inspect-native-load-image` to see which addresses map to the file.
+For an entry point known by file offset, use
+`r2rea decompile ./program --file-offset 0x78` with the actual offset.
+The offset must map to exactly one function entry. For a single address,
+`inspect-native-instruction` and `resolve-native-call-targets` report what
+the decoder can establish statically.
+
+This fork supports a subset of upstream workflows. There is no attached
+GUI, editable analysis project, persistent annotation or type editing, or
+dedicated debugger interface. The full range of upstream search options
+is also unavailable. See [R2FOLLOWUPS.md](R2FOLLOWUPS.md) for engine fixes
+and the scope of local verification.
+
+## R2REA and r2mcp
+
+R2REA starts the configured radare2 executable directly. It uses r2pipe2
+for persistent sessions. Its own MCP server exposes R2REA workflows and
+does not depend on r2mcp's tool names, argument schemas or launch flags.
+An r2mcp sandbox applies only to that server. If you require that sandbox,
+use the configured r2mcp server for the task.
+
+Use the connected server's `tools/list` response to see what is available.
+R2REA can also limit its advertised tool families through
+`REA_MCP_TOOL_FAMILIES`. For example, `session,direct` selects the session
+and direct tool families. This setting controls the available interfaces
+and does not isolate a process.
+
 ## Files and radare2 plugins
 
 Run `r2rea doctor --provider radare2` to see which optional plugins are loaded.
+Search the installed guidance with `r2rea guidance --query "Hermes bytecode"`
+or use `search_guidance` and `read_guidance_section` over MCP.
 For an APK or IPA, first select the file inside the app you want to inspect.
 Use `r2rea execute-radare2-command FILE 'COMMAND'` or ask your agent to run
 `execute_radare2_command` with the same path and command.

@@ -1,9 +1,16 @@
 # Radare2 transport experiment
 
-This is an isolated prototype for the [transport proposal](../../docs/radare2-proposal.md).
-It is not imported by REA, registered in REA's agent catalog, included in the npm package or
-an approved provider. It uses REA's existing process supervision and tagged
-errors/Result; it does not implement production Evidence or session admission.
+This directory preserves the original [transport experiment](../../docs/radare2-proposal.md)
+and its benchmark results. R2REA excludes it from the runtime, npm package,
+MCP catalog and standard tests. The benchmark lanes describe particular
+versions and launch options. Their example tool names and flags can become
+stale or be unavailable on a sandboxed server.
+
+R2REA uses the local radare2 executable directly. When comparing with a
+separate r2mcp instance, use its negotiated capabilities and live tool list,
+including all pages. Validate arguments against the advertised input schema
+and refresh discovery after a tool-list change. Treat missing or denied
+operations as unavailable. Keep restrictions on the selected instance intact.
 
 The [shared-provider scope and IDA-parity mapping](IDA-PARITY.md) identifies the
 14 existing operations, ownership reuse from #3521 and remaining production
