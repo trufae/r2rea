@@ -331,7 +331,7 @@ describe("manual connector approval", () => {
       expect(output.slice(0, prompt)).toContain(remediation);
       const skill = join(
         home,
-        ".agents/skills/reverse-engineer-anything/SKILL.md",
+        ".agents/skills/r2rea/SKILL.md",
       );
       if (approved) {
         expect(exitCode, output).toBe(1);
@@ -531,7 +531,7 @@ describe("TTY setup dry run", () => {
   it("shows the refusal instead of a blocked skill plan for a TTY dry run", async () => {
     const home = await createTestTempDirectory("rea-cli-setup-linked-dry-run-");
     const managed = join(home, "managed-skill");
-    const linked = join(home, ".claude/skills/reverse-engineer-anything");
+    const linked = join(home, ".claude/skills/r2rea");
     const original = "user-managed skill bytes\n";
     await mkdir(managed);
     await writeFile(join(managed, "SKILL.md"), original);

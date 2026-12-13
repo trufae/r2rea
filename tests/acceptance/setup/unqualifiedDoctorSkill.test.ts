@@ -12,7 +12,7 @@ cliTest(
     const home = await createTestTempDirectory("rea-unqualified-doctor-skill-");
     const skill = join(
       home,
-      ".claude/skills/reverse-engineer-anything/SKILL.md",
+      ".claude/skills/r2rea/SKILL.md",
     );
     const run = (arguments_: readonly string[]) =>
       cli.run({
@@ -129,7 +129,7 @@ cliTest(
     );
     const foreignSkill = join(
       foreignHome,
-      ".claude/skills/reverse-engineer-anything/SKILL.md",
+      ".claude/skills/r2rea/SKILL.md",
     );
     const foreignBytes = Buffer.from(
       "---\nname: another-skill\n---\nA caller-owned workflow.\n",

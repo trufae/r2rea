@@ -773,7 +773,7 @@ it("routes license inventories to docs checks and keeps blame-ignore edits forma
   }
   expect(
     await classifyPaths([
-      ".cursor-plugin/skills/reverse-engineer-anything/SKILL.md",
+      ".cursor-plugin/skills/r2rea/SKILL.md",
     ]),
   ).toMatchObject({
     docs: true,
@@ -1557,7 +1557,7 @@ it.each([
     { code: true, runtime: true, package: true, apple: false, evm: false },
   ],
   [
-    ".agents/skills/reverse-engineer-anything/SKILL.md",
+    ".agents/skills/r2rea/SKILL.md",
     {
       code: true,
       runtime: true,

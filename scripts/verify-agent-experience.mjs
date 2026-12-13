@@ -79,7 +79,7 @@ const codexHome = join(evaluationRoot, "codex");
 const authPath = join(codexHome, "auth.json");
 const skillDestination = join(
   account,
-  ".agents/skills/reverse-engineer-anything",
+  ".agents/skills/r2rea",
 );
 const evaluationEnvironment = {
   ...Object.fromEntries(

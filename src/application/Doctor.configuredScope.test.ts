@@ -276,7 +276,7 @@ describe("doctor configured scope facts", () => {
                 canonical: false,
                 issues: [
                   {
-                    path: "/home/user/.codex/skills/reverse-engineer-anything",
+                    path: "/home/user/.codex/skills/r2rea",
                     kind: "missing",
                     client: "codex",
                     detail: "Selected skill copy is missing.",

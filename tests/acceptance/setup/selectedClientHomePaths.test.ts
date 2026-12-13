@@ -42,11 +42,11 @@ cliTest.skipIf(process.platform === "win32")(
     await writeFile(lexicalConfig, sentinel);
     const manifest = join(
       home,
-      ".agents/skills/reverse-engineer-anything/SKILL.md",
+      ".agents/skills/r2rea/SKILL.md",
     );
     const lexicalManifest = join(
       root,
-      ".agents/skills/reverse-engineer-anything/SKILL.md",
+      ".agents/skills/r2rea/SKILL.md",
     );
     await mkdir(dirname(manifest), { recursive: true });
     await mkdir(dirname(lexicalManifest), { recursive: true });
@@ -94,7 +94,7 @@ cliTest.skipIf(process.platform === "win32")(
       tool_timeout_sec: 450n,
     });
     const installed = await readFile(manifest, "utf8");
-    expect(installed).toContain("name: reverse-engineer-anything");
+    expect(installed).toContain("name: r2rea");
     expect(await readFile(`${config}.rea.backup`, "utf8")).toBe(original);
     expect(await readFile(`${manifest}.rea.backup`, "utf8")).toBe(
       originalSkill,
@@ -134,7 +134,7 @@ cliTest.skipIf(process.platform === "win32")(
     await mkdir(join(selected, "nested"), { recursive: true });
     await symlink(join(selected, "nested"), join(root, "alias"));
     const home = `${root}/alias/..`;
-    const relative = ".agents/skills/reverse-engineer-anything";
+    const relative = ".agents/skills/r2rea";
     const skill = join(selected, relative);
     const lexicalSkill = join(root, relative);
     const original = "previous selected instructions\n";
@@ -170,7 +170,7 @@ cliTest.skipIf(process.platform === "win32")(
       appliedActions: ["installed_skill"],
     });
     const installed = await readFile(join(skill, "SKILL.md"), "utf8");
-    expect(installed).toContain("name: reverse-engineer-anything");
+    expect(installed).toContain("name: r2rea");
     const installedReference = await readFile(join(skill, reference), "utf8");
     expect(installedReference).not.toBe(oldReference);
     expect(await readFile(join(skill, "SKILL.md.rea.backup"), "utf8")).toBe(

@@ -20,7 +20,7 @@ import { HopperReleaseError } from "./HopperReleaseFeed.js";
 
 const linkedSkillFailure = () =>
   new SetupSkillInstallError({
-    path: "/fixture/home/.claude/skills/reverse-engineer-anything",
+    path: "/fixture/home/.claude/skills/r2rea",
     stage: "prepare",
     reason: "Skill directory is a symbolic link",
     rollbackFailures: [],
@@ -147,7 +147,7 @@ describe("selected skill admission", () => {
             "/fixture/home",
             ".agents",
             "skills",
-            "reverse-engineer-anything",
+            "r2rea",
           ),
         },
       ]);
@@ -242,7 +242,7 @@ describe("skill plan destinations", () => {
         "/fixture/home",
         ".claude",
         "skills",
-        "reverse-engineer-anything",
+        "r2rea",
       ),
     ]);
   });
@@ -309,13 +309,13 @@ describe("skill plan destinations", () => {
         "/fixture/home",
         ".agents",
         "skills",
-        "reverse-engineer-anything",
+        "r2rea",
       ),
       posix.join(
         "/fixture/home",
         ".claude",
         "skills",
-        "reverse-engineer-anything",
+        "r2rea",
       ),
     ]);
   });
@@ -833,7 +833,7 @@ it("records verified skill installation while its staging cleanup remains incomp
   host.installSkill = async () =>
     err(
       new SetupSkillInstallError({
-        path: "/fixture/home/.agents/skills/reverse-engineer-anything/SKILL.md",
+        path: "/fixture/home/.agents/skills/r2rea/SKILL.md",
         stage: "readback",
         reason: "Skill publication cleanup incomplete",
         completed: true,

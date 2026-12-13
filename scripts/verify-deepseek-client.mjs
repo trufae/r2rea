@@ -66,7 +66,7 @@ const skillPath = join(
   account,
   ".agents",
   "skills",
-  "reverse-engineer-anything",
+  "r2rea",
   "SKILL.md",
 );
 const cli = join(runtimeRoot, "scripts", "rea.mjs");
@@ -222,7 +222,7 @@ await withVerifierCleanup(async () => {
         if (!skillRequested) {
           assert(tools.some((tool) => tool.name === "skill"));
           skillRequested = true;
-          return call("skill", { name: "reverse-engineer-anything" });
+          return call("skill", { name: "r2rea" });
         }
         assert(
           skillLoaded,
@@ -297,7 +297,7 @@ await withVerifierCleanup(async () => {
     assert.deepEqual(withoutRea(configured), withoutRea(original));
     assert(configured.includes("!!js process.cwd()"));
     const installedSkill = await readFile(skillPath, "utf8");
-    assert(installedSkill.includes("name: reverse-engineer-anything"));
+    assert(installedSkill.includes("name: r2rea"));
     const frontmatter = /^---\r?\n[\s\S]*?^---(?:\r?\n|$)/mu.exec(
       installedSkill,
     );

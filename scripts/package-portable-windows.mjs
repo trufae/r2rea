@@ -83,7 +83,7 @@ for (const path of [
   "dist/cli-runtime/cli.js",
   "dist/mcp/main.js",
   "scripts/rea.mjs",
-  "skills/reverse-engineer-anything/SKILL.md",
+  "skills/r2rea/SKILL.md",
 ])
   if (!packagePaths.has(path))
     throw new Error(

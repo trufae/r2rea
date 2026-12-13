@@ -18,8 +18,8 @@ const { addSkillManifestToolCount } = await importVerifierSource(
 const check = checkOnly("skill metadata");
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const sourceRoot = join(root, ".agents/skills/reverse-engineer-anything");
-const outputRoot = join(root, "skills/reverse-engineer-anything");
+const sourceRoot = join(root, ".agents/skills/r2rea");
+const outputRoot = join(root, "skills/r2rea");
 const current = await readNormalizedText(join(sourceRoot, "SKILL.md"));
 const cacheBust = String(Date.now());
 const { DEFAULT_CATALOG_IDENTITY } = await import(

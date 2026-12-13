@@ -12,7 +12,7 @@ export const PRODUCT_IDENTITY = {
   cliBinary: "r2rea",
   mcpCommand: `npx -y ${PACKAGE_METADATA.name}@${PACKAGE_METADATA.version} mcp`,
   mcpServerKey: "r2rea",
-  skillName: "reverse-engineer-anything",
+  skillName: "r2rea",
   skillVersion: PACKAGE_METADATA.skillVersion,
   configFileName: "r2rea.json",
 } as const;

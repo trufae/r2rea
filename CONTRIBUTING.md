@@ -209,7 +209,7 @@ as `build:cached`:
   (`dist/contracts/catalog/recordedCatalogDigests.js`), recorded MCP catalog
   (`dist/mcp-catalog.json` and `dist/recordedMcpCatalog.js`), and recorded CLI
   command registrations (`dist/recordedCliCommandRegistrations.js`).
-- `skills/reverse-engineer-anything/` — packaged skill instructions, pinned
+- `skills/r2rea/` — packaged skill instructions, pinned
   manifest metadata, and bundled references.
 
 On FreeBSD, `scripts/run-typescript.mjs` selects the official `typescript`
@@ -293,7 +293,7 @@ for a broader check.
 `evidence:generate` prepares only the managed commitment and its runtime/skill
 dependencies. The ignored outputs are `docs/public/product-catalog.json`,
 `docs/verification/managed-conformance-*.json`, and `skills/`. Edit authored
-skill instructions in `.agents/skills/reverse-engineer-anything/`, where Skills
+skill instructions in `.agents/skills/r2rea/`, where Skills
 can discover the public bundle directly from a clean checkout. `verify:package`
 installs that bundle with Skills 1.9.0 using default repository-root discovery
 and checks every installed file, alongside the packaged setup checks.

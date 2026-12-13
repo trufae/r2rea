@@ -1375,7 +1375,7 @@ exposes tools as `mcp__rea__<tool_name>`. Run `r2rea setup --skill --dry-run`,
 review the destination, then `r2rea setup --skill --yes` to install the workflow
 in `~/.agents/skills` (`$DSH_AGENTS_HOME/skills` when configured); Harness
 discovers that directory, and its native `skill` tool can load
-`reverse-engineer-anything`.
+`r2rea`.
 
 Keep the default `full` catalog with Harness 0.2.0-rc.2. In a headless
 loopback-model probe, `discover_tools` activated the requested tool. Harness

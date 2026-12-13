@@ -187,7 +187,7 @@ await withVerifierCleanup(async () => {
     });
     const skillFile = join(
       sharedSkills,
-      "reverse-engineer-anything",
+      "r2rea",
       "SKILL.md",
     );
     const normalizedSkill = (await readFile(skillFile, "utf8"))
@@ -240,7 +240,7 @@ await withVerifierCleanup(async () => {
         const messages = body.messages ?? [];
         const toolResponseText = (callId) =>
           qwenToolResponseText(messages, callId);
-        const expectedSkill = `Base directory for this skill: ${join(sharedSkills, "reverse-engineer-anything")}\nImportant: ALWAYS resolve absolute paths from this base directory when working with skills.\n\n${expectedSkillBody}\n`;
+        const expectedSkill = `Base directory for this skill: ${join(sharedSkills, "r2rea")}\nImportant: ALWAYS resolve absolute paths from this base directory when working with skills.\n\n${expectedSkillBody}\n`;
         if (skillRead?.callId !== undefined && !selectedSkillLoaded) {
           const reply = toolResponseText(skillRead.callId);
           assert(reply, "Qwen did not return the requested skill file read.");
@@ -317,7 +317,7 @@ await withVerifierCleanup(async () => {
           };
         } else if (skillCallId === undefined) {
           assert(skill, "Qwen must expose its native skill tool.");
-          message = call(skill.name, { skill: "reverse-engineer-anything" });
+          message = call(skill.name, { skill: "r2rea" });
           skillCallId = message.tool_calls[0].id;
         } else if (!selectedSkillLoaded) {
           if (skillRead === undefined) {

@@ -26,7 +26,7 @@ const run = async (arguments_: string[]) => {
 };
 
 it("searches and reads packaged guidance through the provider-free CLI", async () => {
-  const found = await run(["guidance", "--query", "exact JavaScript module"]);
+  const found = await run(["guidance", "--query", "Flutter Dart"]);
   expect(found.exitCode, found.stdout).toBe(0);
   const search = JSON.parse(found.stdout) as {
     readonly status: string;
@@ -37,7 +37,7 @@ it("searches and reads packaged guidance through the provider-free CLI", async (
   };
   expect(search.status).toBe("matches");
   const selected = search.matches.find(
-    ({ heading }) => heading === "Read a module without repeating analysis",
+    ({ heading }) => heading === "Flutter and Dart AOT",
   );
   expect(selected).toBeDefined();
   const read = await run([
@@ -76,7 +76,7 @@ it("reports no matches and rejects invalid CLI inputs", async () => {
   const empty = await run(["guidance", "--query", "   "]);
   expect(empty.exitCode).not.toBe(0);
   // Numeric coercion would read "0x2" as a two-match page.
-  const hexLimit = await run(["guidance", "--query", "module", "--limit=0x2"]);
+  const hexLimit = await run(["guidance", "--query", "radare2", "--limit=0x2"]);
   expect(hexLimit.exitCode).not.toBe(0);
   expect(JSON.parse(hexLimit.stdout)).toMatchObject({
     code: "VALIDATION_ERROR",
@@ -98,13 +98,13 @@ it("reports no matches and rejects invalid CLI inputs", async () => {
     "--locator",
     "looks-like-a-locator",
     "--query",
-    "module",
+    "radare2",
   ]);
   expect(incompatible.exitCode).not.toBe(0);
 });
 
 it("continues a CLI search with a query- and bundle-bound cursor", async () => {
-  const first = await run(["guidance", "--query", "module", "--limit", "1"]);
+  const first = await run(["guidance", "--query", "radare2", "--limit", "1"]);
   expect(first.exitCode, first.stdout).toBe(0);
   const firstPage = JSON.parse(first.stdout) as {
     readonly next_cursor?: string;
@@ -114,7 +114,7 @@ it("continues a CLI search with a query- and bundle-bound cursor", async () => {
   const next = await run([
     "guidance",
     "--query",
-    "module",
+    "radare2",
     "--limit",
     "1",
     "--cursor",

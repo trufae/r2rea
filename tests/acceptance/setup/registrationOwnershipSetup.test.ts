@@ -108,7 +108,7 @@ for (const [identity, entry] of [
             home,
             ".claude",
             "skills",
-            "reverse-engineer-anything",
+            "r2rea",
             "SKILL.md",
           ),
         ),

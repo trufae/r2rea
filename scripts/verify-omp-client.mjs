@@ -53,7 +53,7 @@ const skillDirectory = join(
   account,
   ".agents",
   "skills",
-  "reverse-engineer-anything",
+  "r2rea",
 );
 const expectedDevices = TOOL_CONTRACTS.map(
   (tool) => "mcp__rea_" + tool.name,
@@ -124,7 +124,7 @@ await withVerifierCleanup(async () => {
         if (requestIndex === 1)
           return call(requestIndex, "read", {
             i: "Load REA skill",
-            path: "skill://reverse-engineer-anything:raw",
+            path: "skill://r2rea:raw",
           });
         assert(
           expectedSkillBody !== undefined &&

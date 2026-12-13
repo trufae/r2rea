@@ -64,7 +64,7 @@ mcpTest(
     });
     const invalidSearch = await client.callTool({
       name: "search_guidance",
-      arguments: { query: "module", limit: 21, unexpected: true },
+      arguments: { query: "radare2", limit: 21, unexpected: true },
     });
     expect(parseMcpToolError(invalidSearch).error).toMatchObject({
       code: "invalid_request",
@@ -77,7 +77,7 @@ mcpTest(
     });
     const response = await client.callTool({
       name: "search_guidance",
-      arguments: { query: "exact JavaScript module" },
+      arguments: { query: "Hermes bytecode" },
     });
     expect(response.isError).not.toBe(true);
     const parsed = guidanceOutput(
@@ -92,10 +92,10 @@ mcpTest(
     });
     const [selected] = parsed.matches;
     expect(selected).toMatchObject({
-      guide: "references/javascript-applications.md",
-      heading: "Read a module without repeating analysis",
-      matched_terms: ["exact", "javascript", "module"],
-      context: expect.stringContaining("javascript-module"),
+      guide: "references/native-and-artifacts.md",
+      heading: "React Native and Hermes bytecode",
+      matched_terms: ["hermes", "bytecode"],
+      context: expect.stringContaining("Hermes"),
     });
     if (selected === undefined)
       throw new Error("Expected the selected section");
@@ -115,11 +115,11 @@ mcpTest(
       heading: selected.heading,
       locator: selected.locator,
       source: "installed_rea_guidance",
-      content: expect.stringContaining("node_id"),
+      content: expect.stringContaining("r2hermes"),
     });
     const firstPage = await client.callTool({
       name: "search_guidance",
-      arguments: { query: "module", limit: 1 },
+      arguments: { query: "radare2", limit: 1 },
     });
     const firstResult = guidanceOutput(
       searchGuidanceOutputSchema,
@@ -133,7 +133,7 @@ mcpTest(
     const nextPage = await client.callTool({
       name: "search_guidance",
       arguments: {
-        query: "module",
+        query: "radare2",
         limit: 1,
         cursor: firstResult.next_cursor,
       },

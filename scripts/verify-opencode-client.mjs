@@ -78,7 +78,7 @@ const skillDirectory = join(
   account,
   ".agents",
   "skills",
-  "reverse-engineer-anything",
+  "r2rea",
 );
 assert.equal(
   isPathWithinRoot(skillDirectory, `${skillDirectory}-sibling/AGENTS.md`),
@@ -239,7 +239,7 @@ await withVerifierCleanup(async () => {
           skillRequested = true;
           // OpenCode V2 names the skill argument `id`; V1 accepted `name`.
           return call(skill.name, {
-            [dialect === "v1" ? "name" : "id"]: "reverse-engineer-anything",
+            [dialect === "v1" ? "name" : "id"]: "r2rea",
           });
         }
         assert(

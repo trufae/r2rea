@@ -54,7 +54,7 @@ const skillDirectory = join(
   account,
   ".agents",
   "skills",
-  "reverse-engineer-anything",
+  "r2rea",
 );
 const expectedNames = TOOL_CONTRACTS.map((tool) => "rea__" + tool.name).sort();
 let clientVersion = null;

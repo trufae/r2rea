@@ -74,7 +74,7 @@ export async function verifyClientSetupAndReadSkillBody(options) {
     join(options.skillDirectory, "SKILL.md"),
     "utf8",
   );
-  assert(installedSkill.includes("name: reverse-engineer-anything"));
+  assert(installedSkill.includes("name: r2rea"));
   const lines = installedSkill.split("\n");
   const headerEnd = lines.indexOf("---", 1);
   assert(

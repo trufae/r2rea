@@ -285,7 +285,7 @@ route. Setup is additive: a previous user-level REA registration and personal
 skill remain active in other projects. Back up the default configuration and
 REA skill first, then, with `CLAUDE_CONFIG_DIR` unset, remove the REA user
 registration with `claude mcp remove --scope user rea` and remove the known
-REA-installed `~/.claude/skills/reverse-engineer-anything` directory. Preserve
+REA-installed `~/.claude/skills/r2rea` directory. Preserve
 unrelated registrations and skills. `r2rea uninstall` applies to other clients
 as well, so it is broader than this Claude-only migration.
 
@@ -326,7 +326,7 @@ profile after changing its registration.
 `claude mcp remove` removes only the registration. To remove REA from this
 profile without running the broader uninstall flow, first back up the profile's
 REA-managed skill directory, then remove
-`$CLAUDE_CONFIG_DIR/skills/reverse-engineer-anything` as well. Keep other skills
+`$CLAUDE_CONFIG_DIR/skills/r2rea` as well. Keep other skills
 in the profile intact.
 
 The commands above use POSIX shell assignment syntax. In native Windows
@@ -736,12 +736,12 @@ archive](../desktop-build-computer.md#requirements) again.
 ## Skill-only installation
 
 ```bash
-npx skills add trufae/r2rea --skill reverse-engineer-anything
+npx skills add trufae/r2rea --skill r2rea
 ```
 
 This installs agent instructions and bundled references, not REA MCP
 registration or analysis engines. Follow the skill's
-[conditional connection guide](https://github.com/trufae/r2rea/blob/main/.agents/skills/reverse-engineer-anything/SKILL.md#connect-only-when-needed).
+[conditional connection guide](https://github.com/trufae/r2rea/blob/main/.agents/skills/r2rea/SKILL.md#choose-a-starting-point).
 Working tools can be used immediately. If tools are missing, inspect the current
 client's registration with `doctor --client codex --json` (substitute its client
 ID), then plan repairs with `setup --client codex --dry-run --json`. Show and
@@ -2329,14 +2329,14 @@ The server inherits the client's environment, so a setting such as
 ### Cursor Marketplace
 
 Cursor's Marketplace installs this public repository as one plugin. The
-install includes both the `reverse-engineer-anything` skill and the `rea` MCP
+install includes both the `r2rea` skill and the `rea` MCP
 server. REA does not publish an MCP-only "Add to Cursor" install link, because
 that link would register the server without the skill.
 
 The manifest is `.cursor-plugin/plugin.json`. Cursor discovers `mcp.json` at
 the repository root and the skill directory named by `skills`. The committed
-skill is `.cursor-plugin/skills/reverse-engineer-anything`, a copy of the
-authored skill at `.agents/skills/reverse-engineer-anything`.
+skill is `.cursor-plugin/skills/r2rea`, a copy of the
+authored skill at `.agents/skills/r2rea`.
 `node scripts/generate-cursor-plugin-skill.mjs --check` fails when that copy
 drifts, including in `npm run docs:check` and package prepack. Marketplace
 installs are a Git checkout and do not contain `dist/`. The server entry
@@ -2365,7 +2365,7 @@ engine from a terminal, as shown above.
 
 A Marketplace install gives you:
 
-- the `reverse-engineer-anything` skill and its references
+- the `r2rea` skill and its references
 - an `rea` MCP server launched with `npx -y r2rea@<pinned version> mcp`
   (Cursor shows it as `plugin-rea-rea`)
 - the shared plugin logo at `assets/rea-plugin.png`

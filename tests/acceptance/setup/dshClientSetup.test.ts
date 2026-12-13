@@ -119,7 +119,7 @@ cliTest.for([
       root,
       agentsRoot,
       "skills",
-      "reverse-engineer-anything",
+      "r2rea",
     );
     const skill = join(skillRoot, "SKILL.md");
     await mkdir(home);
@@ -149,7 +149,7 @@ cliTest.for([
     expect(text).toContain("r2rea-mcp");
     expect(await readFile(`${config}.rea.backup`, "utf8")).toBe(original);
     expect(await readFile(skill, "utf8")).toContain(
-      "name: reverse-engineer-anything",
+      "name: r2rea",
     );
     const doctor = await run(["doctor", "--client", "dsh", "--skill"]);
     expect(doctor.exitCode).toBe(0);
@@ -178,7 +178,7 @@ cliTest(
     const config = join(profile, "cordis.patch.yml");
     const skill = join(
       home,
-      ".agents/skills/reverse-engineer-anything/SKILL.md",
+      ".agents/skills/r2rea/SKILL.md",
     );
     await mkdir(profile);
     const original = `# caller home patch

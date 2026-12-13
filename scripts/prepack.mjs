@@ -62,7 +62,7 @@ if (await pathExists(join(root, "src"))) {
     "dist/mcpDoctor.js",
     "dist/cli.js",
     "dist/cli/cliOutput.js",
-    "skills/reverse-engineer-anything/SKILL.md",
+    "skills/r2rea/SKILL.md",
   ])
     await access(join(root, path));
 }

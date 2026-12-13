@@ -1370,7 +1370,7 @@ jobs:
           path: |
             docs/public/product-catalog.json
             docs/verification/managed-conformance-*.json
-            skills/reverse-engineer-anything
+            skills/r2rea
           if-no-files-found: error
 
   # Provider lanes wait for fast static and the portable build, not deep static.

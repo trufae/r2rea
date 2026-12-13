@@ -328,6 +328,7 @@ export type CliCommandModules = {
 export const CLI_REGISTRATION_ORDER: readonly CliCommandRegistrationId[] = [
   "setup",
   "userConfig",
+  "guidance",
   "coreAnalysis",
   "reverseEngineering",
   "utility",

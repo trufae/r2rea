@@ -74,7 +74,7 @@ const skillDirectory = join(
   account,
   ".agents",
   "skills",
-  "reverse-engineer-anything",
+  "r2rea",
 );
 let clientVersion = null;
 let fixture;
@@ -214,7 +214,7 @@ await withVerifierCleanup(async () => {
           const skill = tools.find((t) => t.name === "skill");
           assert(skill, "Copilot CLI must expose its native skill tool");
           skillRequested = true;
-          return call(skill.name, { skill: "reverse-engineer-anything" });
+          return call(skill.name, { skill: "r2rea" });
         }
         assert(
           skillLoaded,
@@ -289,7 +289,7 @@ await withVerifierCleanup(async () => {
       await writeFile(join(lab, `${name}.stderr`), result.stderr);
       if (name === "mcp-list") assert(result.stdout.includes("rea"));
       if (name === "skill-list")
-        assert(result.stdout.includes("reverse-engineer-anything"));
+        assert(result.stdout.includes("r2rea"));
     }
     const response = await saveVerifierCommandOutput(
       () =>

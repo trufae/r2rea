@@ -60,7 +60,7 @@ const skillDirectory = join(
   account,
   ".agents",
   "skills",
-  "reverse-engineer-anything",
+  "r2rea",
 );
 const expectedNames = TOOL_CONTRACTS.map(
   (tool) => "mcp__rea__" + tool.name,
@@ -178,7 +178,7 @@ await withVerifierCleanup(async () => {
             tools
               .find((tool) => tool.name === "activate_skill")
               ?.parameters.properties.name.enum.includes(
-                "reverse-engineer-anything",
+                "r2rea",
               ),
           );
           inventoryChecked = true;
@@ -193,7 +193,7 @@ await withVerifierCleanup(async () => {
         }
         if (stage === 0) {
           const request = call("activate_skill", {
-            name: "reverse-engineer-anything",
+            name: "r2rea",
           });
           skillCallId = request.tool_calls[0].id;
           return request;

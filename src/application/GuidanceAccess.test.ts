@@ -7,7 +7,7 @@ import {
 
 const moduleGuide = `# JavaScript applications\n\n## Read a module without repeating analysis\n\nFor an exact JavaScript module (javascript-module), select its source path and module identity:\n\n\`\`\`json\n{"node_id":"module:main.js","kind":"javascript-module"}\n\`\`\`\n`;
 const guideFixture = async (path: string): Promise<string> =>
-  path === "references/javascript-applications.md"
+  path === "references/native-and-artifacts.md"
     ? moduleGuide
     : `# ${path}\n\nGeneral module guidance for pagination.\n`;
 

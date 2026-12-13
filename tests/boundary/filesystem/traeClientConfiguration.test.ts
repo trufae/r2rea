@@ -59,7 +59,7 @@ describe("Trae configuration paths", () => {
         ({ path }) => path,
       ),
     ).toEqual([
-      join("/home/a", ".trae", "skills", "reverse-engineer-anything"),
+      join("/home/a", ".trae", "skills", "r2rea"),
     ]);
     expect(
       skillDestinations("C:\\Users\\a", ["trae"], {}, "win32").map(
@@ -70,7 +70,7 @@ describe("Trae configuration paths", () => {
         "C:\\Users\\a",
         ".trae",
         "skills",
-        "reverse-engineer-anything",
+        "r2rea",
       ),
     ]);
   });

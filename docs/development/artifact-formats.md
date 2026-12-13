@@ -127,7 +127,7 @@ A fixed ceiling needs a registry entry with its class and reason in
 - Add a row to `docs/reference/supported-targets.md` and an example to
   `docs/getting-started/cli.md`.
 - Describe the format for agents in
-  `.agents/skills/reverse-engineer-anything/references/native-and-artifacts.md`,
+  `.agents/skills/r2rea/references/native-and-artifacts.md`,
   then run `npm run cursor-plugin:generate`.
 
 ## Check

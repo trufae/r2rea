@@ -18,7 +18,7 @@ const authoredSkill = async (
   files: Readonly<Record<string, string>>,
 ) => {
   for (const [path, content] of Object.entries(files)) {
-    const target = join(root, ".agents/skills/reverse-engineer-anything", path);
+    const target = join(root, ".agents/skills/r2rea", path);
     await mkdir(join(target, ".."), { recursive: true });
     await writeFile(target, content);
   }
@@ -79,9 +79,9 @@ describe("Cursor Marketplace plugin", () => {
       },
       packageVersion: "6.8.0",
       logoExists: true,
-      skillNames: ["reverse-engineer-anything"],
+      skillNames: ["r2rea"],
       skillFrontmatter: {
-        name: "reverse-engineer-anything",
+        name: "r2rea",
         description: "Use REA",
       },
     };
@@ -96,7 +96,7 @@ describe("Cursor Marketplace plugin", () => {
           },
         },
         logoExists: false,
-        skillNames: ["rea-tool-design", "reverse-engineer-anything"],
+        skillNames: ["rea-tool-design", "r2rea"],
       }).map(({ field }) => field),
     ).toEqual([
       "name",
@@ -111,16 +111,16 @@ describe("Cursor Marketplace plugin", () => {
     const root = await createTestTempDirectory("rea-cursor-plugin-skill-");
     await authoredSkill(root, {
       "SKILL.md":
-        "---\nname: reverse-engineer-anything\ndescription: Use REA\n---\n\n# REA\n",
+        "---\nname: r2rea\ndescription: Use REA\n---\n\n# REA\n",
       "references/guide.md": "# Guide\n",
     });
     await syncCursorPluginSkill({ root, check: false });
     const skill = join(
       root,
-      ".cursor-plugin/skills/reverse-engineer-anything/SKILL.md",
+      ".cursor-plugin/skills/r2rea/SKILL.md",
     );
     expect(await readFile(skill, "utf8")).toBe(
-      "---\nname: reverse-engineer-anything\ndescription: Use REA\n---\n\n# REA\n",
+      "---\nname: r2rea\ndescription: Use REA\n---\n\n# REA\n",
     );
     await expect(
       syncCursorPluginSkill({ root, check: true }),
@@ -133,7 +133,7 @@ describe("Cursor Marketplace plugin", () => {
     await writeFile(
       join(
         root,
-        ".cursor-plugin/skills/reverse-engineer-anything/references/extra.md",
+        ".cursor-plugin/skills/r2rea/references/extra.md",
       ),
       "extra\n",
     );
