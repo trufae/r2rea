@@ -21,17 +21,14 @@ import {
 import {
   artifactAnalysisForAdmission,
   artifactExecutionParameters,
-  managedAnalysisForAdmission,
 } from "./providerOperationFamilies.js";
 import { OFFICIAL_TOOL_CONTRACTS } from "../contracts/officialToolContracts.js";
 import { NATIVE_TOOL_CONTRACTS } from "../contracts/native/nativeToolContracts.js";
 import { ARTIFACT_TOOL_CONTRACTS } from "../contracts/artifactToolContracts.js";
-import { MANAGED_TOOL_CONTRACTS } from "../contracts/managed/managedToolContracts.js";
 import { promptsForToolFamilies } from "../contracts/promptToolFamilyScope.js";
 import { retainedDebuggerDiagnostics } from "../process/ownedDebuggerCleanupError.js";
 import { snapshotEnvironment } from "../process/snapshotEnvironment.js";
 import { createByteEntropyService } from "../composition/binaryDiagnostics/byteEntropy.js";
-import { FridaInstrumentationService } from "../application/frida/FridaInstrumentationService.js";
 import { EvidenceMcpServer } from "./EvidenceMcpServer.js";
 import { catalogIdentityForToolFamilies } from "../contracts/catalog/catalogIdentity.js";
 import { parseMcpToolFamilies } from "../config/mcpToolFamilies.js";
@@ -49,15 +46,6 @@ import type {
 import { PRODUCT_IDENTITY } from "../identity.js";
 import { silentLogger } from "../logger.js";
 import type { Logger } from "pino";
-import { JavaScriptRecoveryService } from "../application/javascript/JavaScriptRecoveryService.js";
-import { AndroidAnalysisService } from "../application/android/AndroidAnalysisService.js";
-import {
-  createJebAnalysisService,
-  createPcapAnalysisService,
-  createApktoolResourceAnalysisService,
-  createFlutterBuildAnalysisService,
-} from "../application/ProviderOperationServices.js";
-import { AdbDeviceAnalysisService } from "../application/adb/AdbDeviceAnalysisService.js";
 import { registerGuidedPrompts } from "./registerPrompts.js";
 import { registerSessionTools } from "./registerSessionTools.js";
 import type { AvailabilityPolicy } from "../application/CapabilityInventory.js";
@@ -199,80 +187,19 @@ export const createServer = (
     arch: host.architecture,
   });
   const {
-    evmInterface,
-    sqliteDatabase,
-    binaryLayout,
-    recordedCrash,
-    webSourceLocation,
-    webModuleTrace,
-    desktopApplication,
-    desktopBuildComputers,
-    goBinary,
-    rustBinary,
-    erlangBeam,
-    v8CodeCache,
-    modelArtifact,
-    gpuCodeObjects,
     il2cppMetadata,
     peResources,
-    uniffiLibrary,
-    labviewArtifact,
     nativeExports,
-    devicetree,
-    espNvs,
-    firmwareMmio,
-    firmwareVectorTable,
     elfNotes,
     elfDebugLink,
-    nativeInitializers,
     elfUnwindRanges,
-    appleIps,
-    kernelModule,
-    kernelBuildConfig,
-    peLoadConfig,
-    peUnwindRanges,
-    machoFunctionStarts,
-    peOverlay,
-    binaryHardening,
-    peCertificates,
-    peImports,
-    windowsShortcut,
-    firmwareArchitectureCandidates,
-    electronFuses,
-    releaseExposure,
-    nugetNupkg,
-    vsixPackage,
-    ociImageLayout,
-    yaraMatches,
-    pythonPyc,
-    baml,
-    protobufDescriptors,
-    managedFeatureInventory,
-    debPackage,
-    mavenGradleMetadata,
-    dwarfUnits,
-    nativeToolchain,
     elfDependencies,
-    webNetworkCapture,
-    javascriptRecovery,
+    peOverlay,
+    machoFunctionStarts,
+    peImports,
     artifactResources,
     reverseEngineering,
-    uefiAnalysis,
-    firmwareAnalysis,
-    gdbSessions,
     radare2Sessions,
-    android,
-    pcap,
-    flutter,
-    fridaInstrumentation,
-    wasmArtifact,
-    apkSignature,
-    packetCapture,
-    signalRecording,
-    webRuntime,
-    apktool,
-    jeb,
-    adbDevice,
   } = capabilities.services;
   const startedAt = options.startedAt ?? new Date().toISOString();
   const logger = options.logger ?? silentLogger;
@@ -382,9 +309,6 @@ export const createServer = (
   };
   const registerServices = (services: Partial<ToolServices>): void =>
     registerServiceTools(server, services, contractTools);
-  const javascriptRecoveryService = new JavaScriptRecoveryService(
-    javascriptRecovery,
-  );
   registerToolFamilies({
     direct: () =>
       registerServices({
@@ -412,43 +336,21 @@ export const createServer = (
       registerServiceTools(
         server,
         {
-          gdb: { manager: gdbSessions, session },
           radare2: { manager: radare2Sessions, session },
         },
         { logger: toolLogger, recordEvidence, evidenceById },
       );
       registerServices({
-        binaryLayout,
         byteEntropy: createByteEntropyService(artifactResources),
         peResources,
-        uniffiLibrary,
-        labviewArtifact,
         nativeExports,
-        devicetree,
-        espNvs,
-        firmwareMmio,
-        firmwareVectorTable,
         elfNotes,
         elfDebugLink,
-        nativeInitializers,
         elfUnwindRanges,
-        appleIps,
-        kernelModule,
-        kernelBuildConfig,
-        peLoadConfig,
-        peUnwindRanges,
-        machoFunctionStarts,
-        peOverlay,
-        releaseExposure,
-        binaryHardening,
-        peCertificates,
-        peImports,
-        windowsShortcut,
-        firmwareArchitectureCandidates,
-        recordedCrash,
-        dwarfUnits,
-        nativeToolchain,
         elfDependencies,
+        peOverlay,
+        machoFunctionStarts,
+        peImports,
       });
     },
     artifact: () => {
@@ -462,127 +364,8 @@ export const createServer = (
           ),
         },
       });
-      registerServices({
-        desktopApplication,
-        modelArtifact,
-        gpuCodeObjects,
-        evmInterface,
-        goBinary,
-        il2cppMetadata,
-        rustBinary,
-        nugetNupkg,
-        vsixPackage,
-        ociImageLayout,
-        yaraMatches,
-        pythonPyc,
-        baml,
-        protobufDescriptors,
-        managedFeatureInventory,
-        debPackage,
-        erlangBeam,
-        v8CodeCache,
-        wasmArtifact,
-        apkSignature,
-        sqliteDatabase,
-        packetCapture,
-        signalRecording,
-        mavenGradleMetadata,
-      });
+      registerServices({ il2cppMetadata });
     },
-    managed: () => {
-      registerServices({
-        providerOperations: {
-          contracts: MANAGED_TOOL_CONTRACTS,
-          activeTarget,
-          analysisForAdmission: managedAnalysisForAdmission(
-            activeTarget,
-            options.createManagedBinarySession ??
-              (session === undefined
-                ? capabilities.createManagedBinarySession
-                : () =>
-                    session.createManagedBinarySession?.() ??
-                    capabilities.createManagedBinarySession()),
-          ),
-        },
-      });
-      if (session !== undefined)
-        registerServices({ managedWorkflows: session });
-    },
-    firmware: () => registerServices({ firmwareAnalysis }),
-    uefi: () => registerServices({ uefiAnalysis }),
-    android: () =>
-      registerServices({
-        androidAnalysis: new AndroidAnalysisService(android, recordEvidence),
-      }),
-    pcap: () => {
-      registerServices({ pcapAnalysis: createPcapAnalysisService(pcap) });
-    },
-    flutter: () => {
-      registerServices({
-        flutterAnalysis: createFlutterBuildAnalysisService(flutter),
-      });
-    },
-    frida: () =>
-      // Frida instruments a live process the caller selects, outside
-      // analysis admission.
-      registerServiceTools(
-        server,
-        { frida: new FridaInstrumentationService(fridaInstrumentation) },
-        { logger: toolLogger, recordEvidence, evidenceById },
-      ),
-    apktool: () =>
-      registerServices({
-        apktoolAnalysis: createApktoolResourceAnalysisService(apktool),
-      }),
-    jeb: () => registerServices({ jebAnalysis: createJebAnalysisService(jeb) }),
-    adb: () =>
-      registerServices({
-        adbDeviceAnalysis: new AdbDeviceAnalysisService(adbDevice),
-      }),
-    browser: () => {
-      registerServices({
-        browserObservation: {
-          browser: options.browserObservation,
-          loadFailure: options.optionalProviderLoadFailures?.browserObservation,
-        },
-      });
-      registerServices({
-        browserScenario: {
-          provider: options.browserScenarioCapture,
-          loadFailure:
-            options.optionalProviderLoadFailures?.browserScenarioCapture,
-        },
-        webRuntime,
-        webNetworkCapture,
-      });
-    },
-    electron: () =>
-      registerServices({
-        electronFuses,
-        electronObservation: {
-          provider: options.electronObservation,
-          loadFailure:
-            options.optionalProviderLoadFailures?.electronObservation,
-        },
-        electronScenario: {
-          provider: options.electronActiveObservation,
-          loadFailure:
-            options.optionalProviderLoadFailures?.electronActiveObservation,
-        },
-        javascriptApplication: {
-          resources: artifactResources,
-          environment,
-          settings: analysisSettings.read,
-        },
-      }),
-    "javascript-runtime": () =>
-      registerServices({
-        javascriptRuntime: {
-          runtime: options.javascriptRuntimeObservation,
-          loadFailure:
-            options.optionalProviderLoadFailures?.javascriptRuntimeObservation,
-        },
-      }),
     application: () => {
       registerServices({
         analysisSettings: {
@@ -593,11 +376,7 @@ export const createServer = (
           resources: artifactResources,
           agentBudgetSeed: server.delivery.agentBudgetSeed,
         },
-        webScripts: artifactResources,
         guidance: artifactResources,
-        webModuleTrace,
-        webSourceLocation,
-        javascriptRecovery: javascriptRecoveryService,
         applicationWorkflows: {
           resources: artifactResources,
           environment,
@@ -605,12 +384,6 @@ export const createServer = (
         },
         guidedWorkflows: promptsForToolFamilies(server.advertisedToolFamilies),
       });
-      // Build tool responses are redacted as a whole; they record nothing.
-      registerServiceTools(
-        server,
-        { desktopBuild: desktopBuildComputers },
-        { logger: toolLogger },
-      );
     },
     session: () => {
       if (session === undefined) return;

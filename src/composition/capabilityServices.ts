@@ -3,14 +3,8 @@ import type { ApktoolRequest } from "../domain/apktool/apktoolResourceAnalysis.j
 import type { FlutterRequest } from "../domain/flutter/flutterBuildAnalysis.js";
 import type { PcapRequest } from "../domain/pcap/pcapAnalysis.js";
 import type { AdbRequest } from "../domain/adb/adbDeviceAnalysis.js";
-import { createUefiAnalysisService } from "../application/ProviderOperationServices.js";
 import type { UefiAnalysisPort } from "../ports/uefi/UefiAnalysisPort.js";
-import { createUefiAnalysisProvider } from "./uefi.js";
 import type { OptionalProviderLoadFailures } from "../ports/OptionalObservationProviders.js";
-import {
-  locateWiresharkTool,
-  selectWiresharkTool,
-} from "../pcap/PcapConfiguration.js";
 import type { AnalysisSettingsReader } from "../domain/analysisSettings.js";
 import { CapabilityScope } from "../application/CapabilityScope.js";
 import type {
@@ -21,97 +15,23 @@ import {
   CAPABILITY_DECLARATIONS,
   type CapabilityDeclarationId,
 } from "./capabilityDeclarations.js";
-import { isAbsolute } from "node:path";
-import { createGpuCodeObjectsService } from "./gpu.js";
-import { createPacketCaptureService } from "./captures.js";
-import { tsharkHostSupported } from "../captures/TsharkCaptureProvider.js";
-import { createSignalRecordingService } from "./signals.js";
-import { sigrokHostSupported } from "../signals/SigrokRecordingProvider.js";
-import { wasmArtifactModule } from "./wasm.js";
-import { apkSignatureModule } from "./apkSignature.js";
-import { evmInterfaceModule } from "./evm.js";
-import {
-  evmHostSupported,
-  evmLimiterAvailability,
-} from "../evm/EvmoleInterfaceProvider.js";
-import { createSqliteDatabaseService } from "./sqlite.js";
-import { createDesktopApplicationService } from "./desktop.js";
-import { DesktopBuildComputers } from "../application/desktop/DesktopBuildComputers.js";
-import { readHostFile } from "../desktop/HostFileRead.js";
-import { createGoBinaryService } from "./go.js";
-import { createRustBinaryService } from "./rust.js";
-import { createBeamService } from "./erlang.js";
-import { createV8CodeCacheService } from "./v8CodeCache.js";
-import { createMavenGradleMetadataService } from "./mavenGradleMetadata.js";
-import { createModelArtifactService } from "./model.js";
 import { createIl2cppMetadataService } from "./il2cpp.js";
-import { createLabviewArtifactService } from "./labview.js";
-import { createElectronFuseService } from "./electronFuses.js";
-import { createReleaseExposureService } from "./releaseExposure.js";
-import { createPythonPycService } from "./pythonPyc.js";
-import { createBamlService } from "./baml.js";
-import { createProtobufDescriptorsService } from "./protobufDescriptors.js";
-import { createManagedFeatureInventoryService } from "./managedFeatureInventory.js";
-import { createDebPackageService } from "./debPackage.js";
-import { createNugetNupkgService } from "./nugetNupkg.js";
-import { createVsixPackageService } from "./vsixPackage.js";
-import { createOciImageLayoutService } from "./ociImageLayout.js";
-import { createYaraMatchesService } from "./yara.js";
-import { createWebNetworkCaptureService } from "./webNetworkCaptures.js";
-import { createWebSourceLocationService } from "./webSourceLocations.js";
-import { createWebModuleTraceService } from "./webModules.js";
-import { createWebRuntimeService } from "./webRuntime.js";
-import { createJavaScriptRecoveryProvider } from "./javascriptRecovery.js";
-import { wakaruHostSupported } from "../javascript/recovery/WakaruCommand.js";
 import { ArtifactResourceScope } from "../resources/index.js";
 import { createReverseEngineeringService } from "./reverseEngineering.js";
 import type {
   ReverseEngineeringService,
   CommandProviderLaunchFailures,
 } from "../application/reverse/ReverseEngineeringService.js";
-import { FirmwareAnalysisService } from "../application/firmware/FirmwareAnalysisService.js";
-import { createFirmwareAnalysisProvider } from "./firmware.js";
-import { firmwareHostSupported } from "../firmware/FirmwareCommand.js";
-import { createAndroidAnalysisProvider } from "./android.js";
-import { createPcapAnalysisProvider } from "./pcap.js";
-import { createFlutterBuildAnalysisProvider } from "./flutter.js";
-import { createApktoolResourceAnalysisProvider } from "./apktool.js";
-import { createJebAnalysisProvider } from "./jeb.js";
-import { createAdbDeviceAnalysisProvider } from "./adb.js";
-import { createFridaInstrumentationProvider } from "./frida.js";
-import { createGdbSessionManager } from "./debuggerSessions.js";
 import { Radare2SessionManager } from "../radare2/Radare2SessionManager.js";
-import { persistentDebuggerHostSupported } from "../process/PersistentDebuggerHost.js";
-import { pcapCaptureHostSupported } from "../domain/pcap/pcapAnalysis.js";
-import { createPeLoadConfigService } from "./binaryDiagnostics/peLoadConfig.js";
-import { createPeUnwindRangesService } from "./binaryDiagnostics/peUnwindRanges.js";
 import { createMachoFunctionStartsService } from "./binaryDiagnostics/machoFunctionStarts.js";
 import { createPeOverlayService } from "./binaryDiagnostics/peOverlay.js";
-import { createBinaryHardeningService } from "./binaryDiagnostics/binaryHardening.js";
-import { createPeCertificatesService } from "./binaryDiagnostics/peCertificates.js";
 import { createPeImportsService } from "./binaryDiagnostics/peImports.js";
 import { createNativeExportsService } from "./binaryDiagnostics/nativeExports.js";
 import { createPeResourcesService } from "./binaryDiagnostics/peResources.js";
-import { createUniffiLibraryService } from "./binaryDiagnostics/uniffiLibrary.js";
-import { createWindowsShortcutService } from "./binaryDiagnostics/windowsShortcut.js";
-import { createFirmwareArchitectureCandidatesService } from "./binaryDiagnostics/firmwareArchitectureCandidates.js";
-import { createRecordedCrashService } from "./binaryDiagnostics/recordedCrash.js";
-import { createBinaryLayoutService } from "./binaryDiagnostics/binaryLayout.js";
-import { createDevicetreeService } from "./binaryDiagnostics/devicetree.js";
-import { createEspNvsService } from "./binaryDiagnostics/espNvs.js";
-import { createFirmwareMmioService } from "./binaryDiagnostics/firmwareMmio.js";
-import { createFirmwareVectorTableService } from "./binaryDiagnostics/firmwareVectorTable.js";
 import { createElfNotesService } from "./binaryDiagnostics/elfNotes.js";
-import { createDwarfUnitsService } from "./binaryDiagnostics/dwarfUnits.js";
-import { createNativeToolchainService } from "./binaryDiagnostics/nativeToolchain.js";
 import { createElfDebugLinkService } from "./binaryDiagnostics/elfDebugLink.js";
-import { createNativeInitializersService } from "./binaryDiagnostics/nativeInitializers.js";
 import { createElfUnwindRangesService } from "./binaryDiagnostics/elfUnwindRanges.js";
-import { createAppleIpsService } from "./binaryDiagnostics/appleIps.js";
-import { createKernelModuleService } from "./binaryDiagnostics/kernelModule.js";
 import { createElfDependenciesService } from "./binaryDiagnostics/elfDependencies.js";
-import { createKernelBuildConfigService } from "./binaryDiagnostics/kernelBuildConfig.js";
-import { pwntoolsHostSupported } from "../native/pwntools/PwntoolsDecoder.js";
 
 import type { PacketCaptureService } from "../application/captures/PacketCaptureService.js";
 import type { SignalRecordingService } from "../application/signals/SignalRecordingService.js";
@@ -211,23 +131,6 @@ export interface CapabilityServiceOptions {
   readonly reverseEngineering?: ReverseEngineeringService;
 }
 
-// Reuse a PATH probe for bursts of status calls and recheck installs/removals.
-const TSHARK_AVAILABILITY_CACHE_MS = 1_000;
-
-const tsharkLocatable = (environment: Readonly<NodeJS.ProcessEnv>): boolean => {
-  try {
-    return (
-      locateWiresharkTool(
-        selectWiresharkTool(environment, "tshark"),
-        environment,
-      ) !== undefined
-    );
-  } catch {
-    // A relative REA_TSHARK_COMMAND is configuration the tool reports at execution.
-    return false;
-  }
-};
-
 export interface CapabilityHostContext {
   readonly environment: Readonly<NodeJS.ProcessEnv>;
   readonly providerEnvironment: Readonly<NodeJS.ProcessEnv>;
@@ -275,245 +178,20 @@ const service = <Value extends { close(): Promise<void> }>(
   ) => CapabilityAvailabilityFacts,
 ) => capability(create, (value) => value.close(), observe);
 
-const outsideHost = (injected: unknown, supported: boolean): boolean =>
-  injected === undefined && !supported;
-const configuredPwntools = (context: CapabilityHostContext): boolean =>
-  pwntoolsHostSupported(context.platform, context.arch) &&
-  isAbsolute(context.environment.REA_PWNTOOLS_PYTHON ?? "");
-const sharedObservationOwnership = (context: CapabilityHostContext) =>
-  context.options.optionalObservationProviderOwner === "caller"
-    ? "caller"
-    : "host";
-const closeObservation = (value: { close?: () => Promise<void> } | undefined) =>
-  value?.close?.() ?? Promise.resolve();
-
 /** Each entry binds construction, ownership and observed availability once. */
 const modules = {
-  wasmArtifact: service(
-    ({ environment, options, settings }) =>
-      wasmArtifactModule.create(environment, options.wasmArtifact, settings),
-    ({ environment, options }) => ({
-      optionalFeatures: {
-        wasmArtifactEnabled:
-          options.wasmArtifact !== undefined ||
-          isAbsolute(environment.REA_WABT_BIN_DIRECTORY ?? ""),
-      },
-    }),
-  ),
-  apkSignature: service(({ environment, options }) =>
-    apkSignatureModule.create(environment, options.apkSignature),
-  ),
-  evmInterface: service(
-    ({ environment, options, platform, arch }) =>
-      options.evmInterface ??
-      evmInterfaceModule.create(environment, { platform, architecture: arch }),
-    ({ environment, options, platform, arch }) => ({
-      hostUnsupported: {
-        evmInterface: outsideHost(
-          options.evmInterface,
-          evmHostSupported(platform, arch),
-        ),
-      },
-      optionalFeatures: {
-        evmInterfaceEnabled:
-          options.evmInterface !== undefined ||
-          evmHostSupported(platform, arch),
-      },
-      ...(options.evmInterface !== undefined ||
-      !evmHostSupported(platform, arch)
-        ? {}
-        : {
-            probes: {
-              evmLimiterAvailability: (signal: AbortSignal) =>
-                evmLimiterAvailability(environment, { platform, arch, signal }),
-            },
-          }),
-    }),
-  ),
-  sqliteDatabase: service(
-    ({ environment, options }) =>
-      options.sqliteDatabase ?? createSqliteDatabaseService(environment),
-  ),
-  binaryLayout: service(
-    ({ environment, options, platform, arch }) =>
-      options.binaryLayout ??
-      createBinaryLayoutService(environment, { platform, architecture: arch }),
-    (context) => ({
-      hostUnsupported: {
-        binaryLayout: outsideHost(
-          context.options.binaryLayout,
-          pwntoolsHostSupported(context.platform, context.arch),
-        ),
-      },
-      optionalFeatures: {
-        binaryLayoutEnabled:
-          context.options.binaryLayout !== undefined ||
-          configuredPwntools(context),
-      },
-    }),
-  ),
-  recordedCrash: service(
-    ({ environment, options, platform, arch }) =>
-      options.recordedCrash ??
-      createRecordedCrashService(environment, {
-        platform,
-        architecture: arch,
-      }),
-    (context) => ({
-      hostUnsupported: {
-        recordedCrash: outsideHost(
-          context.options.recordedCrash,
-          pwntoolsHostSupported(context.platform, context.arch),
-        ),
-      },
-      optionalFeatures: {
-        recordedCrashEnabled:
-          context.options.recordedCrash !== undefined ||
-          configuredPwntools(context),
-      },
-    }),
-  ),
-  webSourceLocation: service(
-    ({ environment, options }) =>
-      options.webSourceLocation ??
-      createWebSourceLocationService(environment, true),
-  ),
-  webModuleTrace: service(
-    ({ environment, options }) =>
-      options.webModuleTrace ?? createWebModuleTraceService(environment),
-    ({ environment, options }) => ({
-      optionalFeatures: {
-        webModuleResolutionEnabled:
-          options.webModuleTrace !== undefined ||
-          isAbsolute(environment.REA_BROWSER_EXECUTABLE ?? ""),
-      },
-    }),
-  ),
-  desktopApplication: service(() => createDesktopApplicationService()),
-  desktopBuildComputers: capability(
-    ({ providerEnvironment, options }) =>
-      new DesktopBuildComputers(
-        providerEnvironment,
-        readHostFile,
-        options.desktopBuildSettle,
-        options.desktopBuildDefaults,
-        options.desktopBuildStartTiming,
-      ),
-    (value) => value.closeAll(),
-  ),
-  goBinary: service(
-    ({ options }) => options.goBinary ?? createGoBinaryService(),
-  ),
-  rustBinary: service(
-    ({ options }) => options.rustBinary ?? createRustBinaryService(),
-  ),
-  erlangBeam: service(
-    ({ options }) => options.erlangBeam ?? createBeamService(),
-  ),
-  v8CodeCache: service(
-    ({ options }) => options.v8CodeCache ?? createV8CodeCacheService(),
-  ),
-  mavenGradleMetadata: service(
-    ({ options }) =>
-      options.mavenGradleMetadata ?? createMavenGradleMetadataService(),
-  ),
-  modelArtifact: service(() => createModelArtifactService()),
-  gpuCodeObjects: service(() => createGpuCodeObjectsService()),
   il2cppMetadata: service(
     ({ options }) => options.il2cppMetadata ?? createIl2cppMetadataService(),
   ),
   peResources: service(() => createPeResourcesService()),
-  uniffiLibrary: service(() => createUniffiLibraryService()),
-  labviewArtifact: service(() => createLabviewArtifactService()),
   nativeExports: service(() => createNativeExportsService()),
-  devicetree: service(() => createDevicetreeService()),
-  espNvs: service(() => createEspNvsService()),
-  firmwareMmio: service(() => createFirmwareMmioService()),
-  firmwareVectorTable: service(() => createFirmwareVectorTableService()),
   elfNotes: service(() => createElfNotesService()),
-  dwarfUnits: service(() => createDwarfUnitsService()),
-  nativeToolchain: service(() => createNativeToolchainService()),
   elfDebugLink: service(() => createElfDebugLinkService()),
-  nativeInitializers: service(() => createNativeInitializersService()),
   elfUnwindRanges: service(() => createElfUnwindRangesService()),
-  appleIps: service(() => createAppleIpsService()),
-  kernelModule: service(() => createKernelModuleService()),
   elfDependencies: service(() => createElfDependenciesService()),
-  kernelBuildConfig: service(() => createKernelBuildConfigService()),
-  peLoadConfig: service(() => createPeLoadConfigService()),
   peOverlay: service(() => createPeOverlayService()),
-  peUnwindRanges: service(() => createPeUnwindRangesService()),
   machoFunctionStarts: service(() => createMachoFunctionStartsService()),
-  binaryHardening: service(() => createBinaryHardeningService()),
-  peCertificates: service(() => createPeCertificatesService()),
   peImports: service(() => createPeImportsService()),
-  windowsShortcut: service(() => createWindowsShortcutService()),
-  firmwareArchitectureCandidates: service(() =>
-    createFirmwareArchitectureCandidatesService(),
-  ),
-  electronFuses: service(
-    ({ options }) => options.electronFuses ?? createElectronFuseService(),
-  ),
-  releaseExposure: service(({ environment, settings }) =>
-    createReleaseExposureService(environment, settings),
-  ),
-  pythonPyc: service(
-    ({ options }) => options.pythonPyc ?? createPythonPycService(),
-  ),
-  baml: service(({ options }) => options.baml ?? createBamlService()),
-  protobufDescriptors: service(
-    ({ options }) =>
-      options.protobufDescriptors ?? createProtobufDescriptorsService(),
-  ),
-  managedFeatureInventory: service(
-    ({ options }) =>
-      options.managedFeatureInventory ?? createManagedFeatureInventoryService(),
-  ),
-  debPackage: service(
-    ({ options }) => options.debPackage ?? createDebPackageService(),
-  ),
-  nugetNupkg: service(
-    ({ options }) => options.nugetNupkg ?? createNugetNupkgService(),
-  ),
-  vsixPackage: service(
-    ({ options }) => options.vsixPackage ?? createVsixPackageService(),
-  ),
-  ociImageLayout: service(
-    ({ options }) => options.ociImageLayout ?? createOciImageLayoutService(),
-  ),
-  yaraMatches: service(
-    ({ environment, options, platform, settings }) =>
-      options.yaraMatches ??
-      createYaraMatchesService(environment, settings, platform),
-  ),
-  webNetworkCapture: service(
-    ({ environment, options, settings }) =>
-      options.webNetworkCapture ??
-      createWebNetworkCaptureService(environment, settings),
-  ),
-  javascriptRecovery: capability(
-    ({ environment, options, platform, arch }) =>
-      options.javascriptRecovery ??
-      createJavaScriptRecoveryProvider(environment, undefined, {
-        platform,
-        architecture: arch,
-      }),
-    (value) => value.close?.() ?? Promise.resolve(),
-    ({ environment, options, platform, arch }) => ({
-      hostUnsupported: {
-        javascriptRecovery: outsideHost(
-          options.javascriptRecovery,
-          wakaruHostSupported(platform, arch),
-        ),
-      },
-      optionalFeatures: {
-        javascriptRecoveryEnabled:
-          options.javascriptRecovery !== undefined ||
-          (wakaruHostSupported(platform, arch) &&
-            isAbsolute(environment.REA_WAKARU_COMMAND ?? "")),
-      },
-    }),
-  ),
   artifactResources: service(() => new ArtifactResourceScope()),
   reverseEngineering: service(
     ({ providerEnvironment, options }) =>
@@ -523,256 +201,9 @@ const modules = {
       observeCommandProviderFailures: () => value.observedLaunchFailures(),
     }),
   ),
-  firmwareAnalysis: service(
-    ({ environment, options, platform, arch }) =>
-      new FirmwareAnalysisService(
-        options.firmwareAnalysis ??
-          createFirmwareAnalysisProvider(environment, undefined, {
-            platform,
-            architecture: arch,
-          }),
-      ),
-    ({ environment, options, platform }) => ({
-      hostUnsupported: {
-        firmwareInspection: outsideHost(
-          options.firmwareAnalysis,
-          firmwareHostSupported(platform),
-        ),
-        firmwareExtraction: outsideHost(
-          options.firmwareAnalysis,
-          firmwareHostSupported(platform),
-        ),
-      },
-      optionalFeatures: {
-        firmwareInspectionEnabled:
-          options.firmwareAnalysis !== undefined ||
-          (firmwareHostSupported(platform) &&
-            isAbsolute(environment.REA_BINWALK_COMMAND ?? "")),
-        firmwareExtractionEnabled:
-          options.firmwareAnalysis !== undefined ||
-          (firmwareHostSupported(platform) &&
-            isAbsolute(environment.REA_UNBLOB_COMMAND ?? "")),
-      },
-    }),
-  ),
-  uefiAnalysis: service(({ options }) =>
-    createUefiAnalysisService(
-      options.uefiAnalysis ?? createUefiAnalysisProvider(),
-    ),
-  ),
-  gdbSessions: capability(
-    ({ providerEnvironment, platform }) =>
-      createGdbSessionManager(providerEnvironment, { platform }),
-    (value) => value.closeAll(),
-    ({ platform }) => ({
-      hostUnsupported: {
-        persistentDebugger: !persistentDebuggerHostSupported(platform),
-      },
-    }),
-  ),
   radare2Sessions: capability(
     ({ providerEnvironment }) => new Radare2SessionManager(providerEnvironment),
     (value) => value.closeAll(),
-  ),
-  android: service(
-    ({ environment, options, settings }) =>
-      options.androidAnalysis ??
-      createAndroidAnalysisProvider(environment, undefined, settings),
-    (_context, value) => ({
-      probes: {
-        androidAnalysisAvailability: (signal: AbortSignal) =>
-          value.inspectAvailability(signal),
-      },
-    }),
-  ),
-  pcap: service(
-    ({ environment, options, platform }) =>
-      options.pcapAnalysis ?? createPcapAnalysisProvider(environment, platform),
-    ({ options, platform }) => ({
-      hostUnsupported: {
-        pcapCapture: outsideHost(
-          options.pcapAnalysis,
-          pcapCaptureHostSupported(platform),
-        ),
-      },
-    }),
-  ),
-  flutter: service(
-    ({ environment, options, settings }) =>
-      options.flutterAnalysis ??
-      createFlutterBuildAnalysisProvider(environment, settings),
-  ),
-  fridaInstrumentation: capability(
-    ({ options }) =>
-      options.fridaInstrumentation ?? createFridaInstrumentationProvider(),
-    (value) => value.closeAll(),
-    ({ options }, value) => ({
-      observeProviderLoadFailures: () => {
-        const failure =
-          options.optionalProviderLoadFailures?.fridaInstrumentation ??
-          value.availabilityFailure?.();
-        return failure === undefined ? {} : { fridaInstrumentation: failure };
-      },
-    }),
-  ),
-  packetCapture: service(
-    ({ environment, options, platform }) =>
-      options.packetCapture ??
-      createPacketCaptureService(environment, platform),
-    ({ environment, options, platform }) => {
-      let cached:
-        | {
-            readonly command: string | undefined;
-            readonly path: string | undefined;
-            readonly pathExt: string | undefined;
-            readonly locatable: boolean;
-            readonly expiresAt: number;
-          }
-        | undefined;
-      const locatable = (): boolean => {
-        const command = environment.REA_TSHARK_COMMAND;
-        const path = environment.PATH;
-        const pathExt = environment.PATHEXT;
-        const now = performance.now();
-        if (
-          cached === undefined ||
-          cached.command !== command ||
-          cached.path !== path ||
-          cached.pathExt !== pathExt ||
-          now >= cached.expiresAt
-        ) {
-          cached = {
-            command,
-            path,
-            pathExt,
-            locatable: tsharkLocatable(environment),
-            expiresAt: now + TSHARK_AVAILABILITY_CACHE_MS,
-          };
-        }
-        return cached.locatable;
-      };
-      return {
-        hostUnsupported: {
-          packetCapture: outsideHost(
-            options.packetCapture,
-            tsharkHostSupported(platform),
-          ),
-        },
-        // Probe PATH only when `binary_session` queries default availability.
-        observeOptionalFeatures: () => ({
-          packetCaptureEnabled:
-            options.packetCapture !== undefined ||
-            (tsharkHostSupported(platform) && locatable()),
-        }),
-      };
-    },
-  ),
-  signalRecording: service(
-    ({ environment, options, platform }) =>
-      options.signalRecording ??
-      createSignalRecordingService(environment, platform),
-    ({ environment, options, platform }) => ({
-      hostUnsupported: {
-        signalRecording: outsideHost(
-          options.signalRecording,
-          sigrokHostSupported(platform),
-        ),
-      },
-      optionalFeatures: {
-        signalRecordingEnabled:
-          options.signalRecording !== undefined ||
-          (sigrokHostSupported(platform) &&
-            isAbsolute(environment.REA_SIGROK_COMMAND ?? "")),
-      },
-    }),
-  ),
-  webRuntime: capability(
-    ({ options }) => options.webRuntime ?? createWebRuntimeService(),
-    (value) => value.provider.close?.() ?? Promise.resolve(),
-  ),
-  apktool: service(
-    ({ environment, options, platform }) =>
-      options.apktoolAnalysis ??
-      createApktoolResourceAnalysisProvider(environment, platform),
-    (_context, value) => ({
-      probes: {
-        apktoolAnalysisAvailability: (signal: AbortSignal) =>
-          value.inspectAvailability(signal),
-      },
-    }),
-  ),
-  jeb: service(
-    ({ environment, options }) =>
-      options.jebAnalysis ?? createJebAnalysisProvider(environment),
-    (_context, value) => ({
-      probes: {
-        jebAnalysisAvailability: (signal: AbortSignal) =>
-          value.inspectAvailability(signal),
-      },
-    }),
-  ),
-  adbDevice: service(
-    ({ environment, options, platform }) =>
-      options.adbDeviceAnalysis ??
-      createAdbDeviceAnalysisProvider(environment, platform),
-    (_context, value) => ({
-      probes: {
-        adbAnalysisAvailability: (signal: AbortSignal) =>
-          value.inspectAvailability(signal),
-      },
-    }),
-  ),
-  browserObservation: capability(
-    ({ options }) => options.browserObservation,
-    closeObservation,
-    ({ options }) => ({
-      optionalFeatures: {
-        browserObservationEnabled: options.browserObservation !== undefined,
-      },
-    }),
-    sharedObservationOwnership,
-  ),
-  browserScenarioCapture: capability(
-    ({ options }) => options.browserScenarioCapture,
-    closeObservation,
-    ({ options }) => ({
-      optionalFeatures: {
-        browserScenarioEnabled: options.browserScenarioCapture !== undefined,
-      },
-    }),
-    sharedObservationOwnership,
-  ),
-  electronObservation: capability(
-    ({ options }) => options.electronObservation,
-    closeObservation,
-    ({ options }) => ({
-      optionalFeatures: {
-        electronObservationEnabled: options.electronObservation !== undefined,
-      },
-    }),
-    sharedObservationOwnership,
-  ),
-  electronActiveObservation: capability(
-    ({ options }) => options.electronActiveObservation,
-    closeObservation,
-    ({ options }) => ({
-      optionalFeatures: {
-        electronAutomationEnabled:
-          options.electronActiveObservation !== undefined,
-      },
-    }),
-    sharedObservationOwnership,
-  ),
-  javascriptRuntimeObservation: capability(
-    ({ options }) => options.javascriptRuntimeObservation,
-    closeObservation,
-    ({ options }) => ({
-      optionalFeatures: {
-        v8InspectorObservationEnabled:
-          options.javascriptRuntimeObservation !== undefined,
-      },
-    }),
-    sharedObservationOwnership,
   ),
 } satisfies Partial<
   Record<
@@ -849,10 +280,6 @@ export const createCapabilityServices = (context: CapabilityHostContext) => {
         {},
         ...optionalFeatureObservers.map((observe) => observe()),
       ),
-    createManagedBinarySession: async () => {
-      const { createManagedBinarySession } = await import("./binary.js");
-      return createManagedBinarySession();
-    },
     createArtifactPathInspection: async () => {
       const { createArtifactPathInspection } =
         await import("./artifactSession.js");

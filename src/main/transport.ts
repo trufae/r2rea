@@ -1,6 +1,4 @@
 import type { AnalysisSettings } from "../application/AnalysisSettings.js";
-import { createAndroidAnalysisProvider } from "../composition/android.js";
-import type { AndroidAnalysisPort } from "../ports/android/AndroidAnalysisPort.js";
 
 import type { BinarySession } from "../application/binary/BinarySession.js";
 import type { Logger } from "pino";
@@ -41,14 +39,12 @@ export const startMcpTransport = async (
   | {
       readonly ok: true;
       readonly handle: McpServerHandle;
-      readonly closeAndroid: () => Promise<void>;
       readonly closeOptionalProviders: () => Promise<void>;
     }
   | {
       readonly ok: false;
       readonly cancelled: boolean;
       readonly handle: McpServerHandle;
-      readonly closeAndroid: () => Promise<void>;
       readonly closeOptionalProviders: () => Promise<void>;
     }
 > => {
@@ -72,29 +68,15 @@ export const startMcpTransport = async (
       "Optional MCP adapter could not load; its peers remain available",
     );
   }
-  const androidProviders = new Set<AndroidAnalysisPort>();
   const servers = new OwnedMcpServers<ReturnType<typeof createServer>>();
   const closeServers = async (): Promise<void> => {
     const results = await servers.closeAll();
     const failures = results.flatMap((result) =>
       result.status === "rejected" ? [result.reason] : [],
     );
-    if (failures.length > 0)
-      throw new AggregateError(failures, "REA server cleanup failed");
-  };
-  const closeAndroid = async (): Promise<void> => {
-    const results = await Promise.allSettled(
-      [...androidProviders].map(async (provider) => {
-        await provider.close();
-        androidProviders.delete(provider);
-      }),
-    );
-    const failures = results.flatMap((result) =>
-      result.status === "rejected" ? [result.reason] : [],
-    );
     if (failures.length === 1) throw failures[0];
     if (failures.length > 1)
-      throw new AggregateError(failures, "Android provider cleanup failed");
+      throw new AggregateError(failures, "R2REA server cleanup failed");
   };
   // Optional providers are shared by every server instance the SDK creates,
   // including a discarded discovery probe, so only process shutdown closes them.
@@ -130,17 +112,6 @@ export const startMcpTransport = async (
       () =>
         servers.create(() => {
           // The SDK can discard a discovery probe and construct a replacement server.
-          const android = createAndroidAnalysisProvider(
-            serverContext.environment,
-            undefined,
-            serverContext.analysisSettings?.read,
-          );
-          androidProviders.add(android);
-          const closeAndroidProvider = android.close.bind(android);
-          android.close = async () => {
-            await closeAndroidProvider();
-            androidProviders.delete(android);
-          };
           const server = (dependencies.createServer ?? createServer)(
             { kind: "session", session },
             {
@@ -152,7 +123,6 @@ export const startMcpTransport = async (
               delivery: serverContext.delivery,
               ...optionalProviders,
               optionalObservationProviderOwner: "caller",
-              androidAnalysis: android,
             },
           );
           if (serverContext.onTransportClose !== undefined)
@@ -176,12 +146,10 @@ export const startMcpTransport = async (
     const cancelled =
       serverContext.signal?.aborted === true &&
       cause === serverContext.signal.reason;
-    const [androidCleanup, serverCleanup, optionalProviderCleanup] =
-      await Promise.allSettled([
-        closeAndroid(),
-        closeServers(),
-        closeOptionalProviders(),
-      ]);
+    const [serverCleanup, optionalProviderCleanup] = await Promise.allSettled([
+      closeServers(),
+      closeOptionalProviders(),
+    ]);
     if (!cancelled) {
       const startFailure =
         cause instanceof StreamableHttpListenError
@@ -195,11 +163,7 @@ export const startMcpTransport = async (
       );
       dependencies.writeStderr(`${startFailure}\n`);
     }
-    for (const cleanup of [
-      androidCleanup,
-      serverCleanup,
-      optionalProviderCleanup,
-    ]) {
+    for (const cleanup of [serverCleanup, optionalProviderCleanup]) {
       if (cleanup.status === "rejected") {
         const reason = errorMessage(cleanup.reason);
         serverLogger.error(
@@ -215,7 +179,6 @@ export const startMcpTransport = async (
       ok: false,
       cancelled,
       handle: { close: closeServers },
-      closeAndroid,
       closeOptionalProviders,
     };
   }
@@ -239,7 +202,6 @@ export const startMcpTransport = async (
           throw new AggregateError(failures, "REA transport cleanup failed");
       },
     },
-    closeAndroid,
     closeOptionalProviders,
   };
 };

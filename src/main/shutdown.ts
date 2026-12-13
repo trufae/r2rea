@@ -20,7 +20,6 @@ interface ShutdownCleanupOwner {
 /** Own idempotent teardown of the transport handle, providers and session for any shutdown trigger. */
 export const createShutdown = (input: {
   readonly handle: McpServerHandle;
-  readonly closeAndroid?: () => Promise<void>;
   readonly closeOptionalProviders?: () => Promise<void>;
   readonly session: BinarySession;
   readonly dependencies: RuntimeDependencies;
@@ -33,9 +32,6 @@ export const createShutdown = (input: {
   let shutdownAttempt: Promise<void> | undefined;
   const cleanupOwners: ShutdownCleanupOwner[] = [
     { close: () => handle.close(), closed: false },
-    ...(input.closeAndroid === undefined
-      ? []
-      : [{ close: input.closeAndroid, closed: false }]),
     ...(input.closeOptionalProviders === undefined
       ? []
       : [{ close: input.closeOptionalProviders, closed: false }]),

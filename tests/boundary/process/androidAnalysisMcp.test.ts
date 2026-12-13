@@ -110,7 +110,6 @@ it("keeps a replacement server usable after the SDK discards its discovery probe
   } finally {
     await closeVerifierResources([
       () => replacement.close(),
-      () => transport.closeAndroid(),
       async () => {
         const closed = await session.close();
         if (!closed.ok) throw closed.error;

@@ -157,7 +157,6 @@ it("joins stdin and signal shutdown, retaining investigation history until retry
   const unregistered = createDeferred<void>();
   let unregisterCount = 0;
   let handleCalls = 0;
-  let androidCalls = 0;
   let optionalCalls = 0;
   let sessionCalls = 0;
   const dependencies: RuntimeDependencies = {
@@ -232,12 +231,9 @@ it("joins stdin and signal shutdown, retaining investigation history until retry
         if (handleCalls === 1) await transport.hold();
       },
     },
-    closeAndroid: async () => {
-      androidCalls += 1;
-      if (androidCalls === 1) throw new Error("first Android close failed");
-    },
     closeOptionalProviders: async () => {
       optionalCalls += 1;
+      if (optionalCalls === 1) throw new Error("first provider close failed");
     },
     session,
     dependencies,
@@ -259,7 +255,7 @@ it("joins stdin and signal shutdown, retaining investigation history until retry
     expect(await concurrent).toBe(failure);
     const causes = [
       { message: "first handle close failed" },
-      { message: "first Android close failed" },
+      { message: "first provider close failed" },
     ];
     expect(failure).toMatchObject({ errors: causes });
     expect(await exitCode.promise).toBe(1);
@@ -267,13 +263,9 @@ it("joins stdin and signal shutdown, retaining investigation history until retry
       .map((line) => JSON.parse(line))
       .find((log) => log.msg === "MCP shutdown rejected");
     expect(rejectionLog).toMatchObject({ failure_cause: { errors: causes } });
-    expect([
-      handleCalls,
-      androidCalls,
-      optionalCalls,
-      sessionCalls,
-      unregisterCount,
-    ]).toEqual([1, 1, 1, 1, 0]);
+    expect([handleCalls, optionalCalls, sessionCalls, unregisterCount]).toEqual(
+      [1, 1, 1, 0],
+    );
     expect(session.activeTarget()).toBeUndefined();
     expect(session.exportEvidenceBundle()).toEqual(retained);
     expect(session.listUnknowns()).toEqual([unknown.value]);
@@ -284,13 +276,9 @@ it("joins stdin and signal shutdown, retaining investigation history until retry
     expect(signals.emit("SIGTERM")).toBe(false);
     expect(stdin.emit("end")).toBe(false);
     expect(stdin.emit("close")).toBe(false);
-    expect([
-      handleCalls,
-      androidCalls,
-      optionalCalls,
-      sessionCalls,
-      unregisterCount,
-    ]).toEqual([2, 2, 1, 1, 1]);
+    expect([handleCalls, optionalCalls, sessionCalls, unregisterCount]).toEqual(
+      [2, 2, 1, 1],
+    );
     expect(session.exportEvidenceBundle()).toEqual(createEvidenceBundle([]));
     expect(session.listUnknowns()).toEqual([]);
   } finally {

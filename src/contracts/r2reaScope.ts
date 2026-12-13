@@ -28,7 +28,6 @@ const tools: ReadonlySet<string> = new Set([
   "inspect_il2cpp_metadata",
   "inspect_artifact",
   "extract_artifact",
-  "inspect_binary_layout",
   "inspect_byte_entropy",
   "inspect_native_exports",
   "inspect_elf_notes",

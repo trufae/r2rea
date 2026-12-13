@@ -11,10 +11,6 @@ import { projectAnalysisError } from "../domain/analysisErrorProjection.js";
 import type { RuntimeDependencies } from "./types.js";
 import { openInitialTarget } from "./startup.js";
 import { startMcpTransport } from "./transport.js";
-import {
-  createOptionalObservationFactories,
-  loadOptionalObservationProviders,
-} from "../composition/optionalObservationProviders.js";
 import { createToolResultDelivery } from "../server/toolResult.js";
 import { createShutdown, reportMcpShutdownFailure } from "./shutdown.js";
 import { ownStdioStartupInput } from "./StdioStartupInput.js";
@@ -72,9 +68,6 @@ export const runEager = async (
       close: async () => {
         await transport?.handle.close();
       },
-    },
-    closeAndroid: async () => {
-      await transport?.closeAndroid();
     },
     closeOptionalProviders: async () => {
       await transport?.closeOptionalProviders();
@@ -155,14 +148,7 @@ export const runEager = async (
             environment,
           ),
           loadOptionalProviders:
-            dependencies.loadOptionalProviders ??
-            (() =>
-              loadOptionalObservationProviders(
-                createOptionalObservationFactories(
-                  environment,
-                  analysisSettings.read,
-                ),
-              )),
+            dependencies.loadOptionalProviders ?? (async () => ({})),
         },
       );
       transport = started;

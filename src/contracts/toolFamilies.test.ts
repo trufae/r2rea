@@ -3,6 +3,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { TOOL_FAMILY_DEFINITIONS, toolFamilyId } from "./toolFamilies.js";
 import {
   registerToolFamilies,
+  R2REA_TOOL_FAMILY_IDS,
   TOOL_FAMILY_IDS,
   type ToolFamilyId,
 } from "./toolFamilyIds.js";
@@ -54,7 +55,7 @@ describe("tool families", () => {
       ]),
     ) as unknown as { readonly [Id in ToolFamilyId]: () => void };
     registerToolFamilies(registrars);
-    expect(seen).toEqual([...TOOL_FAMILY_IDS]);
+    expect(seen).toEqual([...R2REA_TOOL_FAMILY_IDS]);
   });
 
   it("covers every contract exactly once", () => {

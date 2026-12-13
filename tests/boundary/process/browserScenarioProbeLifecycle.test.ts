@@ -101,7 +101,6 @@ const openTransport = async (
         await transport.handle.close();
       } finally {
         await Promise.all([
-          transport.closeAndroid(),
           transport.closeOptionalProviders(),
           session.close(),
         ]);

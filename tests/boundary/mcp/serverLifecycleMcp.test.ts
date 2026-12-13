@@ -308,7 +308,6 @@ it.each(["handle", "stdin"] as const)(
     } finally {
       removalAllowed = true;
       await started.handle.close();
-      await started.closeAndroid();
       await session.close();
       await root.close();
       stdin.destroy();

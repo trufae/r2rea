@@ -2,7 +2,7 @@ import { UNTRUSTED_CONTENT_INSTRUCTIONS } from "./toolResultEncoding.js";
 import { recoveryInstructions } from "./recoveryInstructions.js";
 
 const TARGET_FREE_INSTRUCTIONS =
-  "R2REA analyzes local files with radare2. Start with the narrowest operation that answers the question. Use the radare2 command interface for file formats supported by installed plugins.";
+  "R2REA analyzes local files with radare2. Start with the narrowest operation that answers the question.";
 
 // Only advertise the lifecycle when `session` is in scope: otherwise
 // `open_binary` and `close_binary` are disabled and the guidance would direct
@@ -32,5 +32,5 @@ export const serverInstructions = (
   );
   if (!hasSession)
     return `${ACTIVE_TARGET_INSTRUCTIONS}${guidance("analyze_function", FUNCTION_DOSSIER_INSTRUCTIONS)} ${EVIDENCE_INTERPRETATION_INSTRUCTIONS} ${recovery} ${UNTRUSTED_CONTENT_INSTRUCTIONS}`;
-  return `${TARGET_FREE_INSTRUCTIONS}${guidance("close_binary", SESSION_LIFECYCLE_INSTRUCTIONS)} ${EVIDENCE_INTERPRETATION_INSTRUCTIONS} ${recovery} ${UNTRUSTED_CONTENT_INSTRUCTIONS}`;
+  return `${TARGET_FREE_INSTRUCTIONS}${guidance("execute_radare2_command", "Use execute_radare2_command for file formats supported by installed plugins.")}${guidance("close_binary", SESSION_LIFECYCLE_INSTRUCTIONS)} ${EVIDENCE_INTERPRETATION_INSTRUCTIONS} ${recovery} ${UNTRUSTED_CONTENT_INSTRUCTIONS}`;
 };

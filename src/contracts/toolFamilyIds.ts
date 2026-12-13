@@ -51,13 +51,13 @@ export const isToolFamilyAdvertised = (
   selection === undefined || (family !== undefined && selection.has(family));
 
 /**
- * Invoke one registrar per published family, in {@link TOOL_FAMILY_IDS} order.
+ * Invoke one registrar per published family, in {@link R2REA_TOOL_FAMILY_IDS} order.
  * Both CLI and MCP pass a complete map; a new id fails those call sites.
  * This module stays free of contract schemas so CLI startup can walk the list
  * without loading every tool definition.
  */
 export const registerToolFamilies = (registrars: {
-  readonly [Id in ToolFamilyId]: () => void;
+  readonly [Id in (typeof R2REA_TOOL_FAMILY_IDS)[number]]: () => void;
 }): void => {
   for (const id of R2REA_TOOL_FAMILY_IDS) registrars[id]();
 };
