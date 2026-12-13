@@ -21,24 +21,6 @@ const CAPTURE_SHARED_INPUTS = [
   "scripts/ci/require-provider-tests.mjs",
   "scripts/lib/capture-verifier-address-space.mjs",
 ];
-const GHIDRA_ARM_INPUTS = [
-  "scripts/verify-real-ghidra-arm.mjs",
-  "scripts/lib/arm-objcopy.*",
-  "tests/conformance/ghidra/arm-*",
-  "tests/conformance/c/arm.c",
-  "src/application/ArmElfAttributes.ts",
-  "src/application/ElfDeclarationReader.ts",
-  "src/application/BinaryTargetExecutableProbes.ts",
-  "src/domain/elfDeclaredRanges.ts",
-  "src/domain/elfSectionHeader.ts",
-  "src/ghidra/GhidraArmProfile.ts",
-  "src/ghidra/GhidraProcessorAdmission.ts",
-];
-const GHIDRA_PROJECT_COVERAGE_INPUTS = [
-  "scripts/verify-real-ghidra-project-coverage.mjs",
-  "tests/conformance/ghidra/selected-project-coverage.c",
-  "tests/conformance/ghidra/ReaSelectedProjectSeeds.java",
-];
 const UBUNTU_ARCHIVE_ACTION =
   ".github/actions/ubuntu-archive/action.{yml,yaml}";
 
@@ -320,7 +302,6 @@ const PATH_SCOPES = {
     "tests/process-global/curatedWindowsLane.test.ts",
     "tests/acceptance/windowsProcessModulePathsCli.test.ts",
     "src/desktop/AgentEnvBridgeSources.ts",
-    "src/ghidra/GhidraBridgeSources.ts",
     "native/windows/**",
     "src/process/capture/FilesystemSnapshot.ts",
     "src/process/capture/FilesystemSnapshot.test.ts",
@@ -410,19 +391,10 @@ const PATH_SCOPES = {
     "tests/boundary/cli/referenceSourceImportStatus.test.ts",
     "tests/boundary/filesystem/asarInventoryFreshness.test.ts",
     "tests/boundary/filesystem/javascript-applications/javascriptArtifactReconstruction.test.ts",
-    "tests/conformance/providers/ghidra/windowsCapabilities.test.ts",
-    "src/ghidra/GhidraInstallation.test.ts",
-    "tests/boundary/filesystem/ghidraJavaProbe.test.ts",
-    "tests/boundary/providers/ghidra/ghidraTransport.test.ts",
-    "tests/boundary/providers/ghidra/ghidraClientTransport.test.ts",
-    "tests/boundary/mcp/ghidraInventoryMcp.test.ts",
-    "tests/boundary/providers/ghidra/ghidraTargetSnapshot.test.ts",
-    "tests/boundary/providers/ghidra/ghidraLauncher.test.ts",
     "tests/boundary/providers/adb/adbInputSnapshotOwnership.test.ts",
     "tests/boundary/providers/hopper/hopperClient.cleanupRetry.test.ts",
     "src/windows/WindowsNativeLoader.test.ts",
     "src/windows/WindowsOwnedProcess.test.ts",
-    "src/ghidra/GhidraLauncherEnvironment.test.ts",
     "src/process/ProcessOwnership.test.ts",
     "src/process/ProcessOwnership.part2.test.ts",
     "src/process/ProcessOwnership.part3.test.ts",
@@ -430,7 +402,6 @@ const PATH_SCOPES = {
     "src/process/WindowsBatchCommand.test.ts",
     "src/application/Update.test.ts",
     "tests/process-global/updateMaintenance.test.ts",
-    "tests/conformance/providers/ghidra/realGhidraWindowsWorkflow.test.ts",
     "tests/boundary/filesystem/directoryArtifactReaderOpen.test.ts",
     "tests/boundary/filesystem/javascriptPackagePrecedence.test.ts",
     "tests/boundary/filesystem/javascriptArtifactContentIdentity.test.ts",
@@ -773,24 +744,6 @@ const PATH_SCOPES = {
     "tests/fixtures/nativeaot/**",
     ".github/workflows/nativeaot-fixtures.yml",
   ],
-  ghidra_bridge: [
-    ...GHIDRA_ARM_INPUTS,
-    ...GHIDRA_PROJECT_COVERAGE_INPUTS,
-    "bridge/ghidra/**",
-    "src/ghidra/GhidraBridgeSources.ts",
-    "src/ghidra/GhidraJavaProperties.ts",
-    "src/ghidra/GhidraReleasePolicy.ts",
-    "scripts/verify-ghidra-bridge-sources.mjs",
-    "scripts/verify-ghidra-prototype-conflicts.mjs",
-    "tests/conformance/ghidra/ReaInstructionContextProbe.java",
-    "tests/conformance/ghidra/ReaComputedCallCoverageProbe.java",
-    "tests/conformance/ghidra/ReaDecodeProbe.java",
-    "scripts/verify-ghidra-loader-relocation.mjs",
-    "tests/conformance/ghidra/ReaLoaderRelocationProbe.java",
-    "tests/conformance/ghidra/loader-relocation*.c",
-    "tests/conformance/ghidra/ReaPrototypeConflictProbe.java",
-    ".github/workflows/ghidra-bridge-sources.yml",
-  ],
   go_binary: [
     ".github/workflows/real-go-binary.yml",
     "src/go/**",
@@ -897,9 +850,6 @@ export const CI_LANES = {
   web_source_map: sameJobs(PATH_SCOPES.web_source_map, ["web_source_map"]),
   agentenv: sameJobs(PATH_SCOPES.agentenv, ["agentenv"]),
   nativeaot: sameJobs(PATH_SCOPES.nativeaot, ["nativeaot"]),
-  ghidra_bridge: sameJobs(PATH_SCOPES.ghidra_bridge, ["ghidra_bridge"], {
-    earlyInputs: [...GHIDRA_PROJECT_COVERAGE_INPUTS, ...GHIDRA_ARM_INPUTS],
-  }),
   go_binary: sameJobs(PATH_SCOPES.go_binary, ["go_binary"]),
   android_metadata: sameJobs(
     PATH_SCOPES.android_metadata,
@@ -932,7 +882,6 @@ export const CI_FLAGS = Object.keys(CI_LANES);
 // broad inputs.
 export const MANUAL_VERIFIERS = [
   "scripts/verify-real-electron.mjs",
-  "scripts/verify-real-ghidra*.mjs",
   "scripts/verify-real-hopper*.mjs",
   "scripts/verify-*-client.mjs",
   "scripts/verify-native-agent-client.mjs",
@@ -940,16 +889,10 @@ export const MANUAL_VERIFIERS = [
   "scripts/verify-apktool.mjs",
   "scripts/verify-adb.mjs",
   "scripts/verify-agent-experience.mjs",
-  "scripts/verify-packaged-ghidra-windows.mjs",
   "scripts/verify-wasm-artifact.mjs",
   "scripts/verify-packaged-wasm-artifact.mjs",
-  "scripts/lib/ghidra-*-snapshot-e2e.mjs",
-  "scripts/lib/real-ghidra-snapshot-lifecycle.mjs",
 ];
 
 // The OpenCode verifier also runs in the pull-request registration workflow.
 // Keep edits to it out of the manual-only verifier path.
-export const AUTOMATIC_VERIFIERS = [
-  "scripts/verify-opencode-client.mjs",
-  "scripts/verify-real-ghidra-arm.mjs",
-];
+export const AUTOMATIC_VERIFIERS = ["scripts/verify-opencode-client.mjs"];

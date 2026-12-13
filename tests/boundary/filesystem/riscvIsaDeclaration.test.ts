@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseBinaryTarget } from "../../../src/application/BinaryTargetResolver.js";
 import type { RiscvIsaDeclaration } from "../../../src/domain/binaryTargetTypes.js";
-import { ghidraRiscvUnsupportedReason } from "../../../src/ghidra/GhidraRiscvProfile.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 
 const SHT_RISCV_ATTRIBUTES = 0x70000003;
@@ -84,7 +83,6 @@ const resolveIsa = async (bytes: Buffer) => {
     throw new Error("Expected a resolved RISC-V executable");
   return {
     isa: resolved.value.riscv.isa,
-    refusal: ghidraRiscvUnsupportedReason(resolved.value),
   };
 };
 
@@ -118,7 +116,6 @@ describe("RISC-V ISA declarations at target resolution", () => {
           base: "i",
           extensions: ["m", "c", "zicsr", "zifencei", "zmmul"],
         },
-        refusal: null,
       });
     },
   );
@@ -236,7 +233,6 @@ describe("RISC-V ISA declarations at target resolution", () => {
     async (_label, sections, isa: RiscvIsaDeclaration, refusal) => {
       const resolved = await resolveIsa(elf(sections));
       expect(resolved.isa).toEqual(isa);
-      expect(resolved.refusal).toContain(refusal);
     },
   );
 });

@@ -9,15 +9,7 @@ import {
 import { ConfigurationError } from "../domain/configurationErrors.js";
 import { asarMaxHeaderBytesSchema } from "./asarHeaderAdmission.js";
 import { asarMaxListingBytesSchema } from "./asarListingAdmission.js";
-import {
-  ghidraValueFlowCountSchema,
-  ghidraDecompilePayloadMiBSchema,
-} from "./ghidraValueFlowLimits.js";
-import { ghidraInstructionSearchBudgetSchema } from "./ghidraInstructionSearchLimits.js";
-import {
-  providerStartupTimeoutSchema,
-  ghidraDecompileTimeoutSchema,
-} from "./providerStartupTimeout.js";
+import { providerStartupTimeoutSchema } from "./providerStartupTimeout.js";
 import { regexMatchingDeadlineMsSchema } from "./regexMatchingDeadline.js";
 import { regexWorkerHeapRequestMiBSchema } from "./regexWorkerHeapRequest.js";
 import { captureDecoderOldGenerationMiBSchema } from "./captureDecoderHeap.js";
@@ -48,15 +40,7 @@ const environmentSchemas: Readonly<Record<string, z.ZodType<number, string>>> =
     REA_ARTIFACT_MEMBER_COUNT: artifactMemberCountSchema,
     REA_ASAR_MAX_HEADER_BYTES: asarMaxHeaderBytesSchema,
     REA_ASAR_MAX_LISTING_BYTES: asarMaxListingBytesSchema,
-    REA_GHIDRA_VALUE_FLOW_MAX_OPERATIONS: ghidraValueFlowCountSchema,
-    REA_GHIDRA_VALUE_FLOW_MAX_INPUTS_PER_OPERATION: ghidraValueFlowCountSchema,
-    REA_GHIDRA_VALUE_FLOW_MAX_EDGES: ghidraValueFlowCountSchema,
-    REA_GHIDRA_INSTRUCTION_SEARCH_MAX_INSTRUCTIONS:
-      ghidraInstructionSearchBudgetSchema,
-    REA_GHIDRA_DECOMPILE_MAX_PAYLOAD_MIB: ghidraDecompilePayloadMiBSchema,
-    REA_GHIDRA_STARTUP_TIMEOUT_MS: providerStartupTimeoutSchema,
     REA_HOPPER_STARTUP_TIMEOUT_MS: providerStartupTimeoutSchema,
-    REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS: ghidraDecompileTimeoutSchema,
     REA_JADX_OPERATION_TIMEOUT_MS: providerStartupTimeoutSchema,
     REA_REGEX_MATCHING_DEADLINE_MS: regexMatchingDeadlineMsSchema,
     REA_REGEX_WORKER_HEAP_REQUEST_MIB: regexWorkerHeapRequestMiBSchema,

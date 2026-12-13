@@ -6,40 +6,13 @@ import { expect, it, vi } from "vitest";
 import { phaseGate } from "../../support/lifecycleHarness.js";
 import { withVerifierCleanup } from "../../../scripts/lib/verifier-cleanup.mjs";
 
-import { GhidraClient } from "../../../src/ghidra/GhidraClient.js";
 import { HopperClient } from "../../../src/hopper/HopperClient.js";
 import { PrivateRuntimeRoot } from "../../../src/process/PrivateRuntimeRoot.js";
-import {
-  GhidraFixtureLauncher,
-  ghidraFixturePath,
-} from "./ghidra/ghidraClient.fixture.js";
 import { HopperFixtureLauncher } from "./hopper/hopperClient.fixture.js";
 import { waitFor } from "../../support/testWait.js";
 import { expectRemoved } from "../../support/expectRemoved.js";
 
 const providers = [
-  {
-    name: "Ghidra",
-    cancelled: { kind: "cancelled" },
-    create() {
-      const fixture = new GhidraFixtureLauncher();
-      const client = new GhidraClient({
-        launcher: fixture,
-        targetPath: ghidraFixturePath,
-        targetSha256: createHash("sha256")
-          .update(readFileSync(ghidraFixturePath))
-          .digest("hex"),
-        providerVersion: "12.1.4",
-        profileDigest: "a".repeat(64),
-        startupTimeoutMs: 10_000,
-      });
-      return {
-        client,
-        roots: fixture.runtimeRoots,
-        children: fixture.processes,
-      };
-    },
-  },
   {
     name: "Hopper",
     cancelled: { _tag: "HopperCancelledError" },

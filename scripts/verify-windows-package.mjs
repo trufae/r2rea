@@ -4,7 +4,6 @@ import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse as parseJsonc } from "jsonc-parser";
 import { supportedClients } from "../dist/application/SupportedClients.js";
-import { GHIDRA_BRIDGE_SOURCES } from "../src/ghidra/GhidraBridgeSources.ts";
 
 import { packageVerifierHomeEnvironment } from "./verify-package-home.mjs";
 import { verifyCanaryMcp } from "./lib/release-package-canary.mjs";
@@ -70,9 +69,6 @@ try {
     );
   const packagedPaths = new Set(packageResult.files.map(({ path }) => path));
   for (const required of [
-    ...Object.values(GHIDRA_BRIDGE_SOURCES).map(
-      (name) => `bridge/ghidra/${name}`,
-    ),
     "native/windows/build/manifest.json",
     "native/windows/build/rea-windows-x64.node",
     "dist/android/JadxWorkspaceRoot.js",
@@ -260,7 +256,6 @@ try {
     package: packageResult.filename,
     tools: toolCount,
     mcp_doctor_target_free: true,
-    ghidra_bridge: "present",
     agent_setup: ["opencode", "vscode", "copilot_cli"],
     setup_idempotent: true,
     uninstall: true,

@@ -81,10 +81,6 @@ import {
 import { FLUTTER_PROVIDER_IDENTITY } from "../flutter/FlutterProviderIdentity.js";
 import { FRIDA_PROVIDER_IDENTITY } from "../frida/FridaProviderIdentity.js";
 import { GDB_PROVIDER_IDENTITY } from "../gdb/GdbProviderIdentity.js";
-import {
-  GHIDRA_OPERATIONS,
-  GHIDRA_PROVIDER_IDENTITY,
-} from "../ghidra/GhidraProviderMetadata.js";
 import { GO_BINARY_PROVIDER_IDENTITY } from "../go/GoBinaryProviderIdentity.js";
 import { GPU_CODE_OBJECTS_PROVIDER_IDENTITY } from "../gpu/GpuCodeObjectsProviderIdentity.js";
 import {
@@ -332,9 +328,6 @@ export const CAPABILITY_DECLARATIONS = {
     providers: [
       providerBinding(GDB_PROVIDER_IDENTITY, { group: "GDB_TOOL_CONTRACTS" }),
     ],
-  },
-  ghidra: {
-    providers: [providerBinding(GHIDRA_PROVIDER_IDENTITY, GHIDRA_OPERATIONS)],
   },
   goBinary: {
     providers: [

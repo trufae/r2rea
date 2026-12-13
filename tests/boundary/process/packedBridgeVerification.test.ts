@@ -22,7 +22,6 @@ import {
   PrivateRuntimeRoot,
   privateRuntimeRootCapability,
 } from "../../../src/process/PrivateRuntimeRoot.js";
-import { GHIDRA_BRIDGE_SOURCES } from "../../../src/ghidra/GhidraBridgeSources.js";
 import {
   createTestWorkspace,
   removeTestWorkspace,
@@ -35,9 +34,6 @@ const packedFiles = [
   "package/bridge/agentenv/computer.py",
   "package/bridge/agentenv/solve.py",
   "package/bridge/agentenv/solve_cleanup.py",
-  ...Object.values(GHIDRA_BRIDGE_SOURCES).map(
-    (name) => `package/bridge/ghidra/${name}`,
-  ),
 ];
 const hopper = packedFiles[0]!;
 const validSource =

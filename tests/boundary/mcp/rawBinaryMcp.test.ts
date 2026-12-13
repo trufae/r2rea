@@ -21,7 +21,6 @@ import {
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
 import { silentLogger } from "../../../src/logger.js";
-import { GHIDRA_PROVIDER_IDENTITY } from "../../../src/ghidra/GhidraProviderMetadata.js";
 import { RAW_ONLY_ARCHITECTURES } from "../../../src/domain/binaryTargetTypes.js";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { createMcpSchemaValidation } from "../../fixtures/mcpSchemaValidation.js";
@@ -62,7 +61,7 @@ const structured = (result: CallToolResult): Record<string, unknown> => {
 const withGhidraFixtureIdentity = (
   provider: AnalysisProvider,
 ): AnalysisProvider => {
-  const identity = { ...GHIDRA_PROVIDER_IDENTITY, version: "12.1.4" };
+  const identity = { id: "ghidra", name: "Ghidra", version: "12.1.4" };
   const profile = createAnalysisProfile(identity, { fixture: true });
   return {
     ...provider,

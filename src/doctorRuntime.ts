@@ -15,10 +15,6 @@ import {
   inspectJadxProvider,
 } from "./android/JadxDoctor.js";
 import {
-  GHIDRA_DOCTOR_SETTINGS,
-  inspectSystemGhidraProvider,
-} from "./ghidra/GhidraDoctor.js";
-import {
   RADARE2_DOCTOR_SETTINGS,
   inspectRadare2Provider,
   radare2SettingAffectsProbe,
@@ -160,7 +156,7 @@ const registrationEnvironmentOverlay = (
  * survives from the terminal.
  *
  * Windows treats setting names case-insensitively, so a registration recording
- * `ghidra_install_dir` must override the terminal's `GHIDRA_INSTALL_DIR`
+ * `rea_r2_command` must override the terminal's `REA_R2_COMMAND`
  * rather than sit beside it, and a dropped expression must be found under
  * either spelling. `snapshotEnvironment` performs that fold;
  * `mergeEnvironmentOverrides` alone keeps the winning layer's spelling.
@@ -255,7 +251,6 @@ const readSelectedRegistration = async (
 
 /** Registration settings read by each provider's readiness probe. */
 const PROVIDER_SETTINGS: Readonly<Record<string, readonly string[]>> = {
-  ghidra: GHIDRA_DOCTOR_SETTINGS,
   jadx: JADX_DOCTOR_SETTINGS,
   radare2: RADARE2_DOCTOR_SETTINGS,
 };
@@ -278,15 +273,6 @@ export const settingAffectsProbe = (
     case "jadx":
       // Java comes from JAVA_HOME when it is explicit; only then is PATH unused.
       return name !== "PATH" || read("JAVA_HOME") === undefined;
-    case "ghidra":
-      // An existing project changes admission only on Windows, which cannot
-      // open one. Both the install directory and the JDK fall back to PATH.
-      if (name === "REA_GHIDRA_PROJECT_PATH") return platform === "win32";
-      return (
-        name !== "PATH" ||
-        read("GHIDRA_INSTALL_DIR") === undefined ||
-        read("JAVA_HOME") === undefined
-      );
     case "radare2":
       return radare2SettingAffectsProbe(name, environment, platform);
     default:
@@ -322,7 +308,6 @@ const providerSettingOrigins = (
 
 const PROVIDER_CONFIGURATION_KEYS: Readonly<Record<string, string>> = {
   radare2: "REA_R2_COMMAND",
-  ghidra: "GHIDRA_INSTALL_DIR",
   jadx: "REA_JADX_MCP_JAR",
 };
 
@@ -555,12 +540,6 @@ export const createSystemDoctorHost = (
               failure,
             ),
         );
-      const ghidraUnresolved = unresolvedProvider(
-        "ghidra",
-        unresolved,
-        inspectionEnvironment,
-        platform,
-      );
       const jadxUnresolved = unresolvedProvider(
         "jadx",
         unresolved,
@@ -582,18 +561,6 @@ export const createSystemDoctorHost = (
       const inspections = radare2Only
         ? [await probeRadare2()]
         : await settleConcurrent([
-            ghidraUnresolved !== undefined
-              ? Promise.resolve(ghidraUnresolved)
-              : withProbeResourceScope(
-                  resourceScope,
-                  "ghidra-doctor",
-                  (probeScope) =>
-                    inspectSystemGhidraProvider(
-                      inspectionEnvironment,
-                      probeScope,
-                      inspectionSignal,
-                    ),
-                ),
             jadxUnresolved !== undefined
               ? Promise.resolve(jadxUnresolved)
               : withProbeResourceScope(

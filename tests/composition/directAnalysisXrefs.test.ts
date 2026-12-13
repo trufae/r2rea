@@ -1,3 +1,27 @@
+import { RADARE2_OPERATIONS } from "../../src/radare2/Radare2Command.js";
+// Historical snapshot fixture, never registered as an engine.
+const GHIDRA_PROVIDER_IDENTITY = {
+  id: "ghidra",
+  name: "Ghidra",
+  version: null,
+};
+const GHIDRA_CAPABILITIES = RADARE2_OPERATIONS.map((operation) => ({
+  operation,
+  provider: GHIDRA_PROVIDER_IDENTITY,
+  available: true as const,
+  reason: null,
+  limitations: [],
+  cachePolicy: "live" as const,
+  effects: {
+    launchesProcess: true,
+    mayShowUi: false,
+    mayAccessNetwork: false,
+    mayWriteFilesystem: false,
+    mutatesArtifact: false,
+    changesPermissions: false,
+    requiresRoot: false,
+  },
+}));
 import { join } from "node:path";
 import { projectCliAnalysisResult } from "../../src/cli/projectCliAnalysisResult.js";
 import { parseConfig } from "../../src/config/parseConfig.js";
@@ -16,8 +40,6 @@ import {
 } from "../../src/domain/analysisErrorCore.js";
 import { parseEvidence } from "../../src/domain/evidence.js";
 import { err, ok as resultOk } from "../../src/domain/result.js";
-import { CAPABILITIES as GHIDRA_CAPABILITIES } from "../../src/ghidra/GhidraProviderCapabilities.js";
-import { GHIDRA_PROVIDER_IDENTITY } from "../../src/ghidra/GhidraProviderMetadata.js";
 import {
   createAnalysisExecution,
   type AnalysisProvider,

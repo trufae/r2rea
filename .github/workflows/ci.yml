@@ -82,8 +82,7 @@ jobs:
            steps.plan.outputs.agentenv == 'true' ||
            steps.plan.outputs.packet_capture == 'true' ||
            steps.plan.outputs.signal_recording == 'true' ||
-           steps.plan.outputs.go_binary == 'true' ||
-           steps.plan.outputs.ghidra_bridge == 'true' }}
+           steps.plan.outputs.go_binary == 'true' }}
       reverse_tools: ${{ steps.plan.outputs.reverse_tools }}
       python: ${{ steps.plan.outputs.python }}
       packet_capture: ${{ steps.plan.outputs.packet_capture }}
@@ -108,7 +107,6 @@ jobs:
       web_source_map: ${{ steps.plan.outputs.web_source_map }}
       agentenv: ${{ steps.plan.outputs.agentenv }}
       nativeaot: ${{ steps.plan.outputs.nativeaot }}
-      ghidra_bridge: ${{ steps.plan.outputs.ghidra_bridge }}
       go_binary: ${{ steps.plan.outputs.go_binary }}
       android_metadata: ${{ steps.plan.outputs.android_metadata }}
       website: ${{ steps.plan.outputs.website }}
@@ -1158,7 +1156,6 @@ jobs:
       # while skipping coverage.
       #
       # The matching native artifact establishes real Job Object and private
-      # runtime boundaries for these fixtures. Ghidra and Java are not needed;
       # real engine claims remain in the separate controlled-provider workflow.
       # Run native proofs before the broad curated suite so an unrelated
       # fixture failure cannot hide the real control and recovery checks.
@@ -1229,19 +1226,10 @@ jobs:
           tests/boundary/cli/portableLauncherTrace.test.ts
           tests/boundary/filesystem/asarInventoryFreshness.test.ts
           tests/boundary/filesystem/javascript-applications/javascriptArtifactReconstruction.test.ts
-          tests/conformance/providers/ghidra/windowsCapabilities.test.ts
-          src/ghidra/GhidraInstallation.test.ts
-          tests/boundary/filesystem/ghidraJavaProbe.test.ts
-          tests/boundary/providers/ghidra/ghidraTransport.test.ts
-          tests/boundary/providers/ghidra/ghidraClientTransport.test.ts
-          tests/boundary/mcp/ghidraInventoryMcp.test.ts
-          tests/boundary/providers/ghidra/ghidraTargetSnapshot.test.ts
-          tests/boundary/providers/ghidra/ghidraLauncher.test.ts
           tests/boundary/providers/adb/adbInputSnapshotOwnership.test.ts
           tests/boundary/providers/hopper/hopperClient.cleanupRetry.test.ts
           src/windows/WindowsNativeLoader.test.ts
           src/windows/WindowsOwnedProcess.test.ts
-          src/ghidra/GhidraLauncherEnvironment.test.ts
           src/process/ProcessOwnership.test.ts
           src/process/ProcessOwnership.part2.test.ts
           src/process/ProcessOwnership.part3.test.ts
@@ -1253,7 +1241,6 @@ jobs:
           tests/process-global/windowsOwnedCommand.test.ts
           tests/process-global/portableCommand.test.ts
           tests/process-global/portableInventory.test.ts
-          tests/conformance/providers/ghidra/realGhidraWindowsWorkflow.test.ts
           tests/boundary/filesystem/directoryArtifactReaderOpen.test.ts
           tests/boundary/filesystem/javascriptPackagePrecedence.test.ts
           tests/boundary/filesystem/javascriptArtifactContentIdentity.test.ts
@@ -1525,16 +1512,6 @@ jobs:
     if: needs.changes.outputs.nativeaot == 'true'
     uses: ./.github/workflows/nativeaot-fixtures.yml
 
-  ghidra_bridge:
-    needs: [changes, static, build]
-    if: needs.changes.outputs.ghidra_bridge == 'true'
-    secrets:
-      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-    uses: ./.github/workflows/ghidra-bridge-sources.yml
-    with:
-      build_cache_artifact: rea-build-cache
-      remote_cache_write: ${{ inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}
-
   android_metadata:
     needs: [changes, static]
     if: needs.changes.outputs.android_metadata == 'true'
@@ -1583,7 +1560,6 @@ jobs:
         agentenv,
         go_binary,
         nativeaot,
-        ghidra_bridge,
         android_metadata,
         website,
       ]

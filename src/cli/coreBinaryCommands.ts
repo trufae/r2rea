@@ -241,7 +241,7 @@ const registerDecompileCommand = (
     contractNamed(OFFICIAL_TOOL_CONTRACTS, "procedure_pseudo_code"),
     {
       command: CLI_COMMANDS.decompile,
-      description: `Read one part of an app as code. ${decompileSelectorGuidance} Equal positional and --procedure values are accepted; conflicts fail. With Ghidra, a space-qualified address such as ram:0x... avoids file-offset fallback; inspect-native-load-image reports the observed default space.`,
+      description: `Read one part of an app as code. ${decompileSelectorGuidance} Equal positional and --procedure values are accepted; conflicts fail.`,
       sessionTarget: program,
       positionals: ["procedure"],
       selectorOptions: {
@@ -251,7 +251,7 @@ const registerDecompileCommand = (
           kind: "native",
           alternative: {
             name: "file-offset",
-            description: `Ghidra source-file byte offset; mapped internally to an analysis address. ${decompileSelectorGuidance}`,
+            description: `Source-file byte offset for providers that can map it to an analysis address. ${decompileSelectorGuidance}`,
             schema: z.string().regex(/^0x[0-9a-fA-F]+$/u),
             selects: (offset) => `file-offset:${offset}`,
           },

@@ -18,7 +18,6 @@ import type { JsonValue } from "../../../src/domain/jsonValue.js";
 import { ok } from "../../../src/domain/result.js";
 import { functionDossierSchema } from "../../../src/domain/native/functionDossier.js";
 import { ghidraFunctionDossier } from "../../../src/domain/ghidraValues.fixture.js";
-import { parseGhidraFunctionInput } from "../../../src/ghidra/GhidraFunctionValues.js";
 import { InvestigationRecords } from "../../../src/application/investigation/InvestigationRecords.js";
 import { registerServiceTools } from "../../../src/server/serviceToolBindings.js";
 import { recordsWorkflowSession } from "../../fixtures/workflowSession.js";
@@ -32,7 +31,7 @@ const partialCallees = {
 };
 
 // A fixed provider that returns the fixture dossier for any analyze_function
-// call, after validating the request exactly as the production Ghidra client does.
+// call, checking the shared provider request shape.
 const connect = async (
   retain = true,
   result = dossier,
@@ -46,8 +45,7 @@ const connect = async (
     async (operation: string, parameters: Record<string, JsonValue>) => {
       let observed: JsonValue = result;
       if (operation === "analyze_function") {
-        const input = parseGhidraFunctionInput(operation, parameters);
-        if (!input.ok) return input;
+        expect(parameters).toEqual({ procedure: expect.any(String) });
       } else if (operation === "list_procedures") {
         observed = [{ address: "0x401000", value: "main" }];
       } else if (operation === "procedure_info") {

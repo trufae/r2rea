@@ -7,11 +7,6 @@ import { parseBinaryTarget } from "../../../src/application/BinaryTargetResolver
 import { readMipsElfMetadata } from "../../../src/application/MipsElfMetadata.js";
 import { AnalysisCancelledError } from "../../../src/domain/analysisErrorCore.js";
 import { expectBinaryTargetError } from "../../fixtures/binaryTargetAdmission.js";
-import {
-  ghidraMipsElfImageBase,
-  ghidraMipsProfileParameters,
-  ghidraMipsUnsupportedReason,
-} from "../../../src/ghidra/GhidraMipsProfile.js";
 import { createTestTempFile } from "../../fixtures/temporaryDirectory.js";
 
 const relOffset = 4096;
@@ -97,21 +92,6 @@ for (const little of [true, false]) {
       loadAddresses: [{ headerIndex: 0, virtualAddress: 0 }],
       prelinkBase: null,
     });
-    assert.equal(ghidraMipsUnsupportedReason(target), null);
-    assert.deepEqual(ghidraMipsProfileParameters(target).mips_elf, {
-      elf_class: 32,
-      byte_order: little ? "little" : "big",
-      type: 3,
-      flags: 0x74001005,
-      abi_flags: null,
-      gnu_attributes: null,
-      shared_load: {
-        status: "complete",
-        relocation_count: 2,
-        relocation_types: [0, 3],
-        symbol_relative_count: 0,
-      },
-    });
   });
   it(`retains the dynamic PIE flag and refuses the shared-library lane (${little ? "LE" : "BE"})`, async () => {
     const bytes = fixture(little);
@@ -126,20 +106,12 @@ for (const little of [true, false]) {
       target.mips.sharedLoad?.status === "complete" &&
         target.mips.sharedLoad.declaresPie,
     );
-    assert.match(
-      ghidraMipsUnsupportedReason(target) ?? "",
-      /position-independent executables/u,
-    );
   });
   it(`retains and refuses symbol-bearing REL32 without repairing the mode tag (${little ? "LE" : "BE"})`, async () => {
     const bytes = fixture(little);
     mipsElfWriters(bytes, little).u32(0x103, relOffset + 12);
     const target = await resolve(bytes);
     assert.equal(target.mips.sharedLoad?.status, "complete");
-    assert.match(
-      ghidraMipsUnsupportedReason(target) ?? "",
-      /Symbol-bearing R_MIPS_REL32/u,
-    );
   });
   it(`records a prelink trailer Ghidra would prefer over PT_LOAD (${little ? "LE" : "BE"})`, async () => {
     const base = Buffer.alloc(4);
@@ -169,7 +141,6 @@ for (const little of [true, false]) {
       write(64, 104);
       const target = await resolve(bytes);
       assert.equal(target.mips.sharedLoad?.status, "unavailable");
-      assert.match(ghidraMipsUnsupportedReason(target) ?? "", /RELR/u);
     },
   );
 
@@ -181,7 +152,6 @@ for (const little of [true, false]) {
     u32(40, 104);
     const target = await resolve(bytes);
     assert.equal(target.mips.sharedLoad?.status, "unavailable");
-    assert.match(ghidraMipsUnsupportedReason(target) ?? "", /RELR/u);
   });
 
   it.each([false, true])(
@@ -199,10 +169,6 @@ for (const little of [true, false]) {
       write(4, 1100);
       const target = await resolve(bytes);
       assert.equal(target.mips.sharedLoad?.status, "unavailable");
-      assert.match(
-        ghidraMipsUnsupportedReason(target) ?? "",
-        /section relocation declarations/u,
-      );
     },
   );
 }
@@ -236,8 +202,6 @@ it.each([3, 21])(
           ? [{ headerIndex: 20, virtualAddress: 0x200000 }]
           : []),
       ]);
-    // The lower address at header index 20 is past Ghidra's cutoff.
-    assert.equal(ghidraMipsElfImageBase(target), "400000");
   },
 );
 
@@ -254,7 +218,6 @@ it("examines relocation records beyond a read chunk before deciding completeness
     loadAddresses: [{ headerIndex: 0, virtualAddress: 0 }],
     prelinkBase: null,
   });
-  assert.match(ghidraMipsUnsupportedReason(target) ?? "", /mode tag/u);
 });
 
 it("does not treat uncaptured ABI declaration headers as an inspected absence", async () => {
@@ -367,7 +330,6 @@ it.each(malformed)(
     assert.equal(target.mips.flags, 0x74001005);
     assert.equal(target.mips.abiFlags, null);
     assert.equal(target.mips.sharedLoad?.status, "unavailable");
-    assert.match(ghidraMipsUnsupportedReason(target) ?? "", reason);
   },
 );
 
@@ -383,10 +345,6 @@ it("retains unverified relocation type instead of claiming every examined record
     loadAddresses: [{ headerIndex: 0, virtualAddress: 0 }],
     prelinkBase: null,
   });
-  assert.match(
-    ghidraMipsUnsupportedReason(target) ?? "",
-    /other dynamic relocation types/u,
-  );
 });
 
 it("does not equate complete dynamic REL coverage with coverage of another section relocation table", async () => {
@@ -400,10 +358,6 @@ it("does not equate complete dynamic REL coverage with coverage of another secti
   bytes.writeUInt32LE(8, 1060);
   const target = await resolve(bytes);
   assert.equal(target.mips.sharedLoad?.status, "unavailable");
-  assert.match(
-    ghidraMipsUnsupportedReason(target) ?? "",
-    /section relocation declarations/u,
-  );
 });
 
 it("preserves the caller cancellation error during a bounded relocation scan", async () => {

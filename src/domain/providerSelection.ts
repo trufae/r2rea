@@ -19,7 +19,6 @@ export const analysisProviderSelectorSchema = z.union([
 export const NATIVE_ANALYSIS_PROVIDER_IDS: ReadonlySet<string> = new Set([
   "radare2",
   "hopper",
-  "ghidra",
 ]);
 
 /** Stable reasons a deep provider cannot participate in target selection. */

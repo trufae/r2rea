@@ -10,8 +10,6 @@ import { analysisClientFailureForOperation } from "../../../src/providers/Analys
 import { analysisErrorWithCleanupFailure } from "../../../src/domain/analysisErrorCleanup.js";
 import { ProviderCleanupError } from "../../../src/domain/providerCleanupError.js";
 import { releaseOwnedCleanup } from "../../support/cleanupRelease.js";
-import { projectSessionError } from "../../../src/ghidra/GhidraSessionErrorProjection.js";
-import { GhidraSessionError } from "../../../src/ghidra/GhidraSessionError.js";
 import { parseConfig } from "../../../src/config/parseConfig.js";
 
 const commandProjectionContext = () => {
@@ -128,44 +126,4 @@ it("reads selector recovery from the same error after cleanup completes", () => 
   expect(projectAnalysisError(composed).remediation.action).toContain(
     "search_procedures",
   );
-});
-
-it("renders Ghidra selector recovery without losing existing-project caveats", () => {
-  const config = parseConfig({});
-  if (!config.ok) throw config.error;
-  const failure = projectSessionError(
-    "procedure_pseudo_code",
-    new GhidraSessionError(
-      "remote",
-      "Unknown Ghidra procedure: missing",
-      {},
-      { remoteCode: "procedure_not_found" },
-    ),
-    {
-      limits: config.value,
-      programName: "fixture",
-      source: "existing-project",
-    },
-    undefined,
-    { procedure: "missing" },
-  );
-  const original = projectAnalysisError(failure);
-  const cli = runWithAnalysisRefusalSpelling(
-    cliRefusalSpelling(commandProjectionContext()),
-    () => projectAnalysisError(failure, "invocation"),
-  );
-  expect(cli.remediation.action).toContain("r2rea search --kind procedures");
-  expect(cli.remediation.action).not.toContain("search_procedures");
-  for (const projected of [original, cli]) {
-    expect(projected.remediation.action).toContain(
-      "previous analysis completeness is unknown",
-    );
-    expect(projected.remediation.action).toContain(
-      "REA_GHIDRA_PROJECT_PATH and REA_GHIDRA_PROGRAM_NAME",
-    );
-    expect(projected.remediation.action).toContain(
-      "excludes the selected project's annotations",
-    );
-  }
-  expect(projectAnalysisError(failure)).toEqual(original);
 });

@@ -36,13 +36,13 @@ export const registerCoreNativeCommands = (
     contractNamed(OFFICIAL_TOOL_CONTRACTS, "annotate_native_function"),
     {
       description:
-        "Edit function annotations and return refreshed analysis. In Ghidra ephemeral mode the edit is discarded when this command exits. REA_GHIDRA_CHECKPOINT_DIR keeps edits only for stock ELF/PE/Mach-O imports on Linux/macOS without analysis overrides; otherwise use one MCP session for dependent edits and reads",
+        "Edit function annotations and return refreshed analysis.",
       sessionTarget: executable,
       positionals: ["procedure"],
       fields: {
         procedure: {
           description:
-            "Function name or address; Ghidra resolves interior addresses to the containing function and edits its entry",
+            "Function name or address",
         },
         name: { description: "Analyst function name" },
         comment: { description: "Regular entry comment; empty text clears it" },
@@ -64,7 +64,7 @@ export const registerCoreNativeCommands = (
     contractNamed(OFFICIAL_TOOL_CONTRACTS, "define_native_data_types"),
     {
       description:
-        "Add C struct, union, enum and typedef definitions to the analysis database. In Ghidra ephemeral mode they are discarded when this command exits; REA_GHIDRA_CHECKPOINT_DIR keeps them under the same conditions as function annotations",
+        "Add C struct, union, enum and typedef definitions to the analysis database.",
       sessionTarget: executable,
       positionals: ["declarations"],
       fields: {
@@ -160,7 +160,7 @@ export const registerCoreNativeCommands = (
     contractNamed(OFFICIAL_TOOL_CONTRACTS, "read_bytes"),
     {
       description:
-        "Read provider memory bytes; Ghidra memory may include loader fixups and differ from file bytes",
+        "Read bytes from the radare2 virtual map. Loader fixups may differ from file bytes.",
       sessionTarget: executable,
       positionals: ["address"],
       omit: noDocument,
@@ -234,7 +234,7 @@ export const registerCoreNativeCommands = (
     [
       cliCommandFor("inspect_native_instruction"),
       "inspect_native_instruction",
-      "Inspect a code or data address, its containing Ghidra listing object, and typed incoming references where supported",
+      "Decode an instruction at a virtual address and inspect its static control flow.",
     ],
     [
       cliCommandFor("resolve_native_call_targets"),

@@ -5,10 +5,6 @@ import { projectAnalysisError } from "../domain/analysisErrorProjection.js";
 import {
   DEFAULT_ASAR_MAX_HEADER_BYTES,
   DEFAULT_ASAR_MAX_LISTING_BYTES,
-  DEFAULT_GHIDRA_STARTUP_TIMEOUT_MS,
-  DEFAULT_GHIDRA_VALUE_FLOW_MAX_EDGES,
-  DEFAULT_GHIDRA_VALUE_FLOW_MAX_INPUTS_PER_OPERATION,
-  DEFAULT_GHIDRA_VALUE_FLOW_MAX_OPERATIONS,
   DEFAULT_REGEX_MATCHING_DEADLINE_MS,
 } from "../domain/analysisResourceLimits.js";
 import {
@@ -36,29 +32,6 @@ const inspected = (
   if (!result.ok) throw result.error;
   return result.value;
 };
-
-it.each([
-  ["inspect_native_api", [64, 7]],
-  ["trace_native_ui_action", []],
-] as const)(
-  "reports the decompiler budgets consumed by %s",
-  (operation, values) => {
-    const store = new AnalysisSettings({
-      REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS: "7",
-      REA_GHIDRA_DECOMPILE_MAX_PAYLOAD_MIB: "64",
-    });
-    expect(
-      inspected(store, {
-        provider: "ghidra",
-        operation,
-        settings: [
-          "ghidra.decompile_max_payload_mib",
-          "ghidra.decompile_timeout_seconds",
-        ],
-      }).settings.map(({ value }) => value),
-    ).toEqual(values);
-  },
-);
 
 it("updates atomically, restores launch values, and refuses stale or invalid writes", () => {
   const store = new AnalysisSettings({ REA_ASAR_MAX_HEADER_BYTES: "20000000" });
@@ -147,16 +120,6 @@ it("keeps accepted operations and their typed provider views stable across concu
     await barrier;
     expect(asar.maximumBytes).toBe(DEFAULT_ASAR_MAX_HEADER_BYTES);
     expect(asar.listing?.maximumBytes).toBe(DEFAULT_ASAR_MAX_LISTING_BYTES);
-    expect(live.ghidraValueFlowMaxOperations).toBe(
-      DEFAULT_GHIDRA_VALUE_FLOW_MAX_OPERATIONS,
-    );
-    expect(live.ghidraValueFlowMaxInputsPerOperation).toBe(
-      DEFAULT_GHIDRA_VALUE_FLOW_MAX_INPUTS_PER_OPERATION,
-    );
-    expect(live.ghidraValueFlowMaxEdges).toBe(
-      DEFAULT_GHIDRA_VALUE_FLOW_MAX_EDGES,
-    );
-    expect(live.ghidraStartupTimeoutMs).toBe(DEFAULT_GHIDRA_STARTUP_TIMEOUT_MS);
     expect(live.regexMatchingDeadline.deadlineMs).toBe(
       DEFAULT_REGEX_MATCHING_DEADLINE_MS,
     );
@@ -167,18 +130,6 @@ it("keeps accepted operations and their typed provider views stable across concu
       changes: [
         { setting: "asar.max_header_bytes", action: "set", value: 33554432 },
         { setting: "asar.max_listing_bytes", action: "set", value: 134217728 },
-        {
-          setting: "ghidra.value_flow_max_operations",
-          action: "set",
-          value: 6000,
-        },
-        {
-          setting: "ghidra.value_flow_max_inputs_per_operation",
-          action: "set",
-          value: 128,
-        },
-        { setting: "ghidra.value_flow_max_edges", action: "set", value: 24000 },
-        { setting: "ghidra.startup_timeout_ms", action: "set", value: 999999 },
         { setting: "regex.matching_deadline_ms", action: "set", value: 10000 },
       ],
     });
@@ -191,10 +142,6 @@ it("keeps accepted operations and their typed provider views stable across concu
   store.run(() => {
     expect(asar.maximumBytes).toBe(33554432);
     expect(asar.listing?.maximumBytes).toBe(134217728);
-    expect(live.ghidraValueFlowMaxOperations).toBe(6000);
-    expect(live.ghidraValueFlowMaxInputsPerOperation).toBe(128);
-    expect(live.ghidraValueFlowMaxEdges).toBe(24000);
-    expect(live.ghidraStartupTimeoutMs).toBe(999999);
     expect(live.regexMatchingDeadline.deadlineMs).toBe(10000);
   });
 });
@@ -265,37 +212,8 @@ it("lists zstd.max_frames for every operation that enforces the cap", () => {
   ).not.toContain("zstd.max_frames");
 });
 
-it("exposes shared provider controls and preserves the explicit unbounded decompile value", () => {
-  const environment = {
-    REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS: "7",
-    REA_GHIDRA_DECOMPILE_MAX_PAYLOAD_MIB: "64",
-  };
-  const store = new AnalysisSettings(environment);
-  for (const provider of ["ghidra", "hopper"] as const)
-    expect(
-      inspected(store, { provider, operation: "open_binary" }).settings.map(
-        ({ setting }) => setting,
-      ),
-    ).toEqual(
-      expect.arrayContaining([
-        `${provider}.startup_timeout_ms`,
-        "bridge.max_request_bytes",
-      ]),
-    );
-  const parsed = parseConfig(environment);
-  if (!parsed.ok) throw parsed.error;
-  const config = runtimeAnalysisConfig(parsed.value, store.read);
-  expect(config.ghidraDecompileMaxPayloadMiB).toBe(64);
-  expect(
-    inspected(store, {
-      provider: "ghidra",
-      operation: "search_strings",
-    }).settings.map(({ setting }) => setting),
-  ).toEqual([
-    "ghidra.startup_timeout_ms",
-    "bridge.max_request_bytes",
-    "bridge.max_reply_bytes",
-  ]);
+it("exposes provider controls and rejects invalid settings", () => {
+  const store = new AnalysisSettings({});
   expect(
     inspected(store, {
       provider: "radare2",
@@ -343,35 +261,10 @@ it("exposes shared provider controls and preserves the explicit unbounded decomp
       "windows.change_time_settle_max_polls",
     ]),
   );
-  expect(
-    store.update({
-      changes: [
-        {
-          setting: "ghidra.decompile_timeout_seconds",
-          action: "set",
-          value: null,
-        },
-        {
-          setting: "ghidra.decompile_max_payload_mib",
-          action: "set",
-          value: null,
-        },
-      ],
-    }).ok,
-  ).toBe(true);
-  expect(config.ghidraDecompileTimeoutSeconds).toBeUndefined();
-  expect(config.ghidraDecompileMaxPayloadMiB).toBeUndefined();
-  expect(
-    inspected(store, { settings: ["ghidra.decompile_timeout_seconds"] })
-      .settings[0],
-  ).toMatchObject({ value: null, launch_value: 7, source: "runtime" });
   for (const [setting, value] of [
     ["asar.max_header_bytes", null],
     ["asar.max_listing_bytes", 0],
     ["asar.max_listing_bytes", Number.MAX_SAFE_INTEGER + 1],
-    ["ghidra.value_flow_max_operations", 0],
-    ["ghidra.value_flow_max_inputs_per_operation", 2147483648],
-    ["ghidra.decompile_max_payload_mib", 2048],
     ["asar.max_header_bytes", 268435457],
     ["javascript.max_heap_mb", 127],
     ["regex.matching_deadline_ms", 1.5],
@@ -380,15 +273,6 @@ it("exposes shared provider controls and preserves the explicit unbounded decomp
       store.update({ changes: [{ setting, action: "set", value }] }).ok,
     ).toBe(false);
   }
-  expect(inspected(store).revision).toBe(1);
-  expect(
-    store.update({
-      changes: [
-        { setting: "ghidra.decompile_timeout_seconds", action: "reset" },
-      ],
-    }).ok,
-  ).toBe(true);
-  expect(config.ghidraDecompileTimeoutSeconds).toBe(7);
 });
 
 it("rejects an out-of-range per-call limit and reads an accepted value from the operation snapshot", () => {

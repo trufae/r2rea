@@ -44,18 +44,14 @@ import {
 import { NativeMacOSProvider } from "../../src/native/NativeMacOSProvider.js";
 import { XcrunCommandRunner } from "../../src/providers/NativeCommandRunner.js";
 import { nativeMachoTargetForFile } from "../fixtures/nativeCommands.js";
-import { GhidraClient } from "../../src/ghidra/GhidraClient.js";
-import { GhidraHeadlessLauncher } from "../../src/ghidra/GhidraLauncher.js";
 import { captureProcessScenario } from "../../src/process/capture/ProcessHarness.js";
 import { ProcessCaptureResourceScope } from "../../src/process/capture/ProcessCaptureLifecycle.js";
 import { processScenarioSchema } from "../../src/domain/process/processScenario.js";
 import { primaryAnalysisError } from "../../src/domain/analysisErrorBase.js";
 import { systemProcessOwnershipHost } from "../../src/process/ProcessOwnershipObservation.js";
-import { ghidraFixturePath } from "../boundary/providers/ghidra/ghidraClient.fixture.js";
 import { createTestTempDirectory } from "../fixtures/temporaryDirectory.js";
 import { waitFor } from "../support/testWait.js";
 let releaseCleanup: (() => void) | undefined;
-const clients: GhidraClient[] = [];
 const readers: ReturnType<typeof createDarwinProcessRunTokenReader>[] = [];
 beforeEach(() => {
   fault.blocked = true;
@@ -71,7 +67,6 @@ afterEach(async () => {
   fault.abort = undefined;
   fault.gate = undefined;
   vi.restoreAllMocks();
-  for (const client of clients.splice(0)) await client.close();
   for (const reader of readers.splice(0)) await reader.close();
 });
 
@@ -229,63 +224,6 @@ it
 );
 
 it.skipIf(process.platform === "win32")(
-  "Ghidra startup retains the compiler root until that owner confirms cleanup",
-  async () => {
-    const { reader, readyPath } = await fixture();
-    const fixtureRoot = dirname(readyPath);
-    const launcher = new GhidraHeadlessLauncher({
-      configurationDirectoryName: "ghidra_12.1.4_PUBLIC",
-      environment: {},
-      analyzeHeadlessPath: join(fixtureRoot, "support", "analyzeHeadless"),
-      javaHome: join(fixtureRoot, "jdk"),
-      bridgeScriptPath: join(fixtureRoot, "ReaGhidraBridge.java"),
-      javaLaunch: async () => ({
-        command: process.execPath,
-        arguments: [],
-        environment: {},
-      }),
-      spawnProcess: async () => {
-        await reader.prepare();
-        throw new Error("unexpected compilation success");
-      },
-    });
-    const client = new GhidraClient({
-      launcher,
-      targetPath: ghidraFixturePath,
-      targetSha256: createHash("sha256")
-        .update(await readFile(ghidraFixturePath))
-        .digest("hex"),
-      providerVersion: "test",
-      profileDigest: "b".repeat(64),
-      startupTimeoutMs: 10000,
-    });
-    clients.push(client);
-    const result = await client.start();
-    expect(result).toMatchObject({
-      ok: false,
-      error: { kind: "start", cleanupFailure: { cleanupIncomplete: true } },
-    });
-    if (result.ok) throw new Error("Expected startup compiler failure");
-    expect(result.error.diagnostics).toMatchObject({
-      failure_cause: {
-        launch_outcome: {
-          stdout: "owned compiler stdout",
-          stdout_bytes: 21,
-          stderr_bytes: 28,
-          exit_code: 7,
-        },
-        cause: { compiler_outcome: { code: 7 } },
-      },
-    });
-    await client.close();
-    expect(result.error.cleanupFailure?.cleanupIncomplete).toBe(true);
-    fault.blocked = false;
-    await client.close();
-    expect(result.error.cleanupFailure?.cleanupIncomplete).toBe(false);
-  },
-);
-
-it.skipIf(process.platform === "win32")(
   "capture boundary retains compiler output and follows the actual helper cleanup retry",
   async () => {
     const { reader } = await fixture();
@@ -341,7 +279,7 @@ it.skipIf(process.platform !== "darwin").each([false, true])(
       {},
       new XcrunCommandRunner({}),
       "darwin",
-    ).createClient(await nativeMachoTargetForFile(ghidraFixturePath));
+    ).createClient(await nativeMachoTargetForFile(process.execPath));
     try {
       const result = await client.execute(
         "demangle_swift",
@@ -397,7 +335,7 @@ it
       {},
       new XcrunCommandRunner({}),
       "darwin",
-    ).createClient(await nativeMachoTargetForFile(ghidraFixturePath));
+    ).createClient(await nativeMachoTargetForFile(process.execPath));
     const pending = client.execute(
       "demangle_swift",
       { symbols: ["fixture"] },

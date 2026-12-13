@@ -323,7 +323,6 @@ check(
     // Recorded crash pid, signal number and code fields.
     "src/domain/native/recordedCrash.ts",
     // Java int parsing for Ghidra launch properties.
-    "src/ghidra/GhidraInstallationPolicy.ts",
   ],
 );
 

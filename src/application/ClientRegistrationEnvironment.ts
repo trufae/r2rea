@@ -15,10 +15,7 @@ import type { ClientRegistrationCommandLookup } from "./ClientRegistrationIdenti
 import { HOST_PLATFORM } from "../platform/HostPlatform.js";
 
 import { launchAnalysisSetting } from "../config/analysisSettings.js";
-import {
-  DEFAULT_GHIDRA_STARTUP_TIMEOUT_MS,
-  DEFAULT_HOPPER_STARTUP_TIMEOUT_MS,
-} from "../domain/analysisResourceLimits.js";
+import { DEFAULT_HOPPER_STARTUP_TIMEOUT_MS } from "../domain/analysisResourceLimits.js";
 import { ConfigurationError } from "../domain/configurationErrors.js";
 import { err, ok, type Result } from "../domain/result.js";
 import {
@@ -393,34 +390,14 @@ const admittedTimeout = (
 
 const registrationTimeoutInputs = (
   environment: Readonly<Record<string, string>>,
-): Pick<
-  McpToolTimeoutInputs,
-  | "ghidraStartupTimeoutMs"
-  | "hopperStartupTimeoutMs"
-  | "ghidraDecompileTimeoutMs"
-  | "jebMcpTimeoutMs"
-> => {
-  const decompile = launchAnalysisSetting(
-    "ghidra.decompile_timeout_seconds",
-    environment,
-  );
+): Pick<McpToolTimeoutInputs, "hopperStartupTimeoutMs" | "jebMcpTimeoutMs"> => {
   const jeb = launchAnalysisSetting("jeb.mcp_timeout_ms", environment);
   return {
-    ghidraStartupTimeoutMs: admittedTimeout(
-      "ghidra.startup_timeout_ms",
-      environment,
-      DEFAULT_GHIDRA_STARTUP_TIMEOUT_MS,
-    ),
     hopperStartupTimeoutMs: admittedTimeout(
       "hopper.startup_timeout_ms",
       environment,
       DEFAULT_HOPPER_STARTUP_TIMEOUT_MS,
     ),
-    ...(decompile.ok &&
-    decompile.value.source === "setting" &&
-    decompile.value.value !== null
-      ? { ghidraDecompileTimeoutMs: decompile.value.value * 1000 }
-      : {}),
     ...(jeb.ok &&
     jeb.value.source === "setting" &&
     jeb.value.value !== null &&

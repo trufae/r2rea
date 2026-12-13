@@ -29,7 +29,7 @@ export const registerUserConfigCommands = (
         .array(z.string())
         .default([])
         .describe(
-          "NAME=VALUE pairs to persist (repeatable); e.g. --set GHIDRA_INSTALL_DIR=/opt/ghidra",
+          "NAME=VALUE pairs to persist (repeatable); e.g. --set REA_R2_COMMAND=/opt/bin/radare2",
         ),
       unset: z
         .array(z.string())

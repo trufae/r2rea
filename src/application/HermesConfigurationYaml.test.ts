@@ -804,7 +804,6 @@ describe("Hermes registration refresh through inherited merges", () => {
       effectiveClientServer(parsed, "r2rea"),
       {
         analysisProvider: "auto",
-        ghidraStartupTimeoutMs: 1,
         hopperStartupTimeoutMs: 1,
       },
     );

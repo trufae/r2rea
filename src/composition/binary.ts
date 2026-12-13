@@ -8,7 +8,6 @@ import { snapshotEnvironment } from "../process/snapshotEnvironment.js";
 import type { AppConfig } from "../config/types.js";
 import type { BinarySession } from "../application/binary/BinarySession.js";
 import { HopperProvider } from "../hopper/HopperProvider.js";
-import { GhidraProvider } from "../ghidra/GhidraProvider.js";
 import type { Logger } from "pino";
 import {
   auxiliaryAnalysisProviderDeclarations,
@@ -71,8 +70,6 @@ const composeDeepBinarySession = (
   const radare2 = new Radare2Provider(environment, config);
   // Only explicitly requested legacy workflows may start a second engine.
   const providers: AnalysisProviderCandidate[] = [radare2];
-  if (config.analysisProvider === "ghidra")
-    providers.push(new GhidraProvider(config, logger, environment));
   if (config.analysisProvider === "hopper")
     providers.push(
       new HopperProvider(

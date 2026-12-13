@@ -20,10 +20,6 @@ import {
   HOPPER_OPERATIONS,
   HOPPER_PROVIDER_IDENTITY,
 } from "../../../src/hopper/HopperProviderMetadata.js";
-import {
-  GHIDRA_PROVIDER_IDENTITY,
-  GHIDRA_OPERATIONS,
-} from "../../../src/ghidra/GhidraProviderMetadata.js";
 import { OBJDUMP_PROVIDER_IDENTITY } from "../../../src/objdump/ObjdumpProviderIdentity.js";
 import { RADARE2_PROVIDER_IDENTITY } from "../../../src/radare2/Radare2Command.js";
 import { GDB_PROVIDER_IDENTITY } from "../../../src/gdb/GdbProviderIdentity.js";
@@ -85,10 +81,6 @@ describe("canonical product catalog", () => {
       catalog.providers.find(({ id }) => id === HOPPER_PROVIDER_IDENTITY.id)
         ?.capabilities,
     ).toEqual([...HOPPER_OPERATIONS].sort());
-    expect(
-      catalog.providers.find(({ id }) => id === GHIDRA_PROVIDER_IDENTITY.id)
-        ?.capabilities,
-    ).toEqual([...GHIDRA_OPERATIONS].sort());
     expect(
       catalog.providers.find(({ id }) => id === FRIDA_PROVIDER_IDENTITY.id)
         ?.capabilities,

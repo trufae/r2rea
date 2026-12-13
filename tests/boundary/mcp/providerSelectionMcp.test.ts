@@ -39,10 +39,6 @@ import { err, ok } from "../../../src/domain/result.js";
 import { AnalysisCancelledError } from "../../../src/domain/analysisErrorCore.js";
 import { ProviderAdapterError } from "../../../src/domain/providerAdapterError.js";
 import { ProviderCleanupError } from "../../../src/domain/providerCleanupError.js";
-import {
-  existingProjectCapabilities,
-  windowsP0Capabilities,
-} from "../../../src/ghidra/GhidraProviderCapabilities.js";
 import { createApplicationMcpHarness } from "../../fixtures/applicationMcpHarness.js";
 import { silentLogger } from "../../../src/logger.js";
 import { createServer } from "../../../src/server/createServer.js";
@@ -1488,71 +1484,6 @@ const checkQueuedSwitchReceipt = async (
   }
 };
 
-it("preserves a selected Ghidra project's read-only guidance when an edit is requested", async () => {
-  const target = await createStubHopperProject("rea-project-refusal-mcp-");
-  const starts: string[] = [];
-  const base = candidate("ghidra", starts);
-  const projectCapabilities = existingProjectCapabilities("linux");
-  const annotation = projectCapabilities.find(
-    (entry) => entry.operation === "annotate_native_function",
-  );
-  if (annotation === undefined || annotation.available)
-    throw new Error("Expected read-only annotation capability");
-  expect(annotation.userMessage).toBeDefined();
-  expect(annotation.remediation).toBeDefined();
-  const provider = {
-    ...base,
-    capabilities: () =>
-      projectCapabilities.map((entry) => ({
-        ...entry,
-        provider: base.identity(),
-      })),
-  };
-  const session = composeBinarySession(
-    new AnalysisProviderRegistry([provider]),
-  );
-  const server = createServer(
-    { kind: "session", session },
-    { logger: silentLogger },
-  );
-  const mcp = new Client(
-    { name: "project-refusal", version: "1" },
-    { jsonSchemaValidator: createMcpSchemaValidation() },
-  );
-  const [clientTransport, serverTransport] =
-    InMemoryTransport.createLinkedPair();
-  resources.push(mcp, server, { close: () => session.close() });
-  await server.connect(serverTransport);
-  await mcp.connect(clientTransport);
-  expect(
-    (await mcp.callTool({ name: "open_binary", arguments: { path: target } }))
-      .isError,
-  ).not.toBe(true);
-
-  const refused = await mcp.callTool({
-    name: "annotate_native_function",
-    arguments: { procedure: "fixture", comment: "must not be applied" },
-  });
-  expect(refused.isError).toBe(true);
-  expect(parseMcpToolError(refused)).toMatchObject({
-    error: {
-      code: "capability_unavailable",
-      message: annotation.userMessage,
-      details: { reason: "Existing Ghidra project sessions are read-only." },
-      remediation: { action: annotation.remediation },
-    },
-  });
-  const status = await sessionStatusOf(mcp, { detail: "complete" });
-  const availability = status.parsed.tool_availability.groups.find((group) =>
-    group.names.includes("annotate_native_function"),
-  );
-  expect(availability).toMatchObject({
-    available: false,
-    remediation: annotation.remediation,
-  });
-  expect(starts).toEqual([]);
-});
-
 it("labels unbound provider observations as selection-time after a repair", async () => {
   const target = await createStubHopperProject("rea-candidate-observation-");
   let available = false;
@@ -2178,64 +2109,3 @@ it.each(["ready", "cancelled", "physical"] as const)(
     }
   },
 );
-
-it("preserves Windows P0 edit recovery through MCP while keeping reads available", async () => {
-  const target = await createStubHopperProject("rea-windows-edit-refusal-");
-  const starts: string[] = [];
-  const base = candidate("ghidra", starts);
-  const capabilities = windowsP0Capabilities({ available: true });
-  const annotation = capabilities.find(
-    (entry) => entry.operation === "annotate_native_function",
-  );
-  if (annotation === undefined || annotation.available)
-    throw new Error("Expected Windows P0 annotation refusal");
-  expect(annotation.remediation).toContain(
-    "No configuration flag enables database edits",
-  );
-  expect(annotation.remediation).toContain("WSL2/Linux");
-  const provider = {
-    ...base,
-    capabilities: () =>
-      capabilities.map((entry) => ({ ...entry, provider: base.identity() })),
-  };
-  const session = composeBinarySession(
-    new AnalysisProviderRegistry([provider]),
-  );
-  const { client } = await createApplicationMcpHarness({ session });
-  expect(
-    (
-      await client.callTool({
-        name: "open_binary",
-        arguments: { path: target },
-      })
-    ).isError,
-  ).not.toBe(true);
-  const refused = await client.callTool({
-    name: "annotate_native_function",
-    arguments: { procedure: "fixture", comment: "must not be applied" },
-  });
-  expect(refused.isError).toBe(true);
-  expect(parseMcpToolError(refused)).toMatchObject({
-    error: {
-      code: "capability_unavailable",
-      details: {
-        reason: "Windows Ghidra P0 does not admit database mutation.",
-      },
-      remediation: { action: annotation.remediation },
-    },
-  });
-  const status = await sessionStatusOf(client, { detail: "complete" });
-  expect(
-    status.parsed.tool_availability.groups.find((group) =>
-      group.names.includes("annotate_native_function"),
-    ),
-  ).toMatchObject({
-    available: false,
-    remediation: annotation.remediation,
-  });
-  expect(starts).toEqual([]);
-  expect(
-    (await session.execute("address_name", { address: "0x1000" })).ok,
-  ).toBe(true);
-  expect(starts).toEqual(["ghidra"]);
-});

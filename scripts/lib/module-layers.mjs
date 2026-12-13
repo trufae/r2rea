@@ -65,7 +65,6 @@ export const UNIT_LAYERS = Object.freeze(
       "flutter",
       "frida",
       "gdb",
-      "ghidra",
       "go",
       "gpu",
       "hopper",
@@ -334,11 +333,6 @@ export const ENTRY_FILES = Object.freeze(
         "GdbProviderIdentity.ts",
         "GdbSessionManager.ts",
       ],
-      ghidra: [
-        "GhidraDoctor.ts",
-        "GhidraProvider.ts",
-        "GhidraProviderMetadata.ts",
-      ],
       go: ["GoBinaryProvider.ts", "GoBinaryProviderIdentity.ts"],
       gpu: ["GpuCodeObjectsProvider.ts", "GpuCodeObjectsProviderIdentity.ts"],
       hopper: [
@@ -349,7 +343,6 @@ export const ENTRY_FILES = Object.freeze(
       ],
       il2cpp: [
         "Il2CppMetadataProviderIdentity.ts",
-        "Il2cppGhidraSeedWriter.ts",
         "Il2cppMetadataProvider.ts",
       ],
       labview: ["LabviewArtifactProvider.ts", "LabviewProviderIdentity.ts"],

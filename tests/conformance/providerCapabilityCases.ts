@@ -105,7 +105,6 @@ export const PROVIDER_CAPABILITY_CONFORMANCE: Readonly<
   flutter: { cases: ["tests/boundary/cli/flutterCli.test.ts"] },
   fridaInstrumentation: { cases: ["tests/boundary/cli/fridaCli.test.ts"] },
   gdbSessions: { cases: ["tests/boundary/cli/gdbStartupCleanupCli.test.ts"] },
-  ghidra: { cases: ["tests/boundary/mcp/ghidraInventoryMcp.test.ts"] },
   goBinary: { cases: ["tests/acceptance/goBinaryCli.test.ts"] },
   gpuCodeObjects: { cases: ["tests/acceptance/gpuCodeObjectsCli.test.ts"] },
   harmonyApplicationGraph: {

@@ -6,10 +6,6 @@ import type { XtensaAbiDeclaration } from "../../../src/domain/binaryTargetTypes
 import type { ElfDeclarationRead } from "../../../src/domain/elfDeclaredRanges.js";
 import { readXtensaElfDeclarations } from "../../../src/domain/xtensaElfDeclarations.js";
 import {
-  ghidraXtensaLimitations,
-  ghidraXtensaUnsupportedReason,
-} from "../../../src/ghidra/GhidraXtensaProfile.js";
-import {
   elfNote,
   elfNoteFixture,
 } from "../../../src/native/elf/ElfNotes.fixture.js";
@@ -136,7 +132,6 @@ const expectRefusalWithReaderReason = (target: XtensaTarget): void => {
   const { abi } = target.xtensa;
   if (abi?.status !== "unavailable")
     throw new Error("Expected an unreadable ABI declaration");
-  expect(ghidraXtensaUnsupportedReason(target)).toContain(abi.reason);
 };
 
 const resolvedAbi = async (bytes: Buffer): Promise<XtensaAbiDeclaration> => {
@@ -146,7 +141,7 @@ const resolvedAbi = async (bytes: Buffer): Promise<XtensaAbiDeclaration> => {
 };
 
 describe("Xtensa ELF target resolution", () => {
-  it("records the windowed declaration and admits the Ghidra lane", async () => {
+  it("records the windowed declaration", async () => {
     const target = await resolveFixture(xtensaElf());
     expect(target).toMatchObject({
       format: "elf",
@@ -160,28 +155,19 @@ describe("Xtensa ELF target resolution", () => {
         literals: { status: "declared", literals: "pc-relative" },
       },
     });
-    expect(ghidraXtensaUnsupportedReason(target)).toBeNull();
   });
 
-  it("records absolute literals and refuses the PC-relative Ghidra lane", async () => {
+  it("records absolute literals", async () => {
     const target = await resolveFixture(xtensaElf({ literals: "1" }));
     expect(target.xtensa).toMatchObject({
       abi: { status: "declared", abi: "windowed" },
       literals: { status: "declared", literals: "absolute" },
     });
-    expect(ghidraXtensaUnsupportedReason(target)).toContain(
-      "USE_ABSOLUTE_LITERALS=1",
-    );
   });
 
   it("records call0 and admits it with the call0 limitation", async () => {
     const target = await resolveFixture(xtensaElf({ abi: "1" }));
     expect(target.xtensa.abi).toEqual({ status: "declared", abi: "call0" });
-    // The fixture differs from the admitted windowed one only in its ABI.
-    expect(ghidraXtensaUnsupportedReason(target)).toBeNull();
-    expect(ghidraXtensaLimitations(target)).toEqual([
-      expect.stringMatching(/^Call0 ABI \(ABI=1 in \.xtensa\.info\):/u),
-    ]);
   });
 
   it("reads big-endian note words and keeps the header-selected admission", async () => {
@@ -191,7 +177,6 @@ describe("Xtensa ELF target resolution", () => {
       abi: { status: "declared", abi: "windowed" },
       literals: { status: "declared", literals: "pc-relative" },
     });
-    expect(ghidraXtensaUnsupportedReason(target)).toBeNull();
   });
 
   it("keeps an undefined ABI value as written", async () => {

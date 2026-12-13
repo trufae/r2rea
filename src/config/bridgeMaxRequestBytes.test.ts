@@ -2,7 +2,6 @@ import { expect, it } from "vitest";
 
 import { analysisSettingDefinition } from "../domain/analysisSettingDefinitions.js";
 import { projectAnalysisError } from "../domain/analysisErrorProjection.js";
-import { GHIDRA_OPERATIONS } from "../ghidra/GhidraProviderMetadata.js";
 import { HOPPER_OPERATIONS } from "../hopper/HopperProviderMetadata.js";
 import { parseEnvironment } from "./environment.js";
 import { parseConfig } from "./parseConfig.js";
@@ -31,7 +30,7 @@ it("advertises the bridge ceiling for every bridge-backed operation", () => {
   const advertised = new Set(
     analysisSettingDefinition("bridge.max_request_bytes").operations,
   );
-  const required = [...HOPPER_OPERATIONS, ...GHIDRA_OPERATIONS];
+  const required = [...HOPPER_OPERATIONS];
   expect(required.filter((operation) => !advertised.has(operation))).toEqual(
     [],
   );

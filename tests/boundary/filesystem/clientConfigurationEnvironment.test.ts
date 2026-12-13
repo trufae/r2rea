@@ -716,9 +716,8 @@ it("retains an unknown companion while deriving unrelated literal timeout facts"
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         env:
-          REA_GHIDRA_LANGUAGE_ID: !!js caller.language
-          REA_GHIDRA_COMPILER_SPEC_ID: borlandcpp
-          REA_GHIDRA_STARTUP_TIMEOUT_MS: "17000"
+          REA_R2_COMMAND: !!js caller.language
+          REA_HOPPER_STARTUP_TIMEOUT_MS: "17000"
 `,
       "dsh",
     ),
@@ -729,10 +728,8 @@ it("retains an unknown companion while deriving unrelated literal timeout facts"
     HOST_PLATFORM.platform,
   );
   if (!details.ok) throw details.error;
-  expect(details.value.unresolvedSettings).toEqual(
-    new Set(["REA_GHIDRA_LANGUAGE_ID"]),
-  );
-  expect(details.value.timeoutInputs?.ghidraStartupTimeoutMs).toBe(17000);
+  expect(details.value.unresolvedSettings).toEqual(new Set(["REA_R2_COMMAND"]));
+  expect(details.value.timeoutInputs?.hopperStartupTimeoutMs).toBe(17000);
 });
 
 it("does not resolve a provider budget from an expression omitted from literal values", async () => {

@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { parseBinaryTarget } from "../../../src/application/BinaryTargetResolver.js";
-import {
-  ghidraRiscvLoadPreparation,
-  ghidraRiscvUnsupportedReason,
-} from "../../../src/ghidra/GhidraRiscvProfile.js";
 import { createTestTempFile } from "../../fixtures/temporaryDirectory.js";
 
 const SHT_PROGBITS = 1;
@@ -170,8 +166,6 @@ const resolve = async (bytes: Buffer) => {
     throw new Error("Expected a resolved RISC-V executable");
   return {
     overlap: resolved.value.riscv.sectionOverlap,
-    refusal: ghidraRiscvUnsupportedReason(resolved.value),
-    preparation: ghidraRiscvLoadPreparation(resolved.value),
   };
 };
 
@@ -208,9 +202,7 @@ const iram: Section = {
 
 describe("ELF section overlaps at target resolution", () => {
   it("records ESP-IDF's code reservation and plans the memory-map preparation", async () => {
-    const { overlap, refusal, preparation } = await resolve(
-      elf([iram, code, reservation, rodata]),
-    );
+    const { overlap } = await resolve(elf([iram, code, reservation, rodata]));
     expect(overlap).toEqual({
       status: "code-reservation",
       code: {
@@ -226,15 +218,6 @@ describe("ELF section overlaps at target resolution", () => {
         address: "0x42000020",
         size: "0x100",
       },
-    });
-    expect(refusal).toBeNull();
-    expect(preparation).toEqual({
-      policy: "nobits-reservation-overlay-v1",
-      code: overlap?.status === "code-reservation" ? overlap.code : undefined,
-      reservation:
-        overlap?.status === "code-reservation"
-          ? overlap.reservation
-          : undefined,
     });
   });
 
@@ -260,20 +243,13 @@ describe("ELF section overlaps at target resolution", () => {
       ],
     ],
   ] as const)("admits %s without a preparation", async (_label, sections) => {
-    const { overlap, refusal, preparation } = await resolve(elf(sections));
+    const { overlap } = await resolve(elf(sections));
     expect(overlap).toEqual({ status: "none" });
-    expect(refusal).toBeNull();
-    expect(preparation).toBeUndefined();
   });
 
   it("leaves relocatable images uninspected, since their addresses are not load addresses", async () => {
-    const { overlap, refusal } = await resolve(
-      elf([code, reservation], { type: 1 }),
-    );
+    const { overlap } = await resolve(elf([code, reservation], { type: 1 }));
     expect(overlap).toBeUndefined();
-    expect(refusal).toContain(
-      "relocatable images need separate load verification",
-    );
   });
 });
 
@@ -335,14 +311,8 @@ describe("ELF section overlap refusals", () => {
   ] as const)(
     "refuses %s and names its cause",
     async (_label, sections, named) => {
-      const { overlap, refusal, preparation } = await resolve(elf(sections));
+      const { overlap } = await resolve(elf(sections));
       expect(overlap?.status).toBe("unsupported");
-      expect(refusal).toContain(`Sections ${named} share addresses`);
-      expect(refusal).toContain(
-        "This lane prepares only one NOBITS section that starts at an executable PROGBITS section's address and covers it",
-      );
-      expect(refusal).toContain("docs/providers/ghidra-riscv.md");
-      expect(preparation).toBeUndefined();
     },
   );
 });
@@ -353,7 +323,7 @@ describe("ELF section tables at the reader's bounds", () => {
       ...code,
       size: 4,
     }));
-    const { overlap, refusal } = await resolve(elf(sections, { names: false }));
+    const { overlap } = await resolve(elf(sections, { names: false }));
     expect(overlap).toEqual({
       status: "unsupported",
       witnesses: [
@@ -375,9 +345,6 @@ describe("ELF section tables at the reader's bounds", () => {
         },
       ],
     });
-    expect(refusal).toContain(
-      "Sections section [2] (executable, 0x42000020, 0x4 bytes) and section [1]",
-    );
   });
 
   // Disjoint NOBITS sections, so only the number of records matters.
@@ -388,30 +355,22 @@ describe("ELF section tables at the reader's bounds", () => {
     }));
 
   it("keeps 65,280 allocated sections, the most the overlap check keeps", async () => {
-    const { overlap, refusal } = await resolve(
-      elf(disjoint(0xff00), { names: false }),
-    );
+    const { overlap } = await resolve(elf(disjoint(0xff00), { names: false }));
     expect(overlap).toEqual({ status: "none" });
-    expect(refusal).toBeNull();
   });
 
   it("refuses a table with more allocated sections than the overlap check keeps", async () => {
-    const { overlap, refusal } = await resolve(
-      elf(disjoint(0xff01), { names: false }),
-    );
+    const { overlap } = await resolve(elf(disjoint(0xff01), { names: false }));
     expect(overlap).toEqual({
       status: "unavailable",
       reason:
         "the section table declares more than 65280 allocated sections, the most the overlap check keeps",
     });
-    expect(refusal).toContain(
-      "requires a readable section table: the section table declares more than 65280 allocated sections",
-    );
   });
 
   it("reads ELF64 section tables, with addresses beyond 32 bits", async () => {
     const high = 0x1_4200_0020;
-    const { overlap, refusal, preparation } = await resolve(
+    const { overlap } = await resolve(
       elf(
         [
           { ...code, address: high },
@@ -436,8 +395,6 @@ describe("ELF section tables at the reader's bounds", () => {
         size: "0x100",
       },
     });
-    expect(refusal).toBeNull();
-    expect(preparation?.code.address).toBe("0x142000020");
   });
 
   // Double-float lanes read no ISA declaration; the resolver still refuses a

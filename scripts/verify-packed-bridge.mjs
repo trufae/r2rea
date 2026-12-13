@@ -2,7 +2,6 @@ import { relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { AGENTENV_BRIDGE_SOURCES } from "../src/desktop/AgentEnvBridgeSources.ts";
-import { GHIDRA_BRIDGE_SOURCES } from "../src/ghidra/GhidraBridgeSources.ts";
 
 const packedHopperBridge = "package/bridge/hopper_bridge.py";
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -19,13 +18,7 @@ export async function verifyPackedBridge({ tarball, packedFiles, commands }) {
   ) {
     throw new Error("package contained generated Python bytecode");
   }
-  for (const path of [
-    packedHopperBridge,
-    ...packedAgentEnvSources,
-    ...Object.values(GHIDRA_BRIDGE_SOURCES).map(
-      (name) => `package/bridge/ghidra/${name}`,
-    ),
-  ]) {
+  for (const path of [packedHopperBridge, ...packedAgentEnvSources]) {
     if (!packedFiles.includes(path)) throw new Error(`package omitted ${path}`);
   }
   // Read the packed source without extracting into the caller's leased root.

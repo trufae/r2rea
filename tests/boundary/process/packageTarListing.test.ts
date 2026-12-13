@@ -5,8 +5,6 @@ import { pathToFileURL } from "node:url";
 
 import { expect, it } from "vitest";
 
-import { GHIDRA_BRIDGE_SOURCES } from "../../../src/ghidra/GhidraBridgeSources.js";
-
 const execFileAsync = promisify(execFile);
 const listingUrl = pathToFileURL(
   resolve("scripts/lib/verify-package-listing.mjs"),
@@ -21,9 +19,6 @@ const members = [
   "package/bridge/agentenv/computer.py",
   "package/bridge/agentenv/solve.py",
   "package/bridge/agentenv/solve_cleanup.py",
-  ...Object.values(GHIDRA_BRIDGE_SOURCES).map(
-    (name) => `package/bridge/ghidra/${name}`,
-  ),
 ];
 
 async function verifyListing(listing: string) {

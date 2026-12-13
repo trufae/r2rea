@@ -14,7 +14,6 @@ import {
 import { projectAnalysisError } from "../../../src/domain/analysisErrorProjection.js";
 import { Il2cppMetadataProvider } from "../../../src/il2cpp/Il2cppMetadataProvider.js";
 import { inspectIl2cppMetadataV108 } from "../../../src/il2cpp/Il2cppMetadataV108.js";
-import { Il2cppGhidraSeedWriter } from "../../../src/il2cpp/Il2cppGhidraSeedWriter.js";
 import { Il2cppMetadataService } from "../../../src/application/il2cpp/Il2cppMetadataService.js";
 import {
   il2cppMetadataSchema,
@@ -891,14 +890,12 @@ it.each([false, true])(
   },
 );
 
-it("refuses duplicate MethodDef tokens before publishing linked Evidence or Ghidra seeds", async () => {
+it("refuses duplicate MethodDef tokens before publishing linked Evidence", async () => {
   const root = await createTestTempDirectory(
     "rea-il2cpp-duplicate-method-token-",
   );
   const path = join(root, "global-metadata.dat");
   const binaryPath = join(root, "GameAssembly.dylib");
-  const duplicateSeeds = join(root, "duplicate.tsv");
-  const foldedSeeds = join(root, "folded.tsv");
   const fixture = createLinkedIl2cppMetadataFixture({ version: 31 });
   const duplicate = Buffer.from(fixture.bytes);
   const firstTokenAt = fixture.record("methods", 0) + 24;
@@ -907,15 +904,13 @@ it("refuses duplicate MethodDef tokens before publishing linked Evidence or Ghid
   await writeFile(path, duplicate);
   await writeFile(binaryPath, createIl2cppBinaryFixture());
 
-  const service = new Il2cppMetadataService(
-    new Il2cppMetadataProvider(),
-    new Il2cppGhidraSeedWriter(),
-  );
+  const service = new Il2cppMetadataService(new Il2cppMetadataProvider());
   try {
-    const refused = await service.inspectWithGhidraSeeds(
-      { path, binary_path: binaryPath, detail: "complete" },
-      { path: duplicateSeeds },
-    );
+    const refused = await service.inspect({
+      path,
+      binary_path: binaryPath,
+      detail: "complete",
+    });
     if (refused.ok)
       throw new Error("Duplicate MethodDef identity was accepted");
     // The reused row is in the metadata's own records, so the metadata alone
@@ -930,24 +925,20 @@ it("refuses duplicate MethodDef tokens before publishing linked Evidence or Ghid
       },
     });
     expect(projectAnalysisError(refused.error)).not.toHaveProperty("recovery");
-    await expect(readFile(duplicateSeeds)).rejects.toMatchObject({
-      code: "ENOENT",
-    });
-
     const foldedBinary = createIl2cppBinaryFixture();
     foldedBinary.writeBigUInt64LE(foldedBinary.readBigUInt64LE(0x308), 0x300);
     await writeFile(path, fixture.bytes);
     await writeFile(binaryPath, foldedBinary);
-    const accepted = await service.inspectWithGhidraSeeds(
-      { path, binary_path: binaryPath, detail: "complete" },
-      { path: foldedSeeds },
-    );
+    const accepted = await service.inspect({
+      path,
+      binary_path: binaryPath,
+      detail: "complete",
+    });
     if (!accepted.ok) throw accepted.error;
     const result = il2cppMetadataSchema.parse(accepted.value.normalized_result);
     expect(result.method_addresses[0]?.address).toBe(
       result.method_addresses[1]?.address,
     );
-    expect(await readFile(foldedSeeds, "utf8")).toContain("# folded");
   } finally {
     await service.close();
   }

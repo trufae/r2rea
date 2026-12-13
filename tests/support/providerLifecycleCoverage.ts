@@ -414,63 +414,6 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
       ),
     },
   },
-  ghidra: {
-    ownership: "process",
-    stages: {
-      launch: covered(
-        test(
-          "src/ghidra/GhidraLaunchFailure.test.ts",
-          "retains the failed launcher command outcome on the launch error",
-        ),
-        test(
-          "tests/boundary/providers/ghidra/ghidraClient.test.ts",
-          "cancels startup promptly and leaves no project or process",
-        ),
-      ),
-      handshake: covered(
-        test(
-          "tests/boundary/providers/ghidra/ghidraClient.test.ts",
-          "completes an exact, fragmented post-analysis handshake",
-        ),
-        test(
-          "tests/boundary/mcp/ghidraReopen.test.ts",
-          "refuses an uncommitted handshake report before the first query and replaces that session on reopen",
-        ),
-      ),
-      operation: covered(
-        test(
-          "tests/boundary/providers/ghidra/ghidraClient.test.ts",
-          "correlates an admitted inventory request after startup",
-        ),
-      ),
-      cancel: covered(
-        test(
-          "tests/boundary/providers/ghidra/ghidraClient.test.ts",
-          "retains cancellation reasons before admission, in the queue, and on the wire (%j)",
-        ),
-        test(
-          "tests/boundary/providers/ghidra/ghidraClient.test.ts",
-          "retains the identity refusal when cancellation arrives during final startup cleanup",
-        ),
-      ),
-      cleanup: covered(
-        test(
-          "tests/boundary/mcp/ghidraReopen.test.ts",
-          "retains failed cleanup and refuses replacement until cleanup can be retried",
-        ),
-      ),
-      retry: covered(
-        test(
-          "src/ghidra/GhidraProvider.behavior.test.ts",
-          "reports rejection cleanup that failed and retries it on close",
-        ),
-        test(
-          "tests/boundary/providers/ghidra/ghidraClient.test.ts",
-          "redacts authentication after failed startup cleanup and retry",
-        ),
-      ),
-    },
-  },
   "gnu.gdb": {
     ownership: "process",
     stages: {

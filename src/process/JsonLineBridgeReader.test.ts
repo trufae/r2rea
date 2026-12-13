@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  ghidraReplyEnvelope,
-  type GhidraRemoteError,
-} from "../ghidra/protocol.js";
 import { hopperReplyEnvelope } from "../hopper/protocol.js";
 import {
   JsonLineBridgeReader,
@@ -15,11 +11,11 @@ const readerFor = ({
   maxReplyBytes = 1024,
 } = {}) => {
   const delivered: number[] = [];
-  const rejected: GhidraRemoteError[] = [];
+  const rejected: Error[] = [];
   const failures: JsonLineBridgeFailure[] = [];
   const pending = new Set(inFlight);
   const reader = new JsonLineBridgeReader({
-    envelope: ghidraReplyEnvelope,
+    envelope: hopperReplyEnvelope,
     maxReplyBytes: () => maxReplyBytes,
     deliver: (response) => {
       if (!pending.delete(response.id)) return false;
@@ -68,16 +64,16 @@ describe("JSON-line bridge reader", () => {
     ]);
   });
 
-  it.each([
-    ["a success on the reserved id", success(0)],
-    ["a rejection with no error", '{"id":0,"ok":false}\n'],
-  ])("refuses %s at the Ghidra envelope", (_case, reply) => {
-    const { reader, failures } = readerFor();
-    reader.push(Buffer.from(reply));
-    expect(failures).toMatchObject([
-      { kind: "envelope", cause: { code: "response_shape" } },
-    ]);
-  });
+  it.each([["a rejection with no error", '{"id":0,"ok":false}\n']])(
+    "refuses %s at the bridge envelope",
+    (_case, reply) => {
+      const { reader, failures } = readerFor();
+      reader.push(Buffer.from(reply));
+      expect(failures).toMatchObject([
+        { kind: "envelope", cause: { code: "response_shape" } },
+      ]);
+    },
+  );
 
   it("refuses a schema-valid success on the reserved id without delivering it", () => {
     // Hopper's envelope admits id 0, so the reader's own reserved-id check

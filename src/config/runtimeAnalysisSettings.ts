@@ -9,12 +9,6 @@ import {
 import { ConfigurationError } from "../domain/configurationErrors.js";
 import { err, ok, type Result } from "../domain/result.js";
 import type { AppConfig } from "./types.js";
-import {
-  DEFAULT_GHIDRA_VALUE_FLOW_MAX_OPERATIONS,
-  DEFAULT_GHIDRA_VALUE_FLOW_MAX_INPUTS_PER_OPERATION,
-  DEFAULT_GHIDRA_VALUE_FLOW_MAX_EDGES,
-  DEFAULT_GHIDRA_INSTRUCTION_SEARCH_MAX_INSTRUCTIONS,
-} from "../domain/analysisResourceLimits.js";
 import { parseAsarListingAdmission } from "./asarListingAdmission.js";
 import {
   parseAsarHeaderAdmission,
@@ -92,12 +86,6 @@ export const runtimeAnalysisConfig = (
   });
   return {
     ...config,
-    get ghidraStartupTimeoutMs() {
-      return (
-        numberOverride("ghidra.startup_timeout_ms") ??
-        config.ghidraStartupTimeoutMs
-      );
-    },
     get hopperStartupTimeoutMs() {
       return (
         numberOverride("hopper.startup_timeout_ms") ??
@@ -108,46 +96,6 @@ export const runtimeAnalysisConfig = (
       return settingOverride("hopper.startup_timeout_ms") === undefined
         ? config.hopperStartupTimeoutSource
         : "runtime";
-    },
-    get ghidraDecompileTimeoutSeconds() {
-      const value = settingOverride("ghidra.decompile_timeout_seconds");
-      return value === null
-        ? undefined
-        : (value ?? config.ghidraDecompileTimeoutSeconds);
-    },
-    get ghidraDecompileMaxPayloadMiB() {
-      const value = settingOverride("ghidra.decompile_max_payload_mib");
-      return value === null
-        ? undefined
-        : (value ?? config.ghidraDecompileMaxPayloadMiB);
-    },
-    get ghidraValueFlowMaxOperations() {
-      return (
-        numberOverride("ghidra.value_flow_max_operations") ??
-        config.ghidraValueFlowMaxOperations ??
-        DEFAULT_GHIDRA_VALUE_FLOW_MAX_OPERATIONS
-      );
-    },
-    get ghidraValueFlowMaxInputsPerOperation() {
-      return (
-        numberOverride("ghidra.value_flow_max_inputs_per_operation") ??
-        config.ghidraValueFlowMaxInputsPerOperation ??
-        DEFAULT_GHIDRA_VALUE_FLOW_MAX_INPUTS_PER_OPERATION
-      );
-    },
-    get ghidraValueFlowMaxEdges() {
-      return (
-        numberOverride("ghidra.value_flow_max_edges") ??
-        config.ghidraValueFlowMaxEdges ??
-        DEFAULT_GHIDRA_VALUE_FLOW_MAX_EDGES
-      );
-    },
-    get ghidraInstructionSearchMaxInstructions() {
-      return (
-        numberOverride("ghidra.instruction_search_max_instructions") ??
-        config.ghidraInstructionSearchMaxInstructions ??
-        DEFAULT_GHIDRA_INSTRUCTION_SEARCH_MAX_INSTRUCTIONS
-      );
     },
     regexMatchingDeadline: {
       get deadlineMs() {

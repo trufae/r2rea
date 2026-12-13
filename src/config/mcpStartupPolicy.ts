@@ -23,9 +23,6 @@ export const mcpDoctorDeadlineRecovery = (budget: McpPhaseBudget): string =>
 /** Parsed startup and upstream request budgets affecting a client's tool deadline. */
 export interface McpToolTimeoutInputs {
   readonly analysisProvider: AnalysisProviderSelector;
-  readonly ghidraStartupTimeoutMs: number;
-  /** One configured Ghidra decompile allowance; bulk cardinality is unknown here. */
-  readonly ghidraDecompileTimeoutMs?: number;
   readonly hopperStartupTimeoutMs: number;
   readonly jebMcpTimeoutMs?: number;
   readonly providerRequestTimeoutMs?: number;
@@ -35,18 +32,8 @@ export interface McpToolTimeoutInputs {
 export const mcpProviderDeadlineAllowanceMs = (
   inputs: McpToolTimeoutInputs,
 ): number => {
-  const selectedProvider = inputs.analysisProvider;
-  // A bounded decompile can run right after a cold import in the same call.
-  const ghidraAllowance =
-    inputs.ghidraStartupTimeoutMs + (inputs.ghidraDecompileTimeoutMs ?? 0);
-  const selectedTimeout =
-    selectedProvider === "ghidra"
-      ? ghidraAllowance
-      : selectedProvider === "hopper"
-        ? inputs.hopperStartupTimeoutMs
-        : Math.max(ghidraAllowance, inputs.hopperStartupTimeoutMs);
   return Math.max(
-    selectedTimeout,
+    inputs.analysisProvider === "hopper" ? inputs.hopperStartupTimeoutMs : 0,
     inputs.jebMcpTimeoutMs ?? 0,
     inputs.providerRequestTimeoutMs ?? 0,
   );
@@ -60,14 +47,9 @@ export const mcpProviderDeadlineControl = (
   if (inputs.providerRequestTimeoutMs === allowance)
     return "the selected provider's request timeout";
   if (inputs.jebMcpTimeoutMs === allowance) return "jeb.mcp_timeout_ms";
-  if (
-    inputs.analysisProvider !== "ghidra" &&
-    inputs.hopperStartupTimeoutMs === allowance
-  )
-    return "hopper.startup_timeout_ms";
-  return inputs.ghidraDecompileTimeoutMs === undefined
-    ? "ghidra.startup_timeout_ms"
-    : "ghidra.startup_timeout_ms or ghidra.decompile_timeout_seconds";
+  return inputs.analysisProvider === "hopper"
+    ? "hopper.startup_timeout_ms"
+    : "the client tool deadline";
 };
 
 /** Add headroom to the single-request estimate; this is not a bulk-workflow bound. */

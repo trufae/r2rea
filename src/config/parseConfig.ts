@@ -11,20 +11,11 @@ import type { AnalysisSettingId } from "../domain/analysisSettings.js";
 import { parseEnvironment } from "./environment.js";
 import { providerStartupTimeoutSchema } from "./providerStartupTimeout.js";
 import {
-  DEFAULT_GHIDRA_STARTUP_TIMEOUT_MS,
   DEFAULT_HOPPER_CALLER_SCAN_BUDGET_MS,
   DEFAULT_HOPPER_STARTUP_TIMEOUT_MS,
 } from "../domain/analysisResourceLimits.js";
 import { DEFAULT_BRIDGE_MAX_REQUEST } from "./bridgeMaxRequestBytes.js";
 import { DEFAULT_BRIDGE_MAX_REPLY } from "./bridgeMaxReplyBytes.js";
-import {
-  inspectGhidraCancelGrace,
-  parseGhidraCancelGrace,
-} from "./ghidraCancelGrace.js";
-import {
-  inspectGhidraCheckpointSaveWait,
-  parseGhidraCheckpointSaveWait,
-} from "./ghidraCheckpointSaveWait.js";
 import { hopperCallerScanBudgetFromEnvironment } from "./hopperCallerScanBudget.js";
 import { DEFAULT_REGEX_MATCHING_DEADLINE } from "./regexMatchingDeadline.js";
 import { DEFAULT_REGEX_WORKER_HEAP_REQUEST } from "./regexWorkerHeapRequest.js";
@@ -60,8 +51,6 @@ export const inspectNativeAnalysisConfiguration = (
   const issues = [
     ...(parsed.ok ? [] : parsed.error.settings),
     ...inspectAnalysisSettingSeeds(nativeAnalysisEnvironment(environment)),
-    ...inspectGhidraCancelGrace(environment),
-    ...inspectGhidraCheckpointSaveWait(environment),
   ];
   const configuredTimeout = environment.REA_HOPPER_STARTUP_TIMEOUT_MS;
   if (configuredTimeout === undefined) return { issues };
@@ -109,18 +98,7 @@ export const parseConfig = (
     invalidRuntimeSeeds[id] = result.error;
     return undefined;
   };
-  const ghidraStartup = admitted("ghidra.startup_timeout_ms");
   const hopperStartup = admitted("hopper.startup_timeout_ms");
-  const decompileTimeout = admitted("ghidra.decompile_timeout_seconds");
-  const decompilePayload = admitted("ghidra.decompile_max_payload_mib");
-  const valueFlowOperations = admitted("ghidra.value_flow_max_operations");
-  const valueFlowInputs = admitted(
-    "ghidra.value_flow_max_inputs_per_operation",
-  );
-  const valueFlowEdges = admitted("ghidra.value_flow_max_edges");
-  const instructionSearchBudget = admitted(
-    "ghidra.instruction_search_max_instructions",
-  );
   const callerScan = admitted("hopper.caller_scan_budget_ms");
   const bridgeBytes = admitted("bridge.max_request_bytes");
   const bridgeReplyBytes = admitted("bridge.max_reply_bytes");
@@ -152,69 +130,6 @@ export const parseConfig = (
       ? {}
       : { mcpToolCatalogProfile: env.REA_MCP_TOOL_CATALOG_PROFILE }),
     analysisProvider: env.REA_ANALYSIS_PROVIDER,
-    ...(env.REA_GHIDRA_PROJECT_PATH === undefined
-      ? {}
-      : {
-          ghidraExistingProject: {
-            path: env.REA_GHIDRA_PROJECT_PATH,
-            ...(env.REA_GHIDRA_PROGRAM_NAME === undefined
-              ? {}
-              : { programName: env.REA_GHIDRA_PROGRAM_NAME }),
-          },
-        }),
-    ghidraInstallDir: env.GHIDRA_INSTALL_DIR,
-    ...(env.REA_GHIDRA_CHECKPOINT_DIR === undefined
-      ? {}
-      : { ghidraCheckpointDirectory: env.REA_GHIDRA_CHECKPOINT_DIR }),
-    ghidraCheckpointSaveWait: parseGhidraCheckpointSaveWait(
-      environment.REA_GHIDRA_CHECKPOINT_SAVE_WAIT_MS,
-    ),
-    ghidraJavaHome: env.JAVA_HOME,
-    ghidraStartupTimeoutMs: ghidraStartup ?? DEFAULT_GHIDRA_STARTUP_TIMEOUT_MS,
-    ghidraCancelGrace: parseGhidraCancelGrace(
-      environment.REA_GHIDRA_CANCEL_GRACE_MS,
-    ),
-    ...(decompilePayload === undefined || decompilePayload === null
-      ? {}
-      : { ghidraDecompileMaxPayloadMiB: decompilePayload }),
-    ...(valueFlowOperations === undefined || valueFlowOperations === null
-      ? {}
-      : { ghidraValueFlowMaxOperations: valueFlowOperations }),
-    ...(valueFlowInputs === undefined || valueFlowInputs === null
-      ? {}
-      : { ghidraValueFlowMaxInputsPerOperation: valueFlowInputs }),
-    ...(valueFlowEdges === undefined || valueFlowEdges === null
-      ? {}
-      : { ghidraValueFlowMaxEdges: valueFlowEdges }),
-    ...(instructionSearchBudget === undefined ||
-    instructionSearchBudget === null
-      ? {}
-      : { ghidraInstructionSearchMaxInstructions: instructionSearchBudget }),
-    ...(decompileTimeout === undefined || decompileTimeout === null
-      ? {}
-      : { ghidraDecompileTimeoutSeconds: decompileTimeout }),
-    ...(env.REA_GHIDRA_LANGUAGE_ID === undefined
-      ? {}
-      : {
-          ghidraLanguageOverride: {
-            languageId: env.REA_GHIDRA_LANGUAGE_ID,
-            ...(env.REA_GHIDRA_COMPILER_SPEC_ID === undefined
-              ? {}
-              : { compilerSpecId: env.REA_GHIDRA_COMPILER_SPEC_ID }),
-          },
-        }),
-    ...(env.REA_GHIDRA_SEED_FILE === undefined
-      ? {}
-      : { ghidraSeedFile: env.REA_GHIDRA_SEED_FILE }),
-    ...(env.REA_GHIDRA_DISABLED_ANALYZERS === undefined
-      ? {}
-      : { ghidraDisabledAnalyzers: env.REA_GHIDRA_DISABLED_ANALYZERS }),
-    ...(env.REA_GHIDRA_ANALYZER_OPTIONS === undefined
-      ? {}
-      : { ghidraAnalyzerOptions: env.REA_GHIDRA_ANALYZER_OPTIONS }),
-    ...(env.REA_GHIDRA_NATIVEAOT_JAR === undefined
-      ? {}
-      : { ghidraNativeAotJar: env.REA_GHIDRA_NATIVEAOT_JAR }),
     ilspyCmdPath: env.REA_ILSPY_CMD_PATH,
     hopperLauncherPath: env.HOPPER_LAUNCHER_PATH,
     hopperStartupTimeoutMs: hopperStartup ?? DEFAULT_HOPPER_STARTUP_TIMEOUT_MS,

@@ -12,17 +12,8 @@ import {
   MAXIMUM_ASAR_MAX_HEADER_BYTES,
   DEFAULT_ASAR_MAX_LISTING_BYTES,
   MAXIMUM_ASAR_MAX_LISTING_BYTES,
-  DEFAULT_GHIDRA_VALUE_FLOW_MAX_OPERATIONS,
-  DEFAULT_GHIDRA_VALUE_FLOW_MAX_INPUTS_PER_OPERATION,
-  DEFAULT_GHIDRA_VALUE_FLOW_MAX_EDGES,
-  MAXIMUM_GHIDRA_VALUE_FLOW_RECORDS,
-  DEFAULT_GHIDRA_INSTRUCTION_SEARCH_MAX_INSTRUCTIONS,
-  MAXIMUM_GHIDRA_INSTRUCTION_SEARCH_MAX_INSTRUCTIONS,
-  MAXIMUM_GHIDRA_DECOMPILE_PAYLOAD_MIB,
-  DEFAULT_GHIDRA_STARTUP_TIMEOUT_MS,
   DEFAULT_HOPPER_STARTUP_TIMEOUT_MS,
   MAX_NODE_TIMER_DELAY_MS,
-  MAX_GHIDRA_DECOMPILE_TIMEOUT_SECONDS,
   DEFAULT_REGEX_MATCHING_DEADLINE_MS,
   DEFAULT_REGEX_WORKER_HEAP_REQUEST_MIB,
   MINIMUM_REGEX_WORKER_HEAP_REQUEST_MIB,
@@ -122,15 +113,6 @@ const asarOperations = [
   "observe_javascript_runtime",
 ] as const;
 
-/** Operations that invoke Ghidra's decompiler directly or through a workflow. */
-const ghidraDecompileOperations = [
-  "procedure_pseudo_code",
-  "analyze_function",
-  "inspect_native_api",
-  "decompile_all",
-  "trace_native_values",
-] as const;
-
 // These operations can use the shared owned-file baseline on Windows, depending
 // on their input and provider. Other workflows may also use it; this is not a
 // complete reader inventory.
@@ -154,8 +136,8 @@ const windowsChangeTimeOperations = [
   "inspect_recorded_crash",
 ] as const;
 
-/** Every Hopper and Ghidra bridge operation; their replies share one line reader. */
-const hopperAndGhidraBridgeOperations = [
+/** Hopper operations that use the bridge line reader. */
+const hopperBridgeOperations = [
   "open_binary",
   "address_name",
   "comment",
@@ -206,17 +188,6 @@ const hopperAndGhidraBridgeOperations = [
 
 /** Metadata aggregates existing owner definitions; no environment mutation or engine discovery. */
 export const ANALYSIS_SETTINGS = {
-  "ghidra.decompile_max_payload_mib": {
-    updateMode: "runtime",
-    environment: "REA_GHIDRA_DECOMPILE_MAX_PAYLOAD_MIB",
-    defaultValue: null,
-    minimum: 1,
-    maximum: MAXIMUM_GHIDRA_DECOMPILE_PAYLOAD_MIB,
-    unit: "MiB",
-    appliesAt: "next_operation",
-    provider: "ghidra",
-    operations: ghidraDecompileOperations,
-  },
   "artifact.member_count": {
     updateMode: "runtime",
     environment: "REA_ARTIFACT_MEMBER_COUNT",
@@ -255,62 +226,6 @@ export const ANALYSIS_SETTINGS = {
     relatedProviders: [...asarRelatedProviders],
     operations: [...asarOperations],
   },
-  "ghidra.value_flow_max_operations": {
-    updateMode: "runtime",
-    environment: "REA_GHIDRA_VALUE_FLOW_MAX_OPERATIONS",
-    defaultValue: DEFAULT_GHIDRA_VALUE_FLOW_MAX_OPERATIONS,
-    minimum: 1,
-    maximum: MAXIMUM_GHIDRA_VALUE_FLOW_RECORDS,
-    unit: "count",
-    appliesAt: "next_operation",
-    provider: "ghidra",
-    operations: [
-      "analyze_function",
-      "inspect_native_api",
-      "trace_native_values",
-    ],
-  },
-  "ghidra.value_flow_max_inputs_per_operation": {
-    updateMode: "runtime",
-    environment: "REA_GHIDRA_VALUE_FLOW_MAX_INPUTS_PER_OPERATION",
-    defaultValue: DEFAULT_GHIDRA_VALUE_FLOW_MAX_INPUTS_PER_OPERATION,
-    minimum: 1,
-    maximum: MAXIMUM_GHIDRA_VALUE_FLOW_RECORDS,
-    unit: "count",
-    appliesAt: "next_operation",
-    provider: "ghidra",
-    operations: [
-      "analyze_function",
-      "inspect_native_api",
-      "trace_native_values",
-    ],
-  },
-  "ghidra.value_flow_max_edges": {
-    updateMode: "runtime",
-    environment: "REA_GHIDRA_VALUE_FLOW_MAX_EDGES",
-    defaultValue: DEFAULT_GHIDRA_VALUE_FLOW_MAX_EDGES,
-    minimum: 1,
-    maximum: MAXIMUM_GHIDRA_VALUE_FLOW_RECORDS,
-    unit: "count",
-    appliesAt: "next_operation",
-    provider: "ghidra",
-    operations: [
-      "analyze_function",
-      "inspect_native_api",
-      "trace_native_values",
-    ],
-  },
-  "ghidra.instruction_search_max_instructions": {
-    updateMode: "runtime",
-    environment: "REA_GHIDRA_INSTRUCTION_SEARCH_MAX_INSTRUCTIONS",
-    defaultValue: DEFAULT_GHIDRA_INSTRUCTION_SEARCH_MAX_INSTRUCTIONS,
-    minimum: 1,
-    maximum: MAXIMUM_GHIDRA_INSTRUCTION_SEARCH_MAX_INSTRUCTIONS,
-    unit: "count",
-    appliesAt: "next_operation",
-    provider: "ghidra",
-    operations: ["search_instructions"],
-  },
   "asar.max_header_bytes": {
     updateMode: "runtime",
     environment: "REA_ASAR_MAX_HEADER_BYTES",
@@ -322,28 +237,6 @@ export const ANALYSIS_SETTINGS = {
     provider: "rea-artifact-graph",
     relatedProviders: [...asarRelatedProviders],
     operations: [...asarOperations],
-  },
-  "ghidra.startup_timeout_ms": {
-    updateMode: "runtime",
-    ...timer,
-    environment: "REA_GHIDRA_STARTUP_TIMEOUT_MS",
-    defaultValue: DEFAULT_GHIDRA_STARTUP_TIMEOUT_MS,
-    appliesAt: "next_startup",
-    provider: "ghidra",
-    operations: [
-      "open_binary",
-      "binary_overview",
-      "list_documents",
-      "list_procedures",
-      "search_procedures",
-      "list_strings",
-      "search_strings",
-      "procedure_pseudo_code",
-      "procedure_assembly",
-      "analyze_function",
-      "decompile_all",
-      "trace_native_values",
-    ],
   },
   "hopper.startup_timeout_ms": {
     updateMode: "runtime",
@@ -366,17 +259,6 @@ export const ANALYSIS_SETTINGS = {
       "decompile_all",
       "trace_native_values",
     ],
-  },
-  "ghidra.decompile_timeout_seconds": {
-    updateMode: "runtime",
-    environment: "REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS",
-    defaultValue: null,
-    minimum: 1,
-    maximum: MAX_GHIDRA_DECOMPILE_TIMEOUT_SECONDS,
-    unit: "seconds",
-    appliesAt: "next_operation",
-    provider: "ghidra",
-    operations: ghidraDecompileOperations,
   },
   "jadx.operation_timeout_ms": {
     updateMode: "runtime",
@@ -542,8 +424,7 @@ export const ANALYSIS_SETTINGS = {
     unit: "bytes",
     appliesAt: "next_operation",
     provider: "hopper",
-    relatedProviders: ["ghidra"],
-    operations: hopperAndGhidraBridgeOperations,
+    operations: hopperBridgeOperations,
   },
   "bridge.max_reply_bytes": {
     updateMode: "runtime",
@@ -554,8 +435,7 @@ export const ANALYSIS_SETTINGS = {
     unit: "bytes",
     appliesAt: "next_operation",
     provider: "hopper",
-    relatedProviders: ["ghidra"],
-    operations: hopperAndGhidraBridgeOperations,
+    operations: hopperBridgeOperations,
   },
   "debugger.command_deadline_ms": {
     updateMode: "runtime",
@@ -826,10 +706,7 @@ export const analysisSettingValueSchema = (id: AnalysisSettingId) => {
     .int()
     .min(definition.minimum)
     .max(definition.maximum);
-  return id === "ghidra.decompile_timeout_seconds" ||
-    id === "ghidra.decompile_max_payload_mib"
-    ? number.nullable()
-    : number;
+  return number;
 };
 /**
  * Caller argument, then the accepted runtime override, then the built-in

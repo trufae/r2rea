@@ -6,10 +6,6 @@ import { expect, it } from "vitest";
 import { parseBinaryTarget } from "../../../src/application/BinaryTargetResolver.js";
 import { AnalysisCancelledError } from "../../../src/domain/analysisErrorCore.js";
 import { projectAnalysisError } from "../../../src/domain/analysisErrorProjection.js";
-import {
-  assertMipsCarvedTargetRefusal,
-  carveMipsElfBeforeSectionTable,
-} from "../../conformance/ghidra/mips-checks.mjs";
 import { jsonObjectSchema } from "../../../src/domain/jsonValue.js";
 import { createTestTempFile } from "../../fixtures/temporaryDirectory.js";
 import { expectBinaryTargetError } from "../../fixtures/binaryTargetAdmission.js";
@@ -19,10 +15,6 @@ import {
   type MipsElfInspection,
 } from "../../../src/application/MipsElfMetadata.js";
 import { ok } from "../../../src/domain/result.js";
-import {
-  ghidraMipsProfileParameters,
-  ghidraMipsUnsupportedReason,
-} from "../../../src/ghidra/GhidraMipsProfile.js";
 
 const metadata = (little = true): MipsElfMetadata => ({
   elfClass: 32,
@@ -213,8 +205,6 @@ for (const little of [true, false]) {
       flags2: 0,
     });
     const resolved = target({ ...metadata(little), abiFlags: result.value });
-    assert.equal(ghidraMipsUnsupportedReason(resolved), null);
-    const before = ghidraMipsProfileParameters(resolved);
     bytes[abiOffset + 5] = 2;
     bytes[abiOffset + 7] = 6;
     const fp64 = await inspect(bytes, little);
@@ -222,8 +212,6 @@ for (const little of [true, false]) {
     const changed = target({ ...metadata(little), abiFlags: fp64.value });
     assert.equal(fp64.value?.cpr1Size, 2);
     assert.equal(fp64.value?.fpAbi, 6);
-    assert.match(ghidraMipsUnsupportedReason(changed) ?? "", /FP64/u);
-    assert.notDeepEqual(ghidraMipsProfileParameters(changed), before);
   });
 }
 
@@ -233,7 +221,6 @@ for (const little of [true, false]) {
     const resolved = await resolveFixture(bytes);
     assert.equal(resolved.mips.abiFlags?.fpAbi, 5);
     assert.equal(resolved.mips.limitations, undefined);
-    assert.equal(ghidraMipsUnsupportedReason(resolved), null);
   });
   for (const availableBytes of [0, 7, 47]) {
     it(`refuses a carved ${little ? "LE" : "BE"} ELF retaining a truncated section table with ${availableBytes} captured bytes`, async () => {
@@ -252,10 +239,6 @@ for (const little of [true, false]) {
       assert.ok(declarations.ok);
       assert.equal(declarations.value.abiFlags?.fpAbi, 5);
       const partial = inspectedTarget(metadata(little), declarations.value);
-      assert.match(
-        ghidraMipsUnsupportedReason(partial) ?? "",
-        /ABI declaration inspection is incomplete/u,
-      );
       assert.equal(declarations.value.limitations.length, 1);
       assert.deepEqual(declarations.value.limitations[0], {
         kind: "truncated_section_table",
@@ -285,12 +268,6 @@ it("refuses uncaptured section declarations while retaining unknown ABI evidence
   const declarations = await inspectDeclarations(bytes);
   assert.ok(declarations.ok);
   assert.equal(declarations.value.abiFlags, null);
-  assert.match(
-    ghidraMipsUnsupportedReason(
-      inspectedTarget(metadata(), declarations.value),
-    ) ?? "",
-    /ABI declaration inspection is incomplete.*unavailable headers remain unknown/u,
-  );
   const recordless = withoutSectionTable(bytes);
   recordless.writeUInt32LE(0, 28);
   recordless.writeUInt16LE(0, 44);
@@ -298,7 +275,6 @@ it("refuses uncaptured section declarations while retaining unknown ABI evidence
   const resolved = await resolveFixture(recordless);
   assert.equal(resolved.mips.abiFlags, null);
   assert.equal(resolved.mips.limitations, undefined);
-  assert.equal(ghidraMipsUnsupportedReason(resolved), null);
   const carvedRecordless = Buffer.from(bytes);
   carvedRecordless.writeUInt32LE(0, 28);
   carvedRecordless.writeUInt16LE(0, 44);
@@ -314,7 +290,6 @@ it("refuses uncaptured section declarations while retaining unknown ABI evidence
     resolvedCarve.mips.limitations?.[0]?.message ?? "",
     /MIPS section header table at file offset .* extends beyond the captured file/u,
   );
-  assert.equal(ghidraMipsUnsupportedReason(resolvedCarve), null);
 });
 it("refuses a partly captured recordless MIPS32 section table when a captured header points past EOF", async () => {
   const base = withoutSectionTable(fixture());
@@ -345,29 +320,6 @@ it("refuses a partly captured recordless MIPS32 section table when a captured he
     `truncated ELF section 0: declared file range ${badPayloadOffset}..${badPayloadOffset + 16} exceeds the ${bytes.length}-byte file`,
   );
 });
-for (const little of [true, false]) {
-  it(`matches the real MIPS lane's carved-copy refusal (${little ? "LE" : "BE"})`, async () => {
-    // Linker layout puts the section table last, so the lane's carve keeps
-    // every program header and payload while dropping the whole table.
-    const original = fixture(little);
-    const linked = Buffer.concat([original, original.subarray(128, 208)]);
-    if (little) linked.writeUInt32LE(original.length, 32);
-    else linked.writeUInt32BE(original.length, 32);
-    const carve = carveMipsElfBeforeSectionTable(
-      linked,
-      little ? "little" : "big",
-    );
-    const path = await writeFixture(carve.bytes);
-    const error = expectBinaryTargetError(await parseBinaryTarget(path));
-    // The real lane applies the same check to MCP and CLI error projections.
-    assertMipsCarvedTargetRefusal(
-      projectAnalysisError(error),
-      await realpath(path),
-      carve,
-    );
-    assert.deepEqual(await readFile(path), carve.bytes);
-  });
-}
 for (const failure of ["conflicting", "outside", "duplicate"]) {
   it(`retains ${failure} ABI errors in a partly captured section table`, async () => {
     const original = fixture();
@@ -410,15 +362,6 @@ it("keeps absent ABI declarations unknown and refuses provider admission", async
   const result = await inspect(bytes);
   assert.ok(result.ok);
   assert.equal(result.value, null);
-  assert.match(
-    ghidraMipsUnsupportedReason(target({ ...metadata(), abiFlags: null })) ??
-      "",
-    /inspected ABI/u,
-  );
-  assert.match(
-    ghidraMipsUnsupportedReason(target(metadata())) ?? "",
-    /inspected ABI/u,
-  );
 });
 it("rejects contradictory program and section ABI declarations", async () => {
   const bytes = fixture();
@@ -496,12 +439,6 @@ for (const [name, change, reason] of unsupported) {
     const result = await inspect(bytes);
     assert.ok(result.ok);
     assert.ok(result.value !== null);
-    assert.match(
-      ghidraMipsUnsupportedReason(
-        target({ ...metadata(), abiFlags: result.value }),
-      ) ?? "",
-      reason,
-    );
   });
 }
 it.each([true, false])(
@@ -513,11 +450,6 @@ it.each([true, false])(
     const resolved = await resolveFixture(bytes);
     assert.equal(resolved.mips.abiFlags?.cpr1Size, 0);
     assert.equal(resolved.mips.abiFlags?.fpAbi, 3);
-    assert.equal(ghidraMipsUnsupportedReason(resolved), null);
-    assert.equal(
-      ghidraMipsProfileParameters(resolved).mips_soft_float_storage,
-      "o32-soft-float-prototype-v1",
-    );
   },
 );
 it("preserves the caller's cancellation error during table inspection", async () => {
@@ -538,7 +470,6 @@ for (const little of [true, false]) {
     const resolved = await resolveFixture(bytes);
     assert.equal(resolved.mips.byteOrder, little ? "little" : "big");
     assert.equal(resolved.mips.abiFlags?.fpAbi, 5);
-    assert.equal(ghidraMipsUnsupportedReason(resolved), null);
   });
 }
 
@@ -548,7 +479,6 @@ it("keeps missing ABI data unknown through the public target resolver", async ()
   bytes.writeUInt32LE(0, 172);
   const resolved = await resolveFixture(bytes);
   assert.equal(resolved.mips.abiFlags, null);
-  assert.match(ghidraMipsUnsupportedReason(resolved) ?? "", /inspected ABI/u);
 });
 
 it("refuses a declared out-of-file ABI payload before specialized ABI inspection", async () => {
@@ -575,13 +505,6 @@ for (const little of [true, false]) {
     assert.deepEqual(result.value.gnuAttributes, { fpAbi: 5, msa: 0 });
     const resolved = await resolveFixture(bytes);
     assert.deepEqual(resolved.mips.gnuAttributes, { fpAbi: 5, msa: 0 });
-    assert.equal(ghidraMipsUnsupportedReason(resolved), null);
-    const profileParameters = jsonObjectSchema.parse(
-      ghidraMipsProfileParameters(resolved),
-    );
-    expect(profileParameters.mips_elf).toMatchObject({
-      gnu_attributes: { fp_abi: 5, msa: 0 },
-    });
   });
 }
 
@@ -604,34 +527,7 @@ it("retains unsupported MSA declarations but refuses provider selection", async 
   const bytes = withGnuAttributes(fixture(), [attributeSection([8, 1])]);
   const resolved = await resolveFixture(bytes);
   assert.deepEqual(resolved.mips.gnuAttributes, { fpAbi: null, msa: 1 });
-  assert.match(
-    ghidraMipsUnsupportedReason(resolved) ?? "",
-    /MSA ABI attribute declares an unsupported/u,
-  );
 });
-
-it.each([
-  [0, null],
-  [1, null],
-  [5, null],
-  [2, /GNU floating-point ABI attribute/u],
-  [3, /GNU floating-point ABI attribute/u],
-] as const)(
-  "applies recordless admission to GNU FP value %i",
-  async (fpAbi, reason) => {
-    const bytes = fixture();
-    bytes.writeUInt32LE(0x50000001, 36); // Recordless MIPS32 legacy header.
-    bytes.writeUInt32LE(0, 52); // No PT_MIPS_ABIFLAGS.
-    bytes.writeUInt32LE(0, 172); // No SHT_MIPS_ABIFLAGS.
-    const withAttributes = withGnuAttributes(bytes, [
-      attributeSection([4, fpAbi]),
-    ]);
-    const resolved = await resolveFixture(withAttributes);
-    const unsupported = ghidraMipsUnsupportedReason(resolved);
-    if (reason === null) assert.equal(unsupported, null);
-    else assert.match(unsupported ?? "", reason);
-  },
-);
 
 it.each([
   ["an unknown attribute tag", [6, 1], /tag 6/u],
@@ -709,12 +605,6 @@ const legacyFixture = (little = true, flags = 0x50000001, type = 2): Buffer => {
 for (const little of [true, false]) {
   it(`retains the declared o32 ABI of recordless MIPS32 firmware (${little ? "LE" : "BE"})`, async () => {
     const resolved = await resolveFixture(legacyFixture(little, 0x50001007));
-    assert.equal(ghidraMipsUnsupportedReason(resolved), null);
-    expect(ghidraMipsProfileParameters(resolved)).toMatchObject({
-      mips_support_lane: "elf32-exec-o32-arch32-standard",
-      mips_abi_basis: "declared-o32-header",
-      mips_elf: { flags: 0x50001007, abi_flags: null },
-    });
   });
   for (const availableBytes of [0, 47]) {
     it(`admits a carved recordless legacy MIPS32 ET_EXEC with ${availableBytes} section-table bytes (${little ? "LE" : "BE"})`, async () => {
@@ -738,14 +628,6 @@ for (const little of [true, false]) {
         );
         assert.equal(resolved.mips.limitations[0].declared, 2);
       }
-      assert.equal(ghidraMipsUnsupportedReason(resolved), null);
-      const profileParameters = jsonObjectSchema.parse(
-        ghidraMipsProfileParameters(resolved),
-      );
-      expect(profileParameters).toMatchObject({
-        mips_support_lane: "elf32-exec-arch32-legacy-pinned",
-        language_id: `MIPS:${little ? "LE" : "BE"}:32:default`,
-      });
     });
   }
 }

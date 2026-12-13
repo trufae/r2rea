@@ -1,4 +1,3 @@
-import { createGhidraVerifierMcpOperations } from "../../../scripts/lib/ghidra-verifier-mcp.mjs";
 import { unknownTarget } from "../../../src/domain/targetIdentity.js";
 import { ARTIFACT_COMPARISON_EXAMPLE } from "../../../src/contracts/artifactComparisonExample.js";
 import { artifactInventoryResultSchema } from "../../../src/domain/artifactGraph.js";
@@ -16,7 +15,6 @@ import { parse } from "@babel/parser";
 import type { ToolContract } from "../../../src/contracts/toolContractTypes.js";
 import { createAnalysisProfile } from "../../../src/domain/analysisProfile.js";
 import { createEvidence, parseEvidence } from "../../../src/domain/evidence.js";
-import { SUPPORTED_GHIDRA_VERSION } from "../../../src/ghidra/GhidraReleasePolicy.js";
 import {
   createEvidenceBundle,
   type EvidenceBundle,
@@ -251,7 +249,7 @@ const ghidraEvidence = () => {
   const provider = {
     id: "ghidra",
     name: "Ghidra",
-    version: SUPPORTED_GHIDRA_VERSION,
+    version: "12.1.4",
   };
   return createEvidence(
     {
@@ -341,74 +339,6 @@ it.each([false, true])(
     expect(() => parseEvidence(shapeValid)).toThrow(/semantic identifier/u);
   },
 );
-
-it("decodes Ghidra verifier replies by operation and propagates call failures", async () => {
-  const {
-    requireMcpOperationResult,
-    requireMcpAnalysisEvidenceOrSessionResult,
-  } = await verifierResults();
-  const evidence = ghidraEvidence();
-  let response: unknown;
-  const callTool = vi.fn(async () => response);
-  const options = { timeout: 240_000, signal: new AbortController().signal };
-  const operations = createGhidraVerifierMcpOperations(
-    { connect: vi.fn(), callTool },
-    options,
-  );
-  const decode = vi.fn(requireMcpAnalysisEvidenceOrSessionResult);
-  const beforeCall = vi.fn();
-  const call = operations.decodedCall(decode, beforeCall);
-  response = { ...textReply(evidence), structuredContent: evidence };
-  await expect(call("address_name")).resolves.toEqual(evidence);
-  expect(callTool).toHaveBeenCalledWith(
-    { name: "address_name", arguments: {} },
-    options,
-  );
-  expect(beforeCall).toHaveBeenCalledBefore(callTool);
-  expect(decode).toHaveBeenCalledWith(response, "address_name");
-  const args = { address: "0x401000" };
-  await expect(
-    operations.decodedCall(requireMcpOperationResult)("address_name", args),
-  ).resolves.toBe(evidence.normalized_result);
-  expect(callTool).toHaveBeenLastCalledWith(
-    { name: "address_name", arguments: args },
-    options,
-  );
-
-  const malformed = { ...evidence, normalized_result: { name: "entry" } };
-  response = { ...textReply(malformed), structuredContent: malformed };
-  await expect(call("address_name")).rejects.toThrow(
-    zodIssue({
-      code: "invalid_type",
-      expected: "string",
-      path: ["normalized_result"],
-    }),
-  );
-  response = {
-    ...textReply(evidence),
-    structuredContent: { ...evidence, normalized_result: "different_entry" },
-  };
-  await expect(call("address_name")).rejects.toThrow(
-    "text and structured results disagree",
-  );
-  response = textReply({ result: null });
-  await expect(call("close_binary")).resolves.toBeNull();
-
-  const failure = new Error("transport closed");
-  callTool.mockRejectedValueOnce(failure);
-  decode.mockClear();
-  await expect(call("address_name")).rejects.toBe(failure);
-  expect(decode).not.toHaveBeenCalled();
-
-  const interrupted = new Error("verifier interrupted");
-  beforeCall.mockImplementationOnce(() => {
-    throw interrupted;
-  });
-  callTool.mockClear();
-  await expect(call("address_name")).rejects.toBe(interrupted);
-  expect(callTool).not.toHaveBeenCalled();
-  expect(decode).not.toHaveBeenCalled();
-});
 
 it("rejects disagreement in lifecycle envelope fields that the named schema would otherwise discard", async () => {
   const { requireMcpOutput } = await verifierResults();

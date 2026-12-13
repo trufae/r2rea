@@ -29,7 +29,6 @@ const OWNERS = [
   "evm",
   "firmware",
   "flutter",
-  "ghidra",
   "hopper",
   "jeb",
   "pcap",
@@ -53,11 +52,6 @@ const PACKAGED_BRIDGE_TESTS = [
 // suites rather than TS imports. Missing declared explicit owners fail closed;
 // unmatched bridge paths remain untraced and fall back to the complete suite.
 const BRIDGE_OWNERS = [
-  {
-    patterns: ["bridge/ghidra/*.java"],
-    explicitTests: PACKAGED_BRIDGE_TESTS,
-    ownerGlobs: adapterTestGlobs("ghidra"),
-  },
   {
     patterns: ["bridge/hopper_bridge.py"],
     explicitTests: [
@@ -140,12 +134,7 @@ const BRIDGE_OWNERS = [
   },
   {
     patterns: ["bridge/nativeaot/*.java"],
-    explicitTests: ["tests/boundary/filesystem/ghidraBridgeSources.test.ts"],
-    ownerGlobs: [
-      "tests/**/nativeAot*.test.ts",
-      "tests/**/ghidra/**/*.test.ts",
-      "tests/**/ghidra*.test.ts",
-    ],
+    ownerGlobs: ["tests/**/nativeAot*.test.ts"],
   },
 ];
 const bridgeOwnersFor = (path) =>

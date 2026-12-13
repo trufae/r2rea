@@ -1092,23 +1092,12 @@ const timeoutAdvisory = (
   plans: readonly ClientDeadlinePlan[],
   timeoutInputs: McpToolTimeoutInputs,
 ): string | undefined => {
-  const batchScope =
-    timeoutInputs.ghidraDecompileTimeoutMs !== undefined &&
-    (timeoutInputs.analysisProvider === "ghidra" ||
-      timeoutInputs.analysisProvider === "auto") &&
-    plans.some(
-      ({ deadline }) =>
-        deadline.covers !== "startup" && deadline.progressResets !== true,
-    )
-      ? "The derived Ghidra deadline is a single-decompile estimate. For multi-function workflows such as batch_decompile, decompile_all or trace_native_values, allow startup plus every attempted function's limit and other work; split calls, reduce trace_native_values max_functions, or select a larger client deadline when needed. Explicit caller deadlines remain unchanged."
-      : undefined;
   const advisories = [
     ...clientDeadlineAdvisories(
       client.displayName ?? client.name,
       plans,
       timeoutInputs,
     ),
-    ...(batchScope === undefined ? [] : [batchScope]),
   ];
   return advisories.length === 0 ? undefined : advisories.join(" ");
 };
