@@ -36,6 +36,13 @@ Electron apps, .NET assemblies, and websites. You can also use the same tools
 from your terminal. Analysis runs on your computer, and results include the
 evidence and limitations behind each conclusion.
 
+## Testing
+
+Run `npm test` for the radare2 checks, including the CLI, MCP sessions and
+cleanup. The installed-engine tests run when a compatible radare2 is on PATH.
+Set `REA_R2_REQUIRED=1` to require them. Use `npm run test:focused -- PATH`
+for a specific test file or `npm run test:all` for the full suite.
+
 ## Documentation
 
 The [development guide](CONTRIBUTING.md) covers builds and checks.

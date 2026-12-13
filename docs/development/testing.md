@@ -13,6 +13,9 @@ and its original receipt JSON remain documentation, checked by the report produc
 
 ## Developer commands
 
+`npm test` runs the r2rea development suite. `npm run test:all` prepares all
+test artifacts and runs the full inherited suite.
+
 Use source feedback while editing, explicit boundary checks for the changed
 behavior, and complete CI evidence before merging.
 
