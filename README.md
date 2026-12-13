@@ -105,7 +105,8 @@ Use `r2pm -d PACKAGE` to read package notes. For example, `r2svd` reads
 peripheral descriptions and `r2crash` parses crash logs. Doctor checks plugin
 registrations without installing packages or testing external dependencies.
 Its JSON includes the decompiler commands reported by `LDj` when available.
-Some versions omit registered plugins from that list.
+Some versions omit registered plugins from that list. See
+[radare2 follow-ups](R2FOLLOWUPS.md) for the fix and verification commands.
 
 ## Testing
 
