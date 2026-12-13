@@ -386,13 +386,6 @@
     "knip:production": "node scripts/ci/production-reachability-report.mjs",
     "verify:radare2": "npm run test:focused -- tests/boundary/providers/realRadare2Provider.test.ts"
   },
-  "lint-staged": {
-    "*.{cjs,cts,js,jsx,mjs,mts,ts,tsx}": [
-      "oxlint --fix",
-      "oxfmt"
-    ],
-    "*.{json,md,yml,yaml}": "oxfmt --no-error-on-unmatched-pattern"
-  },
   "dependencies": {
     "@babel/parser": "8.1.3",
     "@babel/types": "8.1.3",
@@ -465,10 +458,8 @@
     "@types/write-file-atomic": "4.0.3",
     "@types/ws": "8.18.2",
     "@vitest/coverage-v8": "5.1.2",
-    "husky": "9.1.7",
     "jscpd": "5.4.3",
     "knip": "6.49.0",
-    "lint-staged": "17.6.2",
     "markdown-it": "15.0.3",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",

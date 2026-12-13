@@ -27,8 +27,6 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm ci
-        env:
-          HUSKY: "0"
       - name: Verify no publication and close the candidate
         env:
           RELEASE_SOURCE: ${{ inputs.release_source }}

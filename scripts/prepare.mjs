@@ -4,10 +4,10 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-const sourceDependencyIsAvailable = async (path) => {
+const releaseDependencyIsAvailable = async () => {
   try {
     await access(join(root, "src"));
-    await access(join(root, "node_modules", path));
+    await access(join(root, "node_modules", "release-please", "package.json"));
     return true;
   } catch (cause) {
     if (
@@ -23,17 +23,8 @@ const sourceDependencyIsAvailable = async (path) => {
 
 // Runtime and type checking must both see the patched release dependency.
 // Published installs omit source and development dependencies.
-if (await sourceDependencyIsAvailable("release-please/package.json")) {
+if (await releaseDependencyIsAvailable()) {
   const { applyReleasePleasePatch } =
     await import("./lib/release-proposal.mjs");
   await applyReleasePleasePatch();
-}
-
-if (
-  process.env.HUSKY !== "0" &&
-  (await sourceDependencyIsAvailable("husky/index.js"))
-) {
-  const { default: installHusky } = await import("husky");
-  const message = installHusky();
-  if (message.length > 0) process.stdout.write(`${message}\n`);
 }

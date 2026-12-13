@@ -9,7 +9,6 @@ trap 'result=$?; printf "%s\n" "$result" > "$report/status"' EXIT
 set -x
 [[ "$(id -u)" != 0 ]]
 export DEBIAN_FRONTEND=noninteractive
-export HUSKY=0
 pkg update -y
 pkg upgrade -y
 pkg install -y nodejs-lts npm git x11-repo termux-exec

@@ -268,25 +268,7 @@ npm ci
 npm run check:fast
 ```
 
-`npm ci` installs the exact dependencies and prepares the Husky hooks without
-building the project. Git hooks use the Node.js first on `PATH` where Git
-runs, which `nvm use` in one terminal does not change for IDEs, Git clients or
-agents. If your default Node.js is outside `package.json#engines`, Husky reads
-`~/.config/husky/init.sh` before every hook in every repository that uses it,
-so select each repository's `.nvmrc` version there rather than one fixed
-version:
-
-```sh
-if [ -f .nvmrc ] && [ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]; then
-  export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-  . "$NVM_DIR/nvm.sh" --no-use
-  nvm use --silent >/dev/null 2>&1 || true
-fi
-```
-
-`nvm use` resolves full versions, major versions and aliases such as
-`lts/*`. Repositories without an `.nvmrc`, or whose version is not installed,
-keep the default Node.js.
+`npm ci` installs the locked dependencies. Git commits and pushes run no project hooks.
 
 Run `npm run build:cached` when you need the standalone
 CLI or MCP server; it compiles the runtime and bundles the authored skill.
@@ -483,9 +465,8 @@ It guides reproduction and comparable measurements before changing checks.
 `docs:check` also runs the onboarding example consistency suite for README-only
 changes.
 
-Pre-commit formats and lints staged files; pre-push runs `check:fast`, and
-`verify:advertised-schemas` when the branch changes non-test files under
-`src/`.
+Run `npm run format`, `npm run check:fast` and `npm run verify:advertised-schemas`
+when you need those checks.
 
 ### Generated files and command ownership
 

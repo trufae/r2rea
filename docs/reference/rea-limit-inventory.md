@@ -212,7 +212,7 @@ restart-only for the same reason as the table above.
 
 `npm run lint` owns this check: it runs
 `scripts/verify/rea-numeric-limits.mjs` after dependencies are installed, so
-`npm run check:fast`, the pre-push hook and CI's static checks all include it.
+`npm run check:fast` and CI's static checks both include it.
 `scripts/verify/architecture-guards.mjs` does not run it. The check scans `src`
 excluding tests,
 keeps names that are numeric limits, and requires each name to be an

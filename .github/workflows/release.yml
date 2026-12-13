@@ -20,7 +20,6 @@ on:
         options: [prepare, publish]
 
 env:
-  HUSKY: "0"
   # Remote cache stays local when either value is empty.
   # Writes only on the default branch for push, schedule, manual dispatch,
   # and workflow_call. Pull requests get an empty token and remote read-only mode.

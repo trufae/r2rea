@@ -264,8 +264,7 @@ const isScriptConsumer = (path) =>
   (/^scripts\/.+\.(?:m?[jt]s|cjs)$/u.test(path) ||
     (/^[^/]+\.(?:m?[jt]s|cjs|json)$/u.test(path) &&
       path !== "package-lock.json") ||
-    /^\.github\/.+\.ya?ml$/u.test(path) ||
-    /^\.husky\/[^/]+$/u.test(path));
+    /^\.github\/.+\.ya?ml$/u.test(path));
 const DOCS_CODE = /\.(?:[cm]?[jt]s|[jt]sx)$/u;
 // Prose and documentation/license metadata that tests may read by path. Other
 // non-module inputs (unmapped fixtures, data, scripts, workflows, package

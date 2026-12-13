@@ -24,7 +24,6 @@ permissions:
 
 env:
   NODE_OPTIONS: --max-old-space-size=768
-  HUSKY: "0"
   # A called workflow sees the caller event, so workflow_call is not an event
   # name here. Writes when remote_cache_write is set, or on the default branch
   # for push, schedule, and manual dispatch. Open pull requests stay empty-token

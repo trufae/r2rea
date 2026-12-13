@@ -10,8 +10,6 @@ concurrency:
   group: documentation-build-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  HUSKY: "0"
 
 jobs:
   build:

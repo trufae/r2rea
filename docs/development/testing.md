@@ -366,9 +366,8 @@ environment with `pip install --require-hashes -r` and set
 as not verified rather than passed; `REA_REQUIRE_SCHEMA_ENGINES=1` turns it
 into a failure. CI's build job sets it after uploading the build, using the
 runner's Go and a virtual environment cached by the requirements file's
-digest, so every code change runs every engine. The pre-push hook runs the
-check, after a cached build, when the branch changes non-test files under
-`src/`, and refuses the push while the regenerated summaries are uncommitted.
+digest, so every code change runs every engine. Run `npm run verify:advertised-schemas`
+to refresh the summaries locally.
 `--package-root=DIR` lists
 an installed package instead of the checkout's build; the release guide uses
 it to [check the qualified archive](releasing.md#check-the-packed-catalog-with-client-engines).
