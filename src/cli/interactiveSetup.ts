@@ -355,7 +355,7 @@ const renderPreflight = (actions: readonly SetupAction[]): void => {
   }
   writeLine("│");
   writeLine(
-    "│  Your other settings stay as they are. Setup won't install or update Node.js, npm, Homebrew, Java, or Ghidra.",
+    "│  Your other settings stay as they are. Install radare2 separately if it is missing.",
   );
 };
 

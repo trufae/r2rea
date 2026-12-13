@@ -175,8 +175,7 @@ export const existingMaintenanceScope = async (
     // that would override the refreshed entry) blocks the whole setup plan,
     // so ask setup's own refusal check first and report that client instead
     // of selecting it. An aligned registration is checked too: setup still
-    // preflights it. When the conflict involves only provider settings setup
-    // discovers, alignment is unknown here, not aligned or refused.
+    // preflights it.
     const refusal = await clientRefreshRefusal(client, settings, command, {
       platform,
       currentCommandPath: entryPoint,
@@ -186,7 +185,6 @@ export const existingMaintenanceScope = async (
     if (refusal !== undefined) {
       unresolved.push({
         ...registration,
-        ...(refusal.alignment === "unknown" ? { state: "unknown" } : {}),
         remediation: refusal.remediation,
       });
       continue;

@@ -4,7 +4,6 @@ import { z } from "zod";
 
 import { omitEnvironmentSettings } from "../process/snapshotEnvironment.js";
 import type { DoctorScope } from "../application/Doctor.js";
-import { DESKTOP_BUILD_PROVIDER_ID } from "../domain/doctorProviderIds.js";
 import {
   isSetupFailure,
   type SetupOptions,
@@ -67,18 +66,6 @@ const registerSetupCommand = (
         .boolean()
         .default(false)
         .describe("Approve user-owned setup actions without prompting"),
-      desktopBuild: z
-        .boolean()
-        .default(false)
-        .describe(
-          "Prepare this host for desktop builds: pack r2rea's build-computer runtime and record the build settings in the selected registrations",
-        ),
-      installAgentenv: z
-        .boolean()
-        .default(false)
-        .describe(
-          "With --desktop-build, also install the agentenv-framework release bundles target with uv",
-        ),
       client: z
         .array(supportedClientSchema)
         .default([])
@@ -159,11 +146,9 @@ const registerDoctorCommand = (
         .default([])
         .describe("Agent registration whose readiness is required; repeatable"),
       provider: z
-        .array(z.enum(["radare2", DESKTOP_BUILD_PROVIDER_ID]))
+        .array(z.literal("radare2"))
         .default([])
-        .describe(
-          "Deep-analysis provider, or desktop_build for a desktop build host, whose readiness is required",
-        ),
+        .describe("Check the local radare2 installation"),
       skill: z
         .boolean()
         .optional()
@@ -267,8 +252,6 @@ const registerMaintenanceCommands = (
 
 interface SetupCommandOptions {
   readonly yes: boolean;
-  readonly desktopBuild: boolean;
-  readonly installAgentenv: boolean;
   readonly client: readonly string[];
   readonly skillClient: readonly string[];
   readonly toolFamilies?: string | undefined;
@@ -357,12 +340,9 @@ const setupRunOptions = (
   interactive: boolean,
 ): SetupOptions => {
   const { options } = input;
-  // --install-agentenv implies --desktop-build.
-  const desktopBuild = options.desktopBuild || options.installAgentenv;
   const hasSkillClients = options.skillClient.length > 0;
   const hasSelectedClients = options.client.length > 0 || hasSkillClients;
-  const agentIntegrationSelected =
-    options.allDetected || hasSelectedClients || desktopBuild;
+  const agentIntegrationSelected = options.allDetected || hasSelectedClients;
   const hasExplicitScope =
     agentIntegrationSelected || options.skill !== undefined;
   const installSkill = options.skill ?? agentIntegrationSelected;
@@ -373,9 +353,6 @@ const setupRunOptions = (
     dryRun: options.dryRun,
     allDetectedClients: options.allDetected,
     proposeHopper: false,
-    ...(desktopBuild
-      ? { desktopBuild: true, installAgentenv: options.installAgentenv }
-      : {}),
     ...(hasSelectedClients ? { clientIds: options.client } : {}),
     ...(hasSkillClients ? { skillClientIds: options.skillClient } : {}),
     ...(hasExplicitScope ? { installSkill } : {}),
@@ -391,10 +368,7 @@ const setupRunOptions = (
           readinessScope: {
             clients: options.client,
             ...(hasSkillClients ? { skillClients: options.skillClient } : {}),
-            providers: [
-              "radare2",
-              ...(desktopBuild ? [DESKTOP_BUILD_PROVIDER_ID] : []),
-            ],
+            providers: ["radare2"],
             skill: installSkill,
           },
         }

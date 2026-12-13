@@ -12,7 +12,6 @@ import { join, posix, win32 } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { parseConfig } from "../../src/config/parseConfig.js";
 import {
   applyUserConfigurationDefaults,
   parseUserConfig,
@@ -62,53 +61,43 @@ describe("userConfigFilePath", () => {
 describe("parseUserConfig", () => {
   it("accepts known provider settings with string values", () => {
     const parsed = parseUserConfig({
-      GHIDRA_INSTALL_DIR: "/opt/ghidra",
-      JAVA_HOME: "/usr/lib/jvm",
+      REA_R2_COMMAND: "/opt/bin/radare2",
+      REA_RADIFF2_COMMAND: "/usr/bin/radiff2",
     });
     expect(parsed).toEqual({
       ok: true,
-      value: { GHIDRA_INSTALL_DIR: "/opt/ghidra", JAVA_HOME: "/usr/lib/jvm" },
+      value: {
+        REA_R2_COMMAND: "/opt/bin/radare2",
+        REA_RADIFF2_COMMAND: "/usr/bin/radiff2",
+      },
     });
   });
 
   it("rejects unknown keys so a typo'd edit fails loudly", () => {
-    const parsed = parseUserConfig({ GHIDRA_INSTALLL_DIR: "/opt/ghidra" });
+    const parsed = parseUserConfig({ REA_R2_COMAND: "/opt/bin/radare2" });
     expect(parsed.ok).toBe(false);
   });
 
-  it("accepts REA_WABT_BIN_DIRECTORY like the other host-stable tool paths", () => {
-    expect(
-      parseUserConfig({ REA_WABT_BIN_DIRECTORY: "/opt/homebrew/opt/wabt/bin" }),
-    ).toEqual({
-      ok: true,
-      value: { REA_WABT_BIN_DIRECTORY: "/opt/homebrew/opt/wabt/bin" },
-    });
-  });
-
-  it("refuses to save a relative REA_WABT_BIN_DIRECTORY that the WASM lane leaves to its own admission", () => {
-    expect(parseUserConfig({ REA_WABT_BIN_DIRECTORY: "wabt/bin" })).toEqual({
-      ok: false,
-      error: expect.objectContaining({
-        settings: [
-          {
-            setting: "REA_WABT_BIN_DIRECTORY",
-            constraint: "must be absolute",
-          },
-        ],
-      }),
-    });
-    // The environment value stays with the WASM provider, whose
-    // directory_not_absolute diagnostic does not disable unrelated tools.
-    expect(parseConfig({ REA_WABT_BIN_DIRECTORY: "wabt/bin" }).ok).toBe(true);
+  it.each(["REA_R2_COMMAND", "REA_RADIFF2_COMMAND"])(
+    "requires an absolute saved path for %s",
+    (key) => {
+      expect(parseUserConfig({ [key]: "bin/executable" })).toMatchObject({
+        ok: false,
+        error: { settings: [{ setting: key, constraint: "must be absolute" }] },
+      });
+    },
+  );
+  it("rejects invalid executable paths before they can reach process creation", () => {
+    expect(parseUserConfig({ REA_R2_COMMAND: "/bin/r2\0x" }).ok).toBe(false);
   });
 
   it("rejects non-string values", () => {
-    const parsed = parseUserConfig({ GHIDRA_INSTALL_DIR: 42 });
+    const parsed = parseUserConfig({ REA_R2_COMMAND: 42 });
     expect(parsed.ok).toBe(false);
   });
 
   it("rejects empty-string values so a saved empty setting cannot block startup", () => {
-    const parsed = parseUserConfig({ GHIDRA_INSTALL_DIR: "" });
+    const parsed = parseUserConfig({ REA_R2_COMMAND: "" });
     expect(parsed.ok).toBe(false);
   });
 
@@ -121,16 +110,19 @@ describe("parseUserConfig", () => {
 
 describe("applyUserConfigurationDefaults", () => {
   it("keeps explicit values and records only the defaults that filled a gap", () => {
-    const environment = { HOME: "/home/user", JAVA_HOME: "/from-env" };
+    const environment = {
+      HOME: "/home/user",
+      REA_RADIFF2_COMMAND: "/from-env",
+    };
     const merged = applyUserConfigurationDefaults(environment, {
-      GHIDRA_INSTALL_DIR: "/from-config",
-      JAVA_HOME: "/from-config",
+      REA_R2_COMMAND: "/from-config",
+      REA_RADIFF2_COMMAND: "/from-config",
     });
     expect(merged.environment).toEqual({
       ...environment,
-      GHIDRA_INSTALL_DIR: "/from-config",
+      REA_R2_COMMAND: "/from-config",
     });
-    expect([...merged.savedDefaults]).toEqual(["GHIDRA_INSTALL_DIR"]);
+    expect([...merged.savedDefaults]).toEqual(["REA_R2_COMMAND"]);
     expect(Object.isFrozen(merged.environment)).toBe(true);
   });
 });
@@ -142,13 +134,13 @@ describe("loadUserConfigurationDefaults", () => {
     await mkdir(join(root, ".config", "r2rea"), { recursive: true });
     await writeFile(
       path,
-      JSON.stringify({ GHIDRA_INSTALL_DIR: "/opt/ghidra" }),
+      JSON.stringify({ REA_R2_COMMAND: "/opt/bin/radare2" }),
     );
     expect(
       await loadUserConfigurationDefaults({ HOME: root }, "darwin"),
     ).toEqual({
       ok: true,
-      value: { GHIDRA_INSTALL_DIR: "/opt/ghidra" },
+      value: { REA_R2_COMMAND: "/opt/bin/radare2" },
     });
   });
 
@@ -167,7 +159,7 @@ describe("loadUserConfigurationDefaults", () => {
       const root = tempHome();
       const path = userConfigFilePath({ HOME: root }, "darwin");
       const target = join(root, "selected.json");
-      const text = '{ "JAVA_HOME": "/linked" }\n';
+      const text = '{ "REA_RADIFF2_COMMAND": "/linked" }\n';
       await mkdir(join(root, ".config", "r2rea"), { recursive: true });
       await writeFile(target, text);
       await symlink(target, path);
@@ -175,10 +167,15 @@ describe("loadUserConfigurationDefaults", () => {
         await loadUserConfigurationDefaults({ HOME: root }, "darwin"),
       ).toEqual({
         ok: true,
-        value: { JAVA_HOME: "/linked" },
+        value: { REA_RADIFF2_COMMAND: "/linked" },
       });
       await expect(
-        updateUserConfig({ HOME: root }, { JAVA_HOME: "/other" }, [], "darwin"),
+        updateUserConfig(
+          { HOME: root },
+          { REA_RADIFF2_COMMAND: "/other" },
+          [],
+          "darwin",
+        ),
       ).rejects.toThrow("regular JSON file");
       expect(await readFile(target, "utf8")).toBe(text);
       expect(await readdir(join(root, ".config", "r2rea"))).toEqual([
@@ -201,19 +198,23 @@ it.skipIf(process.platform === "win32")(
     const selectedConfigHome = `${lexical}/alias/..`;
     const selected = join(physical, "r2rea", "r2rea.json");
     const decoy = join(lexical, "r2rea", "r2rea.json");
-    const selectedBytes = '{ "JAVA_HOME": "/selected-java" }\n';
-    const decoyBytes = '{ "JAVA_HOME": "/decoy-java" }\n';
+    const selectedBytes = '{ "REA_RADIFF2_COMMAND": "/selected-radiff2" }\n';
+    const decoyBytes = '{ "REA_RADIFF2_COMMAND": "/decoy-radiff2" }\n';
     await writeFile(selected, selectedBytes);
     await writeFile(decoy, decoyBytes);
 
     const environment = { HOME: home, XDG_CONFIG_HOME: selectedConfigHome };
     expect(await loadUserConfigurationDefaults(environment)).toEqual({
       ok: true,
-      value: { JAVA_HOME: "/selected-java" },
+      value: { REA_RADIFF2_COMMAND: "/selected-radiff2" },
     });
-    await updateUserConfig(environment, { JAVA_HOME: "/updated-java" }, []);
+    await updateUserConfig(
+      environment,
+      { REA_RADIFF2_COMMAND: "/updated-radiff2" },
+      [],
+    );
     expect(JSON.parse(await readFile(selected, "utf8"))).toEqual({
-      JAVA_HOME: "/updated-java",
+      REA_RADIFF2_COMMAND: "/updated-radiff2",
     });
     expect(await readFile(`${selected}.rea.backup`, "utf8")).toBe(
       selectedBytes,
@@ -244,7 +245,7 @@ it
     const environment: NodeJS.ProcessEnv = nested
       ? { HOME: home, XDG_CONFIG_HOME: `${link}/..` }
       : { HOME: home };
-    const settings = { JAVA_HOME: "/initial-java" };
+    const settings = { REA_RADIFF2_COMMAND: "/initial-radiff2" };
     const selectedDirectory = join(physical, "r2rea");
 
     await expect(
@@ -269,20 +270,23 @@ describe("updateUserConfig", () => {
     const root = tempHome();
     const saved = await updateUserConfig(
       { HOME: root },
-      { JAVA_HOME: "/usr/lib/jvm", GHIDRA_INSTALL_DIR: "/opt/ghidra" },
+      {
+        REA_RADIFF2_COMMAND: "/usr/bin/radiff2",
+        REA_R2_COMMAND: "/opt/bin/radare2",
+      },
       [],
       "darwin",
     );
     expect(saved.settings).toEqual({
-      GHIDRA_INSTALL_DIR: "/opt/ghidra",
-      JAVA_HOME: "/usr/lib/jvm",
+      REA_R2_COMMAND: "/opt/bin/radare2",
+      REA_RADIFF2_COMMAND: "/usr/bin/radiff2",
     });
     const onDisk = await readFile(
       join(root, ".config", "r2rea", "r2rea.json"),
       "utf8",
     );
     expect(onDisk).toBe(
-      '{\n  "GHIDRA_INSTALL_DIR": "/opt/ghidra",\n  "JAVA_HOME": "/usr/lib/jvm"\n}\n',
+      '{\n  "REA_R2_COMMAND": "/opt/bin/radare2",\n  "REA_RADIFF2_COMMAND": "/usr/bin/radiff2"\n}\n',
     );
   });
 
@@ -290,19 +294,19 @@ describe("updateUserConfig", () => {
     const root = tempHome();
     await updateUserConfig(
       { HOME: root },
-      { GHIDRA_INSTALL_DIR: "/opt/ghidra" },
+      { REA_R2_COMMAND: "/opt/bin/radare2" },
       [],
       "darwin",
     );
     const saved = await updateUserConfig(
       { HOME: root },
-      { JAVA_HOME: "/usr/lib/jvm" },
+      { REA_RADIFF2_COMMAND: "/usr/bin/radiff2" },
       [],
       "darwin",
     );
     expect(saved.settings).toEqual({
-      GHIDRA_INSTALL_DIR: "/opt/ghidra",
-      JAVA_HOME: "/usr/lib/jvm",
+      REA_R2_COMMAND: "/opt/bin/radare2",
+      REA_RADIFF2_COMMAND: "/usr/bin/radiff2",
     });
   });
 
@@ -310,28 +314,31 @@ describe("updateUserConfig", () => {
     const root = tempHome();
     await updateUserConfig(
       { HOME: root },
-      { GHIDRA_INSTALL_DIR: "/opt/ghidra", JAVA_HOME: "/usr/lib/jvm" },
+      {
+        REA_R2_COMMAND: "/opt/bin/radare2",
+        REA_RADIFF2_COMMAND: "/usr/bin/radiff2",
+      },
       [],
       "darwin",
     );
     const { removed } = await updateUserConfig(
       { HOME: root },
       {},
-      ["GHIDRA_INSTALL_DIR"],
+      ["REA_R2_COMMAND"],
       "darwin",
     );
-    expect(removed).toEqual(["GHIDRA_INSTALL_DIR"]);
+    expect(removed).toEqual(["REA_R2_COMMAND"]);
     const onDisk = JSON.parse(
       await readFile(join(root, ".config", "r2rea", "r2rea.json"), "utf8"),
     );
-    expect(onDisk).toEqual({ JAVA_HOME: "/usr/lib/jvm" });
+    expect(onDisk).toEqual({ REA_RADIFF2_COMMAND: "/usr/bin/radiff2" });
   });
 
   it("unset on a missing file is a no-op", async () => {
     const { removed } = await updateUserConfig(
       { HOME: tempHome() },
       {},
-      ["JAVA_HOME"],
+      ["REA_RADIFF2_COMMAND"],
       "darwin",
     );
     expect(removed).toEqual([]);
@@ -342,19 +349,14 @@ describe("updateUserConfig", () => {
     const path = userConfigFilePath({ HOME: root }, "darwin");
     const configDir = join(root, ".config", "r2rea");
     const original = Buffer.from(
-      '{ \t"GHIDRA_INSTALL_DIR": "/opt/ghidra" }\r\n',
+      '{ \t"REA_R2_COMMAND": "/opt/bin/radare2" }\r\n',
     );
     await mkdir(configDir, { recursive: true });
     await writeFile(path, original);
+    await updateUserConfig({ HOME: root }, {}, ["REA_R2_COMMAND"], "darwin");
     await updateUserConfig(
       { HOME: root },
-      {},
-      ["GHIDRA_INSTALL_DIR"],
-      "darwin",
-    );
-    await updateUserConfig(
-      { HOME: root },
-      { JAVA_HOME: "/other" },
+      { REA_RADIFF2_COMMAND: "/other" },
       [],
       "darwin",
     );
@@ -364,7 +366,7 @@ describe("updateUserConfig", () => {
     ]);
     expect((await readFile(`${path}.rea.backup`)).equals(original)).toBe(true);
     expect(JSON.parse(await readFile(path, "utf8"))).toEqual({
-      JAVA_HOME: "/other",
+      REA_RADIFF2_COMMAND: "/other",
     });
   });
   it("rejects a native-invalid value and a second writer without changing the current file", async () => {
@@ -373,17 +375,27 @@ describe("updateUserConfig", () => {
     const path = userConfigFilePath(environment, "darwin");
     await updateUserConfig(
       environment,
-      { JAVA_HOME: "/original" },
+      { REA_RADIFF2_COMMAND: "/original" },
       [],
       "darwin",
     );
     const original = await readFile(path, "utf8");
     await expect(
-      updateUserConfig(environment, { JAVA_HOME: "relative" }, [], "darwin"),
+      updateUserConfig(
+        environment,
+        { REA_RADIFF2_COMMAND: "relative" },
+        [],
+        "darwin",
+      ),
     ).rejects.toMatchObject({ _tag: "ConfigurationError" });
     await mkdir(`${path}.lock`);
     await expect(
-      updateUserConfig(environment, { JAVA_HOME: "/other" }, [], "darwin"),
+      updateUserConfig(
+        environment,
+        { REA_RADIFF2_COMMAND: "/other" },
+        [],
+        "darwin",
+      ),
     ).rejects.toMatchObject({ _tag: "ConfigurationError" });
     expect(await readFile(path, "utf8")).toBe(original);
     await expect(readFile(`${path}.rea.backup`, "utf8")).rejects.toMatchObject({

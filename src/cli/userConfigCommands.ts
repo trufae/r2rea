@@ -22,7 +22,7 @@ export const registerUserConfigCommands = (
   environment: Readonly<Record<string, string | undefined>>,
 ): void => {
   registerCliCommand(cli, CLI_COMMANDS.config, {
-    description: "Show or persist provider settings in the user config file",
+    description: "Show or save paths to radare2 and radiff2",
     args: z.object({}),
     options: z.object({
       set: z
@@ -43,7 +43,7 @@ export const registerUserConfigCommands = (
     run: async ({ options }) =>
       logCliCommand(logger, CLI_COMMANDS.config, async () => {
         const persistable = PERSISTED_SETTINGS as readonly string[];
-        const supported = `is not a persistable REA setting; supported: ${persistable.join(", ")}`;
+        const supported = `is unsupported. Choose one of ${persistable.join(", ")}`;
         const rejectSetting = (setting: string, constraint: string): never => {
           throw new ConfigurationError("Invalid r2rea config request", {
             settings: [{ setting, constraint }],
@@ -77,15 +77,7 @@ export const registerUserConfigCommands = (
           }
           const entry = (await effectiveSettings())[options.get];
           if (entry !== undefined) return { setting: options.get, ...entry };
-          const platform = HOST_PLATFORM.platform;
-          const value =
-            options.get === "HOPPER_LAUNCHER_PATH" &&
-            (platform === "darwin" || platform === "linux")
-              ? (
-                  await import("../hopperPaths/HopperLauncherDiscovery.js")
-                ).selectedHopperLauncherPath(undefined, platform, environment)
-              : null;
-          return { setting: options.get, value, source: "auto-detect" };
+          return { setting: options.get, value: null, source: "auto-detect" };
         }
         if (options.set.length > 0 || options.unset.length > 0) {
           const settings: Partial<Record<PersistedSetting, string>> = {};

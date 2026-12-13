@@ -37,7 +37,10 @@ node scripts/rea.mjs doctor --provider radare2
 ```
 
 Set `REA_R2_COMMAND` to the absolute path of your radare2 executable if it is
-outside PATH. Run `node scripts/rea.mjs --help` for CLI help or
+outside PATH. To save that choice, run
+`node scripts/rea.mjs config --set REA_R2_COMMAND=/absolute/path/to/radare2`.
+The corresponding setting for comparisons is `REA_RADIFF2_COMMAND`.
+Environment values take precedence over saved paths. Run `node scripts/rea.mjs --help` for CLI help or
 `node scripts/rea.mjs mcp` to start the local server. A local `npm link`
 makes the `r2rea` command available on PATH.
 

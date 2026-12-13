@@ -7,13 +7,13 @@ import { cliTest } from "../../support/cli/cliFixture.js";
 import { registrationEnvironment } from "../../support/cli/registrationEnvironment.js";
 
 cliTest(
-  "persists the WABT directory and reports configuration origins",
+  "persists the radiff2 path and reports configuration origins",
   async ({ cli }) => {
-    const home = await createTestTempDirectory("rea-wabt-config-");
+    const home = await createTestTempDirectory("rea-radiff2-config-");
     const xdg = join(home, ".config");
-    const saved = join(home, "wabt", "bin");
+    const saved = join(home, "radiff2", "bin");
     const override = join(home, "override", "bin");
-    const run = (args: readonly string[], wabt?: string) =>
+    const run = (args: readonly string[], radiff2?: string) =>
       cli.run({
         arguments: [...args, "--json"],
         cwd: home,
@@ -21,12 +21,12 @@ cliTest(
           HOME: home,
           USERPROFILE: home,
           XDG_CONFIG_HOME: xdg,
-          REA_WABT_BIN_DIRECTORY: wabt,
+          REA_RADIFF2_COMMAND: radiff2,
         },
         freshProcess: true,
       });
 
-    const setting = "REA_WABT_BIN_DIRECTORY";
+    const setting = "REA_RADIFF2_COMMAND";
     const set = await run(["config", "--set", `${setting}=${saved}`]);
     expect(set.exitCode, set.stdout + set.stderr).toBe(0);
     const config = join(xdg, "r2rea", "r2rea.json");
@@ -44,19 +44,16 @@ cliTest(
         ],
       },
     });
-    for (const [wabt, value, source] of [
+    for (const [radiff2, value, source] of [
       [undefined, saved, "config"],
       [override, override, "env"],
     ] as const) {
       expect(
-        (await run(["config", "--get", setting], wabt)).json,
+        (await run(["config", "--get", setting], radiff2)).json,
       ).toMatchObject({
         setting,
         value,
         source,
-      });
-      expect((await run(["doctor"], wabt)).json).toMatchObject({
-        staticProviderSettings: { [setting]: { value, source } },
       });
     }
   },
@@ -68,14 +65,13 @@ cliTest(
     const home = await createTestTempDirectory("rea-user-config-cli-");
     const xdg = join(home, ".config");
     const config = join(xdg, "r2rea", "r2rea.json");
-    const saved = join(home, "java-saved");
-    const override = join(home, "java-env");
+    const saved = join(home, "radare2-saved");
+    const override = join(home, "radare2-env");
     const environment = {
       HOME: home,
       USERPROFILE: home,
       XDG_CONFIG_HOME: xdg,
-      JAVA_HOME: undefined,
-      HOPPER_LAUNCHER_PATH: undefined,
+      REA_R2_COMMAND: undefined,
     };
     const run = (
       arguments_: readonly string[],
@@ -88,42 +84,31 @@ cliTest(
         freshProcess: true,
       });
 
-    const set = await run(["config", "--set", `JAVA_HOME=${saved}`, "--json"]);
+    const set = await run([
+      "config",
+      "--set",
+      `REA_R2_COMMAND=${saved}`,
+      "--json",
+    ]);
     expect(set.exitCode, [set.stdout, set.stderr].join("\n")).toBe(0);
-    const get = ["config", "--get", "JAVA_HOME", "--json"];
+    const get = ["config", "--get", "REA_R2_COMMAND", "--json"];
     expect((await run(get)).json).toMatchObject({
       value: saved,
       source: "config",
     });
     expect(
-      (await run(get, { ...environment, JAVA_HOME: override })).json,
+      (await run(get, { ...environment, REA_R2_COMMAND: override })).json,
     ).toMatchObject({
       value: override,
       source: "env",
     });
 
-    const emptyOverride = { ...environment, JAVA_HOME: "" };
+    const emptyOverride = { ...environment, REA_R2_COMMAND: "" };
     const effective = { value: "", source: "env" };
     expect.soft((await run(get, emptyOverride)).json).toMatchObject(effective);
     expect
       .soft((await run(["config", "--json"], emptyOverride)).json)
-      .toMatchObject({ settings: { JAVA_HOME: effective } });
-    const invalidJava = await run(["mcp"], emptyOverride);
-    expect(invalidJava.exitCode).toBe(1);
-    expect(invalidJava.stderr).toContain("JAVA_HOME");
-
-    if (process.platform === "darwin" || process.platform === "linux") {
-      const hopper = await run([
-        "config",
-        "--get",
-        "HOPPER_LAUNCHER_PATH",
-        "--json",
-      ]);
-      expect(hopper.json).toMatchObject({
-        source: "auto-detect",
-        value: expect.stringMatching(/[/]hopper$/iu),
-      });
-    }
+      .toMatchObject({ settings: { REA_R2_COMMAND: effective } });
     await mkdir(dirname(config), { recursive: true });
     await writeFile(config, "{ broken");
     const version = await run(["--version", "--json"]);
@@ -205,15 +190,15 @@ cliTest(
   async ({ cli }) => {
     const home = await createTestTempDirectory("rea-user-config-setup-");
     const config = join(home, ".cursor", "mcp.json");
-    const firstDefault = join(home, "first-ida.json");
-    const secondDefault = join(home, "second-ida.json");
-    const clientOverride = join(home, "cursor-ida.json");
+    const firstDefault = join(home, "first-radiff2");
+    const secondDefault = join(home, "second-radiff2");
+    const clientOverride = join(home, "cursor-radiff2");
     const environment: NodeJS.ProcessEnv = {
       HOME: home,
       USERPROFILE: home,
       XDG_CONFIG_HOME: join(home, "xdg"),
       CURSOR_CONFIG_DIR: undefined,
-      REA_IDA_MCP_CONFIG: undefined,
+      REA_RADIFF2_COMMAND: undefined,
     };
     const run = (arguments_: readonly string[], env = environment) =>
       cli.run({
@@ -226,7 +211,7 @@ cliTest(
       const result = await run([
         "config",
         "--set",
-        `REA_IDA_MCP_CONFIG=${path}`,
+        `REA_RADIFF2_COMMAND=${path}`,
         "--json",
       ]);
       expect(result.exitCode, result.stderr).toBe(0);
@@ -243,163 +228,24 @@ cliTest(
     await save(firstDefault);
     const initial = await setup();
     expect(initial.mcpServers.r2rea.env ?? {}).not.toHaveProperty(
-      "REA_IDA_MCP_CONFIG",
+      "REA_RADIFF2_COMMAND",
     );
 
     await save(secondDefault);
     expect(
-      (await run(["config", "--get", "REA_IDA_MCP_CONFIG", "--json"])).json,
+      (await run(["config", "--get", "REA_RADIFF2_COMMAND", "--json"])).json,
     ).toMatchObject({ value: secondDefault, source: "config" });
     expect((await setup()).mcpServers.r2rea.env ?? {}).not.toHaveProperty(
-      "REA_IDA_MCP_CONFIG",
+      "REA_RADIFF2_COMMAND",
     );
 
     expect(
-      (await setup({ ...environment, REA_IDA_MCP_CONFIG: clientOverride }))
+      (await setup({ ...environment, REA_RADIFF2_COMMAND: clientOverride }))
         .mcpServers.r2rea.env,
-    ).toMatchObject({ REA_IDA_MCP_CONFIG: clientOverride });
+    ).toMatchObject({ REA_RADIFF2_COMMAND: clientOverride });
     expect((await setup()).mcpServers.r2rea.env).toMatchObject({
-      REA_IDA_MCP_CONFIG: clientOverride,
+      REA_RADIFF2_COMMAND: clientOverride,
     });
-  },
-);
-
-cliTest(
-  "doctor resolves selected client settings from the same file as MCP startup",
-  async ({ cli, processes }) => {
-    const home = await createTestTempDirectory("rea-client-settings-origin-");
-    const terminalConfigHome = join(home, "terminal-config");
-    const clientConfigHome = join(home, "client-config");
-    const clientConfig = join(clientConfigHome, "r2rea", "r2rea.json");
-    const codexHome = join(home, ".codex");
-    const codexConfig = join(codexHome, "config.toml");
-    const terminalIda = join(home, "terminal-ida.json");
-    const clientIda = join(home, "client-ida.json");
-    const explicitIda = join(home, "explicit-ida.json");
-    const environment: NodeJS.ProcessEnv = {
-      HOME: home,
-      USERPROFILE: home,
-      CODEX_HOME: codexHome,
-      XDG_CONFIG_HOME: terminalConfigHome,
-      REA_IDA_MCP_CONFIG: undefined,
-    };
-    const save = async (configHome: string, providerConfig: string) => {
-      const path = join(configHome, "r2rea", "r2rea.json");
-      await mkdir(dirname(path), { recursive: true });
-      await writeFile(
-        path,
-        JSON.stringify({ REA_IDA_MCP_CONFIG: providerConfig }),
-      );
-    };
-    await save(terminalConfigHome, terminalIda);
-    await save(clientConfigHome, clientIda);
-    await mkdir(codexHome);
-    const cliPath = join(process.cwd(), "scripts", "rea.mjs");
-    const writeRegistration = (explicit?: string) =>
-      writeFile(
-        codexConfig,
-        [
-          "[mcp_servers.r2rea]",
-          `command = ${JSON.stringify(process.execPath)}`,
-          `args = ${JSON.stringify([cliPath, "mcp"])}`,
-          "startup_timeout_sec = 30",
-          "tool_timeout_sec = 450",
-          "[mcp_servers.r2rea.env]",
-          `XDG_CONFIG_HOME = ${JSON.stringify(clientConfigHome)}`,
-          ...(explicit === undefined
-            ? []
-            : [`REA_IDA_MCP_CONFIG = ${JSON.stringify(explicit)}`]),
-        ].join("\n"),
-      );
-    const doctor = () =>
-      cli.run({
-        arguments: [
-          "doctor",
-          "--client",
-          "codex",
-          "--provider",
-          "ida",
-          "--skill=false",
-          "--json",
-        ],
-        cwd: home,
-        environment,
-        freshProcess: true,
-      });
-    const expectInspection = async (
-      setting: string,
-      source: "config" | "env",
-    ) => {
-      const result = await doctor();
-      expect(result.exitCode).toBe(1);
-      expect(result.json).toMatchObject({
-        providerInspections: expect.arrayContaining([
-          expect.objectContaining({
-            id: "ida",
-            configured: true,
-            checks: expect.arrayContaining([
-              expect.objectContaining({
-                code: "invalid_configuration",
-                detail: expect.stringContaining(setting),
-              }),
-            ]),
-            providerSettings: {
-              REA_IDA_MCP_CONFIG: { value: setting, source },
-            },
-          }),
-        ]),
-      });
-    };
-
-    await writeRegistration();
-    await expectInspection(clientIda, "config");
-    await writeFile(
-      clientIda,
-      JSON.stringify({ url: "http://127.0.0.1:12345/mcp", protocol: "native" }),
-    );
-    const setup = await cli.run({
-      arguments: [
-        "setup",
-        "--client",
-        "codex",
-        "--skill=false",
-        "--yes",
-        "--json",
-      ],
-      cwd: home,
-      environment: { ...environment, XDG_CONFIG_HOME: undefined },
-      freshProcess: true,
-    });
-    expect(setup.json, setup.stderr).toMatchObject({ status: "ready" });
-    const configured = await readFile(codexConfig, "utf8");
-    expect(configured).toContain("XDG_CONFIG_HOME");
-    expect(configured).not.toContain("REA_IDA_MCP_CONFIG");
-
-    await writeRegistration(explicitIda);
-    await expectInspection(explicitIda, "env");
-
-    await writeFile(clientConfig, "{");
-    const invalid = await doctor();
-    expect(invalid.exitCode).toBe(1);
-    expect(invalid.json).toMatchObject({
-      providerInspections: expect.arrayContaining([
-        expect.objectContaining({
-          id: "ida",
-          checks: expect.arrayContaining([
-            expect.objectContaining({
-              code: "invalid_configuration",
-              detail: expect.stringContaining(clientConfig),
-            }),
-          ]),
-        }),
-      ]),
-    });
-    const launch = await processes.run(process.execPath, [cliPath, "mcp"], {
-      cwd: home,
-      env: { ...environment, XDG_CONFIG_HOME: clientConfigHome },
-    });
-    expect(launch.exitCode).toBe(1);
-    expect(launch.stderr).toContain(clientConfig);
   },
 );
 
@@ -417,7 +263,7 @@ cliTest.skipIf(process.platform === "win32")(
     for (const arguments_ of [
       ["doctor", "--json"],
       ["mcp"],
-      ["config", "--set", `JAVA_HOME=${join(home, "java")}`, "--json"],
+      ["config", "--set", `REA_R2_COMMAND=${join(home, "radare2")}`, "--json"],
     ]) {
       const result = await cli.run({
         arguments: arguments_,
@@ -438,100 +284,3 @@ cliTest.skipIf(process.platform === "win32")(
 
 // Linux verifies a launcher against authenticated publisher metadata. The macOS
 // fixture can exercise selection with a local executable and no publisher access.
-cliTest.runIf(process.platform === "darwin")(
-  "doctor uses the selected client file for Hopper and ILSpy probes",
-  async ({ cli }) => {
-    const home = await createTestTempDirectory("rea-static-provider-settings-");
-    const configHome = join(home, "client-config");
-    const savedConfig = join(configHome, "r2rea", "r2rea.json");
-    const codexHome = join(home, ".codex");
-    const codexConfig = join(codexHome, "config.toml");
-    const hopper = join(home, "selected-hopper");
-    const ilspy = join(home, "selected-ilspycmd");
-    await writeFile(hopper, "#!/bin/sh\nexit 0\n", { mode: 0o700 });
-    await writeFile(ilspy, "#!/bin/sh\nprintf 'ilspycmd: 9.1.0\\n'\n", {
-      mode: 0o700,
-    });
-    await mkdir(dirname(savedConfig), { recursive: true });
-    await mkdir(codexHome);
-    await writeFile(
-      savedConfig,
-      JSON.stringify({
-        HOPPER_LAUNCHER_PATH: hopper,
-        REA_ILSPY_CMD_PATH: ilspy,
-      }),
-    );
-    const cliPath = join(process.cwd(), "scripts", "rea.mjs");
-    await writeFile(
-      codexConfig,
-      [
-        "[mcp_servers.r2rea]",
-        `command = ${JSON.stringify(process.execPath)}`,
-        `args = ${JSON.stringify([cliPath, "mcp"])}`,
-        "startup_timeout_sec = 30",
-        "tool_timeout_sec = 450",
-        "[mcp_servers.r2rea.env]",
-        `XDG_CONFIG_HOME = ${JSON.stringify(configHome)}`,
-      ].join("\n"),
-    );
-    const run = (...arguments_: string[]) =>
-      cli.run({
-        arguments: [
-          ...arguments_,
-          "--client",
-          "codex",
-          "--skill=false",
-          "--json",
-        ],
-        cwd: home,
-        environment: {
-          HOME: home,
-          USERPROFILE: home,
-          CODEX_HOME: codexHome,
-          XDG_CONFIG_HOME: undefined,
-          HOPPER_LAUNCHER_PATH: undefined,
-          REA_ILSPY_CMD_PATH: undefined,
-        },
-        freshProcess: true,
-      });
-    const report = await run("doctor");
-    expect(report.json).toMatchObject({
-      hopperPath: hopper,
-      staticProviderSettings: {
-        HOPPER_LAUNCHER_PATH: { value: hopper, source: "config" },
-        REA_ILSPY_CMD_PATH: { value: ilspy, source: "config" },
-      },
-      checks: expect.arrayContaining([
-        expect.objectContaining({ name: "hopper", ok: true, detail: hopper }),
-        expect.objectContaining({
-          name: "ilspycmd",
-          ok: true,
-          detail: expect.stringContaining(ilspy),
-        }),
-      ]),
-    });
-
-    const setup = await run("setup", "--yes");
-    expect(setup.exitCode, setup.stdout).toBe(0);
-    const setupRegistration = await readFile(codexConfig, "utf8");
-    expect(setupRegistration).toContain("XDG_CONFIG_HOME");
-    expect(setupRegistration).not.toContain("HOPPER_LAUNCHER_PATH");
-    expect(setupRegistration).not.toContain("REA_ILSPY_CMD_PATH");
-
-    await writeFile(savedConfig, "{");
-    const invalid = await run("doctor");
-    expect(invalid.exitCode).toBe(1);
-    expect(invalid.json).not.toHaveProperty("hopperPath");
-    expect(invalid.json).toMatchObject({
-      checks: expect.arrayContaining(
-        ["hopper", "ilspycmd"].map((name) =>
-          expect.objectContaining({
-            name,
-            ok: false,
-            detail: expect.stringContaining(savedConfig),
-          }),
-        ),
-      ),
-    });
-  },
-);

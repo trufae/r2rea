@@ -5,7 +5,6 @@ import {
   throwCleanupFailure,
   readClientConfigurationFiles,
   selectKiroAgentConfigurationPath,
-  inlineRegistrationEnvironment,
   inlineRegistrationOrigins,
   inlineCaution,
   inlineRegistrationOverride,
@@ -33,9 +32,7 @@ import {
   type ClientRegistrationDialect,
 } from "./ClientConfigurationDocument.js";
 import { clientConfigurationValuesEqual } from "./ClientConfigurationValues.js";
-import { DISCOVERED_REGISTRATION_SETTINGS } from "./SetupRegistrationEnvironment.js";
 import { registrationEnvironmentProposal } from "./UserConfigurationLocation.js";
-import { snapshotEnvironment } from "../process/snapshotEnvironment.js";
 import { dshDocument, DshCordisDocument } from "./DshCordisPatch.js";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -597,10 +594,6 @@ interface ClientRefresh {
   readonly original: string | undefined;
   readonly parsed: ClientConfigurationDocument | undefined;
   readonly desired: unknown;
-  /** The layers the registration was read from. */
-  readonly sources: readonly ClientConfigurationSource[];
-  /** The inline layer whose override is the refusal, when it is. */
-  readonly overrideOrigin?: ClientInlineConfiguration["origin"];
   /** Why setup refuses this write: write-target ownership, a client policy or an overriding inline layer. */
   readonly refusal: string | undefined;
 }
@@ -686,7 +679,7 @@ const readClientRefresh = async (
       detail: configurationRemediation(desiredResult.error),
     });
   const desired = desiredResult.value;
-  const refresh = { original, parsed, desired, sources: files.value };
+  const refresh = { original, parsed, desired };
   const target =
     dshEditabilityBlocker(client, files.value) ??
     writeTargetOwnershipBlocker(
@@ -708,7 +701,6 @@ const readClientRefresh = async (
   if (overrideOrigin !== undefined)
     return ok({
       ...refresh,
-      overrideOrigin,
       refusal: inlineOverrideRemediation(client, overrideOrigin),
     });
   const policy = await readClientPolicyBlock(
@@ -762,24 +754,12 @@ export const clientConfigurationAligned = async (
   }
 };
 
-/** Why maintenance leaves a client to setup, with whether alignment is known. */
 export interface ClientRefreshRefusal {
-  readonly alignment: "refused" | "unknown";
   readonly remediation: string;
 }
 
-/**
- * Why update maintenance cannot refresh a client with `command`: setup's
- * refusal (a client policy, an unreadable layer, or a read-only inline layer
- * that would override the refreshed entry), or `unknown` alignment when the
- * inline layer differs only in settings setup discovers from the installed
- * providers. Maintenance has only the explicitly selected settings and does
- * not run that discovery, so such a client needs `r2rea setup`. One refused
- * client blocks the whole setup plan, so maintenance asks before selecting a
- * client. Registration ownership is not checked here; the caller has already
- * established it. A supplied scope retains the owner of a file whose cleanup
- * failed.
- */
+/** Check the same inline overrides and client policies as setup before
+ * refreshing a registration whose ownership has already been established. */
 export const clientRefreshRefusal = async (
   client: SetupClient,
   providerEnvironment: SetupProviderEnvironment,
@@ -798,7 +778,6 @@ export const clientRefreshRefusal = async (
   },
 ): Promise<ClientRefreshRefusal | undefined> => {
   const refused = (remediation: string): ClientRefreshRefusal => ({
-    alignment: "refused",
     remediation: cautioned(client, remediation),
   });
   if (client.configPathError !== undefined)
@@ -818,22 +797,6 @@ export const clientRefreshRefusal = async (
     // An unreadable or malformed layer is a refusal too: setup's preflight
     // reports it the same way.
     if (!refresh.ok) return refused(refresh.error.detail);
-    const discoveredResult = await discoveredInlineSettings(
-      client,
-      providerEnvironment,
-      command,
-      refresh.value,
-      platform,
-      launcherEnvironment,
-    );
-    if (!discoveredResult.ok)
-      return refused(configurationRemediation(discoveredResult.error));
-    const discovered = discoveredResult.value;
-    if (discovered !== undefined)
-      return {
-        alignment: "unknown",
-        remediation: `${discovered.origin} sets ${discovered.settings.join(", ")} in r2rea's ${PRODUCT_IDENTITY.mcpServerKey} registration for ${client.configPath}; setup discovers ${discovered.settings.length === 1 ? "that setting" : "those settings"} from the installed providers and update does not, so r2rea cannot tell whether this registration is current. Run ${PRODUCT_IDENTITY.cliBinary} setup to check and refresh it.`,
-      };
     return refresh.value.refusal === undefined
       ? undefined
       : refused(refresh.value.refusal);
@@ -843,77 +806,6 @@ export const clientRefreshRefusal = async (
       `The configuration could not be read. Check its permissions before rerunning setup. ${errorMessage(cause)}`,
     );
   }
-};
-
-/**
- * The read-only inline layer's settings that setup discovers and the caller
- * did not select, when they decide this client's refresh: setup may write a
- * different discovered value than the layer holds (the layer would then
- * override it), so an entry that matches now is not known to stay current, and
- * an override those values alone explain is not known to remain. Another
- * refusal (ownership, policy, or an override other settings cause) does not
- * depend on discovery.
- */
-const discoveredInlineSettings = async (
-  client: SetupClient,
-  providerEnvironment: SetupProviderEnvironment,
-  command: readonly string[],
-  refresh: ClientRefresh,
-  platform: NodeJS.Platform,
-  launcherEnvironment: Readonly<NodeJS.ProcessEnv>,
-): Promise<
-  Result<
-    | {
-        readonly origin: ClientInlineConfiguration["origin"];
-        readonly settings: readonly string[];
-      }
-    | undefined,
-    ConfigurationError
-  >
-> => {
-  const [origin] = inlineRegistrationOrigins(client);
-  if (origin === undefined) return ok(undefined);
-  if (refresh.refusal !== undefined && refresh.overrideOrigin === undefined)
-    return ok(undefined);
-  // Setting names are matched by the platform's environment identity, so a
-  // Windows layer's `Java_Home` is the discovered `JAVA_HOME`.
-  const declared = snapshotEnvironment(
-    inlineRegistrationEnvironment(refresh.sources, platform),
-    platform,
-  );
-  const selected = snapshotEnvironment(providerEnvironment, platform);
-  const adopted = Object.fromEntries(
-    DISCOVERED_REGISTRATION_SETTINGS.flatMap((setting) => {
-      const value = declared[setting];
-      return Object.hasOwn(selected, setting) || value === undefined
-        ? []
-        : [[setting, value]];
-    }),
-  );
-  const settings = Object.keys(adopted);
-  if (settings.length === 0) return ok(undefined);
-  if (refresh.overrideOrigin === undefined) return ok({ origin, settings });
-  const desired = await clientConfigurationDesired(
-    client,
-    { ...providerEnvironment, ...adopted },
-    command,
-    refresh.parsed,
-    refresh.sources,
-    platform,
-    launcherEnvironment,
-  );
-  if (!desired.ok) return desired;
-  return ok(
-    inlineRegistrationOverride(
-      client,
-      refresh.sources,
-      desired.value,
-      platform,
-      refresh.parsed,
-    ) === undefined
-      ? { origin, settings }
-      : undefined,
-  );
 };
 
 /** Preflight one client configuration before setup presents any mutations. */

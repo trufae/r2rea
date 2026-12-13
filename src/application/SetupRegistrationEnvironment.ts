@@ -2,56 +2,17 @@ import type { DoctorProviderInspection } from "../ports/DoctorProviderInspection
 import { compareUnicodeCodePoints } from "../domain/unicodeCodePointOrder.js";
 /** Explicit registration seeds setup may copy from the launch environment. */
 export const SELECTED_REGISTRATION_SETTINGS = [
-  "JAVA_HOME",
-  "REA_ILSPY_CMD_PATH",
-  "REA_ADB_PATH",
-  "REA_APKTOOL_COMMAND",
-  "REA_TSHARK_COMMAND",
-  "REA_CAPINFOS_COMMAND",
-  "REA_TSHARK_PRLIMIT_COMMAND",
-  "REA_OBJDUMP_COMMAND",
-  "REA_YARA_COMMAND",
-  "REA_GDB_COMMAND",
   "REA_R2_COMMAND",
   "REA_RADIFF2_COMMAND",
-  "REA_WABT_BIN_DIRECTORY",
-  "REA_WAKARU_COMMAND",
-  "REA_JAVASCRIPT_PRLIMIT_COMMAND",
-  "REA_BINWALK_COMMAND",
-  "REA_UNBLOB_COMMAND",
-  "REA_FIRMWARE_PRLIMIT_COMMAND",
-  "REA_EVM_PRLIMIT_COMMAND",
-  "REA_SIGROK_COMMAND",
-  "REA_SIGROK_PRLIMIT_COMMAND",
-  "REA_MITMDUMP_COMMAND",
-  "REA_BROWSER_EXECUTABLE",
-  "REA_BROWSER_NO_SANDBOX",
-  "REA_PWNTOOLS_PYTHON",
-  "REA_PWNTOOLS_MAX_INPUT_BYTES",
   "REA_PRODUCER_OUTPUT_BYTES",
-  "REA_PWNDBG_GDB",
-  "REA_PWNDBG_GDBINIT",
-  "REA_PWNDBG_VENV_PATH",
   "REA_DARWIN_SWIFTC_PATH",
   "REA_DARWIN_MODULE_CACHE_PATH",
   "SDKROOT",
   "REA_SWIFTC_COMPILE_TIMEOUT_MS",
   "REA_LOG_LEVEL",
   "REA_REFERENCE_SECRET_PATTERNS_JSON",
-  "REA_JADX_MCP_JAR",
-  "REA_JADX_HEAP_MIB",
-  "REA_JADX_ACTIVE_PROCESSOR_COUNT",
-  "REA_JADX_OPERATION_TIMEOUT_MS",
-  "REA_ANALYSIS_PROVIDER",
   "REA_ASAR_MAX_HEADER_BYTES",
   "REA_ASAR_MAX_LISTING_BYTES",
-  "REA_BRIDGE_MAX_REQUEST_BYTES",
-  "REA_BRIDGE_MAX_REPLY_BYTES",
-  "REA_CAPTURE_DECODER_OLD_GENERATION_MIB",
-  "REA_CAPTURE_PACKET_JSON_EXPANSION_BYTES",
-  "REA_JEB_MCP_URL",
-  "REA_JEB_MCP_TIMEOUT_MS",
-  "REA_JAVASCRIPT_MEMBER_MUTATION_ALIAS_STATES",
   "REA_MCP_INPUT_SCHEMA_PROFILE",
   "REA_MCP_TOOL_FAMILIES",
   "REA_MCP_OUTPUT_SCHEMA_PROFILE",
@@ -70,15 +31,6 @@ export const SELECTED_REGISTRATION_SETTINGS = [
   "REA_MCP_FIRST_CATALOG_BUDGET_MS",
   "REA_MCP_DOCTOR_DEADLINE_MS",
 ] as const;
-
-/**
- * Settings setup can add to a registration from provider discovery when the
- * caller did not select them: Hopper's launcher (doctor's Hopper search) and
- * Ghidra's installation and Java (Ghidra's inspection). Other providers'
- * registration settings echo explicit selections. Update maintenance does not
- * run that discovery, so it cannot tell what setup would write for these.
- */
-export const DISCOVERED_REGISTRATION_SETTINGS = ["JAVA_HOME"] as const;
 
 /** Explicit selections override discovered defaults even when a provider is unavailable.
  * This is a registration policy, not a prefix match against the ambient environment.
