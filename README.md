@@ -1,8 +1,25 @@
-# r2rea
+# R2REA
 
-r2rea is an independent fork of [REA](https://github.com/morluto/rea) focused
-on local analysis with radare2. It includes a command-line interface and an MCP
-server. This checkout is the source for r2rea.
+R2REA is a fork of [REA](https://github.com/morluto/rea) for local analysis
+with radare2. You can use it from the `r2rea` command line or through MCP.
+
+## Why fork REA?
+
+We wanted to build REA around radare2. After the upstream maintainers
+[declined to merge our radare2 prototype as submitted](https://github.com/morluto/rea/pull/4148#issuecomment-6778683748),
+we started R2REA so we could develop and try out those ideas independently.
+
+Here’s what we’re changing.
+
+- **One analysis engine.** We’re moving workflows to radare2 and its plugins.
+  The goal is to remove support for other analysis tools once their workflows
+  have radare2 equivalents. Some inherited integrations are still present.
+- **Less maintenance.** No mandatory Git hooks or exact Node.js version.
+  Upstream automation is opt-in, and `npm test` runs a smaller radare2 suite.
+- **Room to experiment.** Try the same file and question in R2REA and REA.
+  Compare the results, the evidence behind them and the time each took.
+  If something radare2 does here could help the original project, feel free
+  to [contribute it to REA](https://github.com/morluto/rea/blob/main/CONTRIBUTING.md).
 
 ## Run from source
 
