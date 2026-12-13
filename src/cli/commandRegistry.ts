@@ -1,3 +1,4 @@
+import { isR2reaCommand } from "../contracts/r2reaScope.js";
 import type { z } from "zod";
 
 import { cliCommandFor } from "../contracts/cliCommandNames.js";
@@ -113,6 +114,7 @@ export const registerCliCommand = <
     readonly source?: CliCommandSource;
   } = {},
 ): void => {
+  if (!isR2reaCommand(name)) return;
   let registry = registries.get(cli);
   if (registry === undefined) {
     registry = { entries: [], byName: new Map() };

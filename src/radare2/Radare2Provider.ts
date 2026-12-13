@@ -1,3 +1,4 @@
+import { RADARE2_OPERATIONS } from "../domain/radare2Operations.js";
 import type { AppConfig } from "../config/types.js";
 import type { BinaryTarget } from "../domain/binaryTargetTypes.js";
 import {
@@ -18,10 +19,7 @@ import type {
 } from "../ports/AnalysisProvider.js";
 import { HOST_PLATFORM } from "../platform/HostPlatform.js";
 import { resolveProviderExecutable } from "../process/resolveWindowsProviderExecutable.js";
-import {
-  RADARE2_PROVIDER_IDENTITY,
-  RADARE2_OPERATIONS,
-} from "./Radare2Command.js";
+import { RADARE2_PROVIDER_IDENTITY } from "./Radare2Command.js";
 import { inspectRadare2Provider } from "./Radare2Doctor.js";
 import { Radare2AnalysisClient } from "./Radare2AnalysisClient.js";
 

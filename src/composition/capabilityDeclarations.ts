@@ -1,3 +1,4 @@
+import { RADARE2_OPERATIONS } from "../domain/radare2Operations.js";
 import { CDP_BROWSER_PROVIDER_IDENTITY } from "../domain/comparisonEvidenceIdentity.js";
 // oxlint-disable max-lines -- Keep the exhaustive static provenance bindings together; this table has no execution or host-availability logic.
 import { UEFI_PROVIDER_IDENTITY } from "../uefi/UefiProviderIdentity.js";
@@ -103,10 +104,7 @@ import { BAML_PROVIDER_IDENTITY } from "../dotnet/baml/BamlProviderIdentity.js";
 import { PROTOBUF_DESCRIPTORS_PROVIDER_IDENTITY } from "../dotnet/protobuf/ProtobufDescriptorsProviderIdentity.js";
 import { MANAGED_FEATURE_INVENTORY_PROVIDER_IDENTITY } from "../dotnet/features/ManagedFeatureInventoryProviderIdentity.js";
 import { DEB_PACKAGE_PROVIDER_IDENTITY } from "../deb/DebPackageProviderIdentity.js";
-import {
-  RADARE2_PROVIDER_IDENTITY,
-  RADARE2_OPERATIONS,
-} from "../radare2/Radare2Command.js";
+import { RADARE2_PROVIDER_IDENTITY } from "../radare2/Radare2Command.js";
 import { RADIFF2_PROVIDER_IDENTITY } from "../radare2/Radiff2Command.js";
 import { RADARE2_SESSION_PROVIDER_IDENTITY } from "../radare2/Radare2SessionManager.js";
 import { RUST_BINARY_PROVIDER_IDENTITY } from "../rust/RustBinaryProviderIdentity.js";

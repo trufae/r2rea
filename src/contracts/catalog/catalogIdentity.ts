@@ -1,10 +1,9 @@
+import { isR2reaCommand } from "../r2reaScope.js";
 import canonicalize from "canonicalize";
 
 import { contractsForToolFamilies } from "../toolFamilies.js";
 import { promptsForToolFamilies } from "../promptToolFamilyScope.js";
-import { PROMPT_CONTRACTS } from "../promptContracts.js";
 import type { PromptContract } from "../promptContracts.js";
-import { TOOL_CONTRACTS } from "../toolContracts.js";
 import { describeToolPrerequisite } from "../toolAvailability.js";
 import type { ToolContract } from "../toolContractTypes.js";
 import { CLI_COMMANDS, cliCommandFor } from "../cliCommandNames.js";
@@ -53,7 +52,10 @@ export const cliCommandNames = (
   ]);
 
 /** The primary CLI command inventory of the public contract registry. */
-export const CLI_COMMAND_NAMES = cliCommandNames(TOOL_CONTRACTS);
+const TOOL_CONTRACTS = contractsForToolFamilies(undefined);
+const PROMPT_CONTRACTS = promptsForToolFamilies(undefined);
+export const CLI_COMMAND_NAMES =
+  cliCommandNames(TOOL_CONTRACTS).filter(isR2reaCommand);
 
 const createToolCatalog = (contracts: readonly ToolContract[]) =>
   contracts.map((contract) => ({

@@ -1,3 +1,4 @@
+import { analysisSettingIds } from "../contracts/analysisSettingsContracts.js";
 import { runWithAnalysisOperationSnapshot } from "../domain/analysisOperationSnapshot.js";
 import { projectAnalysisError } from "../domain/analysisErrorProjection.js";
 import { launchAnalysisSetting } from "../config/analysisSettings.js";
@@ -8,10 +9,7 @@ import type {
   AnalysisSettingsSnapshot,
   AnalysisSettingValues,
 } from "../domain/analysisSettings.js";
-import {
-  analysisSettingDefinition,
-  analysisSettingIds,
-} from "../domain/analysisSettingDefinitions.js";
+import { analysisSettingDefinition } from "../domain/analysisSettingDefinitions.js";
 import {
   inspectAnalysisSettingsInputSchema,
   updateAnalysisSettingsInputSchema,

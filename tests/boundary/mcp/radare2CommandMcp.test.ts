@@ -1,4 +1,7 @@
 import { expect, it } from "vitest";
+import { contractsForToolFamilies } from "../../../src/contracts/toolFamilies.js";
+import { CLI_COMMAND_NAMES } from "../../../src/contracts/catalog/catalogIdentity.js";
+import { RADARE2_OPERATIONS } from "../../../src/domain/radare2Operations.js";
 
 import { TestReverseEngineeringService as ReverseEngineeringService } from "../../support/reverseEngineeringService.js";
 import { ownedOutput } from "../../support/reverseEngineeringCompositionFixtures.js";
@@ -9,6 +12,33 @@ import {
   invokeWithLiveSignal,
   registerReverseEngineeringTools,
 } from "../../support/reverseEngineeringMcpHarness.js";
+
+it("publishes the radare2 workflows without exposing retired tools through family selection", () => {
+  const contracts = contractsForToolFamilies(undefined);
+  const names = contracts.map(({ name }) => name);
+  expect(names).toEqual(
+    expect.arrayContaining([
+      ...RADARE2_OPERATIONS,
+      "execute_radare2_command",
+      "compare_with_radiff2",
+      "open_binary",
+      "binary_session",
+    ]),
+  );
+  expect(contractsForToolFamilies(new Set(["frida", "adb", "jeb"]))).toEqual(
+    [],
+  );
+  expect(contractsForToolFamilies(new Set(["native", "frida"]))).toEqual(
+    contractsForToolFamilies(new Set(["native"])),
+  );
+  expect(CLI_COMMAND_NAMES).toContain("decompile");
+  expect(CLI_COMMAND_NAMES).toContain("execute-radare2-command");
+  const retired =
+    /(?:^|[-_])(?:ghidra|ida|kuna|hopper|rizin|cutter|frida|objdump|adb|gdb|jeb|apktool)(?:[-_]|$)/iu;
+  expect(
+    [...names, ...CLI_COMMAND_NAMES].filter((name) => retired.test(name)),
+  ).toEqual([]);
+});
 
 it("returns radare2 evidence through the MCP tool", async () => {
   const { server, handler } = createReverseEngineeringMcpHarness();

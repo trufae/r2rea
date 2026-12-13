@@ -1,11 +1,10 @@
-import { jsonObjectSchema, type JsonValue } from "../domain/jsonValue.js";
+import { isR2reaTool } from "../contracts/r2reaScope.js";
+import { restrictAdvertisedCapabilities } from "./binary/BinarySessionStatus.js";
+import { type JsonValue } from "../domain/jsonValue.js";
 import { createServerIdentity } from "../process/ServerIdentity.js";
 import { silentLogger } from "../logger.js";
 import type { Logger } from "pino";
 import type { DirectAnalysisDependencies } from "./DirectAnalysisDependencies.js";
-import { providerCapabilitySet } from "../contracts/toolOutputSchemaPrimitives.js";
-import { providerCapabilitySets } from "./binary/BinarySessionStatus.js";
-import { sqliteDatabaseCapability } from "./sqlite/SqliteDatabaseCapability.js";
 import { CURRENT_ENTRYPOINT_PATH } from "../process/CurrentEntrypointPath.js";
 import { catalogIdentityForToolFamilies } from "../contracts/catalog/catalogIdentity.js";
 import { progressiveCatalogIdentity } from "../contracts/catalog/catalogDiscovery.js";
@@ -34,7 +33,10 @@ export const runSessionStatus = async (
   return withSessionCleanup<JsonValue>(
     session,
     async () => {
-      const status = jsonObjectSchema.parse(await session.status());
+      const status = restrictAdvertisedCapabilities(
+        await session.status(),
+        isR2reaTool,
+      );
       const catalog = catalogIdentityForToolFamilies(
         COMPACT_INPUT_SCHEMA_PRESENTATION,
         resolveMcpOutputSchemaProfile(config.value.mcpOutputSchemaProfile),
@@ -44,12 +46,6 @@ export const runSessionStatus = async (
       );
       return {
         ...status,
-        capabilities: [
-          ...providerCapabilitySet.array().parse(status.capabilities),
-          ...providerCapabilitySets([
-            sqliteDatabaseCapability(process.versions.node),
-          ]),
-        ],
         server_identity: createServerIdentity({
           startedAt: new Date().toISOString(),
           commandPath: CURRENT_ENTRYPOINT_PATH,

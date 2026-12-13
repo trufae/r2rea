@@ -29,9 +29,19 @@ export const TOOL_FAMILY_IDS = [
 
 export type ToolFamilyId = (typeof TOOL_FAMILY_IDS)[number];
 
+/** Families with public operations in this distribution. */
+export const R2REA_TOOL_FAMILY_IDS = [
+  "direct",
+  "enhanced",
+  "native",
+  "artifact",
+  "application",
+  "session",
+] as const satisfies readonly ToolFamilyId[];
+
 /** Whether a parsed selection value names a published tool family. */
 export const isToolFamilyId = (value: string): value is ToolFamilyId =>
-  (TOOL_FAMILY_IDS as readonly string[]).includes(value);
+  (R2REA_TOOL_FAMILY_IDS as readonly string[]).includes(value);
 
 /** An absent selection advertises every tool. A selected scope admits known families only. */
 export const isToolFamilyAdvertised = (
@@ -49,5 +59,5 @@ export const isToolFamilyAdvertised = (
 export const registerToolFamilies = (registrars: {
   readonly [Id in ToolFamilyId]: () => void;
 }): void => {
-  for (const id of TOOL_FAMILY_IDS) registrars[id]();
+  for (const id of R2REA_TOOL_FAMILY_IDS) registrars[id]();
 };

@@ -246,7 +246,7 @@ export const OFFICIAL_TOOL_CONTRACTS = [
   official(
     "list_strings",
     providerNetworkEvidenceEffects,
-    "List every provider-reported string object or candidate, or filter to one address, as address/value pairs with encoding, terminator status, and byte length when available. Hopper reads complete typed objects and retains its original display text as provider_value; long literals may span adjacent unterminated objects. Select detail summary for counts and retained native-inventory pages; omitted detail is complete within the agent result budget, else the retained summary.",
+    "List strings found by the binary loader. An optional address selects a specific string.",
     z.object({
       document,
       address: optionalAddress,
@@ -417,7 +417,7 @@ export const OFFICIAL_TOOL_CONTRACTS = [
   official(
     "xrefs",
     providerNetworkEvidenceEffects,
-    "Return analyzed references to a code or data address. Hopper may default to its current cursor. A name the provider does not accept as an address resolves as in find_xrefs_to_name. Use to connect strings, globals, selectors, and functions; bare addresses are untyped and indirect references may be incomplete. Omitted detail returns every address within the agent result budget and otherwise the retained summary; page it with inspect_analysis_view and native-observation, and use native-context for source caveats. Use inspect_native_instruction at the target address for typed incoming references where supported.",
+    "List static references to a virtual address. Indirect references may be missing.",
     z.object({
       document,
       address: optionalAddress,

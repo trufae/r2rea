@@ -1,3 +1,4 @@
+import { isR2reaTool } from "./r2reaScope.js";
 import { TOOL_CONTRACT_GROUPS, TOOL_CONTRACTS } from "./toolContracts.js";
 import type { ToolFamilyId } from "./toolFamilyIds.js";
 
@@ -161,6 +162,7 @@ export const TOOL_FAMILY_DEFINITIONS = [
   },
 ] as const satisfies readonly ToolFamilyDefinition[];
 
+const R2REA_CONTRACTS = TOOL_CONTRACTS.filter(({ name }) => isR2reaTool(name));
 const familyByTool = new Map<string, ToolFamilyId>();
 for (const { id, contracts } of TOOL_FAMILY_DEFINITIONS)
   for (const contract of contracts) familyByTool.set(contract.name, id);
@@ -177,8 +179,8 @@ export const contractsForToolFamilies = (
   selection: ReadonlySet<string> | undefined,
 ): readonly (typeof TOOL_CONTRACTS)[number][] =>
   selection === undefined
-    ? TOOL_CONTRACTS
-    : TOOL_CONTRACTS.filter(({ name }) => {
+    ? R2REA_CONTRACTS
+    : R2REA_CONTRACTS.filter(({ name }) => {
         const family = toolFamilyId(name);
         return family !== undefined && selection.has(family);
       });

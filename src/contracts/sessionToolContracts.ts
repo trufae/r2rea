@@ -109,7 +109,7 @@ export const SESSION_TOOL_CONTRACTS = [
       mayDiscardData: true,
       idempotent: false,
     }),
-    "Release the active engine and owned resources while retaining investigation Evidence and complete Unknown history in memory. Drains earlier requests and queues later ones. If cleanup fails, keep this connection and retry close_binary without snapshot_path after the reported condition settles. Optional snapshot_path saves a target-bound snapshot first; resource-only sessions have no snapshot binding, existing files require overwrite, and failed saves keep the engine open. Metadata edits prevent immutable snapshot saves until recreation. Ghidra checkpoint mode saves metadata on normal close and retains the Program for retry if saving fails; after a save refused because another session published first, the next close releases the edits unsaved and reports checkpoint.status discarded. Closing does not persist investigation records: export_evidence_bundle to save them, or reset_investigation to clear them.",
+    "Close the active analysis and release its resources. Evidence and unknowns stay in memory. An optional snapshot_path saves the current snapshot before closing. If saving fails, the session remains open. Retry failed cleanup on the same connection.",
     closeBinaryInputSchema,
   ),
   session(
@@ -127,7 +127,7 @@ export const SESSION_TOOL_CONTRACTS = [
   session(
     "binary_session",
     toolEffects({ launchesProcess: true }),
-    "Inspect current target, provider capabilities, analysis and server identity without starting analysis. Default summary reports Ghidra checkpoint/ephemeral mode in capabilities[].shared_limitations; detail complete adds diagnostics, candidate capabilities and tool flags. Set refresh_candidates true to recheck provider readiness without changing the active engine. analysis_provider_candidates_observed distinguishes fresh observations from selection-time facts. open_binary with provider_id can replace the engine and discard ephemeral edits; reopening without it reuses the route. release_verification is optional reported-version evidence, not executable authentication. omitted_fields names facts left out of summary.",
+    "Inspect the active target, radare2 availability, supported operations and server identity. Request complete detail for diagnostics. Set refresh_candidates to recheck readiness.",
     binarySessionInputSchema,
   ),
   session(

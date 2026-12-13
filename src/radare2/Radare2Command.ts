@@ -1,5 +1,4 @@
 import type { CommandRejection } from "../domain/commandObservation.js";
-import type { CapabilityDescriptor } from "../ports/AnalysisProvider.js";
 import { absoluteCallerPath } from "../filesystem/callerPath.js";
 import type {
   Radare2Input,
@@ -108,30 +107,3 @@ export const radare2CommandLimitations = (
         "Raw mapping bypasses format loaders. Use omj to verify the effective map.",
       ]),
 ];
-
-export const RADARE2_OPERATIONS = [
-  "list_documents",
-  "inspect_native_instruction",
-  "resolve_native_call_targets",
-  "inspect_native_load_image",
-  "list_segments",
-  "list_names",
-  "read_bytes",
-  "address_to_file_offset",
-  "list_procedures",
-  "search_procedures",
-  "list_strings",
-  "search_strings",
-  "procedure_address",
-  "address_name",
-  "procedure_info",
-  "read_function_instructions",
-  "analyze_function",
-  "resolve_containing_procedure",
-  "procedure_assembly",
-  "procedure_pseudo_code",
-  "procedure_references",
-  "procedure_callers",
-  "procedure_callees",
-  "xrefs",
-] as const satisfies readonly CapabilityDescriptor["operation"][];

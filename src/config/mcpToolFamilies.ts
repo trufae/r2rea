@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import {
   isToolFamilyId,
-  TOOL_FAMILY_IDS,
+  R2REA_TOOL_FAMILY_IDS as TOOL_FAMILY_IDS,
   type ToolFamilyId,
 } from "../contracts/toolFamilyIds.js";
 import { optionalSettingParser } from "./optionalSetting.js";

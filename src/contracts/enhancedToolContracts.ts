@@ -144,7 +144,7 @@ export const ENHANCED_TOOL_CONTRACTS = [
   enhanced(
     "trace_native_values",
     providerUiNetworkEvidenceEffects,
-    "Trace static value dependencies across resolved calls from one native procedure: high-p-code def-use, constants, operators, memory/branch operations and derived argument/return bindings. Alias effects, missing bindings, persistent state and RNG roles remain unknown. Caller-selected budgets bound traversal and retained facts; nodes are paged. A Ghidra per-function timeout does not bound the traversal: allow startup and every attempted function, or reduce max_functions.",
+    "Trace static value dependencies across resolved calls from one native procedure: high-p-code def-use, constants, operators, memory/branch operations and derived argument/return bindings. Alias effects, missing bindings, persistent state and RNG roles remain unknown. Caller-selected budgets bound traversal and retained facts; nodes are paged. Radare2 can return partial results when a function has no value-flow evidence.",
     enhancedInputSchemas.trace_native_values,
   ),
 ] as const satisfies readonly ToolContract[];

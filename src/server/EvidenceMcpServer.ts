@@ -1,3 +1,4 @@
+import { isR2reaTool } from "../contracts/r2reaScope.js";
 import type {
   Implementation,
   McpServerOptions,
@@ -63,9 +64,9 @@ export class EvidenceMcpServer extends EvidenceMcpServerCore {
    * cannot direct agents to calls that always fail.
    */
   override advertisesTool(name: string): boolean {
-    return isToolFamilyAdvertised(
-      this.advertisedToolFamilies,
-      toolFamilyId(name),
+    return (
+      isR2reaTool(name) &&
+      isToolFamilyAdvertised(this.advertisedToolFamilies, toolFamilyId(name))
     );
   }
 }

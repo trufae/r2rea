@@ -86,6 +86,7 @@ export class DeferredEvidenceMcpServer extends EvidenceMcpServerCore {
         ? new Set(Object.keys(catalog.compactOutputSchemas ?? {}))
         : undefined;
     const advertisesTool = (tool: string) =>
+      Object.hasOwn(catalog.toolFamilies, tool) &&
       isToolFamilyAdvertised(families, catalog.toolFamilies[tool]);
     super(
       catalog.info,

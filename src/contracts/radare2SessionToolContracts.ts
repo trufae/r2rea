@@ -42,7 +42,7 @@ export const RADARE2_SESSION_TOOL_CONTRACTS = [
     ),
     kind: "native-provider",
     description:
-      "Start a persistent Radare2 analysis session with `-N -q0` on one local artifact. Optional caller-selected `initial_commands` (at most 16, single-line, unrestricted like any session command) run once inside the same admission before the session is reported ready; if one fails, the session is closed and the start fails. REA runs no analysis automatically — running `aaa` is the caller's choice via `initial_commands` or a later command; analysis coverage is whatever commands ran. Commands and loaded plugins can execute foreign code, mutate files, access the network, and read files outside the selected artifact; identities and contents of those external inputs are not bound to Evidence. In a shared MCP server, starting this session retires any active binary-analysis session; after session effects have settled, call open_binary before further analysis. Close an active Ghidra session explicitly first. The session lives in this REA MCP process and is not tied to an inferior or TTY.",
+      "Start a persistent Radare2 analysis session with `-N -q0` on one local artifact. Optional caller-selected `initial_commands` (at most 16, single-line, unrestricted like any session command) run once inside the same admission before the session is reported ready; if one fails, the session is closed and the start fails. REA runs no analysis automatically — running `aaa` is the caller's choice via `initial_commands` or a later command; analysis coverage is whatever commands ran. Commands and loaded plugins can execute foreign code, mutate files, access the network, and read files outside the selected artifact; identities and contents of those external inputs are not bound to Evidence. In a shared MCP server, starting this session retires any active binary-analysis session; after session effects have settled, call open_binary before further analysis. The session lives in this REA MCP process and is not tied to an inferior or TTY.",
     inputSchema: z.strictObject({
       path: z.string().min(1),
       command_timeout_ms: commandTimeoutMs,
@@ -81,7 +81,7 @@ export const RADARE2_SESSION_TOOL_CONTRACTS = [
     ),
     kind: "native-provider",
     description:
-      "Execute one caller-selected command in a persistent Radare2 session. Returns raw NUL-frame output inline with Evidence; `parsed` carries a best-effort JSON projection when the output parses, and the raw output remains authoritative when it does not. For `aflj` and `izzj` listings, `summary` additionally carries a field-reduced projection (name/addr/size for `aflj`; string/vaddr/paddr/length for `izzj`) that saves tokens; the complete fields stay in `parsed` and the raw output. If the command exceeds the output or frame limit, `output_truncated` is true and `completion_status` is `unknown`; retained partial output is returned and the owned session is stopped. Commands can access local files, shell, network, plugins, and target state; effects depend on the command and loaded plugins. In a shared MCP server, this admitted command closes any active binary-analysis session; after its effects have settled, call open_binary before further analysis. Close an active Ghidra session explicitly first. " +
+      "Execute one caller-selected command in a persistent Radare2 session. Returns raw NUL-frame output inline with Evidence; `parsed` carries a best-effort JSON projection when the output parses, and the raw output remains authoritative when it does not. For `aflj` and `izzj` listings, `summary` additionally carries a field-reduced projection (name/addr/size for `aflj`; string/vaddr/paddr/length for `izzj`) that saves tokens; the complete fields stay in `parsed` and the raw output. If the command exceeds the output or frame limit, `output_truncated` is true and `completion_status` is `unknown`; retained partial output is returned and the owned session is stopped. Commands can access local files, shell, network, plugins, and target state; effects depend on the command and loaded plugins. In a shared MCP server, this admitted command closes any active binary-analysis session; after its effects have settled, call open_binary before further analysis. " +
       radare2PluginGuidance,
     inputSchema: z.strictObject({
       session_id: sessionId,
@@ -141,7 +141,7 @@ export const RADARE2_SESSION_TOOL_CONTRACTS = [
     ),
     kind: "native-provider",
     description:
-      "Close one Radare2 session by asking it to quit and stopping the owned process; if the stop cannot be verified the session is retained for retry. In a shared MCP server, this admitted close retires any active binary-analysis session; after session effects have settled, call open_binary before further analysis. Close an active Ghidra session explicitly first.",
+      "Close one Radare2 session by asking it to quit and stopping the owned process; if the stop cannot be verified the session is retained for retry. In a shared MCP server, this admitted close retires any active binary-analysis session; after session effects have settled, call open_binary before further analysis.",
     inputSchema: z.strictObject({ session_id: sessionId }),
     outputSchema: z.strictObject({ closed: z.literal(true) }),
     examples: [

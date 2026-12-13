@@ -1,3 +1,4 @@
+import { isR2reaTool } from "../contracts/r2reaScope.js";
 import type { EvidenceRequestFrameInput } from "../domain/evidenceInputContract.js";
 import type { Logger } from "pino";
 import type { z } from "zod";
@@ -584,6 +585,7 @@ export const registerContractTools = (
   }
   matched.sort((left, right) => left.index - right.index);
   for (const { contract, binding } of matched) {
+    if (!isR2reaTool(contract.name)) continue;
     if (
       binding.provider !== undefined &&
       binding.provider.operation !== contract.name

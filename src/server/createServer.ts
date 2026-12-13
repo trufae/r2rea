@@ -1,3 +1,4 @@
+import { isR2reaTool } from "../contracts/r2reaScope.js";
 import {
   createCapabilityServices,
   type CapabilityServiceOptions,
@@ -116,8 +117,11 @@ const createMcpServer = (
     {
       capabilities: {},
       maxToolInputElements: configured.value,
-      instructions: serverInstructions(session !== undefined, (tool) =>
-        isToolFamilyAdvertised(advertisedToolFamilies, toolFamilyId(tool)),
+      instructions: serverInstructions(
+        session !== undefined,
+        (tool) =>
+          isR2reaTool(tool) &&
+          isToolFamilyAdvertised(advertisedToolFamilies, toolFamilyId(tool)),
       ),
     },
     session === undefined
@@ -306,10 +310,6 @@ export const createServer = (
             options.availabilityPolicy,
             {
               ...capabilities.availability,
-              observeOptionalFeatures: () =>
-                server.advertisesFamily("artifact")
-                  ? capabilities.observeOptionalFeatures()
-                  : {},
               optionalProviderLoadFailures:
                 options.optionalProviderLoadFailures,
             },

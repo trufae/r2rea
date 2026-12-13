@@ -2,13 +2,19 @@ import { analysisErrorProjectionSchema } from "../domain/analysisErrorProjection
 import { z } from "zod";
 import {
   analysisSettingDefinition,
-  analysisSettingIds,
-  analysisSettingIdSchema,
+  analysisSettingIds as allSettingIds,
   analysisSettingValueSchema,
 } from "../domain/analysisSettingDefinitions.js";
 import { toolContractMetadata, toolEffects } from "./toolEffects.js";
 import type { ToolContract } from "./toolContractTypes.js";
 
+/** Settings used by the R2REA runtime and its local readers. */
+export const analysisSettingIds = allSettingIds.filter((id) =>
+  /^(?:asar|artifact|regex|debugger|native|windows|zstd|delivery|producer)\./u.test(
+    id,
+  ),
+);
+const analysisSettingIdSchema = z.enum(analysisSettingIds);
 export const inspectAnalysisSettingsInputSchema = z.strictObject({
   settings: z
     .array(analysisSettingIdSchema)
@@ -39,9 +45,6 @@ const settingChangeSchema = z.discriminatedUnion("action", [
   z.discriminatedUnion("setting", setSettingChangeSchemas),
   resetSettingChangeSchema,
 ]);
-const nullableSettingIds = analysisSettingIds.filter(
-  (setting) => analysisSettingValueSchema(setting).safeParse(null).success,
-);
 // The JSON Schema form lists every setting ID in one enum. One union branch
 // per setting's bounds serializes to about 8 KB, above the 5,000-byte input
 // schema size at which Codex compacts a schema and drops the setting IDs. The
@@ -60,7 +63,6 @@ const jsonSettingChangeSchema = z.strictObject({
         ),
       ),
     )
-    .nullable()
     .optional(),
 });
 settingChangeSchema._zod.toJSONSchema = () => {
@@ -153,7 +155,7 @@ export const ANALYSIS_SETTINGS_TOOL_CONTRACTS = [
       toolEffects({ mutatesSession: true }),
     ),
     kind: "application",
-    description: `Atomically set or reset editable runtime defaults for new work. A set needs a value within that setting's minimum and maximum, as inspect_analysis_settings reports; a reset takes no value; only ${nullableSettingIds.join(" and ")} accept null. Changes survive target close/open but disappear on REA restart; reset restores launch configuration. Follow an error's named setting/bounds directly, then retry after work and cleanup settle; no inspection is needed when they are supplied. Does not change active work, edit files, restart providers, raise client limits or override explicit per-call arguments.`,
+    description: `Atomically set or reset editable runtime defaults for new work. A set needs a value within that setting's minimum and maximum, as inspect_analysis_settings reports; a reset takes no value. Changes survive target close/open but disappear on REA restart; reset restores launch configuration. Follow an error's named setting/bounds directly, then retry after work and cleanup settle; no inspection is needed when they are supplied. Does not change active work, edit files, restart providers, raise client limits or override explicit per-call arguments.`,
     inputSchema: updateAnalysisSettingsInputSchema,
     outputSchema: updateAnalysisSettingsResultSchema,
     examples: [

@@ -1,8 +1,4 @@
 import {
-  TOOL_FAMILY_IDS,
-  type ToolFamilyId,
-} from "../contracts/toolFamilyIds.js";
-import {
   cliRegistrar,
   cliRegistrarWithEnvironment,
   plain,
@@ -328,95 +324,18 @@ export type CliCommandModules = {
   >;
 };
 
-/**
- * Registrars of setup and of each published tool family. Every family id must
- * appear, so a new family decides its CLI commands; enhanced workflows are
- * MCP tools whose CLI entry points live with core analysis.
- */
-const CLI_FAMILY_REGISTRATIONS: {
-  readonly [
-    Family in "setup" | ToolFamilyId
-  ]: readonly CliCommandRegistrationId[];
-} = {
-  setup: ["setup", "userConfig"],
-  direct: ["coreAnalysis"],
-  enhanced: [],
-  native: ["reverseEngineering", "utility", "binaryDiagnostics"],
-  artifact: [
-    "wasm",
-    "apkSignature",
-    "capture",
-    "signal",
-    "evm",
-    "desktopApplication",
-    "releaseExposure",
-    "go",
-    "il2cpp",
-    "labview",
-    "model",
-    "gpu",
-    "rust",
-    "pythonPyc",
-    "baml",
-    "protobufDescriptors",
-    "managedFeatureInventory",
-    "debPackage",
-    "nugetNupkg",
-    "vsixPackage",
-    "ociImageLayout",
-    "yara",
-    "erlang",
-    "v8CodeCache",
-    "mavenGradleMetadata",
-    "sqlite",
-    "artifact",
-    "artifactComparison",
-    "appleBundleArtifact",
-  ],
-  managed: ["managed"],
-  firmware: ["firmware"],
-  uefi: ["uefi"],
-  android: ["android"],
-  pcap: ["pcap"],
-  flutter: ["flutter"],
-  frida: ["frida"],
-  apktool: ["apktool"],
-  jeb: ["jeb"],
-  adb: ["adb"],
-  browser: [
-    "browser",
-    "webRuntime",
-    "webNetworkCapture",
-    "advancedBrowser",
-    "browserScenario",
-  ],
-  electron: [
-    "electron",
-    "javaScriptApplication",
-    "javaScriptRuntimeReconciliation",
-  ],
-  "javascript-runtime": ["javaScriptRuntimeObservation"],
-  application: [
-    "guidance",
-    "guidedWorkflow",
-    "sourceToBundle",
-    "staticObservedEndpoints",
-    "analysisView",
-    "evidence",
-    "environment",
-    "process",
-    "desktopCapture",
-    "javaScriptRecovery",
-    "webScript",
-    "webModule",
-    "webSourceLocation",
-    "application",
-  ],
-  session: ["nativeFunctionMatching"],
-};
-
-/** Registration order: setup, then each family in catalog order. */
+/** Load only the registrars that contribute R2REA commands. */
 export const CLI_REGISTRATION_ORDER: readonly CliCommandRegistrationId[] = [
-  "setup" as const,
-  ...TOOL_FAMILY_IDS,
-].flatMap((family) => CLI_FAMILY_REGISTRATIONS[family]);
+  "setup",
+  "userConfig",
+  "coreAnalysis",
+  "reverseEngineering",
+  "utility",
+  "binaryDiagnostics",
+  "il2cpp",
+  "artifact",
+  "artifactComparison",
+  "analysisView",
+  "evidence",
+  "nativeFunctionMatching",
+];

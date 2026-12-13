@@ -1,4 +1,4 @@
-import { RADARE2_OPERATIONS } from "../../../src/radare2/Radare2Command.js";
+import { RADARE2_OPERATIONS } from "../../../src/domain/radare2Operations.js";
 // Historical snapshot fixture, never registered as an engine.
 const GHIDRA_PROVIDER_IDENTITY = {
   id: "ghidra",
