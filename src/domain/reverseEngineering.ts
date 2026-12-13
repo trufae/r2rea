@@ -105,11 +105,11 @@ export const objdumpInputSchema = z.discriminatedUnion("operation", [
 
 // Rizin owns its arch and CPU vocabulary, and the plugins differ between
 // builds, so REA checks only the spelling. Rizin sets no length limit.
-const rizinNameSchema = z
+const decoderNameSchema = z
   .string()
   .regex(
     /^[A-Za-z0-9][A-Za-z0-9_.+\-]*$/u,
-    "must be a Rizin name: letters, digits, '_', '.', '+' or '-', starting with a letter or digit",
+    "must be a decoder name: letters, digits, '_', '.', '+' or '-', starting with a letter or digit",
   );
 
 // Rizin 0.9.1's arch plugins declare their widths from these. Rizin applies
@@ -129,7 +129,7 @@ export const rizinInputSchema = z
         (value) => !/[\r\n\u0000]/u.test(value),
         "A single command line is required",
       ),
-    asm_arch: rizinNameSchema
+    asm_arch: decoderNameSchema
       .exactOptional()
       .describe(
         "Rizin arch plugin, passed as -a, such as arm. Plugins differ between builds; e asm.arch=? lists them.",
@@ -140,7 +140,7 @@ export const rizinInputSchema = z
       .describe(
         "Rizin asm.bits, passed as -b: 4, 8, 16, 32 or 64, such as 16 for Thumb. Omitted, Rizin's default applies.",
       ),
-    asm_cpu: rizinNameSchema
+    asm_cpu: decoderNameSchema
       .exactOptional()
       .describe(
         "Rizin asm.cpu, passed as -e asm.cpu=, such as cortexm; e asm.cpu=? lists those of the selected arch.",
@@ -161,7 +161,24 @@ export const rizinInputSchema = z
 /** Caller-selected Radare2 command against one local artifact. */
 export const radare2InputSchema = z
   .object({
-    path: z.string().min(1),
+    path: localPathStringSchema,
+    asm_arch: decoderNameSchema
+      .exactOptional()
+      .describe("Select a radare2 architecture plugin with -a."),
+    asm_cpu: decoderNameSchema
+      .exactOptional()
+      .describe("Select a processor model with -e asm.cpu=."),
+    asm_bits: z
+      .literal([4, 8, 16, 32, 64])
+      .exactOptional()
+      .describe("Select a decoder width with -b."),
+    base_address: z
+      .string()
+      .regex(RAW_BINARY_ENTRY_POINT)
+      .exactOptional()
+      .describe(
+        "Map file offset zero at this hexadecimal address as raw bytes. Skips format loaders with -n -m.",
+      ),
     command: z
       .string()
       .min(1)

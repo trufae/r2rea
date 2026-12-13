@@ -63,6 +63,11 @@ Plugins run locally. Only use patterns you trust and that match the file.
 Keep track of patterns and companion files separately because the input digest
 covers only the selected file.
 
+For a raw image, `--base-address 0x2000` maps file offset zero at that
+address and skips format detection. Select the decoder with `--asm-arch`,
+`--asm-bits` and `--asm-cpu`. For example, check the map with
+`r2rea execute-radare2-command ./image.bin omj --base-address 0x2000 --asm-arch arm --asm-bits 32`.
+
 ### Other r2pm packages
 
 Use `r2pm -s` to browse the local package catalog and `r2pm -l` to list

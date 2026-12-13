@@ -1,3 +1,4 @@
+import { radare2InputSchema } from "../../src/domain/reverseEngineering.js";
 import { spawnFailure } from "../support/process/spawnFailure.js";
 import { writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -592,4 +593,42 @@ it("resolves the radiff2 executable from REA_RADIFF2_COMMAND", () => {
     operation: "bytes",
   });
   expect(selected.ok && selected.value.executable).toBe("/selected/radiff2");
+});
+
+it("passes raw mapping and decoder selections as separate radare2 arguments", () => {
+  const request = {
+    path: "a",
+    command: "omj",
+    asm_arch: "arm",
+    asm_cpu: "cortex",
+    asm_bits: 32,
+    base_address: "0x2000",
+  };
+  const port = createReverseEngineeringCommandPort({}, "linux");
+  const profile = port.radare2(radare2InputSchema.parse(request));
+  if (!profile.ok) throw new Error("expected a resolved profile");
+  expect(profile.value.arguments.slice(6)).toEqual([
+    "-a",
+    "arm",
+    "-b",
+    "32",
+    "-e",
+    "asm.cpu=cortex",
+    "-n",
+    "-m",
+    "0x2000",
+    "-c",
+    "omj",
+    resolve("a"),
+  ]);
+  for (const invalid of [
+    { asm_arch: "-n" },
+    { asm_cpu: "x\ny" },
+    { asm_bits: 17 },
+    { base_address: "2000" },
+  ]) {
+    expect(
+      radare2InputSchema.safeParse({ ...request, ...invalid }).success,
+    ).toBe(false);
+  }
 });

@@ -23,6 +23,10 @@ export const radare2Command = (input: Radare2Input): readonly string[] => [
   "scr.color=0",
   "-e",
   "scr.utf8=0",
+  ...(input.asm_arch === undefined ? [] : ["-a", input.asm_arch]),
+  ...(input.asm_bits === undefined ? [] : ["-b", String(input.asm_bits)]),
+  ...(input.asm_cpu === undefined ? [] : ["-e", "asm.cpu=" + input.asm_cpu]),
+  ...(input.base_address === undefined ? [] : ["-n", "-m", input.base_address]),
   "-c",
   input.command,
   absoluteCallerPath(input.path),
@@ -30,7 +34,17 @@ export const radare2Command = (input: Radare2Input): readonly string[] => [
 
 /** What REA cannot attest about command outcomes and plugin-visible inputs. */
 export const radare2CommandLimitations = (
-  _input: Radare2Input,
+  input: Radare2Input,
 ): readonly string[] => [
   "Radare2 commands and retained plugins may read files or access network resources outside the selected artifact; those external inputs are not bound to Evidence.",
+  ...(input.asm_arch || input.asm_bits || input.asm_cpu
+    ? [
+        "Decoder options record the requested values. Check radare2 diagnostics to confirm the installed plugin supports them.",
+      ]
+    : []),
+  ...(input.base_address === undefined
+    ? []
+    : [
+        "Raw mapping bypasses format loaders. Use omj to verify the effective map.",
+      ]),
 ];

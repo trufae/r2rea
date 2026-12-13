@@ -54,6 +54,22 @@ describe.skipIf(version === null)(
       ).toContain('"core"');
     });
 
+    it("maps file offset zero at a caller-selected raw address", async () => {
+      const service = new TestReverseEngineeringService();
+      const result = await service.executeRadare2Command({
+        path: process.execPath,
+        command: "omj",
+        base_address: "0x2000",
+        asm_arch: "arm",
+        asm_bits: 32,
+      });
+      if (!result.ok) throw result.error;
+      const { stdout } = result.value.normalized_result as { stdout: string };
+      expect(JSON.parse(stdout)).toContainEqual(
+        expect.objectContaining({ from: 8192, delta: 0 }),
+      );
+    });
+
     it("answers session commands over the r2pipe2 protocol", async () => {
       const manager = new Radare2SessionManager();
       const started = await manager.start({ path: process.execPath });
