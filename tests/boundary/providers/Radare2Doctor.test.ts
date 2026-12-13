@@ -29,6 +29,10 @@ describe("inspectRadare2Provider", () => {
       {
         platform: "linux",
         runVersion: async () => ({ ok: true, stdout: versionOutput }),
+        runInventory: async (command) => {
+          expect(command).toBe("/selected/r2");
+          return '[{"name":"r2flutter"},{"name":"core_hbc"},{"name":"hexpat"}]\n{"bin":[{"name":"r2unity"},{"name":"hbc.bin"}]}\n';
+        },
       },
     );
     expect(inspection).toMatchObject({
@@ -37,8 +41,32 @@ describe("inspectRadare2Provider", () => {
       available: true,
       providerVersion: "6.2.4",
     });
-    expect(inspection.checks).toEqual([]);
+    expect(inspection.checks[0]?.details?.plugins).toMatchObject([
+      { name: "r2hexpat", status: "loaded" },
+      { name: "r2flutter", status: "loaded" },
+      { name: "r2hermes", status: "loaded", bin: true, core: true },
+      { name: "r2unity", status: "partial", bin: true, core: false },
+    ]);
   });
+
+  it.each(["broken", "[]\n{}", '[]\n{"bin":[null]}'])(
+    "leaves an unreadable optional inventory unknown (%s)",
+    async (stdout) => {
+      const inspection = await inspectRadare2Provider(
+        { REA_R2_COMMAND: "/selected/r2" },
+        {
+          platform: "linux",
+          runVersion: async () => ({ ok: true, stdout: versionOutput }),
+          runInventory: async () => stdout,
+        },
+      );
+      expect(inspection.available).toBe(true);
+      expect(inspection.checks[0]).toMatchObject({
+        ok: true,
+        details: { plugins: null },
+      });
+    },
+  );
 
   it("reports a missing executable as a missing dependency", async () => {
     const inspection = await inspectRadare2Provider(

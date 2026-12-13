@@ -1,3 +1,7 @@
+import {
+  inspectRadare2Plugins,
+  readRadare2Inventory,
+} from "./Radare2Plugins.js";
 import type {
   DoctorProviderCheck,
   DoctorProviderInspection,
@@ -65,6 +69,7 @@ export const inspectRadare2Provider = async (
   environment: Readonly<NodeJS.ProcessEnv>,
   options: {
     /** @internal Test seam; production callers run the real executable. */
+    readonly runInventory?: (command: string) => Promise<string>;
     readonly runVersion?: (command: string) => Promise<VersionOutcome>;
     /** Doctor inspection cancellation; a stopped probe still settles after exit. */
     readonly signal?: AbortSignal;
@@ -167,7 +172,13 @@ export const inspectRadare2Provider = async (
     registrationEnvironment: {},
     checks:
       floorFailure === null
-        ? []
+        ? [
+            await inspectRadare2Plugins(
+              () =>
+                options.runInventory?.(command) ??
+                readRadare2Inventory(command, environment, options.signal),
+            ),
+          ]
         : [
             {
               name: "radare2-r2pipe2",

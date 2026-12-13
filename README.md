@@ -41,17 +41,25 @@ The upstream distribution still uses `npx rea-agents setup` and
 `npx rea-agents@latest setup`. Those commands install upstream REA.
 Use the checkout commands above for this fork.
 
-## What r2rea does
+## Files and radare2 plugins
 
-See a feature in an app that you want in your own product? Ask your agent to
-investigate it with r2rea. It can inspect the app without its source code,
-explain how the feature works, show the evidence, and build a version for your
-project.
+Run `r2rea doctor --provider radare2` to see which optional plugins are loaded.
+For an APK or IPA, first select the file inside the app you want to inspect.
+Use `r2rea execute-radare2-command FILE 'COMMAND'` or ask your agent to run
+`execute_radare2_command` with the same path and command.
 
-r2rea connects your agent to tools for inspecting native binaries, JavaScript and
-Electron apps, .NET assemblies, and websites. You can also use the same tools
-from your terminal. Analysis runs on your computer, and results include the
-evidence and limitations behind each conclusion.
+| Target | Plugin | First command |
+| --- | --- | --- |
+| Flutter / Dart AOT in `libapp.so` or `App.framework/App` | [r2flutter](https://github.com/trufae/r2flutter) | `r2flutter -jH` reads the snapshot header and version information. |
+| React Native bundle or `.hbc` file | [r2hermes](https://github.com/radareorg/r2hermes) | `iIj` identifies the format. If it reports Hermes bytecode, `pd:hf` lists functions. A bundle can also contain plain JavaScript. |
+| Unity IL2CPP `global-metadata.dat` | [r2unity](https://github.com/radareorg/r2unity) | `r2unity-ij` reports the metadata version and counts. Use `r2unity-cj` for classes or `r2unity-Sj` for assemblies. |
+| Files with a known binary layout | [r2hexpat](https://github.com/radareorg/r2hexpat) | `hexpatj /path/to/format.hexpat` reads the fields described by a trusted ImHex pattern. |
+
+For example, to check a Flutter snapshot from the checkout, run
+`node scripts/rea.mjs execute-radare2-command ./libapp.so 'r2flutter -jH' --json`.
+Plugins run locally. Only use patterns you trust and that match the file.
+Keep track of patterns and companion files separately because the input digest
+covers only the selected file.
 
 ## Testing
 
