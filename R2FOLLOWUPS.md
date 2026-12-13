@@ -36,6 +36,35 @@ the test can run without installing any packages. From the radare2 checkout,
 `COLORTERM=truecolor r2r -u -C test db/cmd/cmd_js db/cmd/cmd_list` passed
 all 21 tests. The color setting is for an existing palette test.
 
+## Canonical operation names
+
+Fixed on radare2 `master` in `812d0aac5084b072860339377f09690c021c8348`.
+The architecture formatter returned `uccall`, but its parser looked for
+`ucccall` and returned an unknown operation for the canonical spelling.
+The architecture and analysis parsers now agree on the formatter's output.
+The round-trip regression lives in `test/unit/test_asm_code.c`. After a
+rebuild, `make -C test/unit test_asm_code` and
+`./test/unit/bin/test_asm_code` passed all 18 tests.
+
+## Signed stack changes in instruction JSON
+
+Fixed on radare2 `master` in `f545e4a4d99f8991d6d9657e1ca9b10ba4ba8e71`.
+While inspecting the one-instruction ELF fixture, R2REA encountered a
+stack change larger than JavaScript's safe integer range. The serializer
+in `libr/core/cmd_anal.inc.c` wrote a signed field as unsigned. For an
+x86-64 return instruction, this command now prints `-8` instead of
+`18446744073709551608`.
+
+```sh
+r2 -qN -a x86 -b64 -c 'aoj 1~{[0].stackptr}' 'hex://c3'
+```
+
+The regression in `test/db/cmd/cmd_ao` passed. The run with
+`COLORTERM=truecolor r2r -u -C test db/cmd/cmd_ao` had 33 passes,
+six skips and no failures. R2REA commit `d3ec94734` validates the
+addresses and sizes it consumes independently of this optional field so
+older engines can still report the instruction. Raw evidence is preserved.
+
 ## Local findings
 
 - **6502 decoder width.** `Laj` reports an 8-bit decoder. The inherited
