@@ -82,4 +82,18 @@ export const unusedReverseEngineeringCommands = (
       repair: fixtureCommandRepair,
       identity: { id: "test.rizin", name: "Test Rizin", version: null },
     }),
+  radare2: () =>
+    ok({
+      executable: "unused-radare2",
+      arguments: [path],
+      repair: fixtureCommandRepair,
+      identity: { id: "test.radare2", name: "Test Radare2", version: null },
+    }),
+  radiff2: () =>
+    ok({
+      executable: "unused-radiff2",
+      arguments: [path],
+      repair: fixtureCommandRepair,
+      identity: { id: "test.radiff2", name: "Test radiff2", version: null },
+    }),
 });
