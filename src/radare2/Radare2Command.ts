@@ -111,6 +111,9 @@ export const radare2CommandLimitations = (
 
 export const RADARE2_OPERATIONS = [
   "list_documents",
+  "inspect_native_instruction",
+  "resolve_native_call_targets",
+  "inspect_native_load_image",
   "list_segments",
   "list_names",
   "read_bytes",

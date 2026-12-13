@@ -3,7 +3,11 @@ import {
   readRadare2References,
   referenceLimits,
 } from "./Radare2References.js";
-import { readRadare2Mapping } from "./Radare2FileMapping.js";
+import { inspectRadare2Instruction } from "./Radare2Instruction.js";
+import {
+  readRadare2Mapping,
+  inspectRadare2Image,
+} from "./Radare2FileMapping.js";
 import type { AnalysisError } from "../domain/analysisErrorBase.js";
 import type {
   Radare2SessionManager,
@@ -152,6 +156,15 @@ export class Radare2NativeQuery {
         return this.segments();
       case "list_names":
         return this.names();
+      case "inspect_native_load_image":
+        return inspectRadare2Image(this);
+      case "inspect_native_instruction":
+      case "resolve_native_call_targets": {
+        const at = canonicalAddress(this.parameters.address);
+        if (!at)
+          return Promise.resolve(err(new AnalysisInputError(this.operation)));
+        return inspectRadare2Instruction(this, at, this.operation);
+      }
       case "read_bytes":
       case "address_to_file_offset": {
         const at = canonicalAddress(this.parameters.address);

@@ -123,6 +123,38 @@ describe.skipIf(version === null)(
         expect(
           (await session.execute("read_bytes", { address, length: 2 })).ok,
         ).toBe(false);
+        const insn = await session.execute("inspect_native_instruction", {
+          address,
+        });
+        if (!insn.ok) throw insn.error;
+        expect(insn.value.result).toMatchObject({
+          address,
+          bytes: "c3",
+          flow: { kind: "return" },
+        });
+        const call = await session.execute("resolve_native_call_targets", {
+          address,
+        });
+        if (!call.ok) throw call.error;
+        expect(call.value.result).toMatchObject({
+          call_site: address,
+          status: "not-call",
+          targets: [],
+        });
+        const image = await session.execute("inspect_native_load_image", {});
+        if (!image.ok) throw image.error;
+        expect(image.value.result).toMatchObject({
+          image_base: "0x400000",
+          entry_points: [address],
+          mappings: [
+            expect.objectContaining({
+              start: "0x400000",
+              end: "0x400078",
+              length: 121,
+              file_offset: 0,
+            }),
+          ],
+        });
         const ranges = await session.execute("list_segments", {});
         if (!ranges.ok) throw ranges.error;
         expect(ranges.value.result).toContainEqual(
