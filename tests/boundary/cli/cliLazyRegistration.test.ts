@@ -102,7 +102,7 @@ describe("lazy CLI registration", () => {
       for (const path of topLevelNames(alone)) {
         const page = await help(alone, path);
         expect(page.exitCode, path).toBe(0);
-        expect(page.stdout, path).toContain(`Usage: rea ${path}`);
+        expect(page.stdout, path).toContain(`Usage: r2rea ${path}`);
         expect(page, path).toEqual(await help(complete, path));
       }
     }

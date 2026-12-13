@@ -29,9 +29,9 @@ import {
 } from "../../tests/fixtures/clientRegistrationProfile.js";
 
 describe("setup workflow", () => {
-  it("rejects Node 25 before applying setup actions", async () => {
+  it("rejects Node 20 before applying setup actions", async () => {
     const host = new FakeSetupHost();
-    host.nodeVersion = "25.1.0";
+    host.nodeVersion = "20.1.0";
     host.clients = [setupClientAt("codex", "/codex.toml")];
 
     const result = await runSetup(
@@ -413,7 +413,7 @@ describe("setup returned result cleanup", () => {
         selected.hopper = "/Applications/Hopper";
         selected.doctorHealthy = state === "ready";
         selected.scopedDoctorHealthy = state === "ready";
-        if (state === "needs_human") selected.nodeVersion = "25.0.0";
+        if (state === "needs_human") selected.nodeVersion = "20.0.0";
       }
       const input = {
         ...options(true),

@@ -9,40 +9,46 @@ const sourceRoots = [
 ];
 /** @type {nodeModule.ModuleHooks | undefined} */
 let hooks;
-/**
- * `stripTypeScriptTypes` in transform mode, as Node.js 22.13 through 25 accept
- * it. Owned source uses parameter properties, which strip-only mode refuses.
- * Node.js 26 removed `mode: "transform"` and `sourceMap` (so @types/node 26
- * no longer declares them); the loader refuses such a runtime.
- * @typedef {(
- *   code: string,
- *   options: { mode: "transform"; sourceMap: boolean; sourceUrl: string },
- * ) => string} TransformTypeScript
- */
+/** @typedef {(code: string, url: string) => string} TransformTypeScript */
 /** @type {TransformTypeScript | undefined} */
 let transformTypeScript;
 
-/**
- * The runtime's TypeScript transform, when a probe with a parameter property
- * succeeds.
- * @returns {TransformTypeScript | undefined}
+/** Use the native transform when available, or the project's in-process bundler.
+ * @returns {TransformTypeScript}
  */
-const supportedTransform = () => {
-  if (typeof nodeModule.stripTypeScriptTypes !== "function") return undefined;
-  // The declared type lacks transform mode; the probe below establishes it.
-  const transform = /** @type {TransformTypeScript} */ (
-    /** @type {unknown} */ (nodeModule.stripTypeScriptTypes)
-  );
-  try {
-    transform("class Probe { constructor(readonly value: number) {} }", {
-      mode: "transform",
-      sourceMap: false,
-      sourceUrl: "rea-verifier-source-loader-probe.ts",
-    });
-  } catch {
-    return undefined;
+const selectTransform = () => {
+  // Node's current declarations no longer describe the older transform mode.
+  const strip =
+    /** @type {((code: string, options: { mode: "transform", sourceMap?: boolean, sourceUrl?: string }) => string) | undefined} */ (
+      /** @type {unknown} */ (nodeModule.stripTypeScriptTypes)
+    );
+  if (typeof strip === "function") {
+    try {
+      strip("class Probe { constructor(readonly value: number) {} }", {
+        mode: "transform",
+      });
+      return (code, url) =>
+        strip(code, { mode: "transform", sourceMap: true, sourceUrl: url });
+    } catch {
+      // Node 26 can strip types but no longer lowers parameter properties.
+    }
   }
-  return transform;
+  /** @type {typeof import("rolldown/utils")} */
+  const { transformSync } = nodeModule.createRequire(import.meta.url)(
+    "rolldown/utils",
+  );
+  return (code, url) => {
+    const result = transformSync(fileURLToPath(url), code, {
+      lang: "ts",
+      sourcemap: true,
+    });
+    if (result.errors.length > 0)
+      throw new SyntaxError(
+        result.errors.map((error) => error.message).join("\n"),
+      );
+    const map = Buffer.from(JSON.stringify(result.map)).toString("base64");
+    return `${result.code}\n//# sourceMappingURL=data:application/json;base64,${map}\n`;
+  };
 };
 
 /** @param {string} url */
@@ -162,11 +168,7 @@ const loadSource = (url, context, nextLoad) => {
   return {
     ...loaded,
     format,
-    source: transform(source, {
-      mode: "transform",
-      sourceMap: true,
-      sourceUrl: url,
-    }),
+    source: transform(source, url),
   };
 };
 
@@ -179,14 +181,11 @@ const loadSource = (url, context, nextLoad) => {
  * @returns {Promise<Record<string, unknown>>}
  */
 export const importVerifierSource = async (url, parent) => {
-  transformTypeScript ??= supportedTransform();
-  if (
-    typeof nodeModule.registerHooks !== "function" ||
-    transformTypeScript === undefined
-  )
+  if (typeof nodeModule.registerHooks !== "function")
     throw new Error(
-      "This REA source loader requires the Node.js version pinned in .nvmrc; run nvm use and invoke source build and verifier scripts with node and npm. Installed REA packages have separate runtime support.",
+      "Source builds and verifier scripts require Node.js with module.registerHooks (22.15 or later).",
     );
+  transformTypeScript ??= selectTransform();
   hooks ??= nodeModule.registerHooks({
     resolve: resolveSource,
     load: loadSource,

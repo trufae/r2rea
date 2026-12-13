@@ -2473,7 +2473,7 @@ equivalent acquisition entry point. Managed registrations use the selected Bun
 executable and REA entry script directly. Windows registrations likewise use
 absolute runtime and script paths, without a package-runner command shim.
 
-REA supports Node.js 22.x (>=22.23.4), 24.x (>=24.22.1), and 26.12.1+. Node.js 23, 25, earlier 26.x releases, and prereleases are unsupported. It uses the npm already paired with that runtime and never upgrades Node.js, npm, or Homebrew.
+r2rea accepts Node.js 22.15 or later. It uses the npm already paired with that runtime and never upgrades Node.js, npm, or Homebrew.
 
 When REA runs on Bun, the `r2rea doctor` `node` check reports the Bun version and
 the Node.js compatibility version Bun declares, and passes when that

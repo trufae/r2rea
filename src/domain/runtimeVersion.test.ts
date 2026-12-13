@@ -9,20 +9,13 @@ import {
 describe("supported Node.js versions", () => {
   it.each([
     ["20.0.0", false],
-    ["22.19.0", false],
-    ["22.23.3", false],
-    ["22.23.4", true],
-    ["22.99.0", true],
-    ["23.0.0", false],
-    ["24.11.0", false],
-    ["24.22.0", false],
-    ["24.22.1", true],
-    ["24.99.0", true],
-    ["25.1.0", false],
-    ["26.0.0", false],
-    ["26.12.0", false],
-    ["26.12.1", true],
-    ["26.13.0", true],
+    ["22.14.9", false],
+    ["22.15.0", true],
+    ["22.19.0", true],
+    ["23.0.0", true],
+    ["24.11.0", true],
+    ["25.1.0", true],
+    ["26.0.0", true],
     ["27.0.0", true],
     ["24.22.1-rc.1", false],
     ["26.12.1-nightly.20261022", false],
@@ -51,14 +44,14 @@ describe("JavaScript runtime identity", () => {
 describe("supported JavaScript runtimes", () => {
   it.each([
     [{ id: "node", version: "24.22.1" }, true],
-    [{ id: "node", version: "24.18.0" }, false],
+    [{ id: "node", version: "22.14.0" }, false],
     // Bun is judged by its Node.js compatibility version, not its own.
     [
       { id: "bun", version: "1.4.2", nodeCompatibilityVersion: "26.12.1" },
       true,
     ],
     [
-      { id: "bun", version: "99.0.0", nodeCompatibilityVersion: "24.18.0" },
+      { id: "bun", version: "99.0.0", nodeCompatibilityVersion: "22.14.0" },
       false,
     ],
   ] as const)("classifies %o as supported=%s", (runtime, expected) => {

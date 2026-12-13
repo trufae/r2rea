@@ -6,7 +6,7 @@ server. This checkout is the source for r2rea.
 
 ## Run from source
 
-Use the Node.js version in `.nvmrc` and the npm version in `package.json`.
+Use Node.js 22.15 or later. The version in `.nvmrc` is a build reference.
 Install radare2 separately. Run these commands from this directory.
 
 ```sh

@@ -110,9 +110,8 @@ guarantee.
 
 ## Development setup
 
-Use the development toolchain pinned in `.nvmrc` and
-`package.json#packageManager`. Run `nvm use` before installing dependencies;
-installed-package runtime support is documented in
+Use Node.js 22.15 or later. The versions in `.nvmrc` and
+`package.json#packageManager` reproduce the reference build. See
 [installation](docs/getting-started/installation.md#start-setup).
 Use Node.js and npm for source builds and verifier scripts; the installed
 package's Bun runtime support does not extend to those development scripts.

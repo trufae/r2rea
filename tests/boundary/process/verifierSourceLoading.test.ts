@@ -1,4 +1,4 @@
-import { copyFile } from "node:fs/promises";
+import { copyFile, symlink } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -14,51 +14,28 @@ import {
 const scriptUrl = (path: string) =>
   JSON.stringify(pathToFileURL(resolve("scripts/lib", path)).href);
 
-for (const missing of ["registerHooks", "stripTypeScriptTypes"]) {
-  processTest(
-    `explains the development runtime requirement when ${missing} is unavailable`,
-    async ({ processes }) => {
+processTest(
+  "explains a missing module hook and loads TypeScript without native transform mode",
+  async ({ processes }) => {
+    for (const missing of ["registerHooks", "stripTypeScriptTypes"]) {
       const source = `
 import module from "node:module";
 module[${JSON.stringify(missing)}] = undefined;
 module.syncBuiltinESMExports();
 const { importVerifierSource } = await import(${scriptUrl("verifier-source-loader.mjs")});
-await importVerifierSource(new URL("./src/domain/skillManifest.ts", import.meta.url));
+const result = await importVerifierSource(new URL("./src/domain/skillManifest.ts", import.meta.url));
+if (typeof result.parseAuthoredSkillManifest !== "function") throw new Error("missing parser");
 `;
       const result = await processes.run(process.execPath, [
         "--input-type=module",
         "--eval",
         source,
       ]);
-      expect(result.exitCode).toBe(1);
-      expect(result.stderr).toContain("Node.js version pinned in .nvmrc");
-      expect(result.stderr).toContain("source build and verifier scripts");
-    },
-  );
-}
-
-processTest(
-  "explains the development runtime requirement when TypeScript transform mode is unavailable",
-  async ({ processes }) => {
-    // Node.js 26 removed `mode: "transform"`; owned source needs it.
-    const source = `
-import module from "node:module";
-const strip = module.stripTypeScriptTypes;
-module.stripTypeScriptTypes = (code, options) => {
-  if (options?.mode === "transform") throw new TypeError("transform mode was removed");
-  return strip(code, options);
-};
-module.syncBuiltinESMExports();
-const { importVerifierSource } = await import(${scriptUrl("verifier-source-loader.mjs")});
-await importVerifierSource(new URL("./src/domain/skillManifest.ts", import.meta.url));
-`;
-    const result = await processes.run(process.execPath, [
-      "--input-type=module",
-      "--eval",
-      source,
-    ]);
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain("Node.js version pinned in .nvmrc");
+      if (missing === "registerHooks") {
+        expect(result.exitCode).toBe(1);
+        expect(result.stderr).toContain("module.registerHooks");
+      } else expect(result.exitCode, result.stderr).toBe(0);
+    }
   },
 );
 
@@ -192,6 +169,11 @@ processTest(
     const workspace = await createTestWorkspace("rea-verifier-source-loader-");
     onTestFinished(() => removeTestWorkspace(workspace.root));
     await workspace.mkdir("scripts/lib");
+    await symlink(
+      resolve("node_modules"),
+      workspace.path("node_modules"),
+      "junction",
+    );
     await copyFile(
       resolve("scripts/lib/verifier-source-loader.mjs"),
       workspace.path("scripts/lib/verifier-source-loader.mjs"),
