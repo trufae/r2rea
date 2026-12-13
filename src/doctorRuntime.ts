@@ -409,6 +409,7 @@ export const createSystemDoctorHost = (
   host: HostPlatform = HOST_PLATFORM,
   savedDefaults?: ReadonlySet<string>,
   registrationScope: "user" | "all" = "all",
+  engineScope: "radare2" | "all" = "all",
 ): DoctorHost => {
   const { platform } = host;
   const projectDirectory =
@@ -443,7 +444,9 @@ export const createSystemDoctorHost = (
     }
     return read;
   };
+  const radare2Only = engineScope === "radare2";
   return systemDoctorHost({
+    radare2Only,
     environment,
     platform,
     architecture: host.architecture,
@@ -551,14 +554,15 @@ export const createSystemDoctorHost = (
         failure,
       } = configuration;
       if (failure !== undefined)
-        return Object.keys(PROVIDER_SETTINGS).map((id) =>
-          unresolvedProviderInspection(
-            id,
-            providerConfigurationPresent(id, inspectionEnvironment)
-              ? true
-              : null,
-            failure,
-          ),
+        return (radare2Only ? ["radare2"] : Object.keys(PROVIDER_SETTINGS)).map(
+          (id) =>
+            unresolvedProviderInspection(
+              id,
+              providerConfigurationPresent(id, inspectionEnvironment)
+                ? true
+                : null,
+              failure,
+            ),
         );
       const ghidraUnresolved = unresolvedProvider(
         "ghidra",
@@ -584,43 +588,53 @@ export const createSystemDoctorHost = (
         inspectionEnvironment,
         platform,
       );
-      const inspections = await settleConcurrent([
-        ghidraUnresolved !== undefined
-          ? Promise.resolve(ghidraUnresolved)
-          : withProbeResourceScope(
-              resourceScope,
-              "ghidra-doctor",
-              (probeScope) =>
-                inspectSystemGhidraProvider(
-                  inspectionEnvironment,
-                  probeScope,
-                  inspectionSignal,
-                ),
-            ),
-        jadxUnresolved !== undefined
-          ? Promise.resolve(jadxUnresolved)
-          : withProbeResourceScope(resourceScope, "jadx-doctor", (probeScope) =>
-              inspectJadxProvider(
-                inspectionEnvironment,
-                probeScope,
-                host,
-                inspectionSignal,
-              ),
-            ),
-        kunaUnresolved !== undefined
-          ? Promise.resolve(kunaUnresolved)
-          : withProbeResourceScope(resourceScope, "kuna-doctor", (probeScope) =>
-              inspectKunaProvider(inspectionEnvironment, platform, {
-                resourceScope: probeScope,
-                signal: inspectionSignal,
-              }),
-            ),
+      const probeRadare2 = () =>
         radare2Unresolved !== undefined
           ? Promise.resolve(radare2Unresolved)
           : inspectRadare2Provider(inspectionEnvironment, {
               signal: inspectionSignal,
-            }),
-      ]);
+            });
+      const inspections = radare2Only
+        ? [await probeRadare2()]
+        : await settleConcurrent([
+            ghidraUnresolved !== undefined
+              ? Promise.resolve(ghidraUnresolved)
+              : withProbeResourceScope(
+                  resourceScope,
+                  "ghidra-doctor",
+                  (probeScope) =>
+                    inspectSystemGhidraProvider(
+                      inspectionEnvironment,
+                      probeScope,
+                      inspectionSignal,
+                    ),
+                ),
+            jadxUnresolved !== undefined
+              ? Promise.resolve(jadxUnresolved)
+              : withProbeResourceScope(
+                  resourceScope,
+                  "jadx-doctor",
+                  (probeScope) =>
+                    inspectJadxProvider(
+                      inspectionEnvironment,
+                      probeScope,
+                      host,
+                      inspectionSignal,
+                    ),
+                ),
+            kunaUnresolved !== undefined
+              ? Promise.resolve(kunaUnresolved)
+              : withProbeResourceScope(
+                  resourceScope,
+                  "kuna-doctor",
+                  (probeScope) =>
+                    inspectKunaProvider(inspectionEnvironment, platform, {
+                      resourceScope: probeScope,
+                      signal: inspectionSignal,
+                    }),
+                ),
+            probeRadare2(),
+          ]);
       return inspections.map((inspection) =>
         providerSettingOrigins(
           inspection,

@@ -631,7 +631,7 @@ describe("setup Hopper install eligibility", () => {
       label: "Windows",
       platform: "win32",
       refusal:
-        "Hopper does not run on Windows, so setup cannot install it. Run r2rea setup without --install-hopper. For native analysis, set GHIDRA_INSTALL_DIR to your Ghidra folder or set up IDA.",
+        "Hopper does not run on Windows, so setup cannot install it. Run r2rea setup without --install-hopper. For native analysis, install radare2 and run r2rea doctor --provider radare2.",
     },
     {
       label: "macOS 11",

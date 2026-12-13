@@ -191,6 +191,10 @@ const registerDoctorCommand = (
               signal,
               HOST_PLATFORM,
               savedDefaults,
+              "all",
+              options.provider.every((id) => id === "radare2")
+                ? "radare2"
+                : "all",
             ),
             doctorScope(options),
           );
@@ -318,6 +322,7 @@ const runSetupCommand = async (
         HOST_PLATFORM,
         savedDefaults,
         "user",
+        options.installHopper ? "all" : "radare2",
       ),
       environment,
       savedDefaults,
@@ -381,7 +386,7 @@ const setupRunOptions = (
     structured: input.structuredOutput || options.dryRun,
     dryRun: options.dryRun,
     allDetectedClients: options.allDetected,
-    proposeHopper: interactive || options.installHopper,
+    proposeHopper: options.installHopper,
     ...(desktopBuild
       ? { desktopBuild: true, installAgentenv: options.installAgentenv }
       : {}),
@@ -430,13 +435,13 @@ const doctorScope = (options: {
   readonly client: readonly string[];
   readonly provider: readonly string[];
   readonly skill?: boolean | undefined;
-}): DoctorScope | undefined =>
-  options.client.length === 0 &&
-  options.provider.length === 0 &&
-  options.skill === undefined
-    ? undefined
-    : {
-        clients: options.client,
-        providers: options.provider,
-        skill: options.skill === true,
-      };
+}): DoctorScope => ({
+  clients: options.client,
+  providers:
+    options.client.length === 0 &&
+    options.provider.length === 0 &&
+    options.skill === undefined
+      ? ["radare2"]
+      : options.provider,
+  skill: options.skill === true,
+});

@@ -64,6 +64,17 @@ const collectProviderDiagnostics = async (
   host: DoctorHost,
   clients: readonly string[],
 ): Promise<DoctorDiagnostics> => {
+  if (host.radare2Only) {
+    const providerInspections =
+      (await host.providerInspections?.(clients)) ?? [];
+    return {
+      providerInspections,
+      checks: [
+        ...runtimeConfigurationChecks(host),
+        ...providerInspections.flatMap(providerDoctorChecks),
+      ],
+    };
+  }
   const selection = await host.forProviderDiagnostics?.(clients);
   const providerHost = selection?.host ?? host;
   const configuration = selection?.configuration;
@@ -347,7 +358,7 @@ const unsupportedHopperHostCheck = (
 ): DoctorCheck => {
   const advice = unsupportedHopperHostAdvice(host.platform);
   return check("hopper", false, host.configuredHopperPath ?? host.platform, {
-    remediation: `${advice.reason} ${host.configuredHopperPath === undefined ? "" : "Remove HOPPER_LAUNCHER_PATH. "}${advice.alternative}, then run r2rea doctor again.`,
+    remediation: `${advice.reason} ${host.configuredHopperPath === undefined ? "" : "Remove HOPPER_LAUNCHER_PATH. "}${advice.alternative}.`,
     classification: "unsupported_host",
   });
 };

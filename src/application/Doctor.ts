@@ -119,6 +119,7 @@ export interface DoctorProviderConfiguration {
 
 /** Read-only host capabilities required by diagnostics. */
 export interface DoctorHost {
+  readonly radare2Only?: boolean;
   readonly signal?: AbortSignal;
   readonly platform: NodeJS.Platform;
   readonly architecture: NodeJS.Architecture;
@@ -1007,6 +1008,7 @@ export interface RetainedProviderRequestBudgetResolver {
 
 /** Optional outer-adapter diagnostics composed without reversing dependencies. */
 export interface SystemDoctorHostOptions {
+  readonly radare2Only?: boolean;
   readonly savedDefaults?: ReadonlySet<string> | undefined;
   readonly signal?: AbortSignal;
   readonly platform?: NodeJS.Platform;
@@ -1290,6 +1292,7 @@ export const systemDoctorHost = (
   };
   const terminalProbeHost = providerProbeHost(environment);
   const host: DoctorHost = {
+    radare2Only: options.radare2Only === true,
     ...(options.signal === undefined ? {} : { signal: options.signal }),
     ...terminalProbeHost,
     ...(packageRunner === undefined ? {} : { packageRunner }),

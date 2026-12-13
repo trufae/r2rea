@@ -19,14 +19,8 @@ export interface SetupNextStep {
   readonly addAnalysisTool?: string;
 }
 
-/**
- * How to add a native analysis tool, in plain words, pointing at the guide
- * section for this operating system. Hopper does not run on Windows.
- */
-export const addAnalysisToolMessage = (platform: NodeJS.Platform): string =>
-  platform === "win32"
-    ? "To look inside programs such as .exe files, add Ghidra, a free tool that turns compiled programs into readable code: rea.tools/get-started/#ghidra. You can ask your agent to set it up."
-    : "To look inside compiled programs, add Hopper (its free demo mode works with r2rea) or Ghidra: rea.tools/get-started/#native. You can ask your agent to set it up.";
+const addAnalysisToolMessage =
+  "Install radare2, then run r2rea doctor --provider radare2. You can ask your agent to help with both steps.";
 
 /** A first request that works for any app; brackets mark what to fill in. */
 export const SETUP_EXAMPLE_REQUEST =
@@ -61,14 +55,13 @@ export const readySetupClients = (
 export const setupNextStep = (
   clients: Readonly<Record<string, ClientConfigurationResult>>,
   doctor: SetupDoctorSummary,
-  platform: NodeJS.Platform,
 ): SetupNextStep => {
   const step = clientNextStep(clients, doctor);
   return doctor.availableProviders.some((id) =>
     NATIVE_ANALYSIS_PROVIDER_IDS.has(id),
   )
     ? step
-    : { ...step, addAnalysisTool: addAnalysisToolMessage(platform) };
+    : { ...step, addAnalysisTool: addAnalysisToolMessage };
 };
 
 const clientNextStep = (

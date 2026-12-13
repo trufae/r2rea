@@ -516,7 +516,7 @@ describe("doctor", () => {
       node: `Install ${SUPPORTED_NODE_VERSION_PROSE}.`,
       host: "REA supports macOS 12+, Linux distributions with a recognized apt, dnf, or pacman package family, and the experimental Windows x64 Ghidra P0 boundary; automated Hopper setup on Linux additionally requires an x86_64 host running Ubuntu 24.04+, Fedora 41+, Nobara 44+, Arch Linux, CachyOS, or Omarchy.",
       hopper:
-        "Automated Hopper setup is unavailable on this host: Upgrade to macOS 12 or newer. Configure a supported provider such as Ghidra or IDA, or set HOPPER_LAUNCHER_PATH to an existing launcher.",
+        "Automated Hopper setup is unavailable on this host: Upgrade to macOS 12 or newer. Configure radare2, or set HOPPER_LAUNCHER_PATH to an existing launcher.",
     });
   });
 
@@ -567,11 +567,11 @@ describe("doctor", () => {
   it.each([
     [
       undefined,
-      "Hopper does not run on Windows, so setup cannot install it. For native analysis, set GHIDRA_INSTALL_DIR to your Ghidra folder or set up IDA, then run r2rea doctor again.",
+      "Hopper does not run on Windows, so setup cannot install it. For native analysis, install radare2 and run r2rea doctor --provider radare2.",
     ],
     [
       "C:\\tools\\Hopper.exe",
-      "Hopper does not run on Windows, so setup cannot install it. Remove HOPPER_LAUNCHER_PATH. For native analysis, set GHIDRA_INSTALL_DIR to your Ghidra folder or set up IDA, then run r2rea doctor again.",
+      "Hopper does not run on Windows, so setup cannot install it. Remove HOPPER_LAUNCHER_PATH. For native analysis, install radare2 and run r2rea doctor --provider radare2.",
     ],
   ])(
     "names the providers Windows can run instead of Hopper setup (launcher %s)",
@@ -1254,7 +1254,7 @@ describe("doctor Linux and Hopper discovery", () => {
     expect(hopper?.ok).toBe(false);
     expect(hopper?.classification).toBe("unsupported_host");
     expect(hopper?.remediation).toContain("does not run on Windows");
-    expect(hopper?.remediation).toContain("set up IDA");
+    expect(hopper?.remediation).toContain("install radare2");
     expect(hopper?.remediation).not.toContain(
       "Run r2rea setup to install Hopper",
     );

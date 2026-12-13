@@ -148,7 +148,7 @@ export const runSetup = async (
     if (settled)
       emitProgress(options, {
         actionId: "install_skill",
-        label: "REA reverse-engineering skill",
+        label: "r2rea reverse-engineering skill",
         state: "completed",
       });
     else
@@ -176,7 +176,7 @@ export const runSetup = async (
     return result.status === "ready"
       ? {
           ...result,
-          nextStep: setupNextStep(result.clients, result.doctor, host.platform),
+          nextStep: setupNextStep(result.clients, result.doctor),
         }
       : result;
   const cleanupReason = setupCleanupReason(cleanup);
@@ -639,7 +639,7 @@ const installSkillAction = async (
   appliedActions: string[],
   skillClientIds: readonly string[],
 ): Promise<SkillInstallResult> => {
-  const label = "REA reverse-engineering skill";
+  const label = "r2rea reverse-engineering skill";
   emitProgress(options, {
     actionId: "install_skill",
     label,

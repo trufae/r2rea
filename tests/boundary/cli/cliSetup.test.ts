@@ -76,14 +76,14 @@ const actions = [
     kind: "configure_client",
     label: "Codex",
     target: "/isolated/.codex/config.toml",
-    detail: "Add the REA MCP registration for Codex.",
+    detail: "Add the r2rea MCP registration for Codex.",
     external: false,
     operation: "create",
   },
   {
     id: "install_skill",
     kind: "install_skill",
-    label: "REA reverse-engineering skill",
+    label: "r2rea reverse-engineering skill",
     target: "/isolated/.agents/skills/reverse-engineering/SKILL.md",
     detail: "Install the bundled reverse-engineering skill.",
     external: false,
@@ -412,7 +412,7 @@ describe("TTY setup dry run", () => {
       const human = errors.join("");
       expect(exitCode, human + captured.text()).toBe(0);
       if (terminal && !json) {
-        expect(human).toContain("Connect REA to Codex");
+        expect(human).toContain("Connect r2rea to Codex");
         expect(human).toContain(join(home, ".codex/config.toml"));
         expect(human).toContain("Dry run complete. No changes were made.");
         expect(captured.text()).toBe("");
@@ -440,7 +440,7 @@ describe("TTY setup dry run", () => {
     ]);
 
     expect(exitCode, output).toBe(0);
-    expect(output).toContain("Connect REA to Codex");
+    expect(output).toContain("Connect r2rea to Codex");
     expect(output).toContain(join(home, ".codex/config.toml"));
     expect(output).toContain("Dry run complete. No changes were made.");
     await expect(
@@ -465,7 +465,7 @@ describe("TTY setup dry run", () => {
       expect(output).toContain(
         "Review the setup plan, then rerun interactively or with --yes.",
       );
-      expect(output).toContain("Connect REA to Codex");
+      expect(output).toContain("Connect r2rea to Codex");
       expect(output).toContain(join(home, ".codex/config.toml"));
       expect(output).toContain("No changes were made.");
       expect(exitCode, output).not.toBe(0);
@@ -507,7 +507,7 @@ describe("TTY setup dry run", () => {
     const prompt = output.search(setupApprovalQuestion);
     expect(prompt, output).toBeGreaterThanOrEqual(0);
     const beforePrompt = output.slice(0, prompt);
-    expect(beforePrompt.split("REA setup").length - 1, output).toBe(1);
+    expect(beforePrompt.split("r2rea setup").length - 1, output).toBe(1);
   });
 
   it("prints the applied result for a non-interactive TTY setup", async () => {
@@ -521,7 +521,7 @@ describe("TTY setup dry run", () => {
 
     expect(exitCode, output).toBe(0);
     expect(output).toContain(
-      "Next: Restart Codex to load REA, then ask it to use REA.",
+      "Next: Restart Codex to load r2rea, then ask it to use r2rea.",
     );
     await expect(
       access(join(home, ".codex/config.toml")),
@@ -552,8 +552,8 @@ describe("TTY setup dry run", () => {
     expect(output).toContain("Skill directory is a symbolic link.");
     expect(output).toContain(linked);
     expect(output).toContain("--skill=false");
-    expect(output).not.toContain("REA setup plan");
-    expect(output).not.toContain("Install or update the REA skill");
+    expect(output).not.toContain("r2rea setup plan");
+    expect(output).not.toContain("Install or update the r2rea skill");
     expect((await lstat(linked)).isSymbolicLink()).toBe(true);
     expect(await readFile(join(managed, "SKILL.md"), "utf8")).toBe(original);
     expect(await readdir(managed)).toEqual(["SKILL.md"]);
@@ -667,7 +667,7 @@ describe("interactive setup journey", () => {
   it("shows detected and absent clients", async () => {
     const result = await runJourney(
       [
-        step("Which agents should use REA?", "\u001b[B"),
+        step("Which agents should use r2rea?", "\u001b[B"),
         step("Not detected · configuration is still available", "\r"),
         step(noAgentQuestion, "\u001b[D\r"),
       ],
@@ -678,15 +678,15 @@ describe("interactive setup journey", () => {
     expect(result.output).toContain(
       "Not detected · configuration is still available",
     );
-    expect(result.output).toContain("Which agents should use REA?");
-    expect(result.output).not.toContain("What should REA set up?");
+    expect(result.output).toContain("Which agents should use r2rea?");
+    expect(result.output).not.toContain("What should r2rea set up?");
     expect(result.decision.selectedActionIds).toEqual([]);
   });
 
   it("selects an absent OpenCode client and bundles its skill", async () => {
     const result = await runJourney(
       [
-        step("Which agents should use REA?", "\u001b[B \r"),
+        step("Which agents should use r2rea?", "\u001b[B \r"),
         step("Apply these 2 changes?", "\r"),
       ],
       false,
@@ -700,7 +700,7 @@ describe("interactive setup journey", () => {
         actions[1],
       ],
     );
-    expect(result.output).toContain("Connect REA to OpenCode");
+    expect(result.output).toContain("Connect r2rea to OpenCode");
     expect(result.decision.selectedActionIds).toEqual([
       "configure_client:opencode",
       "install_skill",
@@ -712,7 +712,7 @@ describe("interactive setup journey", () => {
     const approvalPrompt = "Apply these 2 changes?";
     const result = await runJourney(
       [
-        step("Which agents should use REA?", " \r"),
+        step("Which agents should use r2rea?", " \r"),
         step("Install Hopper for deep binary analysis?", "\r"),
         step(approvalPrompt, "\r"),
       ],
@@ -729,12 +729,12 @@ describe("interactive setup journey", () => {
       ],
     );
     const preflight = result.output.split(approvalPrompt, 1)[0];
-    expect(preflight).toContain("Connect REA to Codex");
+    expect(preflight).toContain("Connect r2rea to Codex");
     expect(preflight).toContain(
       "Changes /isolated/.codex/config.toml (a backup is kept at /isolated/.codex/config.toml.bak)",
     );
     expect(preflight).toContain("Runs: npx -y r2rea@3.2.1 mcp");
-    expect(preflight).toContain("Add REA's guide for your AI agents");
+    expect(preflight).toContain("Add r2rea's guide for your AI agents");
     expect(preflight).not.toContain(actions[0].detail);
     expect(preflight).not.toContain("Install Hopper, a tool");
     expect(result.decision).toEqual({
@@ -747,7 +747,7 @@ describe("interactive setup journey", () => {
     const approvalPrompt = "Apply these 3 changes?";
     const result = await runJourney(
       [
-        step("Which agents should use REA?", " \r"),
+        step("Which agents should use r2rea?", " \r"),
         step("Install Hopper for deep binary analysis?", "\u001b[D\r"),
         step(approvalPrompt, "\r"),
       ],
@@ -783,7 +783,7 @@ describe("interactive setup journey", () => {
 
   it("treats final No as cancellation", async () => {
     const result = await runJourney([
-      step("Which agents should use REA?", " \r"),
+      step("Which agents should use r2rea?", " \r"),
       step("Apply these 2 changes?", "\u001b[D\r"),
     ]);
     expect(result.output).toContain("Setup cancelled. No changes were made.");
@@ -793,7 +793,7 @@ describe("interactive setup journey", () => {
 
   it("restores the terminal after Ctrl-C during selection", async () => {
     const result = await runJourney([
-      step("Which agents should use REA?", "\u0003"),
+      step("Which agents should use r2rea?", "\u0003"),
     ]);
     expect(result.output).toContain("\u001b[?25h");
     expect(result.decision.cancelled).toBe(true);
@@ -801,9 +801,9 @@ describe("interactive setup journey", () => {
 
   it("returns to the agent list when an empty choice is not confirmed", async () => {
     const result = await runJourney([
-      step("Which agents should use REA?", "\r"),
+      step("Which agents should use r2rea?", "\r"),
       step(noAgentQuestion, "\r"),
-      step("Which agents should use REA?", " \r"),
+      step("Which agents should use r2rea?", " \r"),
       step("Apply these 2 changes?", "\r"),
     ]);
     expect(result.decision.selectedActionIds).toEqual([
@@ -814,10 +814,10 @@ describe("interactive setup journey", () => {
 
   it("can install the skill for CLI use without an agent registration", async () => {
     const result = await runJourney([
-      step("Which agents should use REA?", "\r"),
+      step("Which agents should use r2rea?", "\r"),
       step(noAgentQuestion, "\u001b[D\r"),
       step(
-        "Add REA's guide for AI agents that run REA from the terminal?",
+        "Add r2rea's guide for AI agents that run r2rea from the terminal?",
         "\u001b[D\r",
       ),
       step("Apply this change?", "\r"),
@@ -844,7 +844,7 @@ describe("interactive setup journey", () => {
   it("starts from the clients setup preselects", async () => {
     const result = await runJourney(
       [
-        step("Which agents should use REA?", "\r"),
+        step("Which agents should use r2rea?", "\r"),
         step("Apply these 2 changes?", "\r"),
       ],
       false,
@@ -860,7 +860,7 @@ describe("interactive setup journey", () => {
 
 describe("interactive setup client hints", () => {
   const manual =
-    "Found migrated Claude Desktop storage. Register REA manually in the active file.";
+    "Found migrated Claude Desktop storage. Register r2rea manually in the active file.";
   const repairOverride =
     "Invalid PI_CODING_AGENT_DIR: encoded slash. Repair the override before configuring Pi.";
   const repairConfiguration =
@@ -919,7 +919,7 @@ describe("interactive setup client hints", () => {
       };
       const result = await runJourney(
         [
-          step("Which agents should use REA?", "\r"),
+          step("Which agents should use r2rea?", "\r"),
           step(noAgentQuestion, "\u001b[D\r"),
         ],
         false,
@@ -940,7 +940,7 @@ describe("setup review", () => {
         kind: "configure_client",
         label: "Claude Desktop",
         target: "/isolated/claude_desktop_config.json",
-        detail: "Add the REA MCP registration for Claude Desktop.",
+        detail: "Add the r2rea MCP registration for Claude Desktop.",
         external: false,
         operation: "update",
         prerequisite:
@@ -950,9 +950,9 @@ describe("setup review", () => {
       {
         id: "pack_build_runtime",
         kind: "pack_build_runtime",
-        label: "REA build-computer runtime",
+        label: "r2rea build-computer runtime",
         target: "/isolated/rea-runtime.tar.xz",
-        detail: "Pack this REA checkout.",
+        detail: "Pack this r2rea checkout.",
         external: true,
         operation: "create",
         commands: ["npm run pack:build-computer-runtime"],
@@ -970,15 +970,15 @@ describe("setup review", () => {
     );
 
     const lines = stderr.split(/\r?\n/u).map((line) => line.trim());
-    const desktop = lines.indexOf("│  Connect REA to Claude Desktop");
+    const desktop = lines.indexOf("│  Connect r2rea to Claude Desktop");
     expect(lines.slice(desktop + 1, desktop + 3)).toEqual([
       "│     Before you approve: Quit Claude Desktop fully before you approve (closing its window isn't enough), then start it again after setup.",
       "│     Changes /isolated/claude_desktop_config.json",
     ]);
     expect(stderr).toContain(`Adds or updates ${actions[1].target}`);
-    expect(stderr).toContain("Create REA's build-computer archive");
+    expect(stderr).toContain("Create r2rea's build-computer archive");
     expect(stderr).toContain("Adds /isolated/rea-runtime.tar.xz");
-    expect(stderr).not.toContain("Install REA build-computer runtime");
+    expect(stderr).not.toContain("Install r2rea build-computer runtime");
   });
 });
 
@@ -1012,7 +1012,7 @@ describe("interactive setup completion", () => {
               identity: { skill: { state: "aligned" }, registrations },
             },
           })};`,
-          `renderInteractiveSetupResult({ ...result, nextStep: setupNextStep(result.clients, result.doctor, ${JSON.stringify(host.platform)}) });`,
+          `renderInteractiveSetupResult({ ...result, nextStep: setupNextStep(result.clients, result.doctor) });`,
         ].join("\n"),
       ],
       {
@@ -1037,55 +1037,38 @@ describe("interactive setup completion", () => {
       { client: "codex", state: "aligned" },
     ]);
 
-    expect(stderr).toContain("Agents that can use REA: Codex");
+    expect(stderr).toContain("Agents that can use r2rea: Codex");
     expect(stderr).toContain("Deep analysis: Hopper and Ghidra");
     expect(stderr).toContain(
-      '"Use REA to find out how [a feature] works in [an app on this computer]."',
+      '"Use r2rea to find out how [a feature] works in [an app on this computer]."',
     );
     expect(stderr).toContain(
-      "Next: Restart Codex to load REA, then ask it to use REA.",
+      "Next: Restart Codex to load r2rea, then ask it to use r2rea.",
     );
   });
 
-  it("names a native analysis tool for this operating system only when none is ready", async () => {
+  it("recommends radare2 when no native engine is ready", async () => {
     const connected = [{ client: "codex", state: "aligned" }];
-    const windows = await renderReady(
-      {},
-      connected,
-      {},
-      {
-        providers: ["jadx"],
-        platform: "win32",
-      },
-    );
-    expect(windows.stderr).toContain(
-      "To look inside programs such as .exe files, add Ghidra, a free tool that turns compiled programs into readable code: rea.tools/get-started/#ghidra. You can ask your agent to set it up.",
-    );
-    expect(windows.stderr).not.toContain("Hopper");
-
-    const mac = await renderReady(
-      {},
-      connected,
-      {},
-      {
-        providers: [],
-        platform: "darwin",
-      },
-    );
-    expect(mac.stderr).toContain(
-      "add Hopper (its free demo mode works with REA) or Ghidra: rea.tools/get-started/#native.",
-    );
-
-    const ready = await renderReady(
-      {},
-      connected,
-      {},
-      {
-        providers: ["ghidra"],
-        platform: "win32",
-      },
-    );
-    expect(ready.stderr).not.toContain("rea.tools/get-started");
+    for (const platform of ["win32", "darwin"] as const) {
+      const missing = await renderReady(
+        {},
+        connected,
+        {},
+        { providers: ["jadx"], platform },
+      );
+      expect(missing.stderr).toContain(
+        "Install radare2, then run r2rea doctor --provider radare2.",
+      );
+      expect(missing.stderr).not.toContain("Hopper");
+      const ready = await renderReady(
+        {},
+        connected,
+        {},
+        { providers: ["radare2"], platform },
+      );
+      expect(ready.stderr).not.toContain("Install radare2");
+      expect(ready.stderr).toContain("Deep analysis: radare2");
+    }
   });
 
   it("tells a person to open an agent that was already connected", async () => {
@@ -1093,7 +1076,7 @@ describe("interactive setup completion", () => {
       { client: "codex", state: "aligned" },
     ]);
 
-    expect(stderr).toContain("Next: Open Codex and ask it to use REA.");
+    expect(stderr).toContain("Next: Open Codex and ask it to use r2rea.");
     expect(stderr).not.toContain("restart");
   });
 
@@ -1117,15 +1100,15 @@ describe("interactive setup completion", () => {
         npm_config_user_agent: userAgent,
       });
 
-      expect(stderr).toContain("No AI agent is connected to REA yet.");
+      expect(stderr).toContain("No AI agent is connected to r2rea yet.");
       expect(stderr).toContain(
-        `Next: to use REA from your AI agent, run \`${launcher} setup\` again, make sure your agent is selected, then press Enter.`,
+        `Next: to use r2rea from your AI agent, run \`${launcher} setup\` again, make sure your agent is selected, then press Enter.`,
       );
       expect(stderr).not.toContain("Ask your agent");
     },
   );
 
-  it("prints IDA and JADX with their product spellings", async () => {
+  it("prints radare2 and JADX with their product spellings", async () => {
     const { stderr } = await execute(
       process.execPath,
       [
@@ -1140,7 +1123,7 @@ describe("interactive setup completion", () => {
           "  clients: {},",
           "  doctor: {",
           "    healthy: true,",
-          '    availableProviders: ["hopper", "ghidra", "ida", "jadx", "kuna"],',
+          '    availableProviders: ["hopper", "ghidra", "radare2", "jadx", "kuna"],',
           "    checks: [],",
           "  },",
           "}, {});",
@@ -1150,9 +1133,9 @@ describe("interactive setup completion", () => {
     );
 
     expect(stderr).toContain(
-      "Deep analysis: Hopper, Ghidra, IDA, JADX, and Kuna",
+      "Deep analysis: Hopper, Ghidra, radare2, JADX, and Kuna",
     );
-    expect(stderr).not.toContain("Ida");
+    expect(stderr).not.toContain("Radare2");
     expect(stderr).not.toContain("Jadx");
   });
 

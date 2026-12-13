@@ -30,7 +30,7 @@ import { registrationEnvironmentProposal } from "./UserConfigurationLocation.js"
 
 /**
  * Whether automated Hopper installation can run on this host, and why not.
- * `unknown`: the host meets REA's own prerequisites, but the selected release
+ * `unknown`: the host meets r2rea's own prerequisites, but the selected release
  * declares its minimum macOS version only in metadata the installer reads
  * after approval, so planning cannot claim the release supports this host.
  */
@@ -366,7 +366,7 @@ const setupPlan = (input: {
               : SYSTEM_PACKAGE_MANAGER_TARGET,
           detail:
             input.platform === "linux"
-              ? `Download the current official Hopper demo, verify its PGP publisher and launcher bytes, and retain archive, public-key.asc and release.json under ${input.hopperCacheDirectory ?? `${input.homeDirectory}/.cache/rea/hopper-releases`}/<launcher-sha256> for offline verification. Preserve replaced damaged evidence beside it as <launcher-sha256>.backup-<id>. Install Hopper plus its Xvfb demo-session dependencies${input.linuxPackageFamily === "deb" ? ", including the shared library matching the distribution Python interpreter" : ""}. REA uses a private display and selects Hopper's offered demo mode for each analysis session.`
+              ? `Download the current official Hopper demo, verify its PGP publisher and launcher bytes, and retain archive, public-key.asc and release.json under ${input.hopperCacheDirectory ?? `${input.homeDirectory}/.cache/rea/hopper-releases`}/<launcher-sha256> for offline verification. Preserve replaced damaged evidence beside it as <launcher-sha256>.backup-<id>. Install Hopper plus its Xvfb demo-session dependencies${input.linuxPackageFamily === "deb" ? ", including the shared library matching the distribution Python interpreter" : ""}. r2rea uses a private display and selects Hopper's offered demo mode for each analysis session.`
               : macHopperInstallDisclosure.detail,
           external: true,
           operation: "install" as const,
@@ -408,13 +408,13 @@ const setupPlan = (input: {
         kind: "install_skill",
         label:
           client === "claude_code"
-            ? "REA skill for Claude Code"
-            : "REA reverse-engineering skill",
+            ? "r2rea skill for Claude Code"
+            : "r2rea reverse-engineering skill",
         target: path,
         detail:
           client === "claude_code"
-            ? "Install or update the REA skill in Claude Code's personal skill directory."
-            : "Install or update the bundled REA reverse-engineering skill and on-demand references.",
+            ? "Install or update the r2rea skill in Claude Code's personal skill directory."
+            : "Install or update the bundled r2rea reverse-engineering skill and on-demand references.",
         external: false,
         operation: "install",
       }))
@@ -477,23 +477,23 @@ const clientConfigurationDetail = (
   const locatorDetail =
     configHomeFallback === undefined
       ? ""
-      : ` If the registration has no XDG_CONFIG_HOME, setup will record ${configHomeFallback} so it can find the saved REA settings.`;
+      : ` If the registration has no XDG_CONFIG_HOME, setup will record ${configHomeFallback} so it can find the saved r2rea settings.`;
   const hopperDetail = installHopper
     ? environment.HOPPER_LAUNCHER_PATH === undefined
-      ? " If this plan installs Hopper, REA will add HOPPER_LAUNCHER_PATH using the launcher path reported by that installation."
-      : " The HOPPER_LAUNCHER_PATH value shown above is the current fallback; if this plan installs Hopper, REA will replace it with the launcher path reported by that installation."
+      ? " If this plan installs Hopper, r2rea will add HOPPER_LAUNCHER_PATH using the launcher path reported by that installation."
+      : " The HOPPER_LAUNCHER_PATH value shown above is the current fallback; if this plan installs Hopper, r2rea will replace it with the launcher path reported by that installation."
     : "";
   const persistence = registrationPersistenceDetail(client);
   const privateProfile =
     client.privateProfile === undefined
       ? ""
-      : ` The profile is private: REA sets its folder ${dirname(client.configPath)} to mode 0700 and the file to 0600.`;
-  return `Add the REA MCP registration for ${client.displayName ?? client.name}; preserve unrelated configuration. The backup path reflects the configuration inspected for this plan; if that file changes before execution, setup will select a recovery path for its current contents. Command: ${command.map((part) => JSON.stringify(part)).join(" ")}.${environmentDetail}${locatorDetail}${hopperDetail}${privateProfile}${persistence === undefined ? "" : ` ${persistence}`}`;
+      : ` The profile is private: r2rea sets its folder ${dirname(client.configPath)} to mode 0700 and the file to 0600.`;
+  return `Add the r2rea MCP registration for ${client.displayName ?? client.name}; preserve unrelated configuration. The backup path reflects the configuration inspected for this plan; if that file changes before execution, setup will select a recovery path for its current contents. Command: ${command.map((part) => JSON.stringify(part)).join(" ")}.${environmentDetail}${locatorDetail}${hopperDetail}${privateProfile}${persistence === undefined ? "" : ` ${persistence}`}`;
 };
 
 /**
- * The interactive picker starts from prior REA registrations plus agents
- * detected here that REA can connect; the reviewed plan still needs approval.
+ * The interactive picker starts from prior r2rea registrations plus agents
+ * detected here that r2rea can connect; the reviewed plan still needs approval.
  */
 const pickerClientIds = (
   defaultClientIds: readonly string[],

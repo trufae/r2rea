@@ -117,7 +117,7 @@ export class ClientConfigurationCleanupRollbackFailure extends RegularFileCleanu
 
 /** Configure one supported client's native stdio MCP registration shape. */
 /**
- * A profile agent file that defines REA is the user registration Kiro loads.
+ * A profile agent file that defines r2rea is the user registration Kiro loads.
  * Setup writes that file. More than one such file is unresolved.
  */
 const kiroRegistrationClient = async (
@@ -172,7 +172,7 @@ export const configureClientConfiguration = async (
       status: "failed",
       reason: "registration_ownership",
       detail:
-        "The running REA entrypoint could not be identified; run setup from an installed REA command.",
+        "The running r2rea entrypoint could not be identified; run setup from an installed r2rea command.",
     };
   if (client.configPathError !== undefined)
     return { status: "failed", reason: "path" };
@@ -415,7 +415,7 @@ const persistClientConfiguration = async ({
       };
     if (target.value) return { status: "failed", reason: "target_changed" };
   }
-  // A native OpenCode V2 entry replaces REA's legacy V1 entry, which would
+  // A native OpenCode V2 entry replaces r2rea's legacy V1 entry, which would
   // otherwise conflict with it.
   const legacyPath = legacyClientServerPath(
     parsed,
@@ -832,7 +832,7 @@ export const clientRefreshRefusal = async (
     if (discovered !== undefined)
       return {
         alignment: "unknown",
-        remediation: `${discovered.origin} sets ${discovered.settings.join(", ")} in REA's ${PRODUCT_IDENTITY.mcpServerKey} registration for ${client.configPath}; setup discovers ${discovered.settings.length === 1 ? "that setting" : "those settings"} from the installed providers and update does not, so REA cannot tell whether this registration is current. Run ${PRODUCT_IDENTITY.cliBinary} setup to check and refresh it.`,
+        remediation: `${discovered.origin} sets ${discovered.settings.join(", ")} in r2rea's ${PRODUCT_IDENTITY.mcpServerKey} registration for ${client.configPath}; setup discovers ${discovered.settings.length === 1 ? "that setting" : "those settings"} from the installed providers and update does not, so r2rea cannot tell whether this registration is current. Run ${PRODUCT_IDENTITY.cliBinary} setup to check and refresh it.`,
       };
     return refresh.value.refusal === undefined
       ? undefined
@@ -1124,7 +1124,7 @@ const inspectClientDocument = async (
   };
 };
 
-/** Setup cannot write around a read-only inline layer that overrides REA. */
+/** Setup cannot write around a read-only inline layer that overrides r2rea. */
 const inlineOverrideBlocker = (
   client: SetupClient,
   sources: readonly ClientConfigurationSource[],
@@ -1148,7 +1148,7 @@ const inlineOverrideRemediation = (
   client: SetupClient,
   origin: ClientInlineConfiguration["origin"],
 ): string =>
-  `${origin} overrides REA's ${PRODUCT_IDENTITY.mcpServerKey} registration in ${client.configPath}, and REA does not edit it. Remove the ${PRODUCT_IDENTITY.mcpServerKey} server from ${origin} or make it match, then rerun setup.`;
+  `${origin} overrides r2rea's ${PRODUCT_IDENTITY.mcpServerKey} registration in ${client.configPath}, and r2rea does not edit it. Remove the ${PRODUCT_IDENTITY.mcpServerKey} server from ${origin} or make it match, then rerun setup.`;
 
 /** A Cordis document setup cannot edit. */
 const dshEditabilityBlocker = (
@@ -1409,7 +1409,7 @@ const conflictFailure = (
   ...(backupPath === undefined ? {} : { backupPath }),
 });
 
-/** Whether REA's entry matches, no legacy entry remains, and no client disable list suppresses it. */
+/** Whether r2rea's entry matches, no legacy entry remains, and no client disable list suppresses it. */
 const registrationCurrent = (
   parsed: ClientConfigurationDocument,
   desired: unknown,
