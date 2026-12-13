@@ -3,15 +3,18 @@ import type { DoctorProviderCheck } from "../ports/DoctorProviderInspection.js";
 import { execFileOutput } from "../process/ExecFileOutput.js";
 
 const modules = z.array(z.object({ name: z.string().min(1) }));
-const inventory = z.tuple([modules, z.object({ bin: modules })]);
+const inventory = z.tuple([modules, z.object({ bin: modules }), modules]);
 
-// The two inventories have distinct namespaces. A loader alone does not
+// The three inventories have distinct namespaces. A loader alone does not
 // establish that the corresponding core commands are installed.
 const plugins = [
   ["r2hexpat", "hexpat", null, "ImHex patterns"],
   ["r2flutter", "r2flutter", null, "Flutter / Dart AOT"],
   ["r2hermes", "core_hbc", "hbc.bin", "React Native / Hermes bytecode"],
   ["r2unity", "r2unity", "r2unity", "Unity / IL2CPP"],
+  ["r2garlic", "r2garlic", "dex", "Android DEX / Dalvik"],
+  ["r2decomp", "decomp", null, "x86-64 / ARM64 pseudocode"],
+  ["r2zword", "r2zword", null, "Native pseudocode"],
 ] as const;
 
 export const readRadare2Inventory = async (
@@ -21,7 +24,7 @@ export const readRadare2Inventory = async (
 ): Promise<string> => {
   const { stdout } = await execFileOutput(
     executable,
-    ["-N", "-q", "-c", "Lcj", "-c", "iLj", "-"],
+    ["-N", "-q", "-c", "Lcj", "-c", "iLj", "-c", "oLj", "-"],
     {
       env: { ...environment },
       timeout: 10_000,
@@ -45,10 +48,10 @@ export const inspectRadare2Plugins = async (
   } as const;
   try {
     const lines = (await read()).trim().split(/\r?\n/u);
-    const [core, { bin }] = inventory.parse(
+    const [core, { bin }, io] = inventory.parse(
       lines.map((line): unknown => JSON.parse(line)),
     );
-    const entries = plugins.map(([name, command, loader, target]) => {
+    const corePlugins = plugins.map(([name, command, loader, target]) => {
       const coreLoaded = core.some((item) => item.name === command);
       const binLoaded =
         loader === null ? null : bin.some((item) => item.name === loader);
@@ -60,6 +63,16 @@ export const inspectRadare2Plugins = async (
             : "not listed";
       return { name, target, status, core: coreLoaded, bin: binLoaded };
     });
+    const frida = io.some((item) => item.name === "frida");
+    const entries = [
+      ...corePlugins,
+      {
+        name: "r2frida",
+        target: "Live process I/O (inventory only)",
+        status: frida ? "loaded" : "not listed",
+        io: frida,
+      },
+    ];
     return {
       ...advisory,
       detail:
@@ -73,7 +86,7 @@ export const inspectRadare2Plugins = async (
     return {
       ...advisory,
       detail:
-        "Optional plugin support is unknown. radare2 did not return a readable core and binary plugin list.",
+        "Optional plugin support is unknown. radare2 did not return a readable plugin list.",
       details: { plugins: null },
     };
   }

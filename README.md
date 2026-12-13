@@ -54,12 +54,25 @@ Use `r2rea execute-radare2-command FILE 'COMMAND'` or ask your agent to run
 | React Native bundle or `.hbc` file | [r2hermes](https://github.com/radareorg/r2hermes) | `iIj` identifies the format. If it reports Hermes bytecode, `pd:hf` lists functions. A bundle can also contain plain JavaScript. |
 | Unity IL2CPP `global-metadata.dat` | [r2unity](https://github.com/radareorg/r2unity) | `r2unity-ij` reports the metadata version and counts. Use `r2unity-cj` for classes or `r2unity-Sj` for assemblies. |
 | Files with a known binary layout | [r2hexpat](https://github.com/radareorg/r2hexpat) | `hexpatj /path/to/format.hexpat` reads the fields described by a trusted ImHex pattern. |
+| Android `classes.dex` | r2garlic | `pd:Gi` shows DEX information. |
+| Native code | r2decomp or r2zword | `pd:vd` supports x86-64 and ARM64. `pdw` gives a second pseudocode view with r2zword. |
 
 For example, to check a Flutter snapshot from the checkout, run
 `node scripts/rea.mjs execute-radare2-command ./libapp.so 'r2flutter -jH' --json`.
 Plugins run locally. Only use patterns you trust and that match the file.
 Keep track of patterns and companion files separately because the input digest
 covers only the selected file.
+
+### Other r2pm packages
+
+Use `r2pm -s` to browse the local package catalog and `r2pm -l` to list
+installed packages. The two lists can differ from what the running radare2
+loads. For example, doctor checks for the r2frida I/O plugin without opening a
+process. R2REA’s file commands take local files and do not attach to apps.
+
+Other useful packages to explore include `r2svd` for peripheral descriptions,
+`r2crash` for crash logs and `io-ewf` for EWF disk images. R2REA does not
+install these packages or verify that they work with your build.
 
 ## Testing
 

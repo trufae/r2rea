@@ -31,7 +31,7 @@ describe("inspectRadare2Provider", () => {
         runVersion: async () => ({ ok: true, stdout: versionOutput }),
         runInventory: async (command) => {
           expect(command).toBe("/selected/r2");
-          return '[{"name":"r2flutter"},{"name":"core_hbc"},{"name":"hexpat"}]\n{"bin":[{"name":"r2unity"},{"name":"hbc.bin"}]}\n';
+          return '[{"name":"r2flutter"},{"name":"core_hbc"},{"name":"hexpat"}]\n{"bin":[{"name":"r2unity"},{"name":"hbc.bin"}]}\n[{"name":"frida"}]\n';
         },
       },
     );
@@ -46,6 +46,10 @@ describe("inspectRadare2Provider", () => {
       { name: "r2flutter", status: "loaded" },
       { name: "r2hermes", status: "loaded", bin: true, core: true },
       { name: "r2unity", status: "partial", bin: true, core: false },
+      { name: "r2garlic", status: "not listed" },
+      { name: "r2decomp", status: "not listed" },
+      { name: "r2zword", status: "not listed" },
+      { name: "r2frida", status: "loaded", io: true },
     ]);
   });
 
