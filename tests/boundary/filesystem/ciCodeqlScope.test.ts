@@ -20,18 +20,9 @@ const configuration = z
     parse(await readFile(new URL("codeql/production.yml", github), "utf8")),
   );
 
-const triggerPathsSchema = z.object({
-  branches: z.array(z.string()),
-  "paths-ignore": z.array(z.string()),
-});
 const workflowDocument = z
   .object({
-    on: z.object({
-      push: triggerPathsSchema,
-      pull_request: triggerPathsSchema,
-      schedule: z.array(z.object({ cron: z.string() })),
-      workflow_dispatch: z.unknown(),
-    }),
+    on: z.strictObject({ workflow_dispatch: z.null() }),
     permissions: z.object({ contents: z.literal("read") }),
     concurrency: z.object({
       "cancel-in-progress": z.string(),
@@ -87,10 +78,6 @@ const matchesPatterns = (path: string, patterns: readonly string[]): boolean =>
 const excluded = (path: string): boolean =>
   matchesPatterns(path, configuration["paths-ignore"]);
 
-const triggerIgnored = (path: string): boolean =>
-  matchesPatterns(path, workflowDocument.on.push["paths-ignore"]) ||
-  matchesPatterns(path, workflowDocument.on.pull_request["paths-ignore"]);
-
 it.each([
   "tests/fixtures/fakeHopper.mjs",
   "tests/conformance/ghidra/riscv-checks.mjs",
@@ -107,7 +94,6 @@ it.each([
   "bridge/example_test.py",
 ])("excludes test-only input %s", (path) => {
   expect(excluded(path)).toBe(true);
-  expect(triggerIgnored(path)).toBe(true);
 });
 
 it.each([
@@ -131,7 +117,6 @@ it.each([
   ".github/actions/publish-mcp/action.yml",
 ])("retains production or release input %s", (path) => {
   expect(excluded(path)).toBe(false);
-  expect(triggerIgnored(path)).toBe(false);
 });
 
 it("retains all packaged entrypoints and the existing local-input threat model", async () => {
@@ -146,12 +131,6 @@ it("retains all packaged entrypoints and the existing local-input threat model",
       ),
     );
   expect(manifest.files.filter(excluded)).toEqual([]);
-  // Non-prose packaged files remain active triggers on main and pull requests.
-  expect(
-    manifest.files
-      .filter((path) => !path.endsWith(".md"))
-      .filter(triggerIgnored),
-  ).toEqual([]);
   expect(configuration["threat-models"]).toEqual(["local"]);
   // A narrow allowlist would silently drop new production roots. Explicitly
   // traverse the hidden configuration directory without excluding the root.
@@ -162,9 +141,6 @@ it("retains all packaged entrypoints and the existing local-input threat model",
 it("uses the scope in a bounded workflow gated on administrator activation", () => {
   expect(workflowDocument.concurrency["cancel-in-progress"]).toBe(
     "${{ github.event_name == 'pull_request' }}",
-  );
-  expect(workflowDocument.on.push["paths-ignore"]).toEqual(
-    workflowDocument.on.pull_request["paths-ignore"],
   );
   expect(workflowDocument.jobs.scope.if).toBe(
     "vars.REA_CODEQL_ADVANCED == 'true'",

@@ -1,25 +1,6 @@
 name: Native MCP registration
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "31 8 * * 2"
-  pull_request:
-    paths:
-      - ".github/workflows/real-client-registration.yml"
-      - ".nvmrc"
-      - "package*.json"
-      - "scripts/rea.mjs"
-      - "scripts/verify-*-client.mjs"
-      - "scripts/verify/clients/**"
-      - "scripts/lib/**"
-      - "src/application/*Client*.ts"
-      - "src/application/Setup*.ts"
-      - "src/cli/**"
-      - "src/composition/**"
-      - "src/config/**"
-      - "src/contracts/**"
-      - "src/server/**"
-      - "!src/**/*.test.ts"
 permissions:
   contents: read
 env:

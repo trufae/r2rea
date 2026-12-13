@@ -1,42 +1,6 @@
 name: CodeQL production
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - "tests/**"
-      - "scripts/fixtures/**"
-      - "scripts/verify/**"
-      - "scripts/verify-real-*.mjs"
-      - "scripts/verify-*-client.mjs"
-      - "**/*.test.*"
-      - "**/*.fixture.*"
-      - "**/test_*.py"
-      - "**/*_test.py"
-      - "**/*.md"
-      - "**/*.mermaid"
-      - "**/*.csv"
-      - "licenses/**"
-      - ".git-blame-ignore-revs"
-  pull_request:
-    branches: [main]
-    paths-ignore:
-      - "tests/**"
-      - "scripts/fixtures/**"
-      - "scripts/verify/**"
-      - "scripts/verify-real-*.mjs"
-      - "scripts/verify-*-client.mjs"
-      - "**/*.test.*"
-      - "**/*.fixture.*"
-      - "**/test_*.py"
-      - "**/*_test.py"
-      - "**/*.md"
-      - "**/*.mermaid"
-      - "**/*.csv"
-      - "licenses/**"
-      - ".git-blame-ignore-revs"
-  schedule:
-    - cron: "37 5 * * 1"
   workflow_dispatch:
 
 permissions:

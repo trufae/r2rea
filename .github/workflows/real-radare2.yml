@@ -2,26 +2,6 @@ name: Real radare2 provider
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - ".github/workflows/real-radare2.yml"
-      - "src/radare2/**"
-      - "src/domain/reverseEngineering.ts"
-      - "src/application/reverse/**"
-      - "src/contracts/radare2SessionToolContracts.ts"
-      - "src/contracts/reverseEngineeringToolContracts.ts"
-      - "src/contracts/toolContracts.ts"
-      - "src/contracts/toolEffects.ts"
-      - "src/composition/reverseEngineering.ts"
-      - "src/server/serviceToolBindings.ts"
-      - "src/server/createServer.ts"
-      - "src/cli/cliCommandRegistrations.ts"
-      - "src/cli/reverseEngineeringCommands.ts"
-      - "tests/boundary/providers/realRadare2Provider.test.ts"
-      - "tests/support/reverseEngineeringService.ts"
-      - "package.json"
-      - "package-lock.json"
-      - ".nvmrc"
 
 permissions:
   contents: read
@@ -32,7 +12,6 @@ concurrency:
 
 env:
   NODE_OPTIONS: --max-old-space-size=768
-  HUSKY: "0"
   REA_R2_REQUIRED: "1"
 
 jobs:

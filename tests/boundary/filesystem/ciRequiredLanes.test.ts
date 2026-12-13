@@ -387,7 +387,6 @@ it("exports every canonical scope with read authority for admission and keeps te
   const timings = z
     .object({
       on: z.object({
-        schedule: z.array(z.object({ cron: z.string() })),
         workflow_dispatch: z.unknown(),
         workflow_run: z.unknown().optional(),
       }),
@@ -409,7 +408,7 @@ it("exports every canonical scope with read authority for admission and keeps te
       parse(await readRepoFile("../../../.github/workflows/ci-timings.yml")),
     );
   expect(timings.on.workflow_run).toBeUndefined();
-  expect(timings.on.schedule).toHaveLength(1);
+  expect(Object.keys(timings.on)).toEqual(["workflow_dispatch"]);
   expect(timings.permissions).toEqual({
     contents: "read",
     actions: "read",
@@ -783,26 +782,15 @@ it("leaves cancellation ownership with CI so child lanes cannot cancel another t
   }
 });
 
-it.each([
-  ["ci.yml", null],
-  ["ci-full-pr.yml", { types: ["labeled"] }],
-  ["pr-title.yml", { types: ["opened", "synchronize", "reopened", "edited"] }],
-] as const)(
-  "admits PRs targeting stack branches in %s",
-  async (file, trigger) => {
-    const { on } = await workflow(file);
-    expect(on.pull_request).toEqual(trigger);
-    if (file === "ci.yml") expect(on.push).toEqual({ branches: ["main"] });
-  },
-);
+it("runs CI only by request", async () => {
+  const { on } = await workflow("ci.yml");
+  expect(Object.keys(on).sort()).toEqual(["workflow_call", "workflow_dispatch"]);
+});
 
 it("keeps fast feedback separate from complete qualification and release proof", async () => {
   const ci = z
     .object({
       on: z.object({
-        push: z.unknown(),
-        pull_request: z.unknown(),
-        schedule: z.array(z.object({ cron: z.string() })),
         workflow_call: z.object({
           inputs: z.object({
             source_sha: z.object({
@@ -841,11 +829,6 @@ it("keeps fast feedback separate from complete qualification and release proof",
       ),
     })
     .parse(parse(await readRepoFile("../../../.github/workflows/ci.yml")));
-  expect(ci.on.schedule).toEqual([
-    { cron: "23 1,5,7,11,13,17,19,23 * * *" },
-    { cron: "23 9,15,21 * * *" },
-    { cron: "23 3 * * *" },
-  ]);
   expect(ci.concurrency.group).toContain("'qualification' || 'feedback'");
   expect(ci.concurrency.group).toContain("inputs.source_sha ||");
   expect(ci.concurrency.group).toContain("github.ref");

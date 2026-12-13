@@ -2,162 +2,16 @@
 
 REA welcomes focused bug fixes, documentation improvements, tests, and reverse-engineering workflows. For large contract or architecture changes, explain the intended scope and link the relevant issue or design discussion.
 
-## Choosing a contribution
-
-Explain the concrete problem, keep related corrections together, and report
-verification and unavailable coverage. Contributions should justify their review
-and maintenance cost. Keep cosmetic polish with useful fixes; confusing or
-incorrect user instructions warrant standalone corrections. Collect other
-cosmetic-only suggestions in an issue rather than separate PRs.
-
-To fix a reproduced defect, use the [bug fix skill](.agents/skills/rea-bug-fix/SKILL.md)
-to trace it to the boundary that owns it, prove it with an independent
-regression, and remove what the fix supersedes.
-
-To add a file format to artifact inspection, use the
-[artifact format skill](.agents/skills/rea-artifact-format/SKILL.md) and the
-[artifact format guide](docs/development/artifact-formats.md).
-
-For provider wiring, start with
-[`src/composition/binary.ts`](src/composition/binary.ts) for deep candidates and
-the other `src/composition/` factories for tool services, including
-[`gpu.ts`](src/composition/gpu.ts) and [`model.ts`](src/composition/model.ts).
-Live Frida, Cutter, GDB and Rizin construction also uses shared composition
-factories. Start with [capability declarations](src/composition/capabilityDeclarations.ts)
-for catalog metadata and [service bindings](src/composition/capabilityServices.ts)
-for construction, availability and cleanup.
-Production factories construct fresh providers without starting engines or
-acquiring targets; optional adapter failures must preserve successful peers. Run
-`npm run verify:test-discovery` after adding or moving tests. Resolved import
-boundaries are checked by `npm run verify:module-boundaries`, included in lint.
-It also checks each top-level `src/` unit against its layer in
-[`scripts/lib/module-layers.mjs`](scripts/lib/module-layers.mjs) (a new
-directory must declare one) and against the counted outward, mutual,
-cross-provider and past-entry imports in
-`scripts/lib/module-layers.baseline.json`. Application, composition and the
-adapters import a provider through the entry files it declares in that table.
-A new entry file widens the provider's public surface. The baseline may only shrink: a
-change that removes such imports lowers it with
-`node scripts/verify-module-boundaries.mjs --shrink-layer-baseline`.
-
-Before retiring an alias or facade, trace runtime registration, dynamic imports,
-JavaScript verifiers, subprocess scripts, and packaged entrypoints as well as
-TypeScript references. Tests may be the last consumers of a superseded internal
-path; migrate their distinct assertions to the current production path before
-removing it. Preserve validation, lazy loading, caller policy, and resource
-acquisition and cleanup supplied by the old boundary. Published APIs, persisted
-formats, and independently versioned bridges require an explicit compatibility
-decision; an internal representation alone does not establish that obligation.
-See [interpreting boundary facts once](docs/development/tool-design.md#interpret-boundary-facts-once)
-for admission ownership and the distinction between repeated validation and
-independent checks.
-
-For analysis workflows and agent interfaces, follow the
-[performance priorities](AGENTS.md#performance). Explain the selected output
-scope, reuse/cache decisions, and relevant before/after measurements when these
-costs change.
-Use the [analysis optimization skill](.agents/skills/rea-analysis-optimization/SKILL.md)
-to locate provider and shared-workflow bottlenecks, preserve Evidence, and
-compare equivalent real tasks before claiming an improvement.
-
-When adding or changing an MCP tool, follow the [tool design guide](docs/development/tool-design.md) and preserve the canonical contracts and generated catalog.
-When adding or changing an admission ceiling, budget, or deadline, follow
-[analysis settings, limits, and recovery](docs/reference/limits-and-recovery.md)
-for the steps for adding a runtime setting and documenting recovery.
-
 ## Reporting issues
 
-Use the issue form that fits the report and keep it concise. For bugs, include
-the actual result, the shortest reproduction you ran, the tested version and
-environment, and the smallest useful output, artifact, screenshot, or source
-reference. Ground expected behavior in documentation, source, or a known-good
-version when available. State observed impact and frequency; keep untested scope
-and suspected causes explicit.
-
-Incomplete reports and intermittent failures are welcome. If a narrative answer
-or supporting evidence is unavailable, write `NOT_ENOUGH_INFO` and explain the
-gap. Clearly label source-only findings and proposed checks; do not claim runtime
-reproduction, measurements, or results you did not observe. A root-cause analysis or fix is not
-required to report a problem. Documentation reports should identify the relevant
-passage or missing guidance and explain the correction or confusion.
-
-Feature and design proposals can start with a problem and desired outcome.
-Examples, prior art, and measurements help when available; ideas without them
-are welcome. Maintainers can investigate reports and help resolve open questions.
+Include a minimal reproducer and the output of the relevant checks. Remove
+private data and credentials before sharing logs.
 
 ## Pull request ownership and readiness
 
-AI-assisted contributions are welcome. Every PR must have a human owner who
-takes responsibility for the complete change, including code, tests,
-documentation, and claims produced with AI assistance. The PR author is the
-owner unless another human is named in the PR and explicitly accepts ownership.
-These requirements also apply to maintainer-authored PRs.
-
-Before requesting maintainer review, the human owner must:
-
-- Review the final diff and relevant existing code. Be able to explain the
-  problem, the chosen approach, how it fits REA, and meaningful edge cases.
-- Provide evidence that the change works. Summarize what was checked, the
-  observed results, and meaningful gaps in the PR body. Use focused tests,
-  representative CLI/MCP output, CI artifacts, screenshots, or other checks
-  appropriate to the change. For fixes, show the original failure and why the
-  regression coverage catches it when practical. Documentation-only changes
-  can use source, link, or rendered-document checks. Label source-derived
-  conclusions and proposed checks accurately; never report an unrun check as
-  passing. Follow the [verification requirements](#development-feedback-and-pr-verification)
-  for required checks and real-provider coverage.
-- Complete the **Author readiness** declaration in the PR template, explicitly
-  stating that the PR is ready for initial review, unless the PR author is
-  exempt from the declaration as listed below.
-
-Keep the PR description concise and current. Explain the problem, observable
-outcome, approach, and useful evidence; link long logs or put them in optional
-details. Address actionable automated review findings and explain disagreements.
-Human ownership and review remain required when CI or an automated reviewer
-reports success. Readiness requests maintainer review; it does not grant scope
-approval, permission to merge, or a review date.
-
-Pull request titles must match the Conventional Commits check in
-[`.github/workflows/pr-title.yml`](.github/workflows/pr-title.yml):
-
-```text
-/^(?:feat|fix|docs|refactor|perf|test|build|ci|chore|revert)(?:\([a-z0-9._/-]+\))?!?: .+/u
-```
-
-For example, `feat: add historical source import` passes; the type `style` and
-an uppercase scope fail.
-
-Draft status is optional. Draft PRs may request early feedback with open questions
-and incomplete checks. Agents preserve the current draft status unless asked to
-change it; missing readiness declarations or later updates do not require a PR
-to become a draft.
-
-Leave the readiness declaration unchecked until the human owner has completed
-it. The declaration records initial readiness; later pushes do not invalidate
-it or require another human sign-off. AI agents must leave human declarations to
-the human owner and must not attest to a human review on their behalf.
-
-Maintainers review the **Author readiness** declaration in the PR body. PRs
-authored by @morluto, @kaoru0822-kitauji, @N0zoM1z0, @gensokyo-dev, or
-@vincentkoc are exempt from the declaration. Their human ownership, review,
-and evidence responsibilities above still apply. Existing PRs can copy the
-**Author readiness** section from the current template.
-
-When an open PR may overlap another open change or a recently landed fix, note
-the related PR, issue, or commit in the description or a comment as soon as the
-overlap is known. Prefer one clear pointer over repeated status updates.
-
-If an overlapping change merges while a PR awaits review, link that commit on
-the open PR and state what remains useful. Rebase or otherwise align with the
-current base when the remaining work is still wanted, narrow the PR to the
-uncovered portion, or close it when the change is fully superseded, then update
-the description and validation. Maintainers may also note the expected
-disposition (rebase, narrow, or close) when they land or recognize an
-overlapping fix.
-
-Maintainers may return a PR to the author or close it when the problem is
-unsupported, validation is missing, or the owner cannot explain the change.
-Contributors are responsible for completing this work before requesting review.
+Describe what changes and how you checked it. Call out any untested platforms
+or providers. Use a Conventional Commit subject and mark breaking changes with
+`!` or a `BREAKING CHANGE:` footer.
 
 ## Contribution scope
 
@@ -280,11 +134,8 @@ catalogs, documentation projections, or managed verification evidence. Turbo
 caches deterministic builds and static checks across Git worktrees. After a package, lockfile, or managed-skill version change, run
 `npm run metadata:generate` before building.
 
-Dependabot proposes updates for the npm lockfiles, website Python requirements,
-and GitHub Actions. Review dependency changes and run the checks relevant to
-their consumers. For dependencies maintained outside Dependabot, including
-`third_party/` and the HTTP/3 lab's pinned requirements, the maintainer should
-review upstream security advisories when updating or using them. Preserve source
+Review dependency changes and run checks relevant to their consumers.
+Preserve source
 and version provenance, update license notices when needed, and report which
 verification was actually repeated. The lab requirements describe a recorded
 environment; a dependency update does not verify the revised environment.
@@ -432,41 +283,10 @@ rather than the generated pages.
 
 ## Development feedback and PR verification
 
-For routine merges, wait for the required checks to pass for the current PR
-revision. Administrators retain an override for deliberate maintainer recovery.
-If `main` is broken, prioritize a focused repair before updating affected PRs.
-
-Select checks for the behavior changed. For a source edit:
-
-```bash
-npm run test:focused -- src/config.test.ts
-npm run check:fast
-```
-
-`test:local` runs source tests without building. `check:changed` combines cached
-static checks with source tests affected since the merge base with `origin/main`.
-Import-graph selection can miss runtime registration, bridges, and generated data;
-select relevant boundary tests explicitly. See [testing](docs/development/testing.md#developer-commands)
-for commands, test placement, pruning, and real-provider prerequisites.
-
-Before requesting review, run relevant tests and `npm run check`; add
-`npm run docs:check` when contracts or generated metadata change. Record the
-checks and unavailable coverage. CI owns the full deterministic suite and
-coverage. `npm run check:pr` is an optional broad local suite for large changes or
-CI diagnosis; it reuses build and static-check outputs while running the test
-suite fresh, including the fast Python producer checks. Packaging/setup/distribution changes additionally require
-`npm run verify:package` and `npm pack --dry-run`; provider changes require the
-matching real-provider lane. State which host/provider workflows ran.
-
-For CI/test correctness, drift, or performance investigations, use the
-[`rea-ci-tests-audit` contributor skill](.agents/skills/rea-ci-tests-audit/SKILL.md).
-It guides reproduction and comparable measurements before changing checks.
-
-`docs:check` also runs the onboarding example consistency suite for README-only
-changes.
-
-Run `npm run format`, `npm run check:fast` and `npm run verify:advertised-schemas`
-when you need those checks.
+Run checks locally as needed. CI, release and website workflows are manual.
+No reviewer assignment, title validation or scheduled maintenance runs on this
+repository. Use `npm run check:fast` for local feedback and `npm run check:pr`
+for a broader check.
 
 ### Generated files and command ownership
 

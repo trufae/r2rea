@@ -17,8 +17,6 @@ import { isGitAncestor } from "./git-ancestry.mjs";
 // workflows' release, publication and self-hosted runner safeguards.
 const GUARDED_WORKFLOWS = new Set([
   ".github/workflows/codeql.yml",
-  ".github/workflows/pr-title.yml",
-  ".github/workflows/ci-full-pr.yml",
   ".github/workflows/release.yml",
   ".github/workflows/release-recovery.yml",
   ".github/workflows/release-abandon.yml",
