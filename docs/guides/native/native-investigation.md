@@ -153,7 +153,7 @@ rea procedure-references /absolute/path/to/program my_function --provider ghidra
 
 Use `rea inspect-analysis-view` with that bundle as an `evidence-file` source to
 page it without reopening the target. This command requires a provider supporting
-`procedure_references`; Kuna currently reports that capability unavailable.
+`procedure_references`. With radare2, incoming references cover the entry address.
 
 Ghidra regex searches use Java Pattern semantics. If compiling or matching a
 pattern exhausts the engine's stack, REA returns a resource constraint and
@@ -283,7 +283,7 @@ being mistaken for the function entry. Identity failures are reported as
 Neither failure discards usable pseudocode, and names are not parsed from it.
 A provider answer without pseudocode is an error item that keeps that
 observation's own `limitations`, so a reason the provider reported for that
-entry, such as a Kuna export failure or a missing body, stays with the item.
+entry, such as a missing body, stays with the item.
 Null pseudocode is `capability_unavailable`; empty or non-text pseudocode is
 `unreadable_output`. Provider failures keep their typed error. Successful items
 also keep their own observation's limitations, so repeated selectors that the
@@ -498,7 +498,7 @@ from the environment that starts REA; changing that environment needs a restart.
 In MCP, `regex.matching_deadline_ms` overrides the deadline for newly accepted
 searches without restarting REA. A deadline failure names the effective
 milliseconds, known source, default, and maximum. The worker old-generation heap
-does not raise it. IDA and Kuna use these same regex controls; Ghidra's Java
+does not raise it. radare2 uses these same regex controls. Ghidra's Java
 matcher does not. The worker
 heap request is `REA_REGEX_WORKER_HEAP_REQUEST_MIB`, a decimal integer from
 7 to 16384 MiB. Unset uses 128 MiB. A request below 7 MiB aborts the worker
@@ -665,8 +665,7 @@ admitted before the stop is retained as partial Evidence with a located unknown
 at the stopping read. A successful seed without a native def-use
 model still returns its procedure and an explicit coverage unknown. An unrecorded
 facet stays unknown; when the provider explicitly reports unavailability, the trace
-retains its reason. REA's Kuna provider explicitly reports that it does not supply
-native def-use observations. A new trace can retry failed selectors.
+retains its reason. A new trace can retry failed selectors.
 
 Paging and traversal completeness are separate facts. `page_truncated` means the
 page omits retained nodes, and the edges they source, before `offset` or after
@@ -948,7 +947,7 @@ call reports `artifact_changed`. A target that cannot be opened, or a
 symlinked, non-regular or changing target, fails the call instead of reporting
 tool facts without an encryption status.
 
-Ghidra, Hopper, IDA and Kuna results on a Mach-O target carry the same
+Ghidra, Hopper and radare2 results on a Mach-O target carry the same
 limitation for the analyzed slice. VM ranges appear only for a fresh Ghidra
 import of a thin file; other programs state input-file offsets only, with the
 reason their addresses are not established, and when the engine chose a slice

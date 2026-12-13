@@ -7,7 +7,6 @@ import type {
 } from "../domain/binaryTargetTypes.js";
 import { HopperProvider } from "../hopper/HopperProvider.js";
 import { hopperLoaderArgsForTarget } from "../hopper/HopperAnalysisProfile.js";
-import { KunaProvider } from "../kuna/KunaProvider.js";
 import { silentLogger } from "../logger.js";
 import { ghidraProfileInstallationHost as host } from "./GhidraInstallation.fixture.js";
 import { GhidraProvider } from "./GhidraProvider.js";
@@ -169,7 +168,7 @@ describe("Ghidra Xtensa .xtensa.info admission", () => {
     expect(windows.inspectTargetSupport(target()).status).toBe("unsupported");
   });
 
-  it("names Xtensa when Hopper and Kuna decline it", () => {
+  it("names Xtensa when Hopper declines it", () => {
     const hopper = new HopperProvider(configFor(), silentLogger, {}, "linux");
     const hopperSupport = hopper.inspectTargetSupport(target());
     expect(hopperSupport).toMatchObject({
@@ -181,10 +180,6 @@ describe("Ghidra Xtensa .xtensa.info admission", () => {
     expect(hopperLoaderArgsForTarget(target())).toMatchObject({
       ok: false,
       error: { message: expect.stringMatching(/xtensa/iu) },
-    });
-    expect(new KunaProvider({}).inspectTargetSupport(target())).toMatchObject({
-      status: "unsupported",
-      code: "architecture_unsupported",
     });
   });
 });

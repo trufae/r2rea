@@ -45,7 +45,7 @@ uses a fixture JAR and simulated JDK; it does not establish real JADX behavior.
 Update history omits an unknown old or new value instead of using null
 (the explicit unbounded Ghidra value).
 
-Regex controls apply to IDA, Hopper and Kuna's supervised ECMAScript matcher.
+Regex controls apply to the supervised ECMAScript matcher used by radare2 and Hopper.
 Ghidra uses its own Java matcher and is excluded from these controls. IDA's bound
 client and capability descriptions consume the same accepted configuration.
 WASM passes its effective deadline separately from caller parameters, preserving

@@ -23,7 +23,6 @@ export const EXTERNAL_TOOL_ABOUT = {
     "Hopper Disassembler is a reverse-engineering app for macOS and Linux that turns compiled programs into readable code; REA works with its free demo mode, which has the vendor's demo limits. Setting it up installs the Hopper app.",
   jadx: "JADX is an open-source tool that turns Android apps back into readable Java code; setting it up downloads its jadx-headless-mcp JAR and needs a full Java JDK.",
   jeb: "JEB is PNF Software's reverse-engineering tool for Android apps and native code; using it needs JEB installed and running its MCP server.",
-  kuna: "Kuna is an open-source decompiler, shipped as one kuna executable, that turns compiled programs into readable code; setting it up installs that executable.",
   mitmproxy:
     "mitmdump is part of mitmproxy, an open-source tool for capturing and reading web traffic; setting it up installs mitmproxy.",
   objdump:

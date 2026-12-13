@@ -58,7 +58,6 @@ const selectedProviderEnvironment = (home: string) => ({
   JAVA_HOME: join(home, "offline-jdk"),
   REA_IDA_MCP_CONFIG: join(home, "offline-ida.json"),
   REA_JADX_MCP_JAR: join(home, "offline-jadx.jar"),
-  REA_KUNA_COMMAND: join(home, "offline-kuna"),
   REA_ADB_PATH: join(home, "offline-adb"),
   REA_APKTOOL_COMMAND: join(home, "offline-apktool"),
   REA_TSHARK_COMMAND: join(home, "offline-tshark"),

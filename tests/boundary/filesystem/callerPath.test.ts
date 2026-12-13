@@ -33,8 +33,8 @@ it("resolves absolute POSIX paths independently of an unavailable cwd", () => {
   });
   try {
     expect(
-      absoluteCallerPath("/cache//rea/kuna/.", { platform: "linux" }),
-    ).toBe("/cache/rea/kuna/");
+      absoluteCallerPath("/cache//r2rea/engine/.", { platform: "linux" }),
+    ).toBe("/cache/r2rea/engine/");
     expect(
       absoluteCallerPath("sample", { cwd: "/explicit", platform: "linux" }),
     ).toBe("/explicit/sample");

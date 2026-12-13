@@ -1009,18 +1009,16 @@ selector and distinguishes null from empty text. The MCP tool additionally
 supports `detail: "summary"` on its first call to retain the complete source
 without returning the body inline; see [native investigation](../guides/native/native-investigation.md).
 
-Configure [Hopper or Ghidra](installation.md#hopper), the
-[IDA adapter](../providers/ida-provider.md), or [Kuna](../kuna-provider.md) before analyzing a
-native target. Substitute
+Install [radare2](../../README.md#native-analysis) before analyzing a native target. Substitute
 your target, search text and function name or address in these examples:
 
 ```bash
-r2rea analyze /absolute/path/to/program --provider ghidra --json
-r2rea search /absolute/path/to/program "search" --provider ghidra --json
-r2rea function /absolute/path/to/program main --provider ghidra --json
-r2rea decompile /absolute/path/to/program 0x1000 --provider ghidra --json
-r2rea xrefs /absolute/path/to/program 0x1000 --provider ghidra --json
-r2rea trace /absolute/path/to/program "search" --provider ghidra --json
+r2rea analyze /absolute/path/to/program --provider radare2 --json
+r2rea search /absolute/path/to/program "search" --provider radare2 --json
+r2rea function /absolute/path/to/program main --provider radare2 --json
+r2rea decompile /absolute/path/to/program 0x1000 --provider radare2 --json
+r2rea xrefs /absolute/path/to/program 0x1000 --provider radare2 --json
+r2rea trace /absolute/path/to/program "search" --provider radare2 --json
 ```
 
 `analyze` and `inspect` share the native overview workflow. `function` returns
@@ -1084,7 +1082,7 @@ invalid existing registration; they do not establish target support. `target`
 entries record a refused kind, format, architecture, or role. An availability-only
 message describes the recorded rejections without claiming that every provider
 is unconfigured or that target support is known.
-For Hopper, Ghidra, IDA, JADX, and Kuna, run
+For radare2, run
 `r2rea doctor --provider ID --json` to diagnose the selected engine;
 `--provider desktop_build` checks the desktop application build host instead of
 an analysis engine. Other adapters,
@@ -1197,7 +1195,7 @@ session's implicit document replayable. `xrefs` with a symbol name resolves the
 name through the provider first, so pass the address to replay without starting
 it.
 
-A provider that declares its results live, such as Hopper, IDA and Kuna, is
+A provider that declares its results live, such as radare2, is
 observed again on every call. With `--snapshot`, such a result carries the
 limitation `Not saved for snapshot replay: <provider> declares this result
 live ...`; the snapshot still records its Evidence.
@@ -1275,7 +1273,7 @@ checks its binding to the target, provider and profile.
 
 Evidence `provider` identifies the producer of the observation. Optional
 `provider_selection` records the captured selection of a fresh Hopper, Ghidra,
-IDA, or Kuna execution, including candidate availability, target support, and
+or radare2 execution, including candidate availability, target support, and
 rejection codes. The execution must match the selected native provider and its
 known profile facts. Unknown version or profile facts remain unknown.
 

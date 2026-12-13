@@ -90,22 +90,6 @@ export const NUMERIC_LIMIT_REGISTRY = [
       "Passed to the JVM as -Xmx when the JADX worker process starts. A running JVM does not adopt a new heap size.",
   },
   {
-    name: "REA_KUNA_CACHE_MAX_BYTES",
-    update_mode: "restart",
-    policy: "restart-only",
-    read: "startup",
-    reason:
-      "Sizes the Kuna project cache when that cache is constructed for the provider. An existing cache does not resize from a later value.",
-  },
-  {
-    name: "REA_KUNA_JOBS",
-    update_mode: "restart",
-    policy: "restart-only",
-    read: "startup",
-    reason:
-      "Selects the Kuna worker-pool width when the provider builds its run slots. The pool is not resized for a process that is already running.",
-  },
-  {
     name: "REA_MCP_DOCTOR_DEADLINE_MS",
     update_mode: "restart",
     policy: "restart-only",

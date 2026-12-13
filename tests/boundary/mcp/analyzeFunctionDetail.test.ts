@@ -251,7 +251,7 @@ it("defaults to a retained summary and strips delivery detail before the provide
 });
 
 it("keeps value-flow counts unknown in the default summary when the provider records none", async () => {
-  // IDA and Kuna dossiers carry native_value_flow: null.
+  // These dossiers carry native_value_flow: null.
   const { client } = await connect(true, {
     ...dossier,
     native_value_flow: null,

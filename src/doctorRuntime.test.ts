@@ -540,72 +540,6 @@ it("omits REA_JADX_MCP_JAR from the provider registration environment when it is
   expect(environment).not.toHaveProperty("REA_JADX_MCP_JAR");
 });
 
-it("shares one parsed IDA registration between timeout-budget and doctor projections", async () => {
-  const root = await createTestTempDirectory("rea-ida-registration-fact-");
-  const registration = join(root, "registration.json");
-  await writeFile(
-    registration,
-    JSON.stringify({ command: "fixture", protocol: "native", timeoutMs: 3210 }),
-  );
-  const host = createSystemDoctorHost({ REA_IDA_MCP_CONFIG: registration });
-  try {
-    expect(
-      await host.resolveProviderRequestBudget?.("ida", {
-        REA_IDA_MCP_CONFIG: registration,
-      }),
-    ).toEqual(ok(3210));
-    await writeFile(registration, "not JSON anymore");
-    const inspections = await host.providerInspections?.([]);
-    expect(inspections?.find(({ id }) => id === "ida")).toMatchObject({
-      configured: true,
-      available: true,
-      checks: [{ name: "registration", ok: true }],
-    });
-  } finally {
-    await host.close?.();
-  }
-});
-
-it("carries a validated REA_KUNA_COMMAND into the provider registration environment", async () => {
-  expect(DOCTOR_PROVIDER_IDS).toContain("kuna");
-  const root = await createTestTempDirectory("rea-kuna-registration-");
-  const kuna = join(root, "kuna");
-  await writeFile(kuna, "#!/bin/sh\nprintf 'kuna 1.833\\n'\n", { mode: 0o700 });
-
-  const inspections = await createSystemDoctorHost({
-    REA_KUNA_COMMAND: kuna,
-    REA_KUNA_CACHE_DIR: join(root, "cache"),
-  }).providerInspections?.([]);
-
-  expect(inspections?.find(({ id }) => id === "kuna")).toMatchObject({
-    available: true,
-    providerVersion: "1.833",
-  });
-  expect(providerRegistrationEnvironment(inspections ?? [])).toMatchObject({
-    REA_KUNA_COMMAND: kuna,
-    REA_KUNA_CACHE_DIR: join(root, "cache"),
-  });
-});
-
-it("does not save inherited cache defaults into a Kuna registration", async () => {
-  const root = await createTestTempDirectory("rea-kuna-inherited-");
-  const home = join(root, "home");
-  await mkdir(home, { recursive: true });
-  const kuna = join(root, "kuna");
-  await writeFile(kuna, "#!/bin/sh\nprintf 'kuna 1.833\\n'\n", { mode: 0o700 });
-
-  const inspections = await createSystemDoctorHost({
-    HOME: home,
-    XDG_CACHE_HOME: join(root, "xdg"),
-    REA_KUNA_COMMAND: kuna,
-  }).providerInspections?.([]);
-
-  const environment = providerRegistrationEnvironment(inspections ?? []);
-  expect(environment).toMatchObject({ REA_KUNA_COMMAND: kuna });
-  expect(environment).not.toHaveProperty("HOME");
-  expect(environment).not.toHaveProperty("XDG_CACHE_HOME");
-});
-
 const dshRegistrationHeader = [
   "- insert:",
   "    - id: r2rea-mcp",
@@ -670,7 +604,7 @@ test.each(["native", "legacy user alias"] as const)(
       command: [process.execPath, CURRENT_ENTRYPOINT_PATH, "mcp"],
     };
     const setting = {
-      REA_KUNA_COMMAND: join(project, "unavailable-provider"),
+      REA_R2_COMMAND: join(project, "unavailable-provider"),
     };
     if (layout === "legacy user alias") {
       await writeFile(direct, JSON.stringify({ mcp: { r2rea: launcher } }));
@@ -696,7 +630,7 @@ test.each(["native", "legacy user alias"] as const)(
     });
     try {
       const inspections = await host.providerInspections?.(["opencode"]);
-      expect(inspections?.find(({ id }) => id === "kuna")).toMatchObject({
+      expect(inspections?.find(({ id }) => id === "radare2")).toMatchObject({
         configured: null,
         available: null,
         registrationEnvironment: {},
@@ -785,37 +719,6 @@ test("decides whether an unresolved setting is one the probe actually reads", ()
       "linux",
     ),
   ).toBe(false);
-  // Kuna's cache root falls back to XDG_CACHE_HOME off Darwin and to HOME.
-  expect(settingAffectsProbe("kuna", "XDG_CACHE_HOME", {}, "linux")).toBe(true);
-  expect(settingAffectsProbe("kuna", "XDG_CACHE_HOME", {}, "darwin")).toBe(
-    false,
-  );
-  expect(
-    settingAffectsProbe(
-      "kuna",
-      "HOME",
-      { REA_KUNA_CACHE_DIR: "/opt/cache" },
-      "linux",
-    ),
-  ).toBe(false);
-  // Only cache-location defaults are decided by a literal cache directory; an
-  // unresolved command or timeout still leaves the probe's answer unknown.
-  expect(
-    settingAffectsProbe(
-      "kuna",
-      "REA_KUNA_COMMAND",
-      { REA_KUNA_CACHE_DIR: "/opt/cache" },
-      "linux",
-    ),
-  ).toBe(true);
-  expect(
-    settingAffectsProbe(
-      "kuna",
-      "REA_KUNA_JOBS",
-      { REA_KUNA_CACHE_DIR: "/opt/cache" },
-      "linux",
-    ),
-  ).toBe(true);
 });
 
 test("lets a selected client keep the terminal settings its registration omits", async () => {
@@ -1282,172 +1185,6 @@ test("keeps a Qwen PATH expression unresolved for provider readiness", async () 
     await host.close?.();
   }
 });
-
-it.each(["REA_KUNA_COMMAND", "REA_KUNA_JOBS", "USERPROFILE"] as const)(
-  "keeps unresolved %s unknown when it affects Kuna readiness",
-  async (unknown) => {
-    const home = await createTestTempDirectory("rea-dsh-kuna-unknown-");
-    const kuna = join(home, "kuna");
-    await writeFile(kuna, "#!/bin/sh\nprintf 'kuna 1.833\\n'\n", {
-      mode: 0o700,
-    });
-    await mkdir(join(home, ".dsh"), { recursive: true });
-    await writeFile(
-      join(home, ".dsh/cordis.patch.yml"),
-      [
-        ...dshRegistrationHeader,
-        ...(unknown === "USERPROFILE"
-          ? ["          HOME: ''", "          USERPROFILE: !!js caller.home"]
-          : [`          REA_KUNA_CACHE_DIR: ${join(home, "cache")}`]),
-        `          REA_KUNA_COMMAND: ${unknown === "REA_KUNA_COMMAND" ? "!!js caller.command" : kuna}`,
-        ...(unknown === "REA_KUNA_JOBS"
-          ? ["          REA_KUNA_JOBS: !!js caller.jobs"]
-          : []),
-        "",
-      ].join("\n"),
-    );
-    const host = createSystemDoctorHost({ HOME: home });
-    try {
-      const inspections = await host.providerInspections?.(["dsh"]);
-      expect(inspections?.find(({ id }) => id === "kuna")).toMatchObject({
-        configured: unknown === "REA_KUNA_COMMAND" ? null : true,
-        available: null,
-        checks: [expect.objectContaining({ classification: "unknown" })],
-      });
-    } finally {
-      await host.close?.();
-    }
-  },
-);
-
-it.each([
-  { platform: "linux", absoluteCache: true, available: true },
-  { platform: "linux", absoluteCache: false, available: null },
-  { platform: "darwin", absoluteCache: true, available: null },
-] as const)(
-  "checks the selected Kuna cache on $platform with absolute cache=$absoluteCache",
-  async ({ platform, absoluteCache, available }) => {
-    const home = await createTestTempDirectory("rea-dsh-kuna-cache-");
-    const command = join(home, "kuna");
-    const cache = join(home, "cache");
-    await writeFile(command, "#!/bin/sh\nprintf 'kuna 1.833\\n'\n", {
-      mode: 0o700,
-    });
-    await mkdir(join(home, ".dsh"));
-    await writeFile(
-      join(home, ".dsh/cordis.patch.yml"),
-      [
-        ...dshRegistrationHeader,
-        "          HOME: !!js caller.home",
-        `          XDG_CONFIG_HOME: ${JSON.stringify(join(home, "config"))}`,
-        `          XDG_CACHE_HOME: ${JSON.stringify(absoluteCache ? cache : "relative")}`,
-        `          REA_KUNA_COMMAND: ${JSON.stringify(command)}`,
-      ].join("\n"),
-    );
-    const host = createSystemDoctorHost({ HOME: home }, undefined, {
-      platform,
-      architecture: "x64",
-    });
-    try {
-      const inspections = await host.providerInspections?.(["dsh"]);
-      const inspection = inspections?.find(({ id }) => id === "kuna");
-      expect(inspection).toMatchObject({ configured: true, available });
-      if (available)
-        expect(inspection?.checks).toContainEqual(
-          expect.objectContaining({
-            name: "cache",
-            ok: true,
-            details: expect.objectContaining({
-              cache_root: join(cache, "r2rea", "kuna"),
-            }),
-          }),
-        );
-      else
-        expect(inspection?.checks).toContainEqual(
-          expect.objectContaining({
-            classification: "unknown",
-            detail: expect.stringContaining("HOME"),
-          }),
-        );
-    } finally {
-      await host.close?.();
-    }
-  },
-);
-
-it("probes Kuna when only the unused client PATH is unresolved", async () => {
-  const home = await createTestTempDirectory("rea-dsh-doctor-kuna-path-");
-  const kuna = join(home, "kuna");
-  await writeFile(kuna, "#!/bin/sh\nprintf 'kuna 1.833\\n'\n", { mode: 0o700 });
-  await mkdir(join(home, ".dsh"), { recursive: true });
-  await writeFile(
-    join(home, ".dsh/cordis.patch.yml"),
-    [
-      ...dshRegistrationHeader,
-      "          PATH: !!js caller.path",
-      `          REA_KUNA_COMMAND: ${JSON.stringify(kuna)}`,
-      `          REA_KUNA_CACHE_DIR: ${JSON.stringify(join(home, "cache"))}`,
-      "",
-    ].join("\n"),
-  );
-  const host = createSystemDoctorHost({ HOME: home });
-  try {
-    const inspections = await host.providerInspections?.(["dsh"]);
-    expect(inspections?.find(({ id }) => id === "kuna")).toMatchObject({
-      configured: true,
-      available: true,
-      providerVersion: "1.833",
-    });
-  } finally {
-    await host.close?.();
-  }
-});
-
-test.skipIf(process.platform !== "win32")(
-  "reports Kuna's Windows limitation when the client PATH is unresolved",
-  async () => {
-    const home = await createTestTempDirectory("rea-dsh-doctor-kuna-windows-");
-    await mkdir(join(home, ".dsh"), { recursive: true });
-    await writeFile(
-      join(home, ".dsh/cordis.patch.yml"),
-      [
-        ...dshRegistrationHeader,
-        "          PATH: !!js caller.path",
-        `          REA_KUNA_COMMAND: ${JSON.stringify(join(home, "kuna.exe"))}`,
-        "",
-      ].join("\n"),
-    );
-    const host = createSystemDoctorHost({ HOME: home, USERPROFILE: home });
-    try {
-      const inspections = await host.providerInspections?.(["dsh"]);
-      expect(inspections?.find(({ id }) => id === "kuna")).toMatchObject({
-        configured: true,
-        available: false,
-        checks: [
-          expect.objectContaining({
-            code: "unsupported_host",
-            classification: "unsupported_host",
-          }),
-        ],
-      });
-    } finally {
-      await host.close?.();
-    }
-  },
-);
-
-test.each([
-  [{}, true],
-  [{ HOME: "/selected/home" }, false],
-  [{ REA_KUNA_CACHE_DIR: "/selected/cache" }, false],
-])(
-  "tracks USERPROFILE only when Kuna's home fallback needs it: %j",
-  (environment, expected) => {
-    expect(
-      settingAffectsProbe("kuna", "USERPROFILE", environment, "linux"),
-    ).toBe(expected);
-  },
-);
 
 it("composes the macOS Hopper Python probe outside the shared doctor host", async () => {
   const composed = createSystemDoctorHost({});

@@ -19,11 +19,6 @@ import {
   inspectSystemGhidraProvider,
 } from "./ghidra/GhidraDoctor.js";
 import {
-  KUNA_DOCTOR_SETTINGS,
-  inspectKunaProvider,
-  kunaSettingAffectsProbe,
-} from "./kuna/KunaDoctor.js";
-import {
   RADARE2_DOCTOR_SETTINGS,
   inspectRadare2Provider,
   radare2SettingAffectsProbe,
@@ -262,7 +257,6 @@ const readSelectedRegistration = async (
 const PROVIDER_SETTINGS: Readonly<Record<string, readonly string[]>> = {
   ghidra: GHIDRA_DOCTOR_SETTINGS,
   jadx: JADX_DOCTOR_SETTINGS,
-  kuna: KUNA_DOCTOR_SETTINGS,
   radare2: RADARE2_DOCTOR_SETTINGS,
 };
 
@@ -293,8 +287,6 @@ export const settingAffectsProbe = (
         read("GHIDRA_INSTALL_DIR") === undefined ||
         read("JAVA_HOME") === undefined
       );
-    case "kuna":
-      return kunaSettingAffectsProbe(name, environment, platform);
     case "radare2":
       return radare2SettingAffectsProbe(name, environment, platform);
     default:
@@ -332,7 +324,6 @@ const PROVIDER_CONFIGURATION_KEYS: Readonly<Record<string, string>> = {
   radare2: "REA_R2_COMMAND",
   ghidra: "GHIDRA_INSTALL_DIR",
   jadx: "REA_JADX_MCP_JAR",
-  kuna: "REA_KUNA_COMMAND",
 };
 
 const providerConfigurationPresent = (
@@ -341,7 +332,7 @@ const providerConfigurationPresent = (
 ): boolean => {
   const key = PROVIDER_CONFIGURATION_KEYS[id];
   const value = key === undefined ? undefined : environment[key];
-  return value !== undefined && (id !== "kuna" || value.length > 0);
+  return value !== undefined;
 };
 
 const unresolvedProvider = (
@@ -576,12 +567,6 @@ export const createSystemDoctorHost = (
         inspectionEnvironment,
         platform,
       );
-      const kunaUnresolved = unresolvedProvider(
-        "kuna",
-        unresolved,
-        inspectionEnvironment,
-        platform,
-      );
       const radare2Unresolved = unresolvedProvider(
         "radare2",
         unresolved,
@@ -621,17 +606,6 @@ export const createSystemDoctorHost = (
                       host,
                       inspectionSignal,
                     ),
-                ),
-            kunaUnresolved !== undefined
-              ? Promise.resolve(kunaUnresolved)
-              : withProbeResourceScope(
-                  resourceScope,
-                  "kuna-doctor",
-                  (probeScope) =>
-                    inspectKunaProvider(inspectionEnvironment, platform, {
-                      resourceScope: probeScope,
-                      signal: inspectionSignal,
-                    }),
                 ),
             probeRadare2(),
           ]);

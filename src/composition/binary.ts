@@ -1,3 +1,4 @@
+import type { AnalysisProviderCandidate } from "../ports/AnalysisProvider.js";
 import { Radare2Provider } from "../radare2/Radare2Provider.js";
 import type { SessionLimitationDelivery } from "../application/binary/SessionLimitationContext.js";
 import type { AnalysisSettingsReader } from "../domain/analysisSettings.js";
@@ -8,7 +9,6 @@ import type { AppConfig } from "../config/types.js";
 import type { BinarySession } from "../application/binary/BinarySession.js";
 import { HopperProvider } from "../hopper/HopperProvider.js";
 import { GhidraProvider } from "../ghidra/GhidraProvider.js";
-import { KunaProvider } from "../kuna/KunaProvider.js";
 import type { Logger } from "pino";
 import {
   auxiliaryAnalysisProviderDeclarations,
@@ -69,26 +69,20 @@ const composeDeepBinarySession = (
   const platform = HOST_PLATFORM.platform;
   const environment = snapshotEnvironment(selectedEnvironment, platform);
   const radare2 = new Radare2Provider(environment, config);
-  // Only an explicit legacy configuration can bring up another native engine
-  // while its remaining operations are being migrated.
-  const providers =
-    config.analysisProvider === "auto" || config.analysisProvider === "radare2"
-      ? [radare2]
-      : [
-          radare2,
-          new HopperProvider(
-            config,
-            logger,
-            environment,
-            platform,
-            LINUX_HOPPER_LAUNCHER_VERIFICATION,
-          ),
-          new GhidraProvider(config, logger, environment),
-          new KunaProvider(environment, {
-            regexMatchingDeadline: config.regexMatchingDeadline,
-            regexWorkerHeapRequest: config.regexWorkerHeapRequest,
-          }),
-        ];
+  // Only explicitly requested legacy workflows may start a second engine.
+  const providers: AnalysisProviderCandidate[] = [radare2];
+  if (config.analysisProvider === "ghidra")
+    providers.push(new GhidraProvider(config, logger, environment));
+  if (config.analysisProvider === "hopper")
+    providers.push(
+      new HopperProvider(
+        config,
+        logger,
+        environment,
+        platform,
+        LINUX_HOPPER_LAUNCHER_VERIFICATION,
+      ),
+    );
   const auxiliaryDeclarations = auxiliaryAnalysisProviderDeclarations(
     environment,
     platform,

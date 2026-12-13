@@ -220,17 +220,7 @@ cliTest.skipIf(process.platform === "win32")(
         name.startsWith(".rea-skill-"),
       ),
     ).toEqual([]);
-    const cacheRelative =
-      process.platform === "darwin"
-        ? "Library/Caches/r2rea/kuna"
-        : process.platform === "linux"
-          ? ".cache/r2rea/kuna"
-          : undefined;
-    const cacheDirectories = [
-      ".r2rea/cache",
-      ".r2rea/state",
-      ...(cacheRelative === undefined ? [] : [cacheRelative]),
-    ];
+    const cacheDirectories = [".r2rea/cache", ".r2rea/state"];
     for (const relative of cacheDirectories) {
       await mkdir(join(selected, relative), { recursive: true });
       await mkdir(join(root, relative), { recursive: true });

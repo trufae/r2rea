@@ -1123,7 +1123,7 @@ describe("interactive setup completion", () => {
           "  clients: {},",
           "  doctor: {",
           "    healthy: true,",
-          '    availableProviders: ["hopper", "ghidra", "radare2", "jadx", "kuna"],',
+          '    availableProviders: ["hopper", "ghidra", "radare2", "jadx"],',
           "    checks: [],",
           "  },",
           "}, {});",
@@ -1133,7 +1133,7 @@ describe("interactive setup completion", () => {
     );
 
     expect(stderr).toContain(
-      "Deep analysis: Hopper, Ghidra, radare2, JADX, and Kuna",
+      "Deep analysis: Hopper, Ghidra, radare2, and JADX",
     );
     expect(stderr).not.toContain("Radare2");
     expect(stderr).not.toContain("Jadx");

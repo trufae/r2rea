@@ -341,7 +341,7 @@ it("does not treat a map it could not read as absent", () => {
 });
 
 it("does not classify an unresolved Qwen expression as a differing literal", () => {
-  const servers = { r2rea: { env: { REA_KUNA_COMMAND: "${KUNA}" } } };
+  const servers = { r2rea: { env: { REA_R2_COMMAND: "${R2}" } } };
   const parsed = jsonRegistrationDocument(servers);
   expect(
     recordedProviderSettings(
@@ -350,12 +350,12 @@ it("does not classify an unresolved Qwen expression as a differing literal", () 
         name: "qwen_code",
         registrationProfile: supportedClientRegistrationProfile("qwen_code"),
       },
-      { REA_KUNA_COMMAND: "/opt/kuna" },
+      { REA_R2_COMMAND: "/opt/radare2" },
       "linux",
     ),
   ).toEqual({
     unrecorded: [],
     differing: [],
-    unresolved: ["REA_KUNA_COMMAND"],
+    unresolved: ["REA_R2_COMMAND"],
   });
 });

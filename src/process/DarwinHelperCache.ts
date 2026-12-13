@@ -50,7 +50,7 @@ const STICKY = 0o1000;
 
 /** Per-user namespace REA owns for the compiled Darwin ownership helper. */
 export const defaultDarwinHelperCacheDirectory = (home: string): string =>
-  appendCallerPath(home, "Library/Caches/rea/process-helper", "darwin");
+  appendCallerPath(home, "Library/Caches/r2rea/process-helper", "darwin");
 
 /**
  * Only the default toolchain shares a helper: a caller-selected compiler or

@@ -72,8 +72,6 @@ const environmentSchemas: Readonly<Record<string, z.ZodType<number, string>>> =
     REA_DEBUGGER_MAX_COMMAND_OUTPUT_BYTES: debuggerMaxCommandOutputBytesSchema,
     REA_HOPPER_CALLER_SCAN_BUDGET_MS: providerStartupTimeoutSchema,
     REA_JEB_MCP_TIMEOUT_MS: providerStartupTimeoutSchema,
-    REA_KUNA_PROJECT_TIMEOUT_MS: providerStartupTimeoutSchema,
-    REA_KUNA_TIMEOUT_MS: providerStartupTimeoutSchema,
     REA_PWNTOOLS_MAX_INPUT_BYTES: pwntoolsInputBytesSchema,
     REA_PRODUCER_OUTPUT_BYTES: producerOutputBytesSchema,
     REA_WINDOWS_CHANGE_TIME_DRIFT_MS: windowsChangeTimeDriftMsSchema,

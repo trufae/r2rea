@@ -601,7 +601,7 @@ it("preserves string search qualifications in trace matches without fabricating 
 it("retains each same-address string encoding and reuses the address reference observation", async () => {
   const calls: string[] = [];
   const baseline = provider({ calls });
-  // Kuna's canonical inventory identity includes the encoding at each address.
+  // The fixture's canonical inventory identity includes the encoding at each address.
   const rows = ["ascii", "utf8", "utf16"].map((encoding) => ({
     address: "0x10",
     value: "hello",

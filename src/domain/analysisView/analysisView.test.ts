@@ -167,7 +167,7 @@ it("projects a compact analyze_function summary that validates and retains the d
 
 it("keeps omitted optional dossier records unknown in the analyze_function summary", () => {
   const dossier = functionDossierSchema.parse(ghidraFunctionDossier());
-  // The fixture omits unresolved_calls and Swift literals, as IDA and Kuna
+  // The fixture omits unresolved_calls and Swift literals, as providers with partial results
   // dossiers and non-Swift targets do: their counts are unknown, not zero.
   const omitted = projectAnalysisView(nativeParent(dossier), {
     kind: "summary",
@@ -223,7 +223,7 @@ it("keeps value-flow counts unknown when value flow is unrecorded or unavailable
     value_flow_parameters: null,
     value_flow_parameter_uses: null,
   };
-  // IDA and Kuna dossiers record no value flow at all.
+  // These dossiers record no value flow at all.
   const unrecorded = projectAnalysisView(
     nativeParent({ ...dossier, native_value_flow: null }),
     { kind: "summary" },
@@ -281,7 +281,7 @@ it("keeps value-flow counts unknown when value flow is unrecorded or unavailable
 });
 
 it("keeps provider-unavailable facets unknown in the analyze_function summary", () => {
-  // A Kuna-style dossier: empty rows with explicit unavailability for several facets.
+  // A partial dossier: empty rows with explicit unavailability for several facets.
   const dossier = functionDossierSchema.parse(ghidraFunctionDossier());
   const unsupported = {
     ...dossier,
@@ -293,13 +293,16 @@ it("keeps provider-unavailable facets unknown in the analyze_function summary", 
       ...dossier.facet_availability,
       comments: {
         available: false,
-        reason: "Kuna exports no analyst comments.",
+        reason: "The provider exports no analyst comments.",
       },
       references: {
         available: false,
         reason: "This provider does not report typed references.",
       },
-      cfg: { available: false, reason: "Kuna exports no basic blocks." },
+      cfg: {
+        available: false,
+        reason: "The provider exports no basic blocks.",
+      },
     },
   };
   const summary = projectAnalysisView(nativeParent(unsupported), {
@@ -323,9 +326,9 @@ it("keeps provider-unavailable facets unknown in the analyze_function summary", 
       },
     },
     unknowns: expect.arrayContaining([
-      "comments unavailable: Kuna exports no analyst comments.",
+      "comments unavailable: The provider exports no analyst comments.",
       "references unavailable: This provider does not report typed references.",
-      "cfg unavailable: Kuna exports no basic blocks.",
+      "cfg unavailable: The provider exports no basic blocks.",
     ]),
   });
   // A dossier that declares nothing reports null availability and plain counts.

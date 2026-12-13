@@ -34,7 +34,7 @@ describe("Linux publisher cache approval", () => {
     async (valid) => {
       const host = Object.assign(new FakeSetupHost("linux"), {
         linuxHopperReleaseCache: valid
-          ? ok("/caller/cache/rea/hopper-releases")
+          ? ok("/caller/cache/r2rea/hopper-releases")
           : err(
               new HopperReleaseError(
                 "verification_unavailable",
@@ -48,7 +48,7 @@ describe("Linux publisher cache approval", () => {
         expect(
           result.plannedActions.find(({ kind }) => kind === "install_hopper")
             ?.detail,
-        ).toContain("/caller/cache/rea/hopper-releases/<launcher-sha256>");
+        ).toContain("/caller/cache/r2rea/hopper-releases/<launcher-sha256>");
       else
         expect(result).toMatchObject({
           status: "needs_human",

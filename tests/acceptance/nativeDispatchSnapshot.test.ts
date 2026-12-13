@@ -25,8 +25,6 @@ const nativeDispatchEnvironment = () => ({
   GHIDRA_INSTALL_DIR: "/rea-unconfigured-deep-provider/ghidra",
   JAVA_HOME: "/rea-unconfigured-deep-provider/java",
   REA_IDA_MCP_CONFIG: "/rea-unconfigured-deep-provider/ida-mcp.json",
-  REA_KUNA_COMMAND: "/rea-unconfigured-deep-provider/kuna",
-  REA_KUNA_CACHE_DIR: "/rea-unconfigured-deep-provider/kuna-cache",
 });
 
 cliTest.skipIf(process.platform !== "darwin")(

@@ -11,9 +11,10 @@ we started R2REA so we could develop and try out those ideas independently.
 
 Here’s what we’re changing.
 
-- **One analysis engine.** We’re moving workflows to radare2 and its plugins.
-  The goal is to remove support for other analysis tools once their workflows
-  have radare2 equivalents. Some inherited integrations are still present.
+- **One analysis engine.** R2REA uses radare2 by default for native analysis.
+  We removed the IDA and Kuna adapters and moved one-shot Rizin commands to
+  radare2. We’re retiring other integrations as their workflows move to
+  radare2 and its plugins.
 - **Less maintenance.** No mandatory Git hooks or exact Node.js version.
   Upstream automation is opt-in, and `npm test` runs a smaller radare2 suite.
 - **Room to experiment.** Try the same file and question in R2REA and REA.
@@ -52,6 +53,7 @@ r2rea list-procedures ./program
 r2rea instructions ./program main
 r2rea decompile ./program main
 r2rea function ./program main
+r2rea procedure-references ./program main --direction outgoing
 ```
 
 In MCP, open the file with `open_binary`. Procedure and string searches,

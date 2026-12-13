@@ -107,7 +107,7 @@ it.each(["alpha", "beta"])(
 );
 
 it("offers a bound cleanup retry only while that cleanup remains incomplete", () => {
-  const plain = new ProviderCleanupError("kuna", ["staging"], {
+  const plain = new ProviderCleanupError("radare2", ["staging"], {
     reason: "stop unproven",
   });
   const unbound = projectAnalysisError(plain);
@@ -117,7 +117,7 @@ it("offers a bound cleanup retry only while that cleanup remains incomplete", ()
   );
   expect(unbound.remediation.action).not.toContain(RETRY_ACTION);
 
-  const retained = new ProviderCleanupError("kuna", ["staging"], {
+  const retained = new ProviderCleanupError("radare2", ["staging"], {
     reason: "stop unproven",
   }).bindCleanupRetry(CLOSE_RETRY);
   const offered = projectAnalysisError(retained);
@@ -142,7 +142,7 @@ it("offers a bound cleanup retry only while that cleanup remains incomplete", ()
 
 it("keeps a retry offer with the owner of the composed resources", () => {
   const primary = new AnalysisCancelledError("procedure_assembly");
-  const retained = new ProviderCleanupError("kuna", ["staging"], {
+  const retained = new ProviderCleanupError("radare2", ["staging"], {
     reason: "stop unproven",
   }).bindCleanupRetry(CLOSE_RETRY);
   const composed = analysisErrorWithCleanupFailure(

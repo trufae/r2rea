@@ -9,7 +9,7 @@ import {
 import { err } from "../../domain/result.js";
 import { SessionRuntimeAvailability } from "./SessionRuntimeAvailability.js";
 
-const provider = { id: "kuna", name: "Kuna", version: "1" } as const;
+const provider = { id: "radare2", name: "Radare2", version: "1" } as const;
 const inspect = {
   operation: "list_strings",
   provider,
@@ -61,14 +61,14 @@ it.each([undefined, "Restore the fixture runtime."])(
 
 it("records the repair a runtime refusal publishes", () => {
   const availability = new SessionRuntimeAvailability();
-  const remediation = "Restart Kuna from a host that provides its SDK.";
+  const remediation = "Restart radare2 from a host that provides the engine.";
   const changed = availability.observe(
     availability.dispatch(),
     inspect,
     [inspect],
     err(
       new AnalysisCapabilityUnavailableError(
-        "kuna",
+        "radare2",
         "list_strings",
         "the selected provider is unavailable",
         { remediationAction: remediation },
@@ -78,7 +78,7 @@ it("records the repair a runtime refusal publishes", () => {
   expect(changed).toBe(true);
   expect(availability.entries.get("list_strings")).toEqual({
     reason:
-      "Provider kuna cannot execute list_strings: the selected provider is unavailable",
+      "Provider radare2 cannot execute list_strings: the selected provider is unavailable",
     remediation,
   });
 });
@@ -98,7 +98,7 @@ it.each([
       [inspect, decode],
       err(
         new AnalysisCapabilityUnavailableError(
-          "kuna",
+          "radare2",
           "list_strings",
           "first refusal",
           activeRepair === undefined ? {} : { remediationAction: activeRepair },
@@ -111,7 +111,7 @@ it.each([
       [inspect, decode],
       err(
         new AnalysisCapabilityUnavailableError(
-          "kuna",
+          "radare2",
           "search_strings",
           "second refusal",
           {
@@ -126,7 +126,7 @@ it.each([
     // The reason stays the one the active failure published, so its repair must
     // stay with it instead of being replaced by the incoming sibling report.
     expect(availability.entries.get("list_strings")).toEqual({
-      reason: "Provider kuna cannot execute list_strings: first refusal",
+      reason: "Provider radare2 cannot execute list_strings: first refusal",
       ...(activeRepair === undefined ? {} : { remediation: activeRepair }),
     });
   },
@@ -134,14 +134,14 @@ it.each([
 
 it("keeps the repair out of the recorded reason", () => {
   const availability = new SessionRuntimeAvailability();
-  const remediation = "Restart Kuna from a host that provides its SDK.";
+  const remediation = "Restart radare2 from a host that provides the engine.";
   availability.observe(
     availability.dispatch(),
     inspect,
     [inspect],
     err(
       new AnalysisCapabilityUnavailableError(
-        "kuna",
+        "radare2",
         "list_strings",
         "the selected provider is unavailable",
         {

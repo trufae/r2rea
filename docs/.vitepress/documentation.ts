@@ -595,7 +595,6 @@ export const documentationSections = [
         "/raw-binary",
         "providers/",
       ),
-      guideAtRoute("IDA provider", "/ida-provider", "providers/"),
       guideAtRoute(
         "JEB instrumentation and analysis",
         "/jeb-analysis",
@@ -603,7 +602,6 @@ export const documentationSections = [
       ),
       guideAtRoute("GameCube DOL analysis through Ghidra", "/ghidra-dol"),
       guideAtRoute("PowerPC ELF analysis through Ghidra", "/ghidra-ppc"),
-      guideAtRoute("Kuna provider", "/kuna-provider"),
       guideAtRoute(
         "Reverse-engineering tool integrations",
         "/reverse-engineering-tools",

@@ -6,7 +6,6 @@ export const DOCTOR_PROVIDER_IDS = [
   "hopper",
   "ghidra",
   "jadx",
-  "kuna",
   "radare2",
   DESKTOP_BUILD_PROVIDER_ID,
 ] as const;

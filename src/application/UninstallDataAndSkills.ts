@@ -1,14 +1,5 @@
-import {
-  appendCallerPath,
-  hasParentTraversal,
-} from "../filesystem/callerPath.js";
+import { appendCallerPath } from "../filesystem/callerPath.js";
 import { basename, dirname } from "node:path";
-import { reportedSystemCode } from "../kernel/reportedSystemCode.js";
-import {
-  defaultKunaCacheDirectory,
-  sameLexicalDirectory,
-  withinLexicalDirectory,
-} from "../filesystem/cacheDirectory.js";
 import { isEnoentError } from "./ClientConfigPath.js";
 import { defaultDarwinHelperCacheDirectory } from "../process/DarwinHelperCache.js";
 import { linuxHopperReleaseCacheDirectory } from "./LinuxHopperCacheDirectory.js";
@@ -36,28 +27,6 @@ export const purgeSelectedData = async (
 ): Promise<readonly UninstallItem[]> => {
   const items: UninstallItem[] = [];
   const directories: string[] = [];
-  let custom: string | undefined;
-  if (platform === "darwin" || platform === "linux") {
-    const defaultCache = defaultKunaCacheDirectory(environment, platform, home);
-    directories.push(defaultCache);
-    custom = environment.REA_KUNA_CACHE_DIR;
-    // Lexical spellings identify the default namespace for reporting.
-    // Removal still uses the owned-path checks below. Other selections
-    // remain separately reported without resolving symbolic links.
-    if (
-      custom !== undefined &&
-      custom !== defaultCache &&
-      !sameLexicalDirectory(custom, defaultCache, platform)
-    )
-      items.push(
-        item(
-          "kuna-custom-cache",
-          "retained",
-          `Caller-selected Kuna cache ${custom} was retained because purge does not establish ownership of that entire directory.`,
-        ),
-      );
-    else custom = undefined;
-  }
   // The ownership helper cache has no caller-selected location to retain.
   if (platform === "darwin")
     directories.push(defaultDarwinHelperCacheDirectory(home));
@@ -66,69 +35,18 @@ export const purgeSelectedData = async (
     if (hopper.ok) directories.push(hopper.value);
     else items.push(item("hopper-releases", "failed", hopper.error.message));
   }
-  // Resolve selections before a managed namespace removal can delete cwd.
-  // A namespace that contains the caller-selected cache is kept whole, so
-  // the retained report is true.
-  const reaRoot = appendCallerPath(home, ".rea");
-  // A spelling with `..` is judged only where the filesystem resolves it,
-  // because collapsing it lexically is wrong after a symbolic link.
-  // `undefined` means the location could not be established.
-  const resolve = async (path: string): Promise<string[] | undefined> => {
-    const lexical = hasParentTraversal(path) ? [] : [path];
-    if (fileSystem.realpath === undefined)
-      return lexical.length === 0 ? undefined : lexical;
-    try {
-      return [...lexical, await fileSystem.realpath(path)];
-    } catch (cause: unknown) {
-      const code = reportedSystemCode(cause);
-      return code === "ENOENT" || code === "ENOTDIR" ? lexical : undefined;
-    }
-  };
-  const selections = custom === undefined ? [] : await resolve(custom);
-  const purge = async (root: string, names: readonly string[]) => {
-    const kept: { readonly name: string; readonly unknown: boolean }[] = [];
-    for (const name of names) {
-      const targets = await resolve(appendCallerPath(root, name));
-      // An unestablished selection or namespace may contain the selection,
-      // so it is kept rather than treated as absent.
-      const contains =
-        custom !== undefined &&
-        (selections === undefined ||
-          targets === undefined ||
-          targets.some((target) =>
-            selections.some((selection) =>
-              withinLexicalDirectory(selection, target, platform),
-            ),
-          ));
-      if (contains)
-        kept.push({
-          name,
-          unknown: selections === undefined || targets === undefined,
-        });
-    }
-    const keptItems = kept.map(({ name, unknown }) =>
-      item(
-        name,
-        "retained",
-        unknown
-          ? `${appendCallerPath(root, name)} was retained because purge could not establish whether it contains the caller-selected Kuna cache ${custom}.`
-          : `${appendCallerPath(root, name)} was retained because it contains the caller-selected Kuna cache ${custom}, which purge does not remove.`,
-      ),
-    );
-    const owned = names.filter(
-      (name) => !kept.some((entry) => entry.name === name),
-    );
-    return async () => [
-      ...keptItems,
-      ...(await purgeManagedData(root, fileSystem, owned)),
-    ];
-  };
-  const reaPlan = await purge(reaRoot, ["cache", "state"]);
-  const plans: (() => Promise<readonly UninstallItem[]>)[] = [];
+  // Legacy upstream caches and caller-selected provider directories are
+  // outside the fork's ownership, even if they still exist on this host.
+  const root = appendCallerPath(home, ".r2rea");
+  items.unshift(
+    ...(await purgeManagedData(root, fileSystem, ["cache", "state"])),
+  );
   for (const directory of directories)
-    plans.push(await purge(dirname(directory), [basename(directory)]));
-  items.unshift(...(await reaPlan()));
-  for (const plan of plans) items.push(...(await plan()));
+    items.push(
+      ...(await purgeManagedData(dirname(directory), fileSystem, [
+        basename(directory),
+      ])),
+    );
   return items;
 };
 

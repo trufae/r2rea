@@ -26,7 +26,7 @@ import { registerCliScopeCleanup } from "./cliResources.js";
 
 /** Where one invocation may retain over-budget Evidence, and how much. */
 export interface CliEvidenceRetention {
-  /** The private per-user directory, `rea/evidence` under the cache root. */
+  /** The private per-user directory, `r2rea/evidence` under the cache root. */
   readonly directory: string;
   /** Total bytes the directory may hold; above 0. */
   readonly capBytes: number;

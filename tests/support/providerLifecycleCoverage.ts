@@ -740,54 +740,6 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
       ),
     },
   },
-  kuna: {
-    ownership: "process",
-    stages: {
-      launch: covered(
-        test(
-          "tests/boundary/providers/kuna/kunaSelectedCommand.test.ts",
-          "uses the selected Kuna launcher and its sibling producer for readiness and commands",
-        ),
-        test(
-          "tests/boundary/providers/kuna/kunaProvider.test.ts",
-          "refuses to launch an executable replaced after the target was opened",
-        ),
-      ),
-      handshake: ONE_SHOT,
-      operation: covered(
-        test(
-          "tests/boundary/providers/kuna/kunaIndependentDecompileMcp.test.ts",
-          "runs a cold independent request without starting a project export",
-        ),
-      ),
-      cancel: covered(
-        test(
-          "tests/boundary/providers/kuna/kunaCommandCancellation.test.ts",
-          "keeps cancellation output and primary reason while exact command cleanup is retried",
-        ),
-        test(
-          "tests/boundary/providers/kuna/kunaProvider.test.ts",
-          "stops waiting for the export when the caller cancels, without abandoning it",
-        ),
-      ),
-      cleanup: covered(
-        test(
-          "tests/boundary/providers/kuna/kunaPublicationCleanup.test.ts",
-          "preserves the original failed export when staging cleanup also fails",
-        ),
-        test(
-          "tests/boundary/providers/kuna/kunaProjectCache.test.ts",
-          "keeps staging owned when a cancelled Kuna process cannot be proven stopped",
-        ),
-      ),
-      retry: covered(
-        test(
-          "tests/boundary/providers/kuna/kunaProvider.test.ts",
-          "keeps reporting a failed close and succeeds once a retry proves the stop",
-        ),
-      ),
-    },
-  },
   "mitmproxy-native-tnetstring": historicalCapture(
     covered(
       test(

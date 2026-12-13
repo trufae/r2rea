@@ -3,7 +3,6 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { expect } from "vitest";
 import { cliTest } from "../../support/cli/cliFixture.js";
-import { processHasStopped } from "../../support/process/observePosixProcess.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { writeJadxJarInventory } from "../../fixtures/android/jadxJar.js";
 import { observeOwnedProcessGroups } from "../../../src/process/ProcessOwnershipObservation.js";
@@ -14,20 +13,10 @@ import {
 
 const PROBE_DEADLINE_MS = 10_000;
 
-cliTest.skipIf(!["darwin", "linux"].includes(process.platform)).for(
-  (["jadx", "kuna"] as const).flatMap((provider) =>
-    (
-      [
-        ["SIGINT", 130],
-        ["SIGTERM", 143],
-      ] as const
-    ).map(([signal, expected]) => ({
-      provider,
-      signal,
-      expected,
-    })),
-  ),
-)(
+cliTest.skipIf(!["darwin", "linux"].includes(process.platform)).for([
+  { provider: "jadx", signal: "SIGINT", expected: 130 },
+  { provider: "jadx", signal: "SIGTERM", expected: 143 },
+] as const)(
   "doctor preserves $signal for $provider after logging and joined prerequisite cleanup",
   async ({ provider, signal, expected }, { processes }) => {
     const root = await createTestTempDirectory("rea-doctor-cancel-");
@@ -40,9 +29,8 @@ cliTest.skipIf(!["darwin", "linux"].includes(process.platform)).for(
     await writeJadxJarInventory(jar);
     // No real provider runs. Announce only the selected prerequisite probe;
     // informational Ghidra checks can call the same configured Java first.
-    const executable =
-      provider === "kuna" ? join(root, "kuna") : join(jdk, "bin", "java");
-    const probeArgument = provider === "kuna" ? "--version" : "--list-modules";
+    const executable = join(jdk, "bin", "java");
+    const probeArgument = "--list-modules";
     await writeFile(
       executable,
       `#!${process.execPath}
@@ -63,10 +51,8 @@ setTimeout(() => process.exit(99), 20000);
         env: {
           PATH: process.env.PATH,
           HOME: join(root, "home"),
-          JAVA_HOME: provider === "jadx" ? jdk : join(root, "missing-jdk"),
-          ...(provider === "jadx"
-            ? { REA_JADX_MCP_JAR: jar }
-            : { REA_KUNA_COMMAND: executable }),
+          JAVA_HOME: jdk,
+          REA_JADX_MCP_JAR: jar,
           GHIDRA_INSTALL_DIR: join(root, "missing-ghidra"),
           REA_LOG_LEVEL: "silent",
         },
@@ -98,50 +84,31 @@ setTimeout(() => process.exit(99), 20000);
         )
         .toBe(true);
       const readyRecord: unknown = JSON.parse(await readFile(ready, "utf8"));
-      // JADX publishes a UUID. Kuna publishes an opaque
-      // `rea-kuna-version-<uuid>` token. Both are required: JSON.stringify
-      // drops an undefined REA_PROCESS_RUN_ID, and that omission must fail.
-      const observed =
-        provider === "jadx"
-          ? z
-              .strictObject({
-                pid: z.number().int().positive(),
-                runId: z.string().uuid(),
-                at: z.number(),
-              })
-              .parse(readyRecord)
-          : z
-              .strictObject({
-                pid: z.number().int().positive(),
-                runId: z.string().min(1),
-                at: z.number(),
-              })
-              .parse(readyRecord);
-      if (provider === "jadx") {
-        ownership = {
-          leaderPid: observed.pid,
-          processGroupId: observed.pid,
-          runId: observed.runId,
-        };
-      }
+      const observed = z
+        .strictObject({
+          pid: z.number().int().positive(),
+          runId: z.string().uuid(),
+          at: z.number(),
+        })
+        .parse(readyRecord);
+      ownership = {
+        leaderPid: observed.pid,
+        processGroupId: observed.pid,
+        runId: observed.runId,
+      };
       child.kill(signal);
       await expect.poll(() => child.exitCode).not.toBeNull();
       // Without cancellation, doctor would end when the probe's own deadline
-      // (JadxJavaProbe and KunaInstallation: 10 s from its start) stopped it.
+      // (JadxJavaProbe: 10 s from its start) stopped it.
       expect(Date.now() - observed.at).toBeLessThan(PROBE_DEADLINE_MS);
       const result = await closed;
       expect(JSON.parse(stdout)).toMatchObject({ code: "cancelled" });
-      if (ownership !== undefined) {
-        const groups = await observeOwnedProcessGroups(ownership.runId, [
-          ownership.processGroupId,
-        ]);
-        expect(groups.get(ownership.processGroupId)).toEqual({
-          state: "empty",
-        });
-      } else {
-        // Do not invent a group owner from the probe PID.
-        expect(await processHasStopped(observed.pid)).toBe(true);
-      }
+      const groups = await observeOwnedProcessGroups(ownership.runId, [
+        ownership.processGroupId,
+      ]);
+      expect(groups.get(ownership.processGroupId)).toEqual({
+        state: "empty",
+      });
       expect(result, stderr).toEqual({ code: expected, signal: null });
     } finally {
       try {

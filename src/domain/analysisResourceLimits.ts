@@ -309,11 +309,6 @@ export const MAXIMUM_BRIDGE_MAX_REPLY_BYTES = NODE_MAX_STRING_LENGTH;
 /** MCP client SDK default request timeout. JEB uses it when the setting is unset. */
 export const DEFAULT_JEB_MCP_TIMEOUT_MS = 60_000;
 
-/** Kuna project export and whole-program scans. */
-export const DEFAULT_KUNA_PROJECT_TIMEOUT_MS = 30 * 60 * 1000;
-/** One Kuna function decompile. */
-export const DEFAULT_KUNA_FUNCTION_TIMEOUT_MS = 120_000;
-
 /** Pwntools artifact admission when producer_limits.input_bytes is omitted. */
 export const DEFAULT_PWNTOOLS_MAX_INPUT_BYTES = 32 * 1024 * 1024;
 export const MAXIMUM_PWNTOOLS_MAX_INPUT_BYTES = 1024 * 1024 * 1024;

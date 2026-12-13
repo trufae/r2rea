@@ -53,7 +53,7 @@ const selectedProviders = {
     Promise.resolve([
       inspection("ghidra", { GHIDRA_INSTALL_DIR: "/opt/ghidra" }),
       inspection("jadx", { REA_JADX_MCP_JAR: "/opt/jadx.jar" }),
-      inspection("kuna", { REA_KUNA_COMMAND: "/opt/kuna" }, false),
+      inspection("radare2", { REA_R2_COMMAND: "/opt/radare2" }, false),
     ]),
 };
 const CHECK = "registration_environment:cursor";

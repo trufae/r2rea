@@ -118,7 +118,7 @@ describe("top-level module layers", () => {
           upward: {
             "native -> application": 2,
             "gdb -> application": 2,
-            "kuna -> application": 1,
+            "radare2 -> application": 1,
           },
           cycles: ["application <-> native", "application <-> gdb"],
         },

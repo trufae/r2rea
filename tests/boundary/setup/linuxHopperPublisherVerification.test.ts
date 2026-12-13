@@ -150,7 +150,7 @@ it.each([undefined, "", "/selected/cache", "relative/cache"])(
     else
       expect(selected).toEqual({
         ok: true,
-        value: join(setting || "/caller/home/.cache", "rea/hopper-releases"),
+        value: join(setting || "/caller/home/.cache", "r2rea/hopper-releases"),
       });
   },
 );
@@ -168,7 +168,9 @@ portableTar.each(["HOME", "XDG_CACHE_HOME"] as const)(
     await symlink(join(physical, "child"), join(directory, "alias"), "dir");
     const selected = `${directory}/alias/..`;
     const suffix =
-      setting === "HOME" ? ".cache/rea/hopper-releases" : "rea/hopper-releases";
+      setting === "HOME"
+        ? ".cache/r2rea/hopper-releases"
+        : "r2rea/hopper-releases";
     const expected = `${physical}/${suffix}/${f.release.main_exe_hash}`;
     const decoy = `${directory}/${suffix}/${f.release.main_exe_hash}`;
     await mkdir(decoy, { recursive: true });

@@ -13,7 +13,7 @@ walks through setup for your computer and agent; this page is the full reference
 | Install the Cursor Marketplace plugin | [Cursor Marketplace](#cursor-marketplace)                                                                           |
 | Run unreleased code                   | [Run REA from a checkout](#run-rea-from-a-checkout)                                                                 |
 | Diagnose one task                     | [Scoped readiness checks](#check-readiness-for-your-task)                                                           |
-| Configure an analysis engine          | [Hopper](#hopper), [Ghidra](#ghidra), the [IDA guide](../providers/ida-provider.md), or [Kuna](../kuna-provider.md) |
+| Configure an analysis engine | [radare2](../../README.md#native-analysis) |
 | Update or remove REA                  | [Maintenance](#diagnose-update-and-remove)                                                                          |
 | Resolve a client-specific problem     | [Client configuration](client-configuration.md)                                                                     |
 
@@ -437,7 +437,7 @@ Select the part you want to check:
 | Task                                | Readiness check                                                            |
 | ----------------------------------- | -------------------------------------------------------------------------- |
 | Static JavaScript/Electron analysis | Run `r2rea analyze-javascript-application PATH --json` directly.             |
-| One analysis engine                 | `r2rea doctor --provider ghidra --json` (or `hopper`, `ida`, `jadx`, `kuna`) |
+| One analysis engine                 | `r2rea doctor --provider radare2 --json` |
 | One agent registration              | `r2rea doctor --client codex --json` (see [client IDs](#supported-agents))   |
 | Installed workflow instructions     | `r2rea doctor --skill --json`                                                |
 | Desktop app environment builds      | `r2rea doctor --provider desktop_build --client claude_code --json`          |
@@ -464,10 +464,10 @@ one `--target=<path>` argument. `command` is the same invocation quoted for
 PowerShell on Windows and for POSIX shells elsewhere. `configured_scope` is
 omitted when no client or provider is set up.
 
-With one selected client, the Hopper, ilspycmd, Ghidra, IDA, JADX and Kuna
+With one selected client, the Hopper, ilspycmd, Ghidra, JADX and radare2
 checks use its recorded environment over the terminal it inherits. If Doctor cannot read the registration or resolve
 a setting a provider needs, the affected check reports `unknown`. For Ghidra,
-IDA, JADX and Kuna, the provider's available value is also `null`; its configured
+JADX and radare2, the provider's available value is also `null`; its configured
 value is `null` when the configuration setting itself is unknown. A missing
 registration still uses terminal settings for setup. Doctor validates
 `REA_HOPPER_STARTUP_TIMEOUT_MS` independently of launcher discovery and reports
@@ -536,16 +536,9 @@ r2rea uninstall --purge-data
 
 Uninstall preserves Hopper, Node.js, Evidence files, captures, unrelated skills
 and other MCP servers. Uninstall and `--purge-data` leave the saved provider
-settings file `rea.json` in place and can run when it is malformed. Purging
-removes REA's legacy cache and state under
-`~/.rea`, the default Kuna cache (`~/Library/Caches/rea/kuna` on macOS or
-`${XDG_CACHE_HOME:-~/.cache}/rea/kuna` on Linux), and Linux Hopper release
-archives under `${XDG_CACHE_HOME:-~/.cache}/rea/hopper-releases`. Other cache
-namespaces remain intact. A caller-selected `REA_KUNA_CACHE_DIR` is retained
-and reported because REA cannot establish ownership of its entire contents.
-Lexically equivalent spellings of that default directory, including a trailing
-separator, a `.` segment, or a repeated separator, share its purge result.
-The comparison preserves POSIX `..` traversal and literal backslashes.
+settings file `r2rea.json` in place and can run when it is malformed. Purging
+removes cache and state under `~/.r2rea`, the macOS process helper cache or
+the Linux Hopper release cache. Upstream REA directories stay in place.
 A client configuration that is malformed, unreadable, or at an unsafe
 path stops the operation before anything is removed when that client's
 product applicability is established or unresolved. Shared registration

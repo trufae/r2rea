@@ -116,7 +116,7 @@ it("keeps a value that arrived after the work budget as a timeout and does not p
 const timeoutRecovery = {
   userMessage: "fixture did not finish within fixture.timeout_ms (5 ms).",
   remediationAction: "Raise fixture.timeout_ms with update_analysis_settings.",
-  limit: analysisSettingLimit("kuna.function_timeout_ms", 5, "runtime"),
+  limit: analysisSettingLimit("debugger.command_deadline_ms", 5, "runtime"),
   diagnostics: { accepted_deadline_ms: 5 },
 };
 

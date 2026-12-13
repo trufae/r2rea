@@ -1,7 +1,6 @@
 import { expect, it, vi } from "vitest";
 
 import { HopperProvider } from "../hopper/HopperProvider.js";
-import { KunaProvider } from "../kuna/KunaProvider.js";
 import { silentLogger } from "../logger.js";
 import { projectAnalysisError } from "../domain/analysisErrorProjection.js";
 import {
@@ -120,7 +119,6 @@ it("uses selected regex budgets for provider capabilities", () => {
   try {
     const providers = [
       new HopperProvider(parsed.value, silentLogger, conflicting),
-      new KunaProvider(environment),
     ];
     for (const provider of providers) {
       for (const operation of ["search_procedures", "search_strings"]) {
@@ -139,16 +137,6 @@ it("uses selected regex budgets for provider capabilities", () => {
       regexMatchingDeadline: DEFAULT_REGEX_MATCHING_DEADLINE,
       regexWorkerHeapRequest: DEFAULT_REGEX_WORKER_HEAP_REQUEST,
     });
-    const kunaDefaults = new KunaProvider({})
-      .capabilities()
-      .find((item) => item.operation === "search_procedures")
-      ?.limitations.join(" ");
-    expect(kunaDefaults).toContain(
-      "5000 ms matching deadline (source default)",
-    );
-    expect(kunaDefaults).toContain(
-      "128 MiB worker heap request (source default)",
-    );
   } finally {
     vi.unstubAllEnvs();
   }
@@ -194,9 +182,6 @@ it.each([
     expect(readRuntimeSetting(() => resolve(environment))).toMatchObject(
       refused,
     );
-    expect(
-      readRuntimeSetting(() => new KunaProvider(environment)),
-    ).toMatchObject(refused);
     runWithAnalysisOperationSnapshot({ revision: 1, overrides }, () => {
       expect(read()).toEqual(effective);
       expect(resolve(environment)).toEqual(effective);

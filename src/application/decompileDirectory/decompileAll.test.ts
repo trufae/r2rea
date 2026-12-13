@@ -3548,7 +3548,7 @@ describe("decompile_all pseudocode representation", () => {
     const rustBody =
       "unsafe fn _audit_compute(a: i32, b: i32) -> i32 { a.wrapping_add(b) }";
     const cBody = "int _audit_compute(int a, int b) { return a + b; }";
-    const exportPath = "/tmp/kuna-cache/project/functions.c";
+    const exportPath = "/tmp/fixture-cache/project/functions.c";
     const exportSha = "cd".repeat(32);
 
     const coldPort = harness({ procedures }).port;
@@ -3679,7 +3679,7 @@ describe("decompile_all pseudocode representation", () => {
       { address: "0x2000", name: "empty_target" },
     ];
     const { port } = harness({ procedures });
-    const exportPath = "/tmp/kuna-cache/project/functions.c";
+    const exportPath = "/tmp/fixture-cache/project/functions.c";
     const exportSha = "ef".repeat(32);
     const reporting: AnalysisOperationPort = {
       execute: (operation, parameters, options) => {

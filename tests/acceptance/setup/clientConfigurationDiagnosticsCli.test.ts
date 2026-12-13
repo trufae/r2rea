@@ -580,7 +580,7 @@ cliTest.for([
           r2rea: {
             command: "npx",
             args: ["-y", "r2rea@1.0.0", "mcp"],
-            env: { REA_KUNA_JOBS: 42 },
+            env: { REA_JADX_HEAP_MIB: 42 },
           },
         },
       }),
@@ -605,7 +605,7 @@ cliTest.for([
             config_path: path,
             state: "invalid",
             command_identity: "owned",
-            remediation: expect.stringContaining("REA_KUNA_JOBS"),
+            remediation: expect.stringContaining("REA_JADX_HEAP_MIB"),
           }),
         ]),
       },

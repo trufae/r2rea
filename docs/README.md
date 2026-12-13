@@ -212,11 +212,9 @@ The [REA website](https://rea.tools/) has worked examples and product pages.
 - [32-bit ARM (armhf) analysis through Ghidra](providers/ghidra-arm.md)
 - [Windows Ghidra P0](providers/windows-ghidra-p0.md)
 - [Headerless raw-binary analysis with Ghidra](providers/raw-binary.md)
-- [IDA provider](providers/ida-provider.md)
 - [JEB instrumentation and analysis](providers/jeb-analysis.md)
 - [GameCube DOL analysis through Ghidra](ghidra-dol.md)
 - [PowerPC ELF analysis through Ghidra](ghidra-ppc.md)
-- [Kuna provider](kuna-provider.md)
 - [Reverse-engineering tool integrations](reverse-engineering-tools.md)
 
 ## Contracts and evidence

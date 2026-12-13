@@ -728,7 +728,7 @@ it("replaces inactive past sibling failures with the current export failure when
   let assemblyFails = true;
   const oldRefusal = "Import slot 0x4000 cannot be disassembled.";
   const exportFailureMessage =
-    "Kuna's project export failed, so procedure_assembly is unavailable in this session.";
+    "The provider's project export failed, so procedure_assembly is unavailable in this session.";
   const respond = {
     current: (operation: string): Promise<Reply> => {
       if (operation === "procedure_assembly") {
@@ -792,7 +792,7 @@ it("replaces inactive past sibling failures with the current export failure when
 
 it("preserves source paths and diagnostics unchanged in structured sibling unavailability", async () => {
   const pathWithOpName = "/var/log/procedure_pseudo_code/target.c";
-  const siblingMessage = `Kuna's project export failed, so procedure_assembly is unavailable in this session: Error compiling ${pathWithOpName}.`;
+  const siblingMessage = `The provider's project export failed, so procedure_assembly is unavailable in this session: Error compiling ${pathWithOpName}.`;
   const respond = {
     current: (operation: string): Promise<Reply> => {
       if (operation === "procedure_pseudo_code")

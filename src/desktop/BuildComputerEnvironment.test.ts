@@ -16,11 +16,11 @@ const host = async () => {
   const cache = join(root, "cache");
   const archive = join(
     cache,
-    "rea/build-computer",
+    "r2rea/build-computer",
     `rea-${PRODUCT_IDENTITY.packageVersion}.tar.xz`,
   );
   await mkdir(bin);
-  await mkdir(join(cache, "rea/build-computer"), { recursive: true });
+  await mkdir(join(cache, "r2rea/build-computer"), { recursive: true });
   for (const program of ["agent-env", "docker"])
     await writeFile(join(bin, program), "#!/bin/sh\n", { mode: 0o755 });
   await writeFile(archive, "packed");

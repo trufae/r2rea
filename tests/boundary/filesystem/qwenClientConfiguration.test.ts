@@ -152,7 +152,7 @@ describe("Qwen Code client lifecycle", () => {
       (
         await configureClientConfiguration(
           client,
-          { REA_KUNA_JOBS: "4" },
+          { REA_JADX_HEAP_MIB: "4" },
           command,
         )
       ).status,
@@ -162,7 +162,7 @@ describe("Qwen Code client lifecycle", () => {
       PATH: "/opt/bin:${PATH}",
       REA_GHIDRA_PROJECT_PATH: projectPath,
       REA_GHIDRA_LANGUAGE_ID: language,
-      REA_KUNA_JOBS: "4",
+      REA_JADX_HEAP_MIB: "4",
     });
     expect(
       await configureClientConfiguration(
@@ -362,7 +362,7 @@ describe("Qwen Code effective settings", () => {
         r2rea: {
           command: command[0],
           args: command.slice(1),
-          env: { REA_KUNA_JOBS: 42 },
+          env: { REA_JADX_HEAP_MIB: 42 },
         },
       },
     });
@@ -370,21 +370,21 @@ describe("Qwen Code effective settings", () => {
       config_path: defaults,
       command_identity: "owned",
       state: "invalid",
-      remediation: expect.stringContaining("REA_KUNA_JOBS"),
+      remediation: expect.stringContaining("REA_JADX_HEAP_MIB"),
     });
   });
 
   it("applies a lower-layer MCP exclusion even when a higher layer defines the server", async () => {
     const { client, defaults, status, write } = await qwenSettings(true);
     await write(defaults, {
-      mcp: { excluded: ["r.a", "r?b"] },
+      mcp: { excluded: ["r2r.a", "r2r?b"] },
     });
     await write(client.configPath, {
       mcpServers: { r2rea: { command: command[0], args: command.slice(1) } },
     });
     expect(await status()).toMatchObject({ state: "aligned" });
     await write(defaults, {
-      mcp: { excluded: ["r?a"] },
+      mcp: { excluded: ["r2r?a"] },
     });
     expect(await status()).toMatchObject({
       config_path: defaults,

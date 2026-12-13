@@ -931,7 +931,6 @@ describe("analysis error projection: unclassified failures", () => {
     ["hopper", true],
     ["ghidra", true],
     ["jadx", true],
-    ["kuna", true],
     ["firmware", false],
     ["native-macos", false],
     ["radare2", true],

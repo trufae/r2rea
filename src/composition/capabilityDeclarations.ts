@@ -96,10 +96,6 @@ import { IL2CPP_METADATA_PROVIDER_IDENTITY } from "../il2cpp/Il2CppMetadataProvi
 import { V8_INSPECTOR_PROVIDER_IDENTITY } from "../inspector/providerIdentity.js";
 import { WAKARU_PROVIDER_IDENTITY } from "../javascript/recovery/WakaruProviderIdentity.js";
 import { JEB_PROVIDER_IDENTITY } from "../jeb/JebProviderIdentity.js";
-import {
-  KUNA_OPERATIONS,
-  KUNA_PROVIDER_IDENTITY,
-} from "../kuna/KunaProviderMetadata.js";
 import { MODEL_ARTIFACT_PROVIDER_IDENTITY } from "../model/ModelArtifactProviderIdentity.js";
 import { NATIVE_MACOS_PROVIDER_IDENTITY } from "../native/NativeMacosProviderIdentity.js";
 import { NATIVE_UI_PROVIDER_IDENTITY } from "../native/NativeUiProviderIdentity.js";
@@ -412,9 +408,6 @@ export const CAPABILITY_DECLARATIONS = {
     KERNEL_MODULE_PROVIDER,
     "inspect_kernel_module",
   ),
-  kuna: {
-    providers: [providerBinding(KUNA_PROVIDER_IDENTITY, KUNA_OPERATIONS)],
-  },
   machoFunctionStarts: singleOperation(
     MACHO_FUNCTION_STARTS_PROVIDER,
     "inspect_macho_function_starts",

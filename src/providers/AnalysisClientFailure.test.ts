@@ -113,9 +113,9 @@ it("keeps a regex deadline's continuing-session guidance when attributing it to 
 
 it("preserves sibling operations, sibling reasons, and remediation action when rebuilding capability unavailable errors", () => {
   const source = new AnalysisCapabilityUnavailableError(
-    "kuna",
+    "radare2",
     "procedure_assembly",
-    "Kuna project export failed",
+    "Fixture project export failed",
     {
       userMessage: "Export failed",
       remediationAction: "Retry without project requirement",
@@ -129,7 +129,7 @@ it("preserves sibling operations, sibling reasons, and remediation action when r
   );
   const attributed = analysisClientFailureForOperation(
     source,
-    "kuna",
+    "radare2",
     "procedure_assembly",
   );
   expect(attributed).toBeInstanceOf(AnalysisCapabilityUnavailableError);

@@ -76,7 +76,6 @@ export const UNIT_LAYERS = Object.freeze(
       "javascript",
       "java",
       "jeb",
-      "kuna",
       "model",
       "native",
       "nuget",
@@ -376,7 +375,6 @@ export const ENTRY_FILES = Object.freeze(
         "sourceMaps/SourceMapDecoder.ts",
       ],
       jeb: ["JebMcpConnection.ts", "JebProvider.ts", "JebProviderIdentity.ts"],
-      kuna: ["KunaDoctor.ts", "KunaProvider.ts", "KunaProviderMetadata.ts"],
       model: ["ModelArtifactProvider.ts", "ModelArtifactProviderIdentity.ts"],
       native: [
         "NativeMacOSProvider.ts",

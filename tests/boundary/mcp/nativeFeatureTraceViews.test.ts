@@ -22,7 +22,7 @@ const traceFixture = () => ({
     containing_procedure: {
       query_address: source_address,
       status: "unavailable" as const,
-      provider_id: "kuna",
+      provider_id: "radare2",
       reason: "unsupported",
     },
   })),

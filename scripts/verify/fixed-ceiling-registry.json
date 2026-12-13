@@ -448,13 +448,6 @@
       "reason": "Bounds the serialized static facts one checkpoint may transfer from a JavaScript analysis worker. It is a resource policy awaiting a caller control."
     }
   },
-  "src/kuna/KunaProjectReader.ts": {
-    "`Kuna's buffered function-text allowance of ${String(KUNA_FUNCTION_TEXT_BYTES)} bytes`": {
-      "class": "pending",
-      "issue": 14237,
-      "reason": "Kuna's buffered function-text allowance is a resource policy."
-    }
-  },
   "src/labview/LabviewArtifactProvider.ts": {
     "INPUT_ALLOWANCE": {
       "class": "pending",

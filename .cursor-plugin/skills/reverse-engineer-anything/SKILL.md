@@ -2,7 +2,7 @@
 name: reverse-engineer-anything
 description: Reverse engineer native, managed, Electron/JavaScript, packaged, firmware, and browser targets with R2REA and radare2, including Flutter/Dart, React Native Hermes, Unity IL2CPP, and ImHex pattern targets. Build agent environments (AgentEnv bundles) of web applications from a live instance or a capture, and of Linux desktop apps with a task from a request. Use shipped-artifact or requested runtime evidence to explain features, compare versions, decompile code, or guide a reconstruction. Skip REA for ordinary source-repository architecture analysis.
 metadata:
-  version: "64"
+  version: "65"
 ---
 
 # R2REA
@@ -69,8 +69,8 @@ only setup-owned registrations use the guide's
 [registration repair plan](references/connection-and-recovery.md#repair-registration-when-needed).
 A plugin-only doctor result of `missing` does not call for `rea setup`.
 
-REA setup never installs or upgrades Node.js, npm, Homebrew, Java, Ghidra, IDA,
-JADX, Kuna, Binwalk, or Unblob. Use existing prerequisites; do not install unrelated
+REA setup never installs or upgrades Node.js, npm, Homebrew, Java, Ghidra,
+JADX, Binwalk, or Unblob. Use existing prerequisites; do not install unrelated
 software to repair MCP registration. For an unsupported client, use manual stdio
 registration with an existing installation’s absolute runtime and entry script, or continue through the CLI.
 
@@ -351,48 +351,16 @@ explicit path or endpoint and do not need it.
     live processes. Request `include_debugger_context` only when core-only
     mapping candidates help
     ([recorded crash guide](https://github.com/morluto/rea/blob/main/docs/guides/native/recorded-crashes.md)).
-- Native executable, library, or analysis database: `open_binary`, then
-  use focused analysis tools directly; call `binary_overview` when metadata or
-  inventory context is useful and available from the selected provider. If
-  automatic selection returns `capability_unavailable` with
-  `selection_reason: "ambiguous"`, several providers are usable for the
-  selected target. Choose one of the reported candidates and retry with its
-  `provider_id`. Without an active target, `binary_session({})` shows host
-  availability and leaves target support unknown.
-
-For an existing IDA MCP configuration, use `open_binary` with the original
-input binary and `provider_id: "ida"`. Only the Hex-Rays (`hexrays`) profile
-also admits an existing `.idb` or `.i64`: pass the database path to start from
-its saved annotations instead of a fresh auto-analysis. REA analyzes a private
-copy and never writes the selected database.
-The native attached profile binds the already-open GUI input by SHA-256 and
-leaves its database open. The modern headless profile creates and closes an
-owned private database without saving; it reuses
-[mrexodia/ida-pro-mcp](https://github.com/mrexodia/ida-pro-mcp). See the
-[IDA provider guide](https://github.com/morluto/rea/blob/main/docs/providers/ida-provider.md).
-A registration naming the removed ida-pro-mcp 1.4 `"legacy"` protocol is
-refused; follow the guide's
-[legacy attached migration](https://github.com/morluto/rea/blob/main/docs/providers/ida-provider.md#migrate-a-legacy-attached-registration)
-instead of editing the protocol value. No IDA profile provides direct callers;
-check session availability and the guide's verification limits.
-Proceed directly to `analyze_function`, pseudocode, or function/string searches
-after opening; IDA does not supply `binary_overview`. Consult session availability
-when composing broader workflows. Modern direct callers and unsupported dossier
-facets remain unknown; live IDA results are not replayed from snapshots.
-
-With `REA_KUNA_COMMAND` configured, `provider_id: "kuna"` answers procedure
-lists, lookups, pseudocode, assembly and `analyze_function` from Kuna's cached
-whole-program export. Callers/callees use a separate body-free graph shared by
-the session; `xrefs` returns exact-address incoming sites and filters forwarding
-aliases. These queries and inventory lookups do not trigger a C export. Indirect
-targets remain unknown and can make relationship coverage partial. Reference
-caches expire on close; a fresh CLI process repeats the native reference walk.
-Typed references, CFG, raw-memory tools and annotations remain unsupported. A cold first
-answer can come from a single-function run (its limitations say so); assembly
-waits for the export. For pseudocode and assembly, `raw_result.source` names the
-cached `.c`/`.asm` file and byte span, which you may search directly instead of
-calling per function. See the
-[Kuna provider guide](https://github.com/morluto/rea/blob/main/docs/kuna-provider.md).
+- For one ELF, PE or thin Mach-O file, use `open_binary` with radare2.
+  Use `binary_overview` for context. Look up procedure entries with
+  `list_procedures` or `search_procedures`. Use `procedure_references`
+  for observed edges. An empty list cannot rule out indirect references.
+- For raw images select `execute_radare2_command` with `asm_arch`,
+  `asm_bits` and an explicit `base_address` to map file offset zero.
+  Check the map with `omj`. Use the 8-bit decoder for 6502.
+- Doctor lists file loaders, filesystems and core plugins separately.
+  `LDj` shows available decompiler commands in recent builds. A plugin
+  may require additional software, so check its own diagnostics as well.
 
 If the user says only "my app" without a name, path, or target already selected
 for this task, ask which app before searching for artifacts. Paths in unrelated

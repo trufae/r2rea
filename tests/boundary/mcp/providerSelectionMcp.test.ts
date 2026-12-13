@@ -560,7 +560,7 @@ it("offers admitted providers and retains unconfigured rejections", async () => 
       candidate("beta", starts),
       candidate("ghidra", starts, false),
       candidate("alpha", starts),
-      candidate("kuna", starts, false),
+      candidate("radare2", starts, false),
     ]),
   );
   const server = createServer(
@@ -590,7 +590,7 @@ it("offers admitted providers and retains unconfigured rejections", async () => 
         candidate_ids: ["alpha", "beta"],
         rejections: [
           { provider_id: "ghidra", code: "not_configured" },
-          { provider_id: "kuna", code: "not_configured" },
+          { provider_id: "radare2", code: "not_configured" },
         ],
       },
     },

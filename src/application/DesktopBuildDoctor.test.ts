@@ -18,7 +18,7 @@ const ready: DesktopBuildFacts = {
     version: "0.9.1485",
   },
   archive: {
-    path: "/home/ada/.cache/rea/build-computer/rea-6.8.0.tar.xz",
+    path: "/home/ada/.cache/r2rea/build-computer/rea-6.8.0.tar.xz",
     source: "cache",
     status: "current",
   },

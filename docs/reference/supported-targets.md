@@ -7,7 +7,7 @@ For worked examples by target type, see the [guides on rea.tools](https://rea.to
 | Target                  | What REA returns                                                                                                                   | Requirements and guide                                                                                                                                           |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Desktop installations   | Runtime candidates, supporting files, component markers and next probes                                                            | Built-in bounded directory/header inspection; [desktop applications](../desktop-applications.md)                                                                 |
-| Native binaries         | Pseudocode, assembly, strings, symbols, calls and references                                                                       | Hopper, Ghidra, IDA or Kuna; [native analysis](../guides/native/native-investigation.md)                                                                         |
+| Native binaries         | Pseudocode, assembly, strings, symbols, calls and references                                                                       | radare2 · [native analysis](../guides/native/native-investigation.md)                                                                         |
 | Offline ELF layout      | Sections, segments, original symbols/relocations and static mitigation candidates                                                  | Caller-supplied pwntools on Linux x64; [binary diagnostics](../guides/native/binary-diagnostics.md)                                                              |
 | Go binaries             | Embedded compiler version, modules, replacements and build settings                                                                | Built-in static ELF/PE/thin or universal Mach-O inspection; no Go installation required                                                                          |
 | GPU code objects        | CUDA/HIP/AMDGPU targets and ABI, kernel and AMD PAL pipeline declarations, retained PTX text                                       | Built-in static ELF/PE/fatbin/CUBIN/PTX inspection; [GPU code objects](../gpu-code-objects.md)                                                                   |
@@ -89,14 +89,7 @@ or update either provider.
 
 ## Choosing a deep analysis provider
 
-Native formats and host support vary by provider. See
-[Hopper and Ghidra setup](../getting-started/installation.md#hopper), the
-[IDA guide](../providers/ida-provider.md) (including an optional native MCP bridge), the
-[Kuna decompiler guide](../kuna-provider.md), and
-[experimental Windows Ghidra support](../providers/windows-ghidra-p0.md).
-Ghidra also supports [16-bit DOS analysis](../providers/ghidra-dos.md).
-For large binaries, raise the provider's startup deadline with
-`REA_GHIDRA_STARTUP_TIMEOUT_MS` or `REA_HOPPER_STARTUP_TIMEOUT_MS`.
+For native ELF, PE and thin Mach-O targets, see [radare2](../../README.md#native-analysis).
 For provider selection, see the [CLI guide](../getting-started/cli.md#choose-a-provider).
 Check [release availability](../getting-started/installation.md#released-package-and-main)
 for features added since the latest npm release.

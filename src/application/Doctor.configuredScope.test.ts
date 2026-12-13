@@ -54,7 +54,7 @@ const registration = (
         };
 };
 const unconfigured = (
-  id: "ghidra" | "ida" | "jadx" | "kuna",
+  id: "ghidra" | "jadx" | "radare2",
 ): DoctorProviderInspection => ({
   id,
   configured: false,
@@ -109,9 +109,8 @@ const workstation = (
     providerInspections: () =>
       Promise.resolve([
         ghidra(ghidraAvailable),
-        unconfigured("ida"),
         unconfigured("jadx"),
-        unconfigured("kuna"),
+        unconfigured("radare2"),
       ]),
     inspectTarget: (path) =>
       Promise.resolve({
@@ -302,7 +301,7 @@ describe("doctor configured scope facts", () => {
         clientRegistrations: () =>
           Promise.resolve([registration("codex", "missing")]),
         providerInspections: () =>
-          Promise.resolve([unconfigured("ida"), unconfigured("jadx")]),
+          Promise.resolve([unconfigured("radare2"), unconfigured("jadx")]),
       }),
     );
     expect(audit).not.toHaveProperty("configured_scope");
@@ -348,7 +347,7 @@ describe("doctor configured scope edge cases", () => {
 
   it("retains a broken first Linux launcher instead of choosing a healthy later one", async () => {
     const first = "/opt/hopper/bin/Hopper";
-    const later = "/fixture/home/.local/share/r2rea/hopper/bin/Hopper";
+    const later = "/fixture/home/.local/share/rea/hopper/bin/Hopper";
     const checked: string[] = [];
     const audit = await runDoctor(undefined, {
       ...workstation(true),
@@ -390,7 +389,7 @@ describe("doctor configured scope edge cases", () => {
     "keeps Linux launcher presence separate from %s readiness",
     async (state) => {
       const home = await createTestTempDirectory("rea-doctor-linker-");
-      const launcher = join(home, ".local/share/r2rea/hopper/bin/Hopper");
+      const launcher = join(home, ".local/share/rea/hopper/bin/Hopper");
       if (state !== "missing") {
         await mkdir(dirname(launcher), { recursive: true });
         await writeFile(launcher, "#!/bin/sh\nexit 99\n", { mode: 0o700 });

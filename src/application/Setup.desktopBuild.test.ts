@@ -10,7 +10,7 @@ import type {
 import type { SetupOptions, SetupProviderEnvironment } from "./SetupTypes.js";
 import { setupClientAt } from "../../tests/fixtures/clientRegistrationProfile.js";
 
-const ARCHIVE = "/home/ada/.cache/rea/build-computer/rea-6.8.0.tar.xz";
+const ARCHIVE = "/home/ada/.cache/r2rea/build-computer/rea-6.8.0.tar.xz";
 const SETTINGS = {
   REA_AGENT_ENV_COMMAND: "/home/ada/.local/bin/agent-env",
   REA_DOCKER_COMMAND: "/usr/bin/docker",
