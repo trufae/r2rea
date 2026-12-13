@@ -105,6 +105,33 @@ describe.skipIf(version === null)(
       try {
         const opened = await session.open(path);
         if (!opened.ok) throw opened.error;
+        const address = "0x400078";
+        const offset = await session.execute("address_to_file_offset", {
+          address,
+        });
+        if (!offset.ok) throw offset.error;
+        expect(offset.value.result).toEqual({ address, file_offset: 120 });
+        const bytesAtEntry = await session.execute("read_bytes", {
+          address,
+          length: 1,
+        });
+        if (!bytesAtEntry.ok) throw bytesAtEntry.error;
+        expect(bytesAtEntry.value.result).toMatchObject({
+          bytes_hex: "c3",
+          complete: true,
+        });
+        expect(
+          (await session.execute("read_bytes", { address, length: 2 })).ok,
+        ).toBe(false);
+        const ranges = await session.execute("list_segments", {});
+        if (!ranges.ok) throw ranges.error;
+        expect(ranges.value.result).toContainEqual(
+          expect.objectContaining({
+            start: "0x400000",
+            end: "0x400079",
+            executable: true,
+          }),
+        );
         const functions = await session.execute("list_procedures", {});
         if (!functions.ok) throw functions.error;
         expect(functions.value.provider).toMatchObject({

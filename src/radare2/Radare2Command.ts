@@ -52,6 +52,10 @@ export const radare2CommandLimitations = (
 
 export const RADARE2_OPERATIONS = [
   "list_documents",
+  "list_segments",
+  "list_names",
+  "read_bytes",
+  "address_to_file_offset",
   "list_procedures",
   "search_procedures",
   "list_strings",
