@@ -113,7 +113,6 @@ export const PROVIDER_CAPABILITY_CONFORMANCE: Readonly<
     cases: ["tests/boundary/mcp/mobileApplicationGraphMcp.test.ts"],
   },
   hopper: { cases: ["tests/boundary/cli/hopperLaunchFailureCli.test.ts"] },
-  ida: { cases: ["tests/boundary/cli/idaStartupAttributionCli.test.ts"] },
   il2cppMetadata: { cases: ["tests/acceptance/il2cppMetadataCli.test.ts"] },
   javascriptApplication: {
     cases: [

@@ -13,9 +13,6 @@ import { releaseOwnedCleanup } from "../../support/cleanupRelease.js";
 import { projectSessionError } from "../../../src/ghidra/GhidraSessionErrorProjection.js";
 import { GhidraSessionError } from "../../../src/ghidra/GhidraSessionError.js";
 import { parseConfig } from "../../../src/config/parseConfig.js";
-import { rm } from "node:fs/promises";
-import { createIdaTarget, RecordingIdaMcp } from "../../fixtures/idaMcp.js";
-import { IdaSessionClient } from "../../../src/ida/IdaSessionClient.js";
 
 const commandProjectionContext = () => {
   const cli = createCli();
@@ -48,7 +45,7 @@ it.each(["unresolved", "symbol"] as const)(
       expect(cli.remediation.action).toContain("r2rea xrefs");
       expect(cli.remediation.action).not.toContain("procedure_callers");
       expect(cli.remediation.action).not.toContain(" and incoming ");
-      expect(cli.remediation.action).toContain("Use incoming rea ");
+      expect(cli.remediation.action).toContain("Use incoming r2rea ");
     } else {
       expect(cli.remediation.action).toContain(
         "r2rea search --kind procedures",
@@ -171,52 +168,4 @@ it("renders Ghidra selector recovery without losing existing-project caveats", (
     );
   }
   expect(projectAnalysisError(failure)).toEqual(original);
-});
-
-it("renders IDA selector misses from the public session client", async () => {
-  const { root, target } = await createIdaTarget();
-  const producer = new RecordingIdaMcp(target, "headless");
-  producer.overrideCall = (name, args) =>
-    name === "lookup_funcs"
-      ? [
-          {
-            query: Array.isArray(args.queries) ? String(args.queries[0]) : "",
-            fn: null,
-            error: "Not found",
-          },
-        ]
-      : undefined;
-  const client = new IdaSessionClient(
-    {
-      command: "fixture",
-      args: [],
-      env: {},
-      mode: "headless",
-      protocol: "modern",
-      timeoutMs: 1000,
-      workspaceRoot: root,
-    },
-    target,
-    producer,
-  );
-  try {
-    const result = await client.execute("procedure_pseudo_code", {
-      procedure: "missing",
-    });
-    if (result.ok) throw new Error("Expected selector miss");
-    const original = projectAnalysisError(result.error);
-    const cli = runWithAnalysisRefusalSpelling(
-      cliRefusalSpelling(commandProjectionContext()),
-      () => projectAnalysisError(result.error, "invocation"),
-    );
-    expect(original.remediation.action).toContain("search_procedures");
-    expect(cli.remediation.action).toContain("r2rea search --kind procedures");
-    expect(cli.remediation.action).toContain(
-      "presence in the artifact unknown",
-    );
-    expect(projectAnalysisError(result.error)).toEqual(original);
-  } finally {
-    expect((await client.close()).ok).toBe(true);
-    await rm(root, { recursive: true, force: true });
-  }
 });

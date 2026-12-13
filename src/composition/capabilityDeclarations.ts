@@ -92,10 +92,6 @@ import {
   HOPPER_OPERATIONS,
   HOPPER_PROVIDER_IDENTITY,
 } from "../hopper/HopperProviderMetadata.js";
-import {
-  IDA_OPERATIONS,
-  IDA_PROVIDER_IDENTITY,
-} from "../ida/IdaProviderMetadata.js";
 import { IL2CPP_METADATA_PROVIDER_IDENTITY } from "../il2cpp/Il2CppMetadataProviderIdentity.js";
 import { V8_INSPECTOR_PROVIDER_IDENTITY } from "../inspector/providerIdentity.js";
 import { WAKARU_PROVIDER_IDENTITY } from "../javascript/recovery/WakaruProviderIdentity.js";
@@ -374,9 +370,6 @@ export const CAPABILITY_DECLARATIONS = {
   ),
   hopper: {
     providers: [providerBinding(HOPPER_PROVIDER_IDENTITY, HOPPER_OPERATIONS)],
-  },
-  ida: {
-    providers: [providerBinding(IDA_PROVIDER_IDENTITY, IDA_OPERATIONS)],
   },
   il2cppMetadata: {
     providers: [

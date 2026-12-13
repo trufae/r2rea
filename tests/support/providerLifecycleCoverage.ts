@@ -641,51 +641,6 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
       ),
     },
   },
-  ida: {
-    ownership: "process",
-    stages: {
-      launch: covered(
-        test(
-          "src/ida/IdaMcpEnvironment.test.ts",
-          "launches the owned stdio server with only the selected snapshot, never ambient variables",
-        ),
-        test(
-          "src/ida/IdaMcpWindowsLaunch.test.ts",
-          "refuses a network-share executable before launch with a drive-letter remedy",
-        ),
-      ),
-      handshake: covered(
-        test(
-          "src/ida/IdaMcpOwnedCleanup.test.ts",
-          "keeps a failed handshake's incomplete cleanup observable with the redacted server tail",
-        ),
-      ),
-      operation: covered(
-        test(
-          "src/ida/IdaNativeProtocol.test.ts",
-          "retains native tool provenance, reads recorded metadata, and closes only its connection",
-        ),
-      ),
-      cancel: covered(
-        test(
-          "src/ida/IdaSessionClient.test.ts",
-          "drains in-flight read-only work on cancellation before closing its proxy",
-        ),
-      ),
-      cleanup: covered(
-        test(
-          "src/ida/IdaSessionClient.test.ts",
-          "retries failed worker release through the retained connection",
-        ),
-      ),
-      retry: covered(
-        test(
-          "tests/boundary/providers/ida/retainedConnectionRetry.test.ts",
-          "retries cleanup through the detached stdio connection",
-        ),
-      ),
-    },
-  },
   "il2cpp-metadata": inProcess(
     covered(
       test(

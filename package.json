@@ -27,8 +27,7 @@
     "hopper",
     "electron",
     "javascript-analysis",
-    "ghidra",
-    "ida"
+    "radare2"
   ],
   "publishConfig": {
     "access": "public"
@@ -50,7 +49,6 @@
     "dist",
     "install.sh",
     "bridge/hopper_bridge.py",
-    "bridge/ida/hexrays_queries.py",
     "bridge/cutter/rea_bridge.py",
     "bridge/native/NativeUIChildren.swift",
     "bridge/native/NativeUIValues.swift",
@@ -243,7 +241,6 @@
     "verify:ghidra:thunk-calls": "npm run build:cached && node scripts/verify-real-ghidra-thunk-calls.mjs",
     "verify:ghidra:mips-relocatable": "npm run build:cached && node scripts/verify-real-ghidra-mips-relocatable.mjs",
     "verify:ghidra:swift": "npm run build:cached && node scripts/verify-real-ghidra-swift.mjs",
-    "verify:ida": "npm run build:cached && node scripts/verify-real-ida.mjs",
     "verify:ghidra:switch": "npm run build:cached && node scripts/verify-real-ghidra-switch.mjs",
     "verify:kuna": "npm run build:cached && node scripts/verify-real-kuna.mjs",
     "verify:ghidra:dos": "npm run build:cached && node scripts/verify-real-ghidra-dos.mjs",

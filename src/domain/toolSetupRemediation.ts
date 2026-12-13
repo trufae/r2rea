@@ -21,7 +21,6 @@ export const EXTERNAL_TOOL_ABOUT = {
     "Ghidra is an open-source reverse-engineering tool that turns compiled programs into readable code; setting it up installs Java and Ghidra.",
   hopper:
     "Hopper Disassembler is a reverse-engineering app for macOS and Linux that turns compiled programs into readable code; REA works with its free demo mode, which has the vendor's demo limits. Setting it up installs the Hopper app.",
-  ida: "IDA is Hex-Rays' reverse-engineering tool that turns compiled programs into readable code; setting it up installs IDA and its MCP server.",
   jadx: "JADX is an open-source tool that turns Android apps back into readable Java code; setting it up downloads its jadx-headless-mcp JAR and needs a full Java JDK.",
   jeb: "JEB is PNF Software's reverse-engineering tool for Android apps and native code; using it needs JEB installed and running its MCP server.",
   kuna: "Kuna is an open-source decompiler, shipped as one kuna executable, that turns compiled programs into readable code; setting it up installs that executable.",
@@ -33,6 +32,8 @@ export const EXTERNAL_TOOL_ABOUT = {
     "procps provides the standard ps program that lists running processes; setting it up installs a system package with sudo.",
   pwntools:
     "pwntools is an open-source Python library for working with compiled programs; setting it up installs Python packages.",
+  radare2:
+    "radare2 reads local files and provides the native analysis engine for r2rea. Install it separately, then run r2rea doctor --provider radare2.",
   rizin:
     "Rizin is an open-source reverse-engineering framework; setting it up installs Rizin.",
   sigrok:

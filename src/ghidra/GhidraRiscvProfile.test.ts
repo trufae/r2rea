@@ -18,7 +18,6 @@ import { riscvIsaDeclaration } from "../domain/riscvIsaDeclaration.js";
 import { silentLogger } from "../logger.js";
 import { HopperProvider } from "../hopper/HopperProvider.js";
 import { hopperLoaderArgsForTarget } from "../hopper/HopperAnalysisProfile.js";
-import { IdaProvider } from "../ida/IdaProvider.js";
 import { parseBinaryTarget } from "../application/BinaryTargetResolver.js";
 import { GhidraProvider } from "./GhidraProvider.js";
 import type { GhidraProviderClientFactory } from "./GhidraProviderClient.js";
@@ -456,7 +455,7 @@ const registerRiscvAdmissionAndCapabilityCases = () => {
     ).toEqual([]);
   });
 
-  it("keeps RISC-V out of unverified Hopper and IDA adapter lanes", () => {
+  it("keeps RISC-V out of unverified the Hopper adapter", () => {
     const hopper = new HopperProvider(
       configOf("/hopper"),
       silentLogger,
@@ -473,8 +472,6 @@ const registerRiscvAdmissionAndCapabilityCases = () => {
         }),
       }),
     );
-    const ida = new IdaProvider(configOf("/ida"), {});
-    expect(ida.inspectTargetSupport(target()).status).toBe("unsupported");
   });
 };
 

@@ -1,16 +1,12 @@
 import { HOST_PLATFORM } from "../../../src/platform/HostPlatform.js";
-import { join } from "node:path";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 
 import type { CapabilityDescriptor } from "../../../src/ports/AnalysisProvider.js";
 import { buildCapabilityInventory } from "../../../src/application/CapabilityInventory.js";
 import { providerCapabilitySets } from "../../../src/application/binary/BinarySessionStatus.js";
-import { parseConfig } from "../../../src/config/parseConfig.js";
-import { IdaProvider } from "../../../src/ida/IdaProvider.js";
 import { readKunaConfiguration } from "../../../src/kuna/KunaConfiguration.js";
 import { KunaProvider } from "../../../src/kuna/KunaProvider.js";
 import { projectAnalysisError } from "../../../src/domain/analysisErrorProjection.js";
-import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { inspectKunaProviderOwned } from "./kuna/kunaResourceScope.js";
 
 // A controlled open target exercises only the final discovery projection.
@@ -26,38 +22,6 @@ const openTargetInventory = (capabilities: readonly CapabilityDescriptor[]) =>
       { processCaptureEnabled: true },
     ).map((entry) => [entry.name, entry]),
   );
-
-it("carries an unreadable IDA registration's launch-environment repair into discovery", async () => {
-  const root = await createTestTempDirectory("rea-ida-discovery-repair-");
-  const config = parseConfig({
-    REA_IDA_MCP_CONFIG: join(root, "missing.json"),
-  });
-  if (!config.ok) throw config.error;
-  const connect = vi.fn(() => {
-    throw new Error("Readiness must not connect to IDA");
-  });
-  const provider = new IdaProvider(config.value, {}, connect);
-  try {
-    const { availability, capabilities } =
-      await provider.inspectReadinessSnapshot();
-    if (availability.status !== "unavailable")
-      throw new Error("A missing registration must be unavailable");
-    expect(availability.remediation).toContain("REA_IDA_MCP_CONFIG");
-    expect(availability.remediation).toContain("environment that starts REA");
-    expect(availability.remediation).not.toBe(availability.reason);
-    const inventory = openTargetInventory(capabilities);
-    for (const name of ["analyze_function", "procedure_pseudo_code"])
-      expect(inventory.get(name)).toMatchObject({
-        available: false,
-        reason: "provider_unavailable",
-        remediation: availability.remediation,
-      });
-    expect(connect).not.toHaveBeenCalled();
-  } finally {
-    const closed = await provider.closeOwnedResources();
-    if (!closed.ok) throw closed.error;
-  }
-});
 
 it.skipIf(process.platform === "win32").each([
   { setting: "REA_KUNA_JOBS", value: "33" },

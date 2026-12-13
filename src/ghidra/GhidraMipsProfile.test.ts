@@ -10,7 +10,6 @@ import type {
 import { silentLogger } from "../logger.js";
 import { HopperProvider } from "../hopper/HopperProvider.js";
 import { hopperLoaderArgsForTarget } from "../hopper/HopperAnalysisProfile.js";
-import { IdaProvider } from "../ida/IdaProvider.js";
 import { GhidraProvider } from "./GhidraProvider.js";
 import {
   ghidraMipsElfImageBase,
@@ -290,12 +289,10 @@ describe("bounded Ghidra MIPS admission", () => {
     },
   );
 
-  it("keeps MIPS out of unverified Hopper and IDA adapter lanes", () => {
+  it("keeps MIPS out of unverified the Hopper adapter", () => {
     const hopper = new HopperProvider(config, silentLogger, {}, "linux");
     expect(hopper.inspectTargetSupport(target()).status).toBe("unsupported");
     expect(hopperLoaderArgsForTarget(target()).ok).toBe(false);
-    const ida = new IdaProvider(config, {});
-    expect(ida.inspectTargetSupport(target()).status).toBe("unsupported");
   });
 });
 

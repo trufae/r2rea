@@ -5,7 +5,6 @@ export const DESKTOP_BUILD_PROVIDER_ID = "desktop_build";
 export const DOCTOR_PROVIDER_IDS = [
   "hopper",
   "ghidra",
-  "ida",
   "jadx",
   "kuna",
   "radare2",

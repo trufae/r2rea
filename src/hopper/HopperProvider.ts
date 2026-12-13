@@ -194,7 +194,7 @@ export class HopperProvider implements AnalysisProviderCandidate {
         status: "unsupported",
         code: "target_format_unsupported",
         reason:
-          "Hopper cannot open IDA databases. Select the ida provider or open the original executable.",
+          "Hopper cannot open IDA databases. Open the original executable.",
         diagnostics,
       };
     if (target.kind === "database" && this.platform === "darwin")

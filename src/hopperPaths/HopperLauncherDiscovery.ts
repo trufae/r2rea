@@ -42,7 +42,7 @@ export const hopperHostSupported = (platform: NodeJS.Platform): boolean =>
 export const unsupportedHopperHostAdvice = (platform: NodeJS.Platform) => ({
   reason: `Hopper does not run on ${platform === "win32" ? "Windows" : platform}, so setup cannot install it.`,
   alternative:
-    "For native analysis, set GHIDRA_INSTALL_DIR to your Ghidra folder or set up IDA",
+    "For native analysis, install radare2 and run r2rea doctor --provider radare2",
 });
 
 /** Select the automatic Hopper launcher candidates for one platform. */

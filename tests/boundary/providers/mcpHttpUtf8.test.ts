@@ -3,10 +3,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { expect, it } from "vitest";
 import { z } from "zod";
 import { createVerifierHttpServer } from "../../../scripts/lib/verifier-http-server.mjs";
-import { createIdaMcpConnection } from "../../../src/ida/IdaMcpConnection.js";
 import { createStreamableHttpJebMcpConnection } from "../../../src/jeb/JebMcpConnection.js";
 import { AnalysisCancelledError } from "../../../src/domain/analysisErrorCore.js";
-import { idaConnectionDependencies } from "../../support/idaConnectionDependencies.js";
 
 const requestSchema = z.object({
   id: z.union([z.string(), z.number()]).optional(),
@@ -133,26 +131,7 @@ const startFixture = async (format: "json" | "sse") => {
   };
 };
 
-const createConnection = (provider: "ida" | "jeb", endpoint: string) => {
-  if (provider === "ida") {
-    const connection = createIdaMcpConnection(
-      {
-        url: endpoint,
-        headers: {},
-        mode: "attached",
-        protocol: "native",
-        timeoutMs: 1_000,
-      },
-      {},
-      idaConnectionDependencies(),
-    );
-    return {
-      connect: () => connection.connect(),
-      close: () => connection.close(),
-      call: (signal?: AbortSignal) =>
-        connection.call("get_client_information", {}, { signal }),
-    };
-  }
+const createConnection = (endpoint: string) => {
   const connection = createStreamableHttpJebMcpConnection(new URL(endpoint), {
     discoveryTimeoutMs: 1_000,
     requestTimeoutMs: 1_000,
@@ -165,15 +144,11 @@ const createConnection = (provider: "ida" | "jeb", endpoint: string) => {
   };
 };
 
-it.each(
-  (["ida", "jeb"] as const).flatMap((provider) =>
-    (["json", "sse"] as const).map((format) => ({ provider, format })),
-  ),
-)(
-  "rejects malformed UTF-8 over real $provider $format HTTP without altering valid source or cancellation",
-  async ({ provider, format }) => {
+it.each((["json", "sse"] as const).map((format) => ({ format })))(
+  "rejects malformed UTF-8 over real JEB $format HTTP without altering valid source or cancellation",
+  async ({ format }) => {
     const fixture = await startFixture(format);
-    let connection = createConnection(provider, fixture.endpoint);
+    const connection = createConnection(fixture.endpoint);
     const call = (signal?: AbortSignal) => connection.call(signal);
     try {
       await connection.connect();
@@ -182,12 +157,6 @@ it.each(
       for (const fault of ["invalid", "truncated"] as const) {
         fixture.setFault(fault);
         await expect(call()).rejects.toThrow("not valid UTF-8");
-        if (provider === "ida") {
-          // IDA's session owner retires failed connections rather than restarting SDK transports.
-          await connection.close();
-          connection = createConnection(provider, fixture.endpoint);
-          await connection.connect();
-        }
       }
       fixture.setFault("valid");
       expect(await call()).toEqual(expected);
@@ -199,11 +168,6 @@ it.each(
       fixture.setFault("invalid");
       await expect(call()).rejects.toThrow("not valid UTF-8");
       expect(await sibling).toMatchObject({ _tag: "AnalysisProtocolError" });
-      if (provider === "ida") {
-        await connection.close();
-        connection = createConnection(provider, fixture.endpoint);
-        await connection.connect();
-      }
       fixture.setFault("stalled");
       const controller = new AbortController();
       const reason = new Error("caller stopped the incomplete source reply");
@@ -223,30 +187,23 @@ it.each(
 );
 
 it.each(
-  (["ida", "jeb"] as const).flatMap((provider) =>
-    (["json", "sse"] as const).flatMap((format) =>
-      ["initialize", "tools/list"].map((method) => ({
-        provider,
-        format,
-        method,
-      })),
-    ),
+  (["json", "sse"] as const).flatMap((format) =>
+    ["initialize", "tools/list"].map((method) => ({
+      format,
+      method,
+    })),
   ),
 )(
-  "rejects malformed $provider $format $method acquisition and performs a later handshake",
-  async ({ provider, format, method }) => {
+  "rejects malformed JEB $format $method acquisition and performs a later handshake",
+  async ({ format, method }) => {
     const fixture = await startFixture(format);
-    let connection = createConnection(provider, fixture.endpoint);
+    const connection = createConnection(fixture.endpoint);
     try {
       fixture.setFault("invalid", method);
       await expect(connection.connect()).rejects.toMatchObject({
         _tag: "AnalysisProtocolError",
       });
       fixture.setFault("valid", method);
-      if (provider === "ida") {
-        await connection.close();
-        connection = createConnection(provider, fixture.endpoint);
-      }
       expect(await connection.connect()).toEqual(["get_client_information"]);
       expect(
         fixture.methods.filter((name) => name === "initialize"),

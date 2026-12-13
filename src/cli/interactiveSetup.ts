@@ -339,7 +339,6 @@ const readyProviders = (result: SetupResult): readonly string[] =>
 
 /** Product spellings that title case would distort. Lookup ids stay lowercase. */
 const PROVIDER_DISPLAY_NAMES: Readonly<Record<string, string>> = {
-  ida: "IDA",
   jadx: "JADX",
 };
 

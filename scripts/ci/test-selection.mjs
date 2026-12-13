@@ -31,7 +31,6 @@ const OWNERS = [
   "flutter",
   "ghidra",
   "hopper",
-  "ida",
   "jeb",
   "pcap",
   "sqlite",
@@ -73,14 +72,6 @@ const BRIDGE_OWNERS = [
       "tests/boundary/providers/hopper/hopperBridgeFacade.test.ts",
     ],
     ownerGlobs: adapterTestGlobs("hopper"),
-  },
-  {
-    patterns: ["bridge/ida/*.py"],
-    explicitTests: [
-      ...PACKAGED_BRIDGE_TESTS,
-      "src/ida/IdaHexRaysProtocol.test.ts",
-    ],
-    ownerGlobs: adapterTestGlobs("ida"),
   },
   {
     patterns: ["bridge/cutter/*.py"],

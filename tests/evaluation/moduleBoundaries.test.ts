@@ -36,7 +36,6 @@ describe("binary production construction ownership", () => {
   it.each([
     "hopper/HopperProvider.js",
     "ghidra/GhidraProvider.js",
-    "ida/IdaProvider.js",
     "artifacts/ArtifactProvider.js",
     "dotnet/ManagedStaticProvider.js",
     "native/NativeMacOSProvider.js",

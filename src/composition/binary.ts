@@ -8,8 +8,6 @@ import type { AppConfig } from "../config/types.js";
 import type { BinarySession } from "../application/binary/BinarySession.js";
 import { HopperProvider } from "../hopper/HopperProvider.js";
 import { GhidraProvider } from "../ghidra/GhidraProvider.js";
-import { createIdaMcpConnection } from "../ida/IdaMcpConnection.js";
-import { IdaProvider } from "../ida/IdaProvider.js";
 import { KunaProvider } from "../kuna/KunaProvider.js";
 import type { Logger } from "pino";
 import {
@@ -86,9 +84,6 @@ const composeDeepBinarySession = (
             LINUX_HOPPER_LAUNCHER_VERIFICATION,
           ),
           new GhidraProvider(config, logger, environment),
-          new IdaProvider(config, environment, (registration, selected) =>
-            createIdaMcpConnection(registration, selected, { platform }),
-          ),
           new KunaProvider(environment, {
             regexMatchingDeadline: config.regexMatchingDeadline,
             regexWorkerHeapRequest: config.regexWorkerHeapRequest,

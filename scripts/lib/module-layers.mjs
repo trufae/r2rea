@@ -70,7 +70,6 @@ export const UNIT_LAYERS = Object.freeze(
       "go",
       "gpu",
       "hopper",
-      "ida",
       "il2cpp",
       "labview",
       "inspector",
@@ -356,13 +355,6 @@ export const ENTRY_FILES = Object.freeze(
         "LinuxPrivateDisplayProbe.ts",
         "MacHopperPython.ts",
       ],
-      ida: [
-        "IdaConfiguration.ts",
-        "IdaDoctor.ts",
-        "IdaMcpConnection.ts",
-        "IdaProvider.ts",
-        "IdaProviderMetadata.ts",
-      ],
       il2cpp: [
         "Il2CppMetadataProviderIdentity.ts",
         "Il2cppGhidraSeedWriter.ts",
@@ -435,6 +427,7 @@ export const ENTRY_FILES = Object.freeze(
       radare2: [
         "Radare2Command.ts",
         "Radare2Doctor.ts",
+        "Radare2Provider.ts",
         "Radare2SessionManager.ts",
         "Radiff2Command.ts",
       ],

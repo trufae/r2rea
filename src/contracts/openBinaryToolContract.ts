@@ -18,8 +18,6 @@ export const openBinaryOutputSchema = lifecycleResultOf(
  */
 export const OPEN_BINARY_TOOL_CONTRACT = {
   name: "open_binary",
-  // Lifecycle transitions can retire an IDA client, including a pending
-  // cleanup from an earlier provider, over its configured MCP transport.
   // Retiring Ghidra can discard ephemeral edits or save a configured checkpoint.
   ...toolContractMetadata(
     "open_binary",

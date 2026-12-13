@@ -34,7 +34,6 @@ const MIGRATED_PROVIDER_ROOTS = new Set([
   "firmware",
   "ghidra",
   "hopper",
-  "ida",
   "inspector",
   "javascript",
 ]);

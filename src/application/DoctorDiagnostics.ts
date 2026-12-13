@@ -383,7 +383,7 @@ const hopperRemediation = (
   if (host.configuredHopperPath !== undefined)
     return "Unset or update HOPPER_LAUNCHER_PATH to an executable Hopper launcher.";
   if (support?.supported === false)
-    return `Automated Hopper setup is unavailable on this host: ${support.remediation} Configure a supported provider such as Ghidra or IDA, or set HOPPER_LAUNCHER_PATH to an existing launcher.`;
+    return `Automated Hopper setup is unavailable on this host: ${support.remediation} Configure radare2, or set HOPPER_LAUNCHER_PATH to an existing launcher.`;
   return toolSetupRemediation(
     "hopper",
     "Run r2rea setup to install Hopper, or set HOPPER_LAUNCHER_PATH.",

@@ -403,12 +403,6 @@
       "reason": "The 4 MiB expanded caller-reference report retention budget is a resource policy without a per-call control."
     }
   },
-  "src/ida/IdaMcpConnection.ts": {
-    "{ ...outputLimit.ceiling, narrowing: \"Request a smaller result from IDA, such as a narrower address range or fewer items.\", }": {
-      "class": "protocol",
-      "reason": "REA bounds each stdio message from the upstream IDA MCP server at a fixed frame size; the transport, not the analysis, sets it."
-    }
-  },
   "src/il2cpp/Il2cppGhidraSeeds.ts": {
     "name": {
       "class": "pending",

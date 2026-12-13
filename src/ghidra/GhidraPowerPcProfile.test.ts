@@ -8,7 +8,6 @@ import type {
 import { silentLogger } from "../logger.js";
 import { HopperProvider } from "../hopper/HopperProvider.js";
 import { hopperLoaderArgsForTarget } from "../hopper/HopperAnalysisProfile.js";
-import { IdaProvider } from "../ida/IdaProvider.js";
 import {
   ghidraPinnedLanguage,
   ghidraProfileLanguageOverride,
@@ -159,15 +158,12 @@ describe("bounded Ghidra PowerPC admission", () => {
     },
   );
 
-  it("keeps PowerPC out of unverified Hopper and IDA adapter lanes", () => {
+  it("keeps PowerPC out of unverified the Hopper adapter", () => {
     const hopper = new HopperProvider(config, silentLogger, {}, "linux");
     expect(hopper.inspectTargetSupport(target()).status).toBe("unsupported");
     expect(hopperLoaderArgsForTarget(target()).ok).toBe(false);
-    const ida = new IdaProvider(config, {});
-    expect(ida.inspectTargetSupport(target()).status).toBe("unsupported");
     const ppc64 = target({ elfClass: 64, byteOrder: "little", flags: 2 });
     expect(hopper.inspectTargetSupport(ppc64).status).toBe("unsupported");
-    expect(ida.inspectTargetSupport(ppc64).status).toBe("unsupported");
   });
 });
 

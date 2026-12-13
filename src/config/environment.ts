@@ -53,11 +53,6 @@ const environmentSchema = z.object({
   REA_MCP_TOOL_FAMILIES: mcpToolFamiliesSchema.optional(),
   REA_MCP_OUTPUT_SCHEMA_PROFILE: mcpOutputSchemaProfileSchema.optional(),
   REA_MCP_TOOL_CATALOG_PROFILE: mcpToolCatalogProfileSchema.optional(),
-  REA_IDA_MCP_CONFIG: z
-    .string()
-    .min(1)
-    .refine(isAbsolute, "REA_IDA_MCP_CONFIG must be absolute")
-    .optional(),
   REA_JEB_MCP_URL: z
     .string()
     .superRefine((value, context) => {

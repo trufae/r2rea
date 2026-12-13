@@ -152,9 +152,6 @@ export const parseConfig = (
       ? {}
       : { mcpToolCatalogProfile: env.REA_MCP_TOOL_CATALOG_PROFILE }),
     analysisProvider: env.REA_ANALYSIS_PROVIDER,
-    ...(env.REA_IDA_MCP_CONFIG === undefined
-      ? {}
-      : { idaMcpConfigPath: env.REA_IDA_MCP_CONFIG }),
     ...(env.REA_GHIDRA_PROJECT_PATH === undefined
       ? {}
       : {
