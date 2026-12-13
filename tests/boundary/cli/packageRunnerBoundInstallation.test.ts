@@ -24,7 +24,7 @@ import type { TestProcesses } from "../../support/process/processFixture.js";
 
 const registrationSchema = z.object({
   mcpServers: z.object({
-    rea: z.object({ command: z.string(), args: z.array(z.string()) }),
+    r2rea: z.object({ command: z.string(), args: z.array(z.string()) }),
   }),
 });
 
@@ -52,7 +52,7 @@ const runOfflineSetup = async (
       "--yes",
       `--package=file:${resolve(".")}`,
       "--",
-      "rea",
+      "r2rea",
       "setup",
       "--client",
       "omp",
@@ -88,7 +88,7 @@ cliTest.skipIf(process.platform === "win32")(
     const configPath = join(home, ".omp", "agent", "mcp.json");
     const original = await readFile(configPath, "utf8");
     const registration = registrationSchema.parse(JSON.parse(original))
-      .mcpServers.rea;
+      .mcpServers.r2rea;
     const alias = registration.args[0];
     expect(alias).toBeDefined();
     if (alias === undefined) throw new Error("Missing registered entrypoint");
@@ -116,7 +116,7 @@ cliTest.skipIf(process.platform === "win32")(
       JSON.stringify({
         name: PRODUCT_IDENTITY.packageName,
         version: PRODUCT_IDENTITY.packageVersion,
-        bin: { rea: "candidate.cjs" },
+        bin: { r2rea: "candidate.cjs" },
       }),
     );
     await writeFile(
@@ -126,7 +126,7 @@ cliTest.skipIf(process.platform === "win32")(
     );
     await symlink(
       `../${PRODUCT_IDENTITY.packageName}/candidate.cjs`,
-      join(project, "node_modules", ".bin", "rea"),
+      join(project, "node_modules", ".bin", "r2rea"),
     );
     await writeFile(join(project, ".npmrc"), "registry=http://127.0.0.1:9/\n");
     const clientEnvironment = {
@@ -188,7 +188,7 @@ cliTest.skipIf(process.platform === "win32")(
   },
 );
 
-// `npx rea-agents setup` is the onboarding path; npm exec is what npx runs.
+// `npx r2rea setup` is the onboarding path; npm exec is what npx runs.
 cliTest.skipIf(process.platform === "win32")(
   "real npx setup starts the MCP server and repairs itself after the npx cache is pruned",
   async ({ cli, processes }) => {
@@ -203,7 +203,7 @@ cliTest.skipIf(process.platform === "win32")(
       await runOfflineSetup(processes, trusted, environment);
       return registrationSchema.parse(
         JSON.parse(await readFile(configPath, "utf8")),
-      ).mcpServers.rea;
+      ).mcpServers.r2rea;
     };
     const connect = async (registration: {
       command: string;
@@ -269,7 +269,7 @@ cliTest.skipIf(process.platform === "win32")(
     const home = await createTestTempDirectory("rea-amp-command-");
     const bin = join(home, `bin 'quoted' "double"`);
     await mkdir(bin);
-    const alias = join(bin, "rea");
+    const alias = join(bin, "r2rea");
     await symlink(resolve("scripts/rea.mjs"), alias);
     const result = await processes.run(
       process.execPath,
@@ -288,7 +288,7 @@ cliTest.skipIf(process.platform === "win32")(
     const settings = z
       .object({
         "amp.mcpServers": z.object({
-          rea: z.object({ command: z.string(), args: z.array(z.string()) }),
+          r2rea: z.object({ command: z.string(), args: z.array(z.string()) }),
         }),
       })
       .parse(
@@ -296,9 +296,9 @@ cliTest.skipIf(process.platform === "win32")(
           await readFile(join(home, ".config", "amp", "settings.json"), "utf8"),
         ),
       );
-    expect(settings["amp.mcpServers"].rea.args).toEqual([alias, "mcp"]);
+    expect(settings["amp.mcpServers"].r2rea.args).toEqual([alias, "mcp"]);
     const start = await processes.run(
-      settings["amp.mcpServers"].rea.command,
+      settings["amp.mcpServers"].r2rea.command,
       [alias, "--version"],
       { cwd: home },
     );

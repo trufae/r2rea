@@ -50,7 +50,7 @@ cliTest.for(["setup", "uninstall"] as const)(
     await mkdir(profile);
     const original = `# first document
 - insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: '@deepseek-ai/dsh-mcp-client'
       config: {serverName: rea, transport: stdio, command: stale, args: [mcp]}
 ---
@@ -146,7 +146,7 @@ cliTest.for([
     });
     const text = await readFile(config, "utf8");
     expect(text).toContain("# caller patch");
-    expect(text).toContain("rea-mcp");
+    expect(text).toContain("r2rea-mcp");
     expect(await readFile(`${config}.rea.backup`, "utf8")).toBe(original);
     expect(await readFile(skill, "utf8")).toContain(
       "name: reverse-engineer-anything",
@@ -183,7 +183,7 @@ cliTest(
     await mkdir(profile);
     const original = `# caller home patch
 - insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: '@deepseek-ai/dsh-mcp-client'
       config: {serverName: rea, transport: stdio, command: stale, args: [mcp]}
 - holder: &op
@@ -192,7 +192,7 @@ cliTest(
         name: caller-plugin
         disabled: true
         config: {cwd: !!js process.cwd()}
-      - id: rea-mcp
+      - id: r2rea-mcp
         name: '@deepseek-ai/dsh-mcp-client'
         config:
           serverName: rea
@@ -260,7 +260,7 @@ cliTest(
         config: { cwd: { __jsExpr: "process.cwd()" } },
       },
     ]);
-    expect(rows.filter(({ id }) => id === "rea-mcp")).toHaveLength(1);
+    expect(rows.filter(({ id }) => id === "r2rea-mcp")).toHaveLength(1);
     const registration = z
       .object({
         command: z.string(),
@@ -268,7 +268,7 @@ cliTest(
         cwd: z.unknown(),
         env: z.unknown(),
       })
-      .parse(rows.find(({ id }) => id === "rea-mcp")?.config);
+      .parse(rows.find(({ id }) => id === "r2rea-mcp")?.config);
     expect(registration.cwd).toEqual({ __jsExpr: "process.cwd()" });
     expect(registration.env).toMatchObject({
       REA_LOG_LEVEL: { __jsExpr: "process.env.REA_LOG_LEVEL" },
@@ -362,7 +362,7 @@ cliTest.for(["null", "caller-value", "[caller-value]"])(
 - insert:
     - id: other
       name: caller-plugin
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: '@deepseek-ai/dsh-mcp-client'
       config: ${configValue}
 `;
@@ -407,7 +407,7 @@ cliTest.for([
   insert:
     - id: other
       name: caller-plugin
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: '@deepseek-ai/dsh-mcp-client'
       config: {serverName: rea, transport: stdio, command: stale, args: [mcp]}
 `,

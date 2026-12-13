@@ -300,7 +300,7 @@ export const runDoctorOwned = async (
       const cleanupError =
         typeof cleanup === "string"
           ? new ProviderCleanupError(
-              "rea",
+              "r2rea",
               [],
               { reason: cleanup },
               { operation: "doctor" },
@@ -479,7 +479,7 @@ const inspectConfiguredScope = async (
     // Pin the release that produced this report, as setup registers it.
     launcher:
       host.packageRunner === undefined
-        ? ["rea"]
+        ? ["r2rea"]
         : host.packageRunner === "npx"
           ? ["npx", "-y", PRODUCT_IDENTITY.registrationPackageSpecifier]
           : ["bunx", PRODUCT_IDENTITY.registrationPackageSpecifier],
@@ -635,7 +635,7 @@ const registrationEnvironmentChecks = (
             )
             .map(({ provider }) => provider),
         },
-        remediation: `Preview rea setup --client ${client} --skill=false --dry-run from this terminal, apply it to record these settings and restart the client, or read binary_session result.tool_availability in the client.`,
+        remediation: `Preview r2rea setup --client ${client} --skill=false --dry-run from this terminal, apply it to record these settings and restart the client, or read binary_session result.tool_availability in the client.`,
       },
     ];
   });
@@ -666,7 +666,8 @@ const doctorReportWithCleanup = (
     ...(typeof cleanup === "string"
       ? {}
       : { details: { cleanup_failure: projectAnalysisError(cleanup) } }),
-    remediation: "Resolve the reported cleanup failure, then rerun rea doctor.",
+    remediation:
+      "Resolve the reported cleanup failure, then rerun r2rea doctor.",
   };
   return {
     ...report,
@@ -758,7 +759,7 @@ const collectDoctorIdentity = async (
         // cannot see the saved selection here, and one sentence has to fit both
         // a complete registration and a scope that omits the session family.
         remediation:
-          "Call binary_session in the active client to inspect the running server identity; a registration whose saved scope omits the session family cannot report it, so include session through rea setup --tool-families and restart first.",
+          "Call binary_session in the active client to inspect the running server identity; a registration whose saved scope omits the session family cannot report it, so include session through r2rea setup --tool-families and restart first.",
       },
       installations: {
         paths: launchers.map(({ path }) => path),
@@ -826,12 +827,12 @@ const skillIdentityRemediation = (
       .map(({ path, detail, kind, client }) => {
         const repair =
           kind === "stale" || kind === "missing"
-            ? `Run rea setup --skill-client ${client ?? "shared"} --skill to repair this copy.`
+            ? `Run r2rea setup --skill-client ${client ?? "shared"} --skill to repair this copy.`
             : "Repair the selected path/profile before rerunning setup, or use --skill=false to configure clients without installing the skill.";
         return `${detail} (${path}). ${repair}`;
       })
       .join(" ");
-  return "Run rea setup to update the installed REA skill.";
+  return "Run r2rea setup to update the installed REA skill.";
 };
 
 const skillIdentityCheck = (
@@ -1364,7 +1365,7 @@ export const systemDoctorHost = (
     async installationLaunchers() {
       try {
         const command = platform === "win32" ? "where" : "which";
-        const arguments_ = platform === "win32" ? ["rea"] : ["-a", "rea"];
+        const arguments_ = platform === "win32" ? ["r2rea"] : ["-a", "r2rea"];
         const paths = uniqueLines(
           (await hostExecFileOutput(command, arguments_, commandEnvironment))
             .stdout,
@@ -1403,7 +1404,7 @@ export const systemDoctorHost = (
           "doctor resources",
         );
         const failure = new ProviderCleanupError(
-          "rea",
+          "r2rea",
           observation.resources,
           { reason: observation.reason },
           { cause, operation: "doctor" },
@@ -1520,7 +1521,7 @@ const inspectLinuxHopperLinker = async (
         ? {}
         : {
             remediation:
-              "Install the missing shared libraries reported by ldd for this Hopper launcher, then rerun rea doctor.",
+              "Install the missing shared libraries reported by ldd for this Hopper launcher, then rerun r2rea doctor.",
             details: { path, stdout: linked.stdout, stderr: linked.stderr },
           }),
     };
@@ -1533,7 +1534,7 @@ const inspectLinuxHopperLinker = async (
       classification: "unknown",
       detail: `${path}: ${errorMessage(cause)}`,
       remediation:
-        "Ensure ldd can inspect the selected Hopper launcher, then rerun rea doctor.",
+        "Ensure ldd can inspect the selected Hopper launcher, then rerun r2rea doctor.",
       details: {
         path,
         ...(output === undefined
@@ -1550,7 +1551,7 @@ const uncomposedLinuxDemoRuntimeCheck = (): Promise<DoctorCheck> =>
     ok: false,
     classification: "config_drift",
     detail: "Linux Hopper private-display diagnostics were not composed",
-    remediation: "Run rea doctor through the production CLI adapter.",
+    remediation: "Run r2rea doctor through the production CLI adapter.",
   });
 
 const uniqueLines = (value: string): string[] => [

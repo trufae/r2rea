@@ -19,7 +19,7 @@ import {
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { cliTest } from "../../support/cli/cliFixture.js";
 
-describe("rea environment-serve refusals", () => {
+describe("r2rea environment-serve refusals", () => {
   cliTest(
     "refuses a manifest whose parent is not the supplied evidence with a typed invalid request",
     async ({ cli }) => {
@@ -89,7 +89,7 @@ describe("rea environment-serve refusals", () => {
     ["--port=1e3", "port"],
     ["--host= ", "host"],
   ] as const)(
-    "refuses listener flag %s like rea mcp --http, before binding",
+    "refuses listener flag %s like r2rea mcp --http, before binding",
     async ([flag, field], { cli }) => {
       const root = await createTestTempDirectory(
         "rea-environment-serve-listener-",

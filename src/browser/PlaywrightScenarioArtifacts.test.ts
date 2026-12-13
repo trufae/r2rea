@@ -33,7 +33,7 @@ it("returns a large requested text artifact complete", async () => {
 });
 
 it("redacts declared secrets from current and historical URL artifacts", async () => {
-  const secretValue = "rea browser+verifier";
+  const secretValue = "r2rea browser+verifier";
   const scenarioWithSecretUrl = browserScenarioSchema.parse({
     ...scenario,
     start_url: {

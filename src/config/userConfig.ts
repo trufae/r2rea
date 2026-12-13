@@ -6,13 +6,13 @@ import { parseEnvironmentValues } from "./environment.js";
 
 /**
  * User-owned provider configuration persisted at
- * `${XDG_CONFIG_HOME:-~/.config}/rea/rea.json`.
+ * `${XDG_CONFIG_HOME:-~/.config}/r2rea/r2rea.json`.
  *
  * Precedence is env > config file > auto-detect. Values are merged into the
  * environment snapshot for provider inspection and execution. Retain the
  * names filled in from the file so client registrations can inherit them.
  */
-export const USER_CONFIG_FILE_NAME = "rea.json";
+export const USER_CONFIG_FILE_NAME = "r2rea.json";
 
 /** Settings a user may persist; env vars keep winning over these. */
 export const PERSISTED_SETTINGS = [

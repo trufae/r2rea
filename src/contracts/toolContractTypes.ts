@@ -36,13 +36,13 @@ export const TOOL_KINDS = [
 export type ToolKind = (typeof TOOL_KINDS)[number];
 
 /** Vendor-prefixed `_meta` key REA owns on advertised MCP definitions. */
-export const REA_MCP_META_KEY = "io.github.morluto/rea";
+export const REA_MCP_META_KEY = "io.github.trufae/r2rea";
 
 /**
  * Family advertised on each `tools/list` entry under {@link REA_MCP_META_KEY}
  * so lazy-indexing clients can group tools without name heuristics. The value
  * is the selectable family id from `toolFamilyIds.ts`, the vocabulary that
- * `REA_MCP_TOOL_FAMILIES` and `rea setup --tool-families` accept.
+ * `REA_MCP_TOOL_FAMILIES` and `r2rea setup --tool-families` accept.
  */
 export type ToolFamilyMeta = {
   readonly [REA_MCP_META_KEY]: { readonly family: ToolFamilyId };
@@ -66,7 +66,7 @@ export interface ToolContract<
   readonly availability?: ToolAvailabilityDeclaration;
   /**
    * The CLI exposes this contract as the one-shot command named by its
-   * kebab-case name (`inspect_pe_imports` is `rea inspect-pe-imports`). The
+   * kebab-case name (`inspect_pe_imports` is `r2rea inspect-pe-imports`). The
    * CLI command inventory is derived from this declaration.
    */
   readonly cli?: true;

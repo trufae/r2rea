@@ -170,7 +170,7 @@ export const evaluateAnalysisProviderCandidate = async (
 const profileRemediation = (candidate: AnalysisProviderCandidate): string => {
   const providerId = candidate.identity().id;
   return isDoctorProviderId(providerId)
-    ? `Run rea doctor --provider ${providerId} to check this provider's installation and version, then reopen the target, or select another analysis provider.`
+    ? `Run r2rea doctor --provider ${providerId} to check this provider's installation and version, then reopen the target, or select another analysis provider.`
     : `Check the ${providerId} provider's installation and version against its documented requirements, then reopen the target, or select another analysis provider.`;
 };
 

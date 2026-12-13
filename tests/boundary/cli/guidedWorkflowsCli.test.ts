@@ -105,7 +105,7 @@ it.for([
       expect(result.json).toMatchObject({
         message: expect.stringMatching(message),
         remediation: {
-          action: expect.stringContaining("rea guided-workflows"),
+          action: expect.stringContaining("r2rea guided-workflows"),
         },
       });
       expect(result.json).not.toHaveProperty("recovery");

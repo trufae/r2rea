@@ -616,7 +616,7 @@ it("can recover a standalone output overflow from a completed project", async ()
       },
     });
     const invocation = projectAnalysisError(failure.error, "invocation");
-    expect(invocation.remediation.action).toContain("rea function");
+    expect(invocation.remediation.action).toContain("r2rea function");
     expect(invocation.remediation.action).not.toContain("procedure_assembly");
   }
   expect(

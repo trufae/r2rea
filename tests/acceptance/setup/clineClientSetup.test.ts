@@ -38,7 +38,7 @@ cliTest(
     expect(JSON.parse(configured)).toEqual({
       mcpServers: {
         peer: { command: "peer" },
-        rea: {
+        r2rea: {
           command: launcherCommand,
           args: launcherArgs,
           env: {
@@ -74,7 +74,7 @@ cliTest(
     expect(result.exitCode, result.stdout).toBe(0);
     expect(JSON.parse(await readFile(override, "utf8"))).toEqual({
       mcpServers: {
-        rea: {
+        r2rea: {
           command: launcherCommand,
           args: launcherArgs,
           env: {
@@ -180,13 +180,13 @@ cliTest(
 );
 
 cliTest(
-  "refuses a foreign rea registration in the Cline file",
+  "refuses a foreign r2rea registration in the Cline file",
   async ({ cli }) => {
     const home = await createTestTempDirectory("rea-cline-foreign-");
     const directory = join(home, ".cline", "data", "settings");
     const config = join(directory, "cline_mcp_settings.json");
     const foreign = JSON.stringify({
-      mcpServers: { rea: { command: "custom", args: ["keep"] } },
+      mcpServers: { r2rea: { command: "custom", args: ["keep"] } },
     });
     await mkdir(directory, { recursive: true });
     await writeFile(config, foreign);
@@ -256,7 +256,7 @@ cliTest(
     );
     expect((await setupCline(cli, home)).exitCode).toBe(0);
     const configured = JSON.parse(await readFile(config, "utf8"));
-    const original = configured.mcpServers.rea;
+    const original = configured.mcpServers.r2rea;
     const transport = {
       type: "stdio",
       command: original.command,
@@ -270,7 +270,7 @@ cliTest(
       mcpServers: {
         ...configured.mcpServers,
         peer: { command: "recorded-peer" },
-        rea: {
+        r2rea: {
           transport,
           env: { SHADOWED_OUTER_VALUE: "retained but not selected" },
           metadata: { selected: "outer registration" },
@@ -286,7 +286,7 @@ cliTest(
       ...nested,
       mcpServers: {
         ...nested.mcpServers,
-        rea: { ...nested.mcpServers.rea, timeout: 450 },
+        r2rea: { ...nested.mcpServers.r2rea, timeout: 450 },
       },
     });
     const doctor = await cli.run({

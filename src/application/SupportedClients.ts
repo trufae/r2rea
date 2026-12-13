@@ -251,7 +251,7 @@ export type ClientDefinitionLocation =
     };
 
 /**
- * How `rea mcp add` selects this client beyond its user-scope registration.
+ * How `r2rea mcp add` selects this client beyond its user-scope registration.
  * The registration itself uses this row's location, format, profile and
  * read-scope facts, so both commands share one definition.
  */
@@ -515,7 +515,7 @@ const grokBotDirectory = ({ home, env }: ClientPathContext): string => {
  * hosted computer. The data directory is only a detection marker.
  */
 export const GROK_BOT_MANUAL_REGISTRATION_REMEDIATION =
-  "Grok Bot keeps connectors in the signed-in account and runs them on its hosted computer. Setup does not write that account store, and a data-directory mcp.json is not a registration. In the Grok Bot chat, add a custom MCP server named rea that runs on the Bot's computer with `npx -y rea-agents@<version> mcp`. Do not put credentials in the command or arguments. A stdio server on this machine is not attached.";
+  "Grok Bot keeps connectors in the signed-in account and runs them on its hosted computer. Setup does not write that account store, and a data-directory mcp.json is not a registration. In the Grok Bot chat, add a custom MCP server named r2rea that runs on the Bot's computer with `npx -y r2rea@<version> mcp`. Do not put credentials in the command or arguments. A stdio server on this machine is not attached.";
 
 /** Remediation for a client whose connector is not a local configuration file. */
 export const manualRegistrationRemediation = (
@@ -573,7 +573,7 @@ export const runningClientRewriteNotice = (
 ): string | undefined => {
   if (client.quitBeforeSetup !== true) return undefined;
   const name = client.displayName ?? client.name;
-  return `A running ${name} can rewrite its configuration from memory and drop the registration. If ${name} was running, quit it fully (closing its window is not enough), rerun rea mcp add, then start ${name} again.`;
+  return `A running ${name} can rewrite its configuration from memory and drop the registration. If ${name} was running, quit it fully (closing its window is not enough), rerun r2rea mcp add, then start ${name} again.`;
 };
 
 /**
@@ -1491,7 +1491,7 @@ const definitionsByName: ReadonlyMap<string, ClientDefinition> = new Map(
 export const clientDisplayName = (id: string): string =>
   definitionsByName.get(id)?.displayName ?? id;
 
-/** One client's row, for selection surfaces such as `rea mcp add` that project it. */
+/** One client's row, for selection surfaces such as `r2rea mcp add` that project it. */
 export const supportedClientDefinition = (
   name: SupportedClientName,
 ): Pick<

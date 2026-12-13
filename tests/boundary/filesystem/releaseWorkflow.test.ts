@@ -155,7 +155,7 @@ it("requires manual release dispatch", async () => {
 
 const finalizedRelease = {
   number: 1399,
-  headRefName: "release-please--branches--main--components--rea-agents",
+  headRefName: "release-please--branches--main--components--r2rea",
   headRepository: { nameWithOwner: "fixture/rea" },
 };
 

@@ -5,7 +5,7 @@
  */
 export const COMPLETE_DETAIL = ["--detail", "complete"] as const;
 
-/** `rea <command> <path>` argv with complete Evidence as JSON. */
+/** `r2rea <command> <path>` argv with complete Evidence as JSON. */
 export const completeArguments = (command: string, path: string): string[] => [
   command,
   ...COMPLETE_DETAIL,
@@ -13,6 +13,6 @@ export const completeArguments = (command: string, path: string): string[] => [
   "--json",
 ];
 
-/** `rea analyze-javascript-application <path>` with complete Evidence as JSON. */
+/** `r2rea analyze-javascript-application <path>` with complete Evidence as JSON. */
 export const completeApplicationAnalysis = (path: string): string[] =>
   completeArguments("analyze-javascript-application", path);

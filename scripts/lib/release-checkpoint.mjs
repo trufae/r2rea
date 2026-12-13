@@ -267,7 +267,7 @@ async function validateCandidate(
       packages: z.tuple([
         z.object({
           registryType: z.literal("npm"),
-          identifier: z.literal("rea-agents"),
+          identifier: z.literal("r2rea"),
           version: z.string(),
         }),
       ]),
@@ -276,7 +276,7 @@ async function validateCandidate(
   const [npmPackage] = server.packages;
   versions.push(
     ["server.json", server.version],
-    ["server.json rea-agents package", npmPackage.version],
+    ["server.json r2rea package", npmPackage.version],
   );
   // A stale manifest keeps the previous plugin cache key or launches the
   // previous server, so both are version authority like server.json.
@@ -291,12 +291,12 @@ async function validateCandidate(
     const server = codex
       ? await read(".codex-plugin/mcp.json", codexServerConfigSchema)
       : manifest;
-    launches.push([path, server.mcpServers.rea.args[1]]);
+    launches.push([path, server.mcpServers.r2rea.args[1]]);
   }
   const cursorManifest = await read(cursorPluginManifest, versionSchema);
   versions.push([cursorPluginManifest, cursorManifest.version]);
   const cursorServer = await read(cursorPluginServer, cursorServerConfigSchema);
-  const cursorPin = cursorServer.mcpServers.rea.args[1];
+  const cursorPin = cursorServer.mcpServers.r2rea.args[1];
   // Catalogs are generated and checked from this candidate by the release job;
   // they are not version authority stored in the immutable source tree.
   const generated = await git([
@@ -321,9 +321,9 @@ async function validateCandidate(
   // The launcher checks the scalar pin against the runtime in its own package.
   // Compare manifest versions first so a wholly stale candidate reports the
   // shared version authority before this Marketplace package specifier.
-  if (cursorPin !== `rea-agents@${version}`) {
+  if (cursorPin !== `r2rea@${version}`) {
     throw new Error(
-      `${cursorPluginServer}@${sha} launches ${cursorPin}; release branch requires rea-agents@${version}.`,
+      `${cursorPluginServer}@${sha} launches ${cursorPin}; release branch requires r2rea@${version}.`,
     );
   }
   for (const [location, launched] of launches) {
@@ -420,7 +420,7 @@ export async function inspectReleaseCheckpoint(git, options) {
       `Expected release ${expectedVersion} must advance published baseline ${baselineVersion}.`,
     );
   }
-  const baselineTag = `refs/tags/rea-agents-${baselineVersion}`;
+  const baselineTag = `refs/tags/r2rea-${baselineVersion}`;
   const baselineSha = await resolveBaseline(git, baselineTag);
   await requireAncestor(
     git,

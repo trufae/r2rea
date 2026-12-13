@@ -347,7 +347,7 @@ const unsupportedHopperHostCheck = (
 ): DoctorCheck => {
   const advice = unsupportedHopperHostAdvice(host.platform);
   return check("hopper", false, host.configuredHopperPath ?? host.platform, {
-    remediation: `${advice.reason} ${host.configuredHopperPath === undefined ? "" : "Remove HOPPER_LAUNCHER_PATH. "}${advice.alternative}, then run rea doctor again.`,
+    remediation: `${advice.reason} ${host.configuredHopperPath === undefined ? "" : "Remove HOPPER_LAUNCHER_PATH. "}${advice.alternative}, then run r2rea doctor again.`,
     classification: "unsupported_host",
   });
 };
@@ -372,7 +372,7 @@ const hopperCheck = (
 
 /**
  * The next step for a host without a usable Hopper launcher. Only point at
- * `rea setup` where its installer can run; elsewhere name the providers this
+ * `r2rea setup` where its installer can run; elsewhere name the providers this
  * host supports, so doctor does not send users to a plan that cannot install
  * Hopper. `undefined` support means the eligibility was not established.
  */
@@ -386,7 +386,7 @@ const hopperRemediation = (
     return `Automated Hopper setup is unavailable on this host: ${support.remediation} Configure a supported provider such as Ghidra or IDA, or set HOPPER_LAUNCHER_PATH to an existing launcher.`;
   return toolSetupRemediation(
     "hopper",
-    "Run rea setup to install Hopper, or set HOPPER_LAUNCHER_PATH.",
+    "Run r2rea setup to install Hopper, or set HOPPER_LAUNCHER_PATH.",
   );
 };
 
@@ -576,8 +576,8 @@ const providerDoctorChecks = (
 
 const unsupportedHopperRemediation = (configured: boolean): string =>
   configured
-    ? "The configured HOPPER_LAUNCHER_PATH binary does not match the current official Linux demo or any retained authenticated package. Unset or update HOPPER_LAUNCHER_PATH in the environment that starts REA, then run rea setup --yes --install-hopper to install and retain the current authenticated build."
-    : "Run rea setup --yes --install-hopper to install and retain an authenticated official Hopper package for offline use.";
+    ? "The configured HOPPER_LAUNCHER_PATH binary does not match the current official Linux demo or any retained authenticated package. Unset or update HOPPER_LAUNCHER_PATH in the environment that starts REA, then run r2rea setup --yes --install-hopper to install and retain the current authenticated build."
+    : "Run r2rea setup --yes --install-hopper to install and retain an authenticated official Hopper package for offline use.";
 
 const hopperVerificationRemediation = (
   error: HopperReleaseError,
@@ -585,4 +585,4 @@ const hopperVerificationRemediation = (
 ): string =>
   error.reason === "unsupported_hopper_build"
     ? unsupportedHopperRemediation(configured)
-    : `Hopper publisher verification could not complete: ${error.message} Resolve the reported verification failure, then rerun rea doctor.`;
+    : `Hopper publisher verification could not complete: ${error.message} Resolve the reported verification failure, then rerun r2rea doctor.`;

@@ -64,7 +64,7 @@ cliTest(
         exitCode: 0,
         stderr: "",
       });
-      expect(result.stdout).toContain("Usage: rea mcp doctor [options]");
+      expect(result.stdout).toContain("Usage: r2rea mcp doctor [options]");
       expect(result.stdout).toContain("--format <toon|json|yaml|md|jsonl>");
       expect(result.stdout).toContain("--full-output");
       expect(result.stdout).toContain("--help, -h");

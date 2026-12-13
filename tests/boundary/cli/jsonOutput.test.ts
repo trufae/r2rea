@@ -816,5 +816,5 @@ it("refreshes the operation lookup after registering another command", () => {
       operations: [{ name: "fixture_late_operation", flags: {} }],
     },
   );
-  expect(lookup()).toBe("rea fixture-late-operation");
+  expect(lookup()).toBe("r2rea fixture-late-operation");
 });

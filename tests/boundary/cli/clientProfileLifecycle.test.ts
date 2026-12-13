@@ -46,7 +46,7 @@ cliTest(
     const discovery = join(home, ".codeium", "windsurf", "mcp_config.json");
     const legacy = {
       mcpServers: {
-        rea: {
+        r2rea: {
           command: "npx",
           args: ["-y", `${PRODUCT_IDENTITY.packageName}@1.0.0`, "mcp"],
         },
@@ -105,7 +105,7 @@ cliTest(
     });
     const native = await readFile(config, "utf8");
     expect(JSON.parse(native)).toMatchObject({
-      mcpServers: { rea: { command: expect.any(String) } },
+      mcpServers: { r2rea: { command: expect.any(String) } },
     });
     expect(await readFile(discovery, "utf8")).toBe(original);
     const doctor = await run([
@@ -178,13 +178,13 @@ cliTest(
     const claude = join(home, ".claude.json");
     const legacy = JSON.stringify({
       mcp: {
-        rea: { type: "local", command: ["/usr/bin/false"], enabled: true },
+        r2rea: { type: "local", command: ["/usr/bin/false"], enabled: true },
       },
     });
     const native = JSON.stringify({
       mcp: {
         servers: {
-          rea: {
+          r2rea: {
             type: "local",
             command: ownedPackageCommand,
             disabled: false,
@@ -196,7 +196,7 @@ cliTest(
     await writeFile(upper, native);
     const claudeOriginal = JSON.stringify({
       mcpServers: {
-        rea: ownedPackageRegistration,
+        r2rea: ownedPackageRegistration,
       },
     });
     await writeFile(claude, claudeOriginal);
@@ -225,7 +225,7 @@ cliTest(
     // A foreign later fragment can inherit fields from an owned V1 entry.
     const ownedLegacy = JSON.stringify({
       mcp: {
-        rea: {
+        r2rea: {
           type: "local",
           command: ownedPackageCommand,
           enabled: true,
@@ -233,7 +233,7 @@ cliTest(
       },
     });
     const foreignPartial = JSON.stringify({
-      mcp: { rea: { command: ["/usr/bin/false"] } },
+      mcp: { r2rea: { command: ["/usr/bin/false"] } },
     });
     await writeFile(lower, ownedLegacy);
     await writeFile(upper, foreignPartial);
@@ -252,7 +252,7 @@ cliTest(
     const removed = await run();
     expect(removed.exitCode, removed.stderr).toBe(0);
     expect(removed.json).toMatchObject({ status: "complete" });
-    expect(await readFile(upper, "utf8")).not.toContain('"rea"');
+    expect(await readFile(upper, "utf8")).not.toContain('"r2rea"');
   },
 );
 
@@ -268,9 +268,9 @@ cliTest(
     const second = join(directory, "opencode.jsonc");
     const original = JSON.stringify({
       mcp: {
-        rea: {
+        r2rea: {
           type: "local",
-          command: ["npx", "-y", "rea-agents@6.7.0", "mcp"],
+          command: ["npx", "-y", "r2rea@6.7.0", "mcp"],
         },
       },
       unrelated: "keep",
@@ -422,7 +422,7 @@ cliTest(
       await mkdir(join(unrelated, name), { recursive: true });
       await writeFile(join(unrelated, name, "keep.txt"), `unrelated ${name}`);
     }
-    const managedRoot = join(home, ".rea");
+    const managedRoot = join(home, ".r2rea");
     await symlink(
       unrelated,
       managedRoot,
@@ -549,8 +549,8 @@ for (const group of groups) {
         if (client === "grok_build") {
           const original = await readFile(config, "utf8");
           const disabled = original.replace(
-            "[mcp_servers.rea]",
-            "[mcp_servers.rea]\ndisabled = true",
+            "[mcp_servers.r2rea]",
+            "[mcp_servers.r2rea]\ndisabled = true",
           );
           expect(disabled).not.toBe(original);
           await writeFile(config, disabled);

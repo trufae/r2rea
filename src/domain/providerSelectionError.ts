@@ -142,7 +142,7 @@ const noReadyProviderRecovery = (
           )
           .join(
             " ",
-          )} Ask the person which one, if any, they want set up. If they agree, set it up, rerun \`rea setup\` so the client registration records its location, restart the client, and retry.`;
+          )} Ask the person which one, if any, they want set up. If they agree, set it up, rerun \`r2rea setup\` so the client registration records its location, restart the client, and retry.`;
   return `${choices} ${WITHOUT_PROVIDER}`;
 };
 
@@ -168,10 +168,10 @@ const providerSelectionUserMessage = (
       return `The requested analysis provider is unknown. Choose one of: ${options.candidateIds.join(", ") || "no configured providers"}.`;
     case "provider_unavailable":
       if (!providerAvailabilityOnly(options.rejections))
-        return "The selected analysis provider is unavailable. Review the reported local diagnostics or run `rea doctor`, then retry.";
+        return "The selected analysis provider is unavailable. Review the reported local diagnostics or run `r2rea doctor`, then retry.";
       return options.requestedProviderId === "auto"
         ? "No analysis tool that can open this file is set up on this computer yet."
-        : "Provider selection failed local readiness checks. No target-support refusal was reported. Review the local provider diagnostics or run `rea doctor`, then retry.";
+        : "Provider selection failed local readiness checks. No target-support refusal was reported. Review the local provider diagnostics or run `r2rea doctor`, then retry.";
     case "target_unsupported":
       return "The selected analysis provider does not support this target. Choose another provider or open a supported extracted binary.";
     case "invalid_options":

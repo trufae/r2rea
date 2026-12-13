@@ -36,7 +36,7 @@ describe("onboarding documentation product facts", () => {
     expect(commands.map((value): unknown => JSON.parse(value))).toContainEqual(
       expect.objectContaining({
         mcpServers: expect.objectContaining({
-          rea: expect.objectContaining({
+          r2rea: expect.objectContaining({
             command: "/absolute/path/to/node",
             args: ["/absolute/path/to/rea/scripts/rea.mjs", "mcp"],
           }),
@@ -45,16 +45,10 @@ describe("onboarding documentation product facts", () => {
     );
   });
 
-  it("keeps translated onboarding commands aligned with the English examples", async () => {
-    const inventory = JSON.parse(
-      await readFile(resolve("website/locales/languages.json"), "utf8"),
-    ) as { code: string; readme: string }[];
-    const translatedReadmes = inventory
-      .filter((language) => language.code !== "en")
-      .map((language) => language.readme);
-    const english = await shellExamples("README.md");
-    for (const path of translatedReadmes)
-      expect(await shellExamples(path), path).toEqual(english);
+  it("documents how to build and check this checkout with radare2", async () => {
+    expect(await shellExamples("README.md")).toContain(
+      "npm ci\nnpm run build:cached\nnode scripts/rea.mjs doctor --provider radare2",
+    );
   });
 
   it("resolves every in-page README link to a rendered heading", async () => {

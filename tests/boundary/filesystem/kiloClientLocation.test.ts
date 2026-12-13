@@ -40,8 +40,8 @@ const createKiloHome = async (prefix: string) => {
 const platform = process.platform;
 const command = currentClientRegistrationCommand({ platform });
 
-const kiloConfig = (rea: Readonly<Record<string, unknown>>) =>
-  JSON.stringify({ mcp: { rea } });
+const kiloConfig = (r2rea: Readonly<Record<string, unknown>>) =>
+  JSON.stringify({ mcp: { r2rea } });
 const currentKiloConfig = kiloConfig({ type: "local", command, enabled: true });
 
 beforeEach(clearClientLocationEnvironment);
@@ -52,7 +52,7 @@ const kiloRow = async (home: string, environment: NodeJS.ProcessEnv = {}) =>
     ({ name }) => name === "kilo",
   );
 
-/** The user-scope file `rea mcp add --agent kilo` selects from the same layers. */
+/** The user-scope file `r2rea mcp add --agent kilo` selects from the same layers. */
 const mcpAddTarget = async (home: string, environment: NodeJS.ProcessEnv) => {
   const selected = await resolveMcpRegistrationClients(
     { agents: ["kilo"], global: true, cwd: home, home, platform, environment },
@@ -124,17 +124,17 @@ it("keeps comments, settings and other servers through setup and uninstall of ki
     expect(parsed.mcp.other).toEqual({ type: "local", command: ["x"] });
     return parsed;
   };
-  expect((await preserved()).mcp.rea).toMatchObject({
+  expect((await preserved()).mcp.r2rea).toMatchObject({
     type: "local",
     command,
     enabled: true,
   });
   const { kilo } = await uninstallKilo(home, {});
   expect(kilo?.status).toBe("removed");
-  expect((await preserved()).mcp).not.toHaveProperty("rea");
+  expect((await preserved()).mcp).not.toHaveProperty("r2rea");
 });
 
-it("selects the last present Kilo layer, as rea mcp add does", async () => {
+it("selects the last present Kilo layer, as r2rea mcp add does", async () => {
   const { home, root } = await createKiloHome("rea-kilo-layers-");
   await writeFile(join(root, "config.json"), "{}");
   const legacy = join(home, ".kilocode");
@@ -291,7 +291,7 @@ it("keeps incomplete Windows paths unresolved for Kilo's file and roots", () => 
   }
 });
 
-it("lets doctor and uninstall act on the Kilo layer rea mcp add wrote", async () => {
+it("lets doctor and uninstall act on the Kilo layer r2rea mcp add wrote", async () => {
   const home = await createTestTempDirectory("rea-kilo-lifecycle-");
   const legacy = join(home, ".kilocode");
   await mkdir(legacy);
@@ -332,7 +332,7 @@ it("lets doctor and uninstall act on the Kilo layer rea mcp add wrote", async ()
   expect(uninstall.items).toContainEqual(
     expect.objectContaining({ name: "kilo", status: "removed" }),
   );
-  expect(await readFile(target, "utf8")).not.toContain('"rea"');
+  expect(await readFile(target, "utf8")).not.toContain('"r2rea"');
 });
 
 it("reads KILO_CONFIG_CONTENT as Kilo's top read-only layer", async () => {
@@ -371,7 +371,7 @@ it("reads KILO_CONFIG_CONTENT as Kilo's top read-only layer", async () => {
   };
   // An inline launcher replaces the one setup wrote; its owner is unknown.
   const launcher = {
-    KILO_CONFIG_CONTENT: kiloConfig({ command: ["/opt/other/rea", "mcp"] }),
+    KILO_CONFIG_CONTENT: kiloConfig({ command: ["/opt/other/r2rea", "mcp"] }),
   };
   // Doctor and setup name the layer the unowned launcher may come from.
   const doctor = await status(launcher);
@@ -389,11 +389,11 @@ it("reads KILO_CONFIG_CONTENT as Kilo's top read-only layer", async () => {
   expect(await status(disabled)).toMatchObject({
     state: "stale",
     remediation: expect.stringContaining(
-      "KILO_CONFIG_CONTENT also sets the rea entry",
+      "KILO_CONFIG_CONTENT also sets the r2rea entry",
     ),
   });
   expect(await remediation(disabled)).toContain(
-    "KILO_CONFIG_CONTENT overrides REA's rea registration",
+    "KILO_CONFIG_CONTENT overrides REA's r2rea registration",
   );
   expect(await readFile(target, "utf8")).toBe(currentKiloConfig);
 });
@@ -457,7 +457,7 @@ it("reports an unreadable Kilo config root without stopping other clients", asyn
   ).toBeUndefined();
 });
 
-it("registers Kilo through its table row in rea mcp add", async () => {
+it("registers Kilo through its table row in r2rea mcp add", async () => {
   const home = await createTestTempDirectory("rea-kilo-mcp-add-row-");
   const resources = new ArtifactResourceScope();
   const select = (environment: NodeJS.ProcessEnv) =>
@@ -478,7 +478,7 @@ it("registers Kilo through its table row in rea mcp add", async () => {
   if (!relative.ok) expect(relative.error.message).toContain("is relative");
   // The row's inline layer still decides what Kilo loads.
   const selected = await select({
-    KILO_CONFIG_CONTENT: kiloConfig({ command: ["/opt/other/rea", "mcp"] }),
+    KILO_CONFIG_CONTENT: kiloConfig({ command: ["/opt/other/r2rea", "mcp"] }),
   });
   if (!selected.ok) throw selected.error;
   expect(selected.value[0]?.inlineConfiguration?.origin).toBe(
@@ -517,7 +517,7 @@ it("refuses to uninstall when removal would expose a lower Kilo layer's unowned 
   const lower = join(root, "kilo.json");
   const unowned = kiloConfig({
     type: "local",
-    command: ["/opt/other/rea", "mcp"],
+    command: ["/opt/other/r2rea", "mcp"],
   });
   await writeFile(lower, unowned);
   await mkdir(join(home, ".kilo"));
@@ -555,7 +555,7 @@ it("reports REA's Kilo entry that only KILO_CONFIG_CONTENT sets instead of calli
     KILO_CONFIG_CONTENT: currentKiloConfig,
   });
   expect(kilo?.status).toBe("failed");
-  expect(details).toContain("Remove the rea entry from KILO_CONFIG_CONTENT");
+  expect(details).toContain("Remove the r2rea entry from KILO_CONFIG_CONTENT");
   // One report although uninstall visits each Kilo file.
   expect(details.match(/KILO_CONFIG_CONTENT sets/g)).toHaveLength(1);
   expect(await readFile(join(root, "kilo.json"), "utf8")).toBe(other);
@@ -587,7 +587,7 @@ it.each(["lower", "upper"])(
     );
     expect(before).toMatchObject({
       ok: true,
-      value: { document: { servers: { rea: { enabled: false } } } },
+      value: { document: { servers: { r2rea: { enabled: false } } } },
     });
     const { kilo } = await uninstallKilo(home, environment);
     expect(kilo).toBeDefined();
@@ -628,7 +628,7 @@ it("leaves a stale Kilo registration KILO_CONFIG_CONTENT pins out of update main
       client: "kilo",
       state: "stale",
       remediation: expect.stringContaining(
-        "KILO_CONFIG_CONTENT overrides REA's rea registration",
+        "KILO_CONFIG_CONTENT overrides REA's r2rea registration",
       ),
     }),
   ]);
@@ -669,7 +669,7 @@ it("leaves an aligned Kilo registration out of update maintenance when KILO_CONF
       client: "kilo",
       state: "aligned",
       remediation: expect.stringContaining(
-        "KILO_CONFIG_CONTENT overrides REA's rea registration",
+        "KILO_CONFIG_CONTENT overrides REA's r2rea registration",
       ),
     }),
   ]);
@@ -692,7 +692,7 @@ it("reports a Kilo registration whose KILO_CONFIG_CONTENT differs only in a disc
       client: "kilo",
       state: "unknown",
       remediation: expect.stringMatching(
-        /KILO_CONFIG_CONTENT sets HOPPER_LAUNCHER_PATH .*Run rea setup to check and refresh it\.$/,
+        /KILO_CONFIG_CONTENT sets HOPPER_LAUNCHER_PATH .*Run r2rea setup to check and refresh it\.$/,
       ),
     }),
   ]);
@@ -713,7 +713,7 @@ it("reports a Kilo registration whose KILO_CONFIG_CONTENT differs only in a disc
         client: "kilo",
         state: "aligned",
         remediation: expect.stringContaining(
-          "KILO_CONFIG_CONTENT overrides REA's rea registration",
+          "KILO_CONFIG_CONTENT overrides REA's r2rea registration",
         ),
       }),
     ]);

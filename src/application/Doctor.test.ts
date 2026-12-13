@@ -567,11 +567,11 @@ describe("doctor", () => {
   it.each([
     [
       undefined,
-      "Hopper does not run on Windows, so setup cannot install it. For native analysis, set GHIDRA_INSTALL_DIR to your Ghidra folder or set up IDA, then run rea doctor again.",
+      "Hopper does not run on Windows, so setup cannot install it. For native analysis, set GHIDRA_INSTALL_DIR to your Ghidra folder or set up IDA, then run r2rea doctor again.",
     ],
     [
       "C:\\tools\\Hopper.exe",
-      "Hopper does not run on Windows, so setup cannot install it. Remove HOPPER_LAUNCHER_PATH. For native analysis, set GHIDRA_INSTALL_DIR to your Ghidra folder or set up IDA, then run rea doctor again.",
+      "Hopper does not run on Windows, so setup cannot install it. Remove HOPPER_LAUNCHER_PATH. For native analysis, set GHIDRA_INSTALL_DIR to your Ghidra folder or set up IDA, then run r2rea doctor again.",
     ],
   ])(
     "names the providers Windows can run instead of Hopper setup (launcher %s)",
@@ -706,10 +706,10 @@ describe("doctor installation identity", () => {
     );
     expect(result.identity?.skill).toMatchObject({ state: "stale" });
     expect(result.identity?.skill.remediation).toContain(
-      "rea setup --skill-client claude_code --skill",
+      "r2rea setup --skill-client claude_code --skill",
     );
     expect(result.identity?.skill.remediation).toContain(
-      "rea setup --skill-client shared --skill",
+      "r2rea setup --skill-client shared --skill",
     );
     expect(result.identity?.skill.remediation).toContain(
       "/home/.claude/skills/rea",
@@ -811,7 +811,7 @@ describe("doctor installation identity", () => {
               command: ["/old/rea", "mcp"],
               state: "stale",
               remediation:
-                "Run rea setup to refresh this registration, then restart the client.",
+                "Run r2rea setup to refresh this registration, then restart the client.",
             },
           ]),
       }),
@@ -884,7 +884,7 @@ describe("doctor scoped readiness", () => {
         command_identity: "unknown",
         command: ["/old/rea", "mcp"],
         state: "unknown",
-        remediation: "Run rea setup to refresh this registration.",
+        remediation: "Run r2rea setup to refresh this registration.",
       },
     ];
     const scoped = await runDoctor(
@@ -1256,7 +1256,7 @@ describe("doctor Linux and Hopper discovery", () => {
     expect(hopper?.remediation).toContain("does not run on Windows");
     expect(hopper?.remediation).toContain("set up IDA");
     expect(hopper?.remediation).not.toContain(
-      "Run rea setup to install Hopper",
+      "Run r2rea setup to install Hopper",
     );
   });
   it("sends a supported macOS host to the Hopper installer", async () => {
@@ -1273,7 +1273,7 @@ describe("doctor Linux and Hopper discovery", () => {
     ).toBe(
       toolSetupRemediation(
         "hopper",
-        "Run rea setup to install Hopper, or set HOPPER_LAUNCHER_PATH.",
+        "Run r2rea setup to install Hopper, or set HOPPER_LAUNCHER_PATH.",
       ),
     );
   });

@@ -3175,13 +3175,13 @@ describe("Ghidra decompiler failure projection", () => {
         diagnostics: { remote_code: code },
       },
     });
-    expect(projected.message).not.toContain("rea doctor");
+    expect(projected.message).not.toContain("r2rea doctor");
     expect(projected.remediation.action).toContain("analyze_function");
-    expect(projected.remediation.action).not.toContain("rea function");
+    expect(projected.remediation.action).not.toContain("r2rea function");
     expect(projected.remediation.action).toContain(
       "facet_availability.pseudocode",
     );
-    expect(projected.remediation.action).not.toContain("rea doctor");
+    expect(projected.remediation.action).not.toContain("r2rea doctor");
     // A one-shot invocation has released the session it would reuse.
     const invocation = projectAnalysisError(result.error, "invocation");
     expect(invocation).toMatchObject({
@@ -5771,7 +5771,7 @@ describe("Ghidra deadline guidance", () => {
         update_mode: "runtime",
       },
     });
-    expect(projected.remediation.action).not.toContain("rea doctor");
+    expect(projected.remediation.action).not.toContain("r2rea doctor");
   });
 
   it("describes an existing-project startup timeout without import or analyzer advice", async () => {
@@ -5803,7 +5803,7 @@ describe("Ghidra deadline guidance", () => {
     expect(projected.remediation.action).not.toContain(
       "Reopening repeats import",
     );
-    expect(projected.remediation.action).not.toContain("rea doctor");
+    expect(projected.remediation.action).not.toContain("r2rea doctor");
   });
 
   it("keeps generic guidance for a bridge request deadline", async () => {
@@ -7650,7 +7650,7 @@ describe("Ghidra queries after the owned provider is lost", () => {
     expect(projected.message).toContain("exited with code 137");
     expect(projected.message).toContain("Call open_binary");
     expect(projected.remediation.action).toContain("Call open_binary");
-    expect(projected.remediation.action).not.toContain("rea doctor");
+    expect(projected.remediation.action).not.toContain("r2rea doctor");
   });
 
   it("tells the caller to reopen the target when the bridge became unreachable", async () => {
@@ -7670,7 +7670,7 @@ describe("Ghidra queries after the owned provider is lost", () => {
     if (result.ok) return;
     const projected = projectAnalysisError(result.error);
     expect(projected.message).not.toContain("Call open_binary");
-    expect(projected.remediation.action).toContain("rea doctor");
+    expect(projected.remediation.action).toContain("r2rea doctor");
   });
 
   it("tells the caller to reopen after a completed health check", async () => {
@@ -7681,7 +7681,7 @@ describe("Ghidra queries after the owned provider is lost", () => {
     if (result.ok) return;
     const projected = projectAnalysisError(result.error);
     expect(projected.message).toContain("Call open_binary");
-    expect(projected.remediation.action).not.toContain("rea doctor");
+    expect(projected.remediation.action).not.toContain("r2rea doctor");
   });
 
   it("tells the caller to reopen when a session committing startup inputs dies during its first query", async () => {
@@ -7718,7 +7718,7 @@ describe("Ghidra queries after the owned provider is lost", () => {
     if (result.ok) return;
     const projected = projectAnalysisError(result.error);
     expect(projected.message).toContain("Call open_binary");
-    expect(projected.remediation.action).not.toContain("rea doctor");
+    expect(projected.remediation.action).not.toContain("r2rea doctor");
   });
 
   it("keeps the generic failure when the provider is not known to be lost", async () => {
@@ -7727,7 +7727,7 @@ describe("Ghidra queries after the owned provider is lost", () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(projectAnalysisError(result.error).remediation.action).toContain(
-      "rea doctor",
+      "r2rea doctor",
     );
   });
 
@@ -7825,7 +7825,7 @@ describe("Ghidra exit-signal evidence", () => {
     expect(projected.remediation.action).toContain(
       "host or container termination records",
     );
-    expect(projected.remediation.action).not.toContain("rea doctor");
+    expect(projected.remediation.action).not.toContain("r2rea doctor");
     expect(projected.remediation.action).not.toContain(
       "GHIDRA_HEADLESS_MAXMEM",
     );
@@ -8077,7 +8077,7 @@ describe("Ghidra SIGKILL projection", () => {
       expect(projected.message).toContain("child groups");
       expect(projected.message).not.toContain("process tree");
       expect(projected.remediation.action).toContain("decompiler");
-      expect(projected.remediation.action).not.toContain("rea doctor");
+      expect(projected.remediation.action).not.toContain("r2rea doctor");
       expect(projected.remediation.action).not.toMatch(
         /increas\w* GHIDRA_HEADLESS_MAXMEM/u,
       );
@@ -8151,7 +8151,7 @@ describe("Ghidra SIGKILL projection", () => {
     expect(projected.code).toBe("execution_failure");
     expect(projected.message).toContain("SIGKILL");
     expect(projected.message).toContain("does not establish its cause");
-    expect(projected.message).not.toContain("rea doctor");
+    expect(projected.message).not.toContain("r2rea doctor");
     expect(projected.remediation.action).toContain(
       "host or container termination records",
     );

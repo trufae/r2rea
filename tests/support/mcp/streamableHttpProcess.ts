@@ -85,7 +85,7 @@ export const startListeningProcess = async (
   return { child, url, stderr: () => stderr };
 };
 
-/** Spawn `rea mcp --http --port 0` and resolve once it names its URL. */
+/** Spawn `r2rea mcp --http --port 0` and resolve once it names its URL. */
 export const startMcpHttpProcess = (
   processes: TestProcesses,
   arguments_: readonly string[] = [],

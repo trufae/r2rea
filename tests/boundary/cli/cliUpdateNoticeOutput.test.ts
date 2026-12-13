@@ -31,7 +31,7 @@ it("retains failed output ownership when a terminal notice cannot be written", a
         duration: "0ms",
         cta: {
           description: "Update available",
-          commands: [{ command: "rea --update" }],
+          commands: [{ command: "r2rea --update" }],
         },
       },
     ),

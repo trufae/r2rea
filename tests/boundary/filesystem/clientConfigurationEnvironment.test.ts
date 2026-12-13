@@ -33,7 +33,7 @@ import {
   supportedClientRegistrationProfile,
 } from "../../fixtures/clientRegistrationProfile.js";
 
-const staleOwnedCommand = ["npx", "-y", "rea-agents@6.6.0", "mcp"] as const;
+const staleOwnedCommand = ["npx", "-y", "r2rea@6.6.0", "mcp"] as const;
 
 it.each([
   {
@@ -75,7 +75,7 @@ it.each([
     const configPath = join(root, "mcp.json");
     const original = JSON.stringify({
       mcpServers: {
-        rea: { command: "npx", args: ["-y", "rea-agents@6.6.0", "mcp"], env },
+        r2rea: { command: "npx", args: ["-y", "r2rea@6.6.0", "mcp"], env },
       },
     });
     await writeFile(configPath, original);
@@ -101,8 +101,8 @@ it.each([
     const current = expectResultValue(
       parseClientConfiguration(await readFile(configPath, "utf8"), "kimi"),
     );
-    expect(current.servers.rea).toMatchObject({ toolTimeoutMs: deadline });
-    expect(current.servers.rea).toHaveProperty("env", env);
+    expect(current.servers.r2rea).toMatchObject({ toolTimeoutMs: deadline });
+    expect(current.servers.r2rea).toHaveProperty("env", env);
   },
 );
 
@@ -116,9 +116,9 @@ it("preserves owner-parsed registration facts and revalidates later inspections"
   };
   const original = JSON.stringify({
     mcpServers: {
-      rea: {
+      r2rea: {
         command: "npx",
-        args: ["-y", "rea-agents@6.6.0", "mcp"],
+        args: ["-y", "r2rea@6.6.0", "mcp"],
         env: environment,
         startupTimeoutMs: MCP_STARTUP_POLICY.clientStartupTimeoutMs,
         toolTimeoutMs: 450_000,
@@ -192,7 +192,7 @@ it.each(["win32", "linux"] as const)(
       path,
       JSON.stringify({
         mcpServers: {
-          rea: clientRegistrationEntry(
+          r2rea: clientRegistrationEntry(
             "json",
             currentClientRegistrationCommand({ platform }),
             { rea_analysis_provider: "invalid provider" },
@@ -234,7 +234,7 @@ it.skipIf(process.platform !== "win32").each([
   async ({ key, override, value, duplicate }) => {
     const root = await createTestTempDirectory("rea-dsh-alias-comments-");
     const configPath = join(root, "cordis.patch.yml");
-    const source = `- insert:\n    - id: rea-mcp\n      name: "@deepseek-ai/dsh-mcp-client"\n      config:\n        serverName: rea\n        transport: stdio\n        command: old-rea\n        args: [mcp]\n        env:\n          # retain preceding rationale\n          ${key}: "hopper" # retain inline rationale\n${duplicate ? `          ${override}: "ghidra" # retain winning rationale\n` : ""}          CUSTOM: !!js caller.custom\n`;
+    const source = `- insert:\n    - id: r2rea-mcp\n      name: "@deepseek-ai/dsh-mcp-client"\n      config:\n        serverName: r2rea\n        transport: stdio\n        command: old-rea\n        args: [mcp]\n        env:\n          # retain preceding rationale\n          ${key}: "hopper" # retain inline rationale\n${duplicate ? `          ${override}: "ghidra" # retain winning rationale\n` : ""}          CUSTOM: !!js caller.custom\n`;
     await writeFile(configPath, source);
     const client = {
       name: "dsh",
@@ -286,7 +286,7 @@ it("preserves a lowercase explicit Kimi schema profile instead of inserting a co
     configPath,
     JSON.stringify({
       mcpServers: {
-        rea: {
+        r2rea: {
           command: staleOwnedCommand[0],
           args: staleOwnedCommand.slice(1),
           env: { rea_mcp_input_schema_profile: "compact" },
@@ -307,7 +307,7 @@ it("preserves a lowercase explicit Kimi schema profile instead of inserting a co
   const parsed = expectResultValue(
     parseClientConfiguration(await readFile(configPath, "utf8"), "kimi"),
   );
-  expect(effectiveClientServer(parsed, "rea")).toHaveProperty("env", {
+  expect(effectiveClientServer(parsed, "r2rea")).toHaveProperty("env", {
     rea_mcp_input_schema_profile: "compact",
   });
   const statuses = await readClientRegistrationStatuses(home, command[1], {
@@ -326,7 +326,7 @@ it
   async (stored) => {
     const root = await createTestTempDirectory("rea-dsh-case-");
     const configPath = join(root, "cordis.patch.yml");
-    const source = `- insert:\n    - id: rea-mcp\n      name: "@deepseek-ai/dsh-mcp-client"\n      config:\n        serverName: rea\n        transport: stdio\n        command: old-rea\n        args: [mcp]\n        env:\n          rea_analysis_provider: ${stored}\n          CUSTOM: !!js caller.custom\n`;
+    const source = `- insert:\n    - id: r2rea-mcp\n      name: "@deepseek-ai/dsh-mcp-client"\n      config:\n        serverName: r2rea\n        transport: stdio\n        command: old-rea\n        args: [mcp]\n        env:\n          rea_analysis_provider: ${stored}\n          CUSTOM: !!js caller.custom\n`;
     await writeFile(configPath, source);
     const client = {
       name: "dsh",
@@ -378,9 +378,9 @@ it.skipIf(process.platform !== "win32").each([
       parseClientConfiguration(
         JSON.stringify({
           mcpServers: {
-            rea: {
+            r2rea: {
               command: "npx",
-              args: ["-y", "rea-agents@6.6.0", "mcp"],
+              args: ["-y", "r2rea@6.6.0", "mcp"],
               env: existing,
             },
           },
@@ -424,9 +424,9 @@ it.skipIf(process.platform !== "win32")(
     const configPath = join(root, "config.json");
     const original = JSON.stringify({
       mcpServers: {
-        rea: {
+        r2rea: {
           command: "npx",
-          args: ["-y", "rea-agents@6.6.0", "mcp"],
+          args: ["-y", "r2rea@6.6.0", "mcp"],
           env: { rea_analysis_provider: "invalid provider" },
         },
       },
@@ -480,7 +480,7 @@ it.each([
       {
         ["__proto__"]: { caller: "retain root value" },
         [serversKey]: {
-          rea: clientRegistrationEntry(format, staleOwnedCommand, custom),
+          r2rea: clientRegistrationEntry(format, staleOwnedCommand, custom),
           other: clientRegistrationEntry(format, ["other"], { OTHER: "keep" }),
           ["__proto__"]: clientRegistrationEntry(format, ["peer"], {}),
         },
@@ -513,7 +513,7 @@ it.each([
     expect(effectiveClientServer(parsed, "__proto__")).toEqual(
       effectiveClientServer(originalParsed, "__proto__"),
     );
-    expect(effectiveClientServer(parsed, "rea")).toHaveProperty(
+    expect(effectiveClientServer(parsed, "r2rea")).toHaveProperty(
       environmentKey,
       { ...custom, ...providers },
     );
@@ -538,12 +538,12 @@ it.each(["linux", "win32"] as const)(
   "retains every literal Cordis environment key for %s",
   (platform) => {
     const source = `- insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
-        serverName: rea
+        serverName: r2rea
         transport: stdio
-        command: rea
+        command: r2rea
         args: [mcp]
         env:
           "__proto__": selected
@@ -571,7 +571,7 @@ it("retains an unresolved JEB endpoint expression until a selected literal repla
   const parsed = expectResultValue(
     parseClientConfiguration(
       `- insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         env:
@@ -622,7 +622,7 @@ it.each(
     const parsed = expectResultValue(
       parseClientConfiguration(
         `- insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         env:
@@ -712,7 +712,7 @@ it("retains an unknown companion while deriving unrelated literal timeout facts"
   const parsed = expectResultValue(
     parseClientConfiguration(
       `- insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         env:
@@ -739,7 +739,7 @@ it("does not resolve a provider budget from an expression omitted from literal v
   const parsed = expectResultValue(
     parseClientConfiguration(
       `- insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         env:
@@ -805,7 +805,7 @@ it("does not hide an invalid JEB endpoint in an untouched configuration layer", 
   const configPath = join(root, "opencode.json");
   const bad = JSON.stringify({
     mcp: {
-      rea: clientRegistrationEntry("opencode", staleOwnedCommand, {
+      r2rea: clientRegistrationEntry("opencode", staleOwnedCommand, {
         REA_JEB_MCP_URL: "https://example.com/mcp",
       }),
     },
@@ -850,7 +850,7 @@ it("retains legacy OpenCode environment when migrating into a native server tabl
     configPath,
     JSON.stringify({
       mcp: {
-        rea: clientRegistrationEntry("opencode", staleOwnedCommand, custom),
+        r2rea: clientRegistrationEntry("opencode", staleOwnedCommand, custom),
         servers: {
           other: clientRegistrationEntry("opencode_v2", ["other"], {}),
         },
@@ -864,7 +864,7 @@ it("retains legacy OpenCode environment when migrating into a native server tabl
     parseClientConfiguration(await readFile(configPath, "utf8"), "opencode"),
   );
   expect(parsed.legacyServers).toEqual({});
-  expect(parsed.servers.rea).toEqual(
+  expect(parsed.servers.r2rea).toEqual(
     clientRegistrationEntry("opencode_v2", staleOwnedCommand, custom),
   );
   expect(
@@ -875,7 +875,7 @@ it("retains legacy OpenCode environment when migrating into a native server tabl
 const registrationWithEnvironment = (env: unknown): string =>
   JSON.stringify({
     mcpServers: {
-      rea: { command: "npx", args: ["-y", "rea-agents@6.6.0", "mcp"], env },
+      r2rea: { command: "npx", args: ["-y", "r2rea@6.6.0", "mcp"], env },
     },
   });
 
@@ -1066,7 +1066,7 @@ it.each([
     expect(
       await clientConfigurationAligned(client, {}, staleOwnedCommand),
     ).toBe(false);
-    const statuses = await readClientRegistrationStatuses(home, "rea", {
+    const statuses = await readClientRegistrationStatuses(home, "r2rea", {
       platform: HOST_PLATFORM.platform,
       environment: {},
     });
@@ -1108,9 +1108,9 @@ it("treats a variable-expanding client's recorded expression as unresolved", () 
     parseClientConfiguration(
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             command: "npx",
-            args: ["-y", "rea-agents@6.6.0", "mcp"],
+            args: ["-y", "r2rea@6.6.0", "mcp"],
             env: { PATH: "${PATH}:/opt/jdk/bin", JAVA_HOME: "/opt/jdk" },
           },
         },
@@ -1151,9 +1151,9 @@ it("keeps a typed Qwen setting unresolved without discarding its recorded expres
     parseClientConfiguration(
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             command: "npx",
-            args: ["-y", "rea-agents@6.6.0", "mcp"],
+            args: ["-y", "r2rea@6.6.0", "mcp"],
             env: { REA_GHIDRA_STARTUP_TIMEOUT_MS: "${JOBS}" },
           },
         },
@@ -1182,9 +1182,9 @@ it("keeps a differently cased Qwen expression unresolved on Windows", () => {
     parseClientConfiguration(
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             command: "npx",
-            args: ["-y", "rea-agents@6.6.0", "mcp"],
+            args: ["-y", "r2rea@6.6.0", "mcp"],
             env: { rea_ghidra_startup_timeout_ms: "${JOBS}" },
           },
         },
@@ -1221,7 +1221,7 @@ it.each([
       parseClientConfiguration(
         JSON.stringify({
           mcpServers: {
-            rea: {
+            r2rea: {
               command: "outer",
               env: { SELECTED: "outer" },
               transport: {

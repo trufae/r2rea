@@ -45,7 +45,7 @@ If local policy disables PowerShell scripts, call the bundled bootstrap directly
 External tools such as Ghidra, Java, Hopper, browsers, and optional analysis
 toolchains are not included. Prepare the tools needed for your task separately
 before taking the machine offline. The portable directory does not make online
-analysis, provider downloads, or `rea update` work without a network. Replace
+analysis, provider downloads, or `r2rea update` work without a network. Replace
 it with a separately prepared directory to update offline.
 
 The `runtime/LICENSE` file contains Node.js's license notices. REA and dependency

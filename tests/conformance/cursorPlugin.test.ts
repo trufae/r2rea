@@ -29,9 +29,9 @@ describe("Cursor Marketplace plugin", () => {
     const inspected = await inspectCursorPluginBundle(repositoryRoot);
     expect(inspected.issues).toEqual([]);
     expect(inspected.packageVersion).toBe(inspected.manifest.version);
-    expect(inspected.mcp.mcpServers.rea).toEqual({
+    expect(inspected.mcp.mcpServers.r2rea).toEqual({
       command: "npx",
-      args: ["-y", `rea-agents@${inspected.packageVersion}`, "mcp"],
+      args: ["-y", `r2rea@${inspected.packageVersion}`, "mcp"],
     });
   });
 
@@ -59,21 +59,21 @@ describe("Cursor Marketplace plugin", () => {
   it("reports each drifted manifest field without accepting a partial server", () => {
     const aligned = {
       manifest: {
-        name: "rea",
+        name: "r2rea",
         version: "6.8.0",
         description: "Reverse engineer anything",
-        author: { name: "morluto" },
-        repository: "https://github.com/morluto/rea",
+        author: { name: "trufae" },
+        repository: "https://github.com/trufae/r2rea",
         license: "MIT",
-        keywords: ["rea"],
+        keywords: ["r2rea"],
         skills: ".cursor-plugin/skills",
         logo: "assets/rea-plugin.png",
       },
       mcp: {
         mcpServers: {
-          rea: {
+          r2rea: {
             command: "npx",
-            args: ["-y", "rea-agents@6.8.0", "mcp"],
+            args: ["-y", "r2rea@6.8.0", "mcp"],
           },
         },
       },
@@ -92,7 +92,7 @@ describe("Cursor Marketplace plugin", () => {
         manifest: { ...aligned.manifest, name: "other", mcpServers: {} },
         mcp: {
           mcpServers: {
-            rea: { command: "node", args: ["dist/mcp/main.js"] },
+            r2rea: { command: "node", args: ["dist/mcp/main.js"] },
           },
         },
         logoExists: false,

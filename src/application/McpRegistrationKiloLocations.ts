@@ -24,7 +24,7 @@ import {
   type McpRegistrationLocationResult,
 } from "./McpRegistrationLocations.js";
 
-/** `rea mcp add` resolves configured paths against its working directory. */
+/** `r2rea mcp add` resolves configured paths against its working directory. */
 const kiloContext = (
   context: McpRegistrationLocationContext,
 ): KiloLocationContext => ({

@@ -181,7 +181,7 @@ const runningPackage = (
   }
 };
 
-/** The package the notice is about: the running one, with REA's version. */
+/** The package the notice is about: the running one, with r2rea's version. */
 const updatePackage = (cli: string, version: string) => {
   const running = runningPackage(cli);
   return running === undefined || !isPackageName(running.name)

@@ -20,7 +20,7 @@ export interface NpmInstallation {
 /** Bun global installation that owns the running package and its entry point. */
 export interface BunInstallation {
   readonly manager: "bun";
-  /** Bun's global project directory, which owns `node_modules/rea-agents`. */
+  /** Bun's global project directory, which owns `node_modules/r2rea`. */
   readonly globalDirectory: string;
   readonly packageRoot: string;
 }
@@ -133,7 +133,7 @@ const versionCheckRemediation = (
   release: Result<string, ReleaseLookupFailure>,
 ): string => {
   if (release.ok) {
-    return "REA received invalid version metadata. Check the installed version and npm registry, then rerun rea update.";
+    return "REA received invalid version metadata. Check the installed version and npm registry, then rerun r2rea update.";
   }
   const failure = release.error;
   const kind = failure.kind;
@@ -142,11 +142,11 @@ const versionCheckRemediation = (
     case "unsupported-package-manager":
       return failure.detail;
     case "package-manager-unavailable":
-      return `REA's local ${failure.manager} command failed: ${detail} Make ${failure.manager} available on PATH or repair its launcher, then rerun rea update.`;
+      return `REA's local ${failure.manager} command failed: ${detail} Make ${failure.manager} available on PATH or repair its launcher, then rerun r2rea update.`;
     case "unavailable":
-      return `REA could not resolve the latest release: ${detail} Check the package-manager diagnostic and registry access, then rerun rea update.`;
+      return `REA could not resolve the latest release: ${detail} Check the package-manager diagnostic and registry access, then rerun r2rea update.`;
     case "invalid-metadata":
-      return `REA could not resolve the latest release: ${detail} Check the npm release metadata, then rerun rea update.`;
+      return `REA could not resolve the latest release: ${detail} Check the npm release metadata, then rerun r2rea update.`;
     default: {
       const exhaustive: never = kind;
       throw new TypeError(
@@ -226,7 +226,7 @@ const runUpdateWorkflow = async (
       currentVersion,
       latestVersion: targetVersion,
       reason: "unknown-install-method",
-      remediation: `This copy of REA was not installed with npm or Bun, so rea update cannot upgrade it. If you set up REA with npx, run npx ${PRODUCT_IDENTITY.packageSpecifier} setup to get the latest version and refresh your agents. You can also ask your agent to update REA for you. If you installed REA another way, update it with the tool you used.`,
+      remediation: `This copy of REA was not installed with npm or Bun, so r2rea update cannot upgrade it. If you set up REA with npx, run npx ${PRODUCT_IDENTITY.packageSpecifier} setup to get the latest version and refresh your agents. You can also ask your agent to update REA for you. If you installed REA another way, update it with the tool you used.`,
     };
   const installed = await host.installVersion(
     installation,
@@ -239,7 +239,7 @@ const runUpdateWorkflow = async (
       currentVersion,
       latestVersion: targetVersion,
       reason: "install",
-      remediation: `REA could not install ${targetVersion} in ${installation.manager === "npm" ? installation.prefix : installation.globalDirectory}: ${installed.error}. Repair this ${installation.manager} installation, then rerun rea update.`,
+      remediation: `REA could not install ${targetVersion} in ${installation.manager === "npm" ? installation.prefix : installation.globalDirectory}: ${installed.error}. Repair this ${installation.manager} installation, then rerun r2rea update.`,
     };
   const verified = await host.installedVersion(installation);
   if (!verified.ok || verified.value !== targetVersion)

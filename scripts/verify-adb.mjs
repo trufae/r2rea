@@ -326,7 +326,7 @@ try {
     const transferRoot = transferRootFixture.path;
     await withVerifierFixture(transferRootFixture, async () => {
       const payload = join(transferRoot, "rea-verify.txt");
-      const payloadBytes = "rea adb transfer verification\n";
+      const payloadBytes = "r2rea adb transfer verification\n";
       await import("node:fs/promises").then((fs) =>
         fs.writeFile(payload, payloadBytes),
       );

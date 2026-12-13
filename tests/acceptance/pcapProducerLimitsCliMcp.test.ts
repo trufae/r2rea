@@ -61,7 +61,7 @@ cliTest.skipIf(process.platform !== "linux")(
         },
       },
       remediation: {
-        action: `inspect_pcap_capture reached its producer_limits.input_bytes budget of 8 bytes. Pass a larger producer_limits.input_bytes (in --producer-limits) on the next rea inspect-pcap-capture run (at least 18 bytes; range 1..${String(Number.MAX_SAFE_INTEGER)} bytes), then retry.`,
+        action: `inspect_pcap_capture reached its producer_limits.input_bytes budget of 8 bytes. Pass a larger producer_limits.input_bytes (in --producer-limits) on the next r2rea inspect-pcap-capture run (at least 18 bytes; range 1..${String(Number.MAX_SAFE_INTEGER)} bytes), then retry.`,
       },
     });
 

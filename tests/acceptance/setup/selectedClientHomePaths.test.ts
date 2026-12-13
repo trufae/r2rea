@@ -82,7 +82,7 @@ cliTest.skipIf(process.platform === "win32")(
     );
     expect(registered.document.model).toBe("selected-model");
     expect(registered.servers.other).toMatchObject({ command: "other-server" });
-    expect(registered.servers.rea).toEqual({
+    expect(registered.servers.r2rea).toEqual({
       command: launcherCommand,
       args: launcherArgs,
       env: {
@@ -222,13 +222,13 @@ cliTest.skipIf(process.platform === "win32")(
     ).toEqual([]);
     const cacheRelative =
       process.platform === "darwin"
-        ? "Library/Caches/rea/kuna"
+        ? "Library/Caches/r2rea/kuna"
         : process.platform === "linux"
-          ? ".cache/rea/kuna"
+          ? ".cache/r2rea/kuna"
           : undefined;
     const cacheDirectories = [
-      ".rea/cache",
-      ".rea/state",
+      ".r2rea/cache",
+      ".r2rea/state",
       ...(cacheRelative === undefined ? [] : [cacheRelative]),
     ];
     for (const relative of cacheDirectories) {
@@ -237,7 +237,7 @@ cliTest.skipIf(process.platform === "win32")(
       await writeFile(join(selected, relative, "marker"), "selected cache");
       await writeFile(join(root, relative, "marker"), "unselected cache");
     }
-    const legacyUserNote = join(selected, ".rea/analyst-note.txt");
+    const legacyUserNote = join(selected, ".r2rea/analyst-note.txt");
     await writeFile(legacyUserNote, "legacy user note\n");
     const userNote = join(skill, "analyst-note.txt");
     await writeFile(userNote, "selected user note\n");

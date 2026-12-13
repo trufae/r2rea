@@ -1,14 +1,14 @@
 {
-  "name": "rea",
+  "name": "r2rea",
   "interface": {
-    "displayName": "REA"
+    "displayName": "r2rea"
   },
   "plugins": [
     {
-      "name": "rea",
+      "name": "r2rea",
       "source": {
         "source": "npm",
-        "package": "rea-agents",
+        "package": "r2rea",
         "version": "7.0.0"
       },
       "policy": {

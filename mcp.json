@@ -1,10 +1,10 @@
 {
   "mcpServers": {
-    "rea": {
+    "r2rea": {
       "command": "npx",
       "args": [
         "-y",
-        "rea-agents@7.0.0",
+        "r2rea@7.0.0",
         "mcp"
       ]
     }

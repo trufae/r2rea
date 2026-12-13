@@ -24,7 +24,7 @@ const countFor = async (
       ? {
           cta: {
             description: "Update available",
-            commands: [{ command: "rea --update" }],
+            commands: [{ command: "r2rea --update" }],
           },
         }
       : {}),

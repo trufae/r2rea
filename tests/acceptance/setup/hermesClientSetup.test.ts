@@ -77,7 +77,7 @@ for (const [version, keyStyle] of [
         "timestamp: 2026-10-14T00:00:00.123456+08:00\n";
       const original =
         settings +
-        `mcp_servers:\n  rea:\n    command: npx\n${ownedPackageArgsLine}\n    env:\n` +
+        `mcp_servers:\n  r2rea:\n    command: npx\n${ownedPackageArgsLine}\n    env:\n` +
         Object.entries(environment)
           .map(
             ([key, value]) =>
@@ -103,7 +103,7 @@ for (const [version, keyStyle] of [
       expect((await run(setup)).json).toMatchObject({ status: "ready" });
       const configured = await readFile(config, "utf8");
       expect(parse(configured, { version })).toMatchObject({
-        mcp_servers: { rea: { env: environment, enabled: true } },
+        mcp_servers: { r2rea: { env: environment, enabled: true } },
       });
       // Hermes's C loader applies YAML 1.1 even with the explicit directive.
       // Independently model that schema; real Hermes loader verification is
@@ -120,7 +120,7 @@ for (const [version, keyStyle] of [
         expect(
           parse(configured.slice(directive.length), { version: "1.1" }),
         ).toMatchObject({
-          mcp_servers: { rea: { env: environment, enabled: true } },
+          mcp_servers: { r2rea: { env: environment, enabled: true } },
         });
       }
       expect(configured.startsWith(settings)).toBe(true);
@@ -149,7 +149,7 @@ cliTest(
     const original = [
       "# Caller configuration",
       "mcp_servers:",
-      "  rea: # Registration explanation",
+      "  r2rea: # Registration explanation",
       "    command: npx # Launcher explanation",
       ownedPackageArgsLine,
       "    env:",
@@ -194,7 +194,7 @@ cliTest(
     const configured = await readFile(config, "utf8");
     expect(parse(configured)).toMatchObject({
       mcp_servers: {
-        rea: {
+        r2rea: {
           command: expect.stringMatching(/\S/u),
           args: expect.arrayContaining(["mcp"]),
           enabled: true,
@@ -208,7 +208,7 @@ cliTest(
       },
     });
     expect(parse(configured)).not.toMatchObject({
-      mcp_servers: { rea: { command: "rea" } },
+      mcp_servers: { r2rea: { command: "r2rea" } },
     });
     expect(configured).toContain("# Curated for this client.");
     expect(configured).toContain("# Registration explanation");
@@ -272,7 +272,7 @@ cliTest(
       model: "custom",
       mcp_servers: {
         other: { command: "other-server" },
-        rea: { enabled: true },
+        r2rea: { enabled: true },
       },
     });
     expect(await readFile(config + ".rea.backup", "utf8")).toBe(original);
@@ -358,7 +358,7 @@ for (const selection of ["default", "custom", "suffix", "explicit"] as const) {
       expect(applied.exitCode, applied.stdout).toBe(0);
       expect(parse(await readFile(config, "utf8"))).toMatchObject({
         mcp_servers: {
-          rea: { enabled: true },
+          r2rea: { enabled: true },
           other: { command: "other-server" },
         },
       });
@@ -640,7 +640,7 @@ for (const name of ["missing", "deleted", "ghost", "../escape", "root"]) {
       const deletionDirectory = join(root, "profiles", ".deleted");
       const tombstone = join(deletionDirectory, name);
       const original =
-        "model: custom\nmcp_servers: {rea: {command: rea, args: [mcp]}}\n";
+        "model: custom\nmcp_servers: {r2rea: {command: r2rea, args: [mcp]}}\n";
       if (name === "deleted" || name === "ghost") {
         await mkdir(join(root, "profiles", name), { recursive: true });
         if (name === "deleted") {
@@ -795,7 +795,7 @@ cliTest.skipIf(process.platform === "win32")(
       model: "custom",
       mcp_servers: {
         other: { command: "other-server" },
-        rea: { enabled: true },
+        r2rea: { enabled: true },
       },
     });
     expect(await readFile(`${config}.rea.backup`, "utf8")).toBe(original);

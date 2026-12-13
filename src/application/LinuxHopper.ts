@@ -55,7 +55,7 @@ const SUPPORTED_RELEASE_ARCHITECTURE: NodeJS.Architecture = "x64";
 export const LINUX_HOPPER_SETUP_HOSTS =
   "an x86_64 host running Ubuntu 24.04+, Fedora 41+, Nobara 44+, Arch Linux, CachyOS, or Omarchy";
 
-/** Whether `rea setup` can install Hopper on this host at all, per platform. */
+/** Whether `r2rea setup` can install Hopper on this host at all, per platform. */
 export type HopperSetupSupport =
   | { readonly supported: true }
   | {
@@ -100,7 +100,7 @@ export const hopperSetupSupport = (
         };
   return {
     supported: false,
-    remediation: `${unsupportedHopperHostAdvice(platform).reason} Run rea setup without --install-hopper. ${unsupportedHopperHostAdvice(platform).alternative}.`,
+    remediation: `${unsupportedHopperHostAdvice(platform).reason} Run r2rea setup without --install-hopper. ${unsupportedHopperHostAdvice(platform).alternative}.`,
   };
 };
 

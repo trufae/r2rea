@@ -97,9 +97,7 @@ it.each(["replaced", "missing"] as const)(
       }
       expect(
         Buffer.compare(
-          await readFile(
-            join(directory, "envs/grafana-example/rea-agents.tgz"),
-          ),
+          await readFile(join(directory, "envs/grafana-example/r2rea.tgz")),
           originalBytes,
         ),
       ).toBe(0);
@@ -151,7 +149,7 @@ it.skipIf(process.platform === "win32")(
       });
       expect(
         await readFile(
-          join(directory, "envs/grafana-example/rea-agents.tgz"),
+          join(directory, "envs/grafana-example/r2rea.tgz"),
           "utf8",
         ),
       ).toBe("package bytes");
@@ -177,7 +175,7 @@ it("keeps tarball ownership when the admitted inode grows during output", async 
       ...args: Parameters<SafeOutputTree["write"]>
     ) {
       const [relative] = args;
-      if (!grown && relative === "envs/grafana-example/rea-agents.tgz") {
+      if (!grown && relative === "envs/grafana-example/r2rea.tgz") {
         grown = true;
         await appendFile(tarball, Buffer.alloc(1024 * 1024, 0x42));
       }
@@ -197,7 +195,7 @@ it("keeps tarball ownership when the admitted inode grows during output", async 
         _tag: "AnalysisOutputError",
         operation: "environment-export",
         reason:
-          "Extracted content exceeds the inventoried size: envs/grafana-example/rea-agents.tgz",
+          "Extracted content exceeds the inventoried size: envs/grafana-example/r2rea.tgz",
       },
     });
     if (result.ok)

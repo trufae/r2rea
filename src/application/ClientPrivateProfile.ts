@@ -13,7 +13,7 @@ import { OwnedFileHandle } from "../filesystem/OwnedFileHandle.js";
 
 /**
  * A client profile only its owner may read, such as fx's `~/.fx`: the folder
- * is 0700 and the configuration file 0600. Setup and `rea mcp add` publish it
+ * is 0700 and the configuration file 0600. Setup and `r2rea mcp add` publish it
  * through this one owner.
  */
 export const PRIVATE_PROFILE_MODES = {
@@ -43,7 +43,7 @@ export const privateProfileModesCurrent = async (
   platform: NodeJS.Platform,
 ): Promise<boolean> => {
   if (platform === "win32") return true;
-  // Setup and `rea mcp add` publish a linked profile at its canonical path,
+  // Setup and `r2rea mcp add` publish a linked profile at its canonical path,
   // so the modes that count are those of the file and folder it names.
   const target = await realpath(configPath);
   const [file, directory] = await Promise.all([

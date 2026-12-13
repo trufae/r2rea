@@ -92,7 +92,7 @@ interface RegistrationPresentation {
   fail(): void;
 }
 
-/** Route only the named REA registration operation; other builtin commands keep their owners. */
+/** Route only the named r2rea registration operation; other builtin commands keep their owners. */
 export const serveMcpRegistration = (
   global: CliGlobalArguments,
   environment: Readonly<NodeJS.ProcessEnv>,
@@ -209,7 +209,7 @@ const serveRegistrationDiscovery = async (
 ): Promise<boolean> => {
   if (flags.has("--help") || flags.has("-h")) {
     presentation.write(
-      `${formatCommandHelp("rea mcp add", {
+      `${formatCommandHelp("r2rea mcp add", {
         description:
           "Register exact stdio launcher arguments in selected client settings, with backups and verified publication.",
         options: mcpRegistrationOptionsSchema,
@@ -391,7 +391,7 @@ const presentRegistration = async (
 ): Promise<void> => {
   const clients = outcomes.map(clientReport);
   const report: McpRegistrationReport = {
-    name: "rea",
+    name: "r2rea",
     command: launcher.command,
     args: [...launcher.args],
     ok: clients.every(

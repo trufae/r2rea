@@ -173,7 +173,7 @@ it("renders a generated per-call budget recovery in the command's spelling and k
     );
 
   expect(action(refusal())).toBe(
-    "inspect_pe_resources reached its max_file_bytes budget of 4096 bytes. Pass a larger --max-file-bytes on the next rea inspect-pe-resources run (at least 5000 bytes; range 64..8192 bytes), then retry.",
+    "inspect_pe_resources reached its max_file_bytes budget of 4096 bytes. Pass a larger --max-file-bytes on the next r2rea inspect-pe-resources run (at least 5000 bytes; range 64..8192 bytes), then retry.",
   );
   // MCP keeps the contract field and tool.
   expect(projectAnalysisError(refusal()).remediation.action).toContain(
@@ -194,7 +194,9 @@ it("spells an input refusal with the CLI command and drops the MCP catalog claus
   const cliProjected = projectCliCommandOutput(projected, context) as {
     remediation: { action: string };
   };
-  expect(cliProjected.remediation.action).toContain("rea inspect-pe-resources");
+  expect(cliProjected.remediation.action).toContain(
+    "r2rea inspect-pe-resources",
+  );
   expect(cliProjected.remediation.action).not.toContain("inspect_pe_resources");
   expect(cliProjected.remediation.action).not.toContain("tools/list");
 });
@@ -263,13 +265,13 @@ it("renders related_cli_flags and related_cli_commands from the CLI command regi
   ).toMatchObject({
     details: {
       related_cli_commands: {
-        analyze_function: "rea function",
-        procedure_pseudo_code: "rea decompile",
-        search_procedures: "rea search --kind procedures",
-        inspect_plist: "rea inspect-plist",
-        inspect_wasm_artifact: "rea inspect-wasm-artifact",
-        inspect_native_load_image: "rea inspect-native-load-image",
-        analyze_javascript_application: "rea analyze-javascript-application",
+        analyze_function: "r2rea function",
+        procedure_pseudo_code: "r2rea decompile",
+        search_procedures: "r2rea search --kind procedures",
+        inspect_plist: "r2rea inspect-plist",
+        inspect_wasm_artifact: "r2rea inspect-wasm-artifact",
+        inspect_native_load_image: "r2rea inspect-native-load-image",
+        analyze_javascript_application: "r2rea analyze-javascript-application",
       },
     },
   });
@@ -403,15 +405,15 @@ it("names a target failure's alternative operations and providers in each adapte
       action: renderTargetFailureRecovery(facts, {
         operation: (op) =>
           op === "inspect_artifact"
-            ? "rea inspect-artifact"
-            : "rea inspect-desktop-application",
+            ? "r2rea inspect-artifact"
+            : "r2rea inspect-desktop-application",
         provider: (providerId) => `--provider ${providerId}`,
       }),
     },
   });
-  expect(cliProjected.remediation.action).toContain("rea inspect-artifact");
+  expect(cliProjected.remediation.action).toContain("r2rea inspect-artifact");
   expect(cliProjected.remediation.action).toContain(
-    "rea inspect-desktop-application",
+    "r2rea inspect-desktop-application",
   );
   expect(cliProjected.remediation.action).toContain("--provider ghidra");
 });
@@ -439,7 +441,7 @@ it("rewrites target recovery when cleanup drops the retry hint", () => {
   const cliProjected = projectCliCommandOutput(projected, context) as {
     remediation: { action: string };
   };
-  expect(cliProjected.remediation.action).toContain("rea inspect-artifact");
+  expect(cliProjected.remediation.action).toContain("r2rea inspect-artifact");
   expect(cliProjected.remediation.action).not.toContain("inspect_artifact");
 });
 
@@ -474,13 +476,13 @@ it("omits MCP-only alternative operations from CLI target failure recovery", () 
         format: "evidence",
       },
       {
-        operation: () => "rea inspect-analysis-view",
+        operation: () => "r2rea inspect-analysis-view",
         provider: (providerId) => `--provider ${providerId}`,
       },
     ),
   );
   expect(cliProjected.remediation.action).toContain(
-    "rea inspect-analysis-view",
+    "r2rea inspect-analysis-view",
   );
   expect(cliProjected.remediation.action).not.toContain("get_evidence_bundle");
   expect(cliProjected.remediation.action).not.toContain(
@@ -585,7 +587,7 @@ it.each([
     expect(action).toContain("--provider ghidra");
     expect(action).toContain('select path "/selected/target"');
     for (const flag of flags) expect(action).toContain(flag);
-    expect(action).toContain("then retry the next rea search-bytes run");
+    expect(action).toContain("then retry the next r2rea search-bytes run");
     expect(action).not.toContain("search_bytes");
   },
 );

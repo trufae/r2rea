@@ -128,7 +128,7 @@ it("tells a finished CLI invocation to rerun with the launch setting, not to reu
   });
   const { message, remediation } = cliFailure.parse(projected);
   expect(remediation.action).not.toMatch(
-    /update_analysis_settings|rea function/u,
+    /update_analysis_settings|r2rea function/u,
   );
   expect(message.startsWith(BRIDGE_MESSAGE)).toBe(true);
   expect(message).not.toContain(GHIDRA_SESSION_RETAINED);
@@ -171,7 +171,7 @@ it("keeps same-session and runtime-update guidance for a continuing MCP connecti
     expect(timedOut.remediation.action).toContain(
       "next operation on this Program",
     );
-    expect(timedOut.remediation.action).not.toContain("rea function");
+    expect(timedOut.remediation.action).not.toContain("r2rea function");
     expect(timedOut.details?.limit).not.toHaveProperty("environment");
     expect(timedOut.message.startsWith(BRIDGE_MESSAGE)).toBe(true);
     expect(timedOut.message.endsWith(` ${GHIDRA_SESSION_RETAINED}`)).toBe(true);

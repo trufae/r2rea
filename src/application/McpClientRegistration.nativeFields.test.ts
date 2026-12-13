@@ -21,21 +21,21 @@ it.each([
   {
     format: "json",
     id: "cursor",
-    text: '{"mcpServers":{"rea":{"command":"old","cmd":"operator-metadata","uri":"local-evidence"}}}',
+    text: '{"mcpServers":{"r2rea":{"command":"old","cmd":"operator-metadata","uri":"local-evidence"}}}',
     key: "mcpServers",
     metadata: { cmd: "operator-metadata", uri: "local-evidence" },
   },
   {
     format: "zed",
     id: "zed",
-    text: '{"context_servers":{"rea":{"command":"old","cmd":"operator-metadata","uri":"local-evidence"}}}',
+    text: '{"context_servers":{"r2rea":{"command":"old","cmd":"operator-metadata","uri":"local-evidence"}}}',
     key: "context_servers",
     metadata: { cmd: "operator-metadata", uri: "local-evidence" },
   },
   {
     format: "goose",
     id: "goose",
-    text: "extensions:\n  rea: {cmd: old, command: operator-metadata}\n",
+    text: "extensions:\n  r2rea: {cmd: old, command: operator-metadata}\n",
     key: "extensions",
     metadata: { command: "operator-metadata" },
   },
@@ -57,7 +57,7 @@ it.each([
         : JSON.parse(content),
     );
     const servers = clientConfigurationRecordSchema.parse(document[key]);
-    expect(servers.rea).toMatchObject(metadata);
+    expect(servers.r2rea).toMatchObject(metadata);
     expect(await readFile(`${path}.rea.backup`, "utf8")).toBe(text);
   },
 );
@@ -110,7 +110,7 @@ it.each([
 ] as const)(
   "supersedes $id native remote aliases while preserving ignored metadata",
   async ({ id, previous, removed, retained }) => {
-    const original = JSON.stringify({ mcpServers: { rea: previous } }) + "\n";
+    const original = JSON.stringify({ mcpServers: { r2rea: previous } }) + "\n";
     const { path } = await settingsFixture(original);
     expect(
       await registerMcpClientOnHost(
@@ -121,13 +121,13 @@ it.each([
       ),
     ).toMatchObject({ ok: true });
     const document = JSON.parse(await readFile(path, "utf8"));
-    expect(document.mcpServers.rea).toMatchObject({
+    expect(document.mcpServers.r2rea).toMatchObject({
       command: launcher.command,
       args: launcher.args,
       ...retained,
     });
     for (const field of removed)
-      expect(document.mcpServers.rea).not.toHaveProperty(field);
+      expect(document.mcpServers.r2rea).not.toHaveProperty(field);
     expect(await readFile(`${path}.rea.backup`, "utf8")).toBe(original);
   },
 );
@@ -168,7 +168,7 @@ it.each([
     const original =
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             transport,
             metadata: { operator: true },
             cmd: "top-level-evidence",
@@ -186,7 +186,7 @@ it.each([
       ),
     ).toMatchObject({ ok: true });
     const document = JSON.parse(await readFile(path, "utf8"));
-    expect(document.mcpServers.rea).toEqual({
+    expect(document.mcpServers.r2rea).toEqual({
       transport: {
         ...preserved,
         type: "stdio",

@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "rea": {
+    "r2rea": {
       "command": "node",
       "args": [
         "./scripts/plugin-mcp-launcher.mjs",

@@ -12,7 +12,7 @@ import { systemUpdateHost } from "./UpdateRuntime.js";
 const installation = {
   manager: "npm",
   prefix: "/opt/rea",
-  packageRoot: "/opt/rea/lib/node_modules/rea-agents",
+  packageRoot: "/opt/rea/lib/node_modules/r2rea",
 } as const;
 
 const lookup = async (

@@ -37,7 +37,7 @@ export interface KiloConfigDirectory {
 }
 
 /**
- * How one caller turns a configured path into the path Kilo reads. `rea mcp
+ * How one caller turns a configured path into the path Kilo reads. `r2rea mcp
  * add` resolves it against its working directory; the client table refuses a
  * relative one because Kilo's own working directory is unknown.
  */

@@ -100,13 +100,7 @@ try {
     ],
     { cwd: workspace, windowsHide: true },
   );
-  const entry = join(
-    prefix,
-    "node_modules",
-    "rea-agents",
-    "scripts",
-    "rea.mjs",
-  );
+  const entry = join(prefix, "node_modules", "r2rea", "scripts", "rea.mjs");
   const environment = {
     ...process.env,
     REA_ANALYSIS_PROVIDER: "auto",
@@ -198,10 +192,10 @@ try {
     const config = parseJsonc(text);
     const registration =
       id === "opencode"
-        ? config.mcp?.rea
+        ? config.mcp?.r2rea
         : id === "vscode"
-          ? config.servers?.rea
-          : config.mcpServers?.rea;
+          ? config.servers?.r2rea
+          : config.mcpServers?.r2rea;
     const actualCommand =
       id === "opencode"
         ? registration?.command
@@ -253,8 +247,8 @@ try {
     prefix,
     packageRoot:
       process.platform === "win32"
-        ? join(prefix, "node_modules", "rea-agents")
-        : join(prefix, "lib", "node_modules", "rea-agents"),
+        ? join(prefix, "node_modules", "r2rea")
+        : join(prefix, "lib", "node_modules", "r2rea"),
     tarball,
     workspace,
     environment,

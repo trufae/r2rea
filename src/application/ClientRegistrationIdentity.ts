@@ -869,7 +869,7 @@ const inspectDirectRegistrationCommand = (
           entrypoint: undefined,
           package: undefined,
         };
-      // A vanished node/bun path still owns a verified installed rea-agents script.
+      // A vanished node/bun path still owns a verified installed r2rea script.
       const runtimeName = commandFileName(interpreter);
       if (
         (runtimeName === "node" ||

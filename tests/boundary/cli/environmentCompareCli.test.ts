@@ -29,7 +29,7 @@ import {
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { cliTest } from "../../support/cli/cliFixture.js";
 
-describe("rea environment-compare difference coverage", () => {
+describe("r2rea environment-compare difference coverage", () => {
   cliTest(
     "discloses the bounded differences in ordinary and full output",
     async ({ cli }) => {
@@ -363,7 +363,7 @@ const writeValueContextFiles = async (
   return originals;
 };
 
-describe("rea environment-compare value context", () => {
+describe("r2rea environment-compare value context", () => {
   cliTest(
     "keeps business values and numeric measurements literal while normalizing confirmed generation and clocks",
     async ({ cli }) => {
@@ -488,7 +488,7 @@ describe("rea environment-compare value context", () => {
   );
 });
 
-describe("rea environment-compare recorded clock spelling", () => {
+describe("r2rea environment-compare recorded clock spelling", () => {
   for (const scenario of [
     {
       name: "variable fractional widths under a confirmed trimmed write plan",
@@ -575,7 +575,7 @@ describe("rea environment-compare recorded clock spelling", () => {
   }
 });
 
-describe("rea environment-compare replay and chronology", () => {
+describe("r2rea environment-compare replay and chronology", () => {
   cliTest(
     "orders precise ISO and compact-offset probes independently and reports first-century clock differences",
     async ({ cli }) => {

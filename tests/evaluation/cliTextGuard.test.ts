@@ -9,8 +9,8 @@ it.each([
   ["a template-built CLI option", "`Raise it (CLI --${flag} <bytes>).`"],
   ["an option named for the CLI", '"or pass --semantic-precision JSON."'],
   ["CLI-only prose", '"Increase it on the CLI."'],
-  ["a suggested CLI command", '"Retry, or use rea decompile --resume."'],
-  ["a backticked CLI command", "`Run \\`rea inspect-plist <path>\\` first.`"],
+  ["a suggested CLI command", '"Retry, or use r2rea decompile --resume."'],
+  ["a backticked CLI command", "`Run \\`r2rea inspect-plist <path>\\` first.`"],
   ["a flag spelled in a binding", 'cliFlag: "--max-heap-mb"'],
   ["a flag spelled as a message", 'userMessage: "--path is required"'],
 ])("counts %s", (_name, content) => {
@@ -34,10 +34,10 @@ it.each(["doctor", "setup", "environment-serve"])(
 );
 
 it.each([
-  ["a parenthesized host-only command", '"Retry (CLI: `rea setup --json`)."'],
+  ["a parenthesized host-only command", '"Retry (CLI: `r2rea setup --json`)."'],
   [
     "a parenthesized host-only command with an option",
-    '"(CLI: rea doctor --provider ghidra)"',
+    '"(CLI: r2rea doctor --provider ghidra)"',
   ],
 ])("keeps %s", (_name, content) => {
   expect(cliTextOutsideCliCount(content)).toBe(0);
@@ -46,26 +46,26 @@ it.each([
 it.each([
   [
     "another option beside a host-only command",
-    '"(CLI: --max-heap-mb, or `rea doctor`)"',
+    '"(CLI: --max-heap-mb, or `r2rea doctor`)"',
   ],
   [
     "another command beside a host-only command",
-    '"(CLI: `rea doctor`, then `rea function`)"',
+    '"(CLI: `r2rea doctor`, then `r2rea function`)"',
   ],
   [
     "an unquoted command between host-only commands",
-    '"(CLI: rea doctor, then rea function, then rea setup)"',
+    '"(CLI: r2rea doctor, then r2rea function, then r2rea setup)"',
   ],
   [
     "an unquoted command right after a host-only command's arguments",
-    '"(CLI: rea doctor --json rea function)"',
+    '"(CLI: r2rea doctor --json r2rea function)"',
   ],
 ])("still counts %s", (_name, content) => {
   expect(cliTextOutsideCliCount(content)).toBeGreaterThan(0);
 });
 
 it("counts a CLI command that only shares a host-only prefix", () => {
-  expect(cliTextOutsideCliCount('"Run `rea doctoral`."')).toBe(1);
+  expect(cliTextOutsideCliCount('"Run `r2rea doctoral`."')).toBe(1);
 });
 
 it("selects services but not the CLI layer or CLI-only files", () => {

@@ -158,7 +158,7 @@ export async function verifyPackagePack({ root, workspace, commands }) {
   const readPackedJson = async (archivePath) =>
     JSON.parse(await readPackedText(archivePath));
   const packedManifest = await readPackedJson("package/package.json");
-  if (packedManifest.mcpName !== "io.github.morluto/rea")
+  if (packedManifest.mcpName !== "io.github.trufae/r2rea")
     throw new Error("package did not retain its MCP Registry ownership marker");
   const packedLock = await readPackedJson("package/npm-shrinkwrap.json");
   if (
@@ -189,11 +189,8 @@ export async function verifyPackagePack({ root, workspace, commands }) {
     packedManifest.dependencies?.["@lydell/node-pty"] !== "1.1.0"
   )
     throw new Error("package retained a lifecycle-dependent PTY installation");
-  if (
-    packedManifest.bin?.rea !== "scripts/rea.mjs" ||
-    packedManifest.bin?.["rea-agents"] !== "scripts/rea.mjs"
-  )
-    throw new Error("package did not expose both rea command entry points");
+  if (packedManifest.bin?.r2rea !== "scripts/rea.mjs")
+    throw new Error("package did not expose the r2rea command entry point");
   if (!packedFileSet.has("package/scripts/lib/cli-compiled-runtime.mjs"))
     throw new Error("package omitted the compiled CLI runtime check");
   if (!packedFileSet.has("package/scripts/lib/cli-process-environment.mjs"))
@@ -240,11 +237,11 @@ export async function verifyPackagePack({ root, workspace, commands }) {
       manifest.skills !== "./skills" ||
       (path.startsWith(".codex")
         ? manifest.mcpServers !== "./.codex-plugin/mcp.json" ||
-          serverConfig.mcpServers?.rea?.cwd !== "." ||
-          serverConfig.mcpServers?.rea?.startup_timeout_sec !== 30
+          serverConfig.mcpServers?.r2rea?.cwd !== "." ||
+          serverConfig.mcpServers?.r2rea?.startup_timeout_sec !== 30
         : false) ||
-      serverConfig.mcpServers?.rea?.command !== "node" ||
-      JSON.stringify(serverConfig.mcpServers?.rea?.args) !==
+      serverConfig.mcpServers?.r2rea?.command !== "node" ||
+      JSON.stringify(serverConfig.mcpServers?.r2rea?.args) !==
         JSON.stringify(expectedArgs)
     )
       throw new Error(
@@ -272,8 +269,8 @@ export async function verifyPackagePack({ root, workspace, commands }) {
     cursorManifest.skills !== ".cursor-plugin/skills" ||
     cursorLogo !== "assets/rea-plugin.png" ||
     cursorManifest.mcpServers !== undefined ||
-    cursorServer.mcpServers?.rea?.command !== "npx" ||
-    JSON.stringify(cursorServer.mcpServers?.rea?.args) !==
+    cursorServer.mcpServers?.r2rea?.command !== "npx" ||
+    JSON.stringify(cursorServer.mcpServers?.r2rea?.args) !==
       JSON.stringify([
         "-y",
         `${packedManifest.name}@${packedManifest.version}`,

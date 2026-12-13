@@ -144,7 +144,7 @@ cliTest(
     expect(
       effectiveClientServer(
         expectResultValue(parseClientConfiguration(configured, "json")),
-        "rea",
+        "r2rea",
       ),
     ).toHaveProperty("env", selected);
 
@@ -172,7 +172,7 @@ cliTest(
     expect(saved).not.toContain("do not copy");
     const parsed = expectResultValue(parseClientConfiguration(saved, "json"));
     expect(effectiveClientServer(parsed, "foreign")).toEqual(foreign);
-    expect(effectiveClientServer(parsed, "rea")).toHaveProperty("env", {
+    expect(effectiveClientServer(parsed, "r2rea")).toHaveProperty("env", {
       ...changed,
       REA_MCP_TOOL_FAMILIES: scope,
     });
@@ -204,7 +204,7 @@ cliTest.skipIf(process.platform !== "win32")(
     await mkdir(dirname(config), { recursive: true });
     const original = JSON.stringify({
       mcpServers: {
-        rea: clientRegistrationEntry(
+        r2rea: clientRegistrationEntry(
           "json",
           [process.execPath, resolve("scripts/rea.mjs"), "mcp"],
           { rea_analysis_provider: "invalid provider" },
@@ -349,14 +349,14 @@ cliTest.for([
             {
               insert: [
                 {
-                  id: "rea-mcp",
+                  id: "r2rea-mcp",
                   name: "@deepseek-ai/dsh-mcp-client",
                   config: entry,
                 },
               ],
             },
           ])
-        : JSON.stringify({ mcpServers: { rea: entry } });
+        : JSON.stringify({ mcpServers: { r2rea: entry } });
     };
     const original = registration(
       scenario.position === "value"
@@ -453,7 +453,7 @@ for (const scenario of scenarios)
       const registration = (env: Readonly<Record<string, string>>) => {
         const server = {
           command: "npx",
-          args: ["-y", "rea-agents@6.6.0", "mcp"],
+          args: ["-y", "r2rea@6.6.0", "mcp"],
           env: {
             CALLER_SETTING: "keep exactly",
             ["__proto__"]: "retain caller key",
@@ -465,10 +465,10 @@ for (const scenario of scenarios)
               {
                 insert: [
                   {
-                    id: "rea-mcp",
+                    id: "r2rea-mcp",
                     name: "@deepseek-ai/dsh-mcp-client",
                     config: {
-                      serverName: "rea",
+                      serverName: "r2rea",
                       transport: "stdio",
                       ...server,
                     },
@@ -476,7 +476,7 @@ for (const scenario of scenarios)
                 ],
               },
             ])
-          : JSON.stringify({ mcpServers: { rea: server } });
+          : JSON.stringify({ mcpServers: { r2rea: server } });
       };
       const original = registration(scenario.invalid);
       await writeFile(config, original);
@@ -537,7 +537,7 @@ for (const scenario of scenarios)
       const parsed = expectResultValue(
         parseClientConfiguration(text, scenario.format),
       );
-      expect(effectiveClientServer(parsed, "rea")).toMatchObject({
+      expect(effectiveClientServer(parsed, "r2rea")).toMatchObject({
         env: {
           CALLER_SETTING: "keep exactly",
           ["__proto__"]: "retain caller key",
@@ -573,7 +573,7 @@ cliTest(
     const content = (env: Record<string, string>) =>
       JSON.stringify({
         mcp: {
-          rea: clientRegistrationEntry(
+          r2rea: clientRegistrationEntry(
             "opencode",
             [process.execPath, resolve("scripts/rea.mjs"), "mcp"],
             env,
@@ -590,7 +590,7 @@ cliTest(
     });
     await writeFile(lower, lowerContent);
     await writeFile(upper, upperContent);
-    const saved = join(terminalRoot, "rea", "rea.json");
+    const saved = join(terminalRoot, "r2rea", "r2rea.json");
     await mkdir(dirname(saved), { recursive: true });
     await writeFile(
       saved,
@@ -734,7 +734,7 @@ cliTest(
       expect(text).not.toContain("REA_UNRELATED_MARKER");
       const registration = effectiveClientServer(
         expectResultValue(parseClientConfiguration(text, format)),
-        "rea",
+        "r2rea",
       );
       expect(registration).toMatchObject(timeout);
       expect(registration).toHaveProperty("env", selected);
@@ -769,12 +769,12 @@ cliTest(
     const homeSetting = process.platform === "win32" ? "USERPROFILE" : "HOME";
     const expression = `${homeSetting}: !!js process.env.${homeSetting}`;
     const registration = (lookup: string = "") => `- insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
-        serverName: rea
+        serverName: r2rea
         transport: stdio
-        command: rea
+        command: r2rea
         args: [mcp]
         env:
           REA_ANALYSIS_PROVIDER: ida
@@ -800,7 +800,7 @@ ${lookup}`;
         freshProcess: true,
       });
     const configRoot = join(home, "rea-settings");
-    const config = join(configRoot, "rea", "rea.json");
+    const config = join(configRoot, "r2rea", "r2rea.json");
     await mkdir(dirname(config), { recursive: true });
     await writeFile(config, JSON.stringify({ REA_IDA_MCP_CONFIG: idaConfig }));
     for (const setting of [
@@ -823,7 +823,7 @@ ${lookup}`;
     const recoveryFiles = async () =>
       Promise.all(
         (await readdir(dirname(cordis)))
-          .filter((name) => name.startsWith("cordis.patch.yml.rea"))
+          .filter((name) => name.startsWith("cordis.patch.yml.r2rea"))
           .sort()
           .map(async (name) => [
             name,
@@ -880,7 +880,7 @@ cliTest(
       [terminalRoot, 900_000],
       [clientRoot, 1_800_000],
     ] as const) {
-      const config = join(root, "rea", "rea.json");
+      const config = join(root, "r2rea", "r2rea.json");
       const ida = join(root, "ida.json");
       await mkdir(dirname(config), { recursive: true });
       await writeFile(
@@ -896,11 +896,11 @@ cliTest(
     await mkdir(dirname(codex), { recursive: true });
     await writeFile(
       codex,
-      `[mcp_servers.rea]
+      `[mcp_servers.r2rea]
 command = "npx"
-args = ["-y", "rea-agents@1.0.0", "mcp"]
+args = ["-y", "r2rea@1.0.0", "mcp"]
 
-[mcp_servers.rea.env]
+[mcp_servers.r2rea.env]
 REA_ANALYSIS_PROVIDER = "ida"
 XDG_CONFIG_HOME = ${JSON.stringify(clientRoot)}
 `,
@@ -934,7 +934,7 @@ XDG_CONFIG_HOME = ${JSON.stringify(clientRoot)}
       expectResultValue(
         parseClientConfiguration(await readFile(codex, "utf8"), "toml"),
       ),
-      "rea",
+      "r2rea",
     );
     expect(registration).toMatchObject({
       tool_timeout_sec: 1920n,
@@ -952,7 +952,7 @@ cliTest(
     const configHome = join(home, "selected-config");
     const codexHome = join(home, ".codex");
     const idaConfig = join(home, "ida.json");
-    const savedConfig = join(configHome, "rea", "rea.json");
+    const savedConfig = join(configHome, "r2rea", "r2rea.json");
     await mkdir(dirname(savedConfig), { recursive: true });
     await mkdir(codexHome, { recursive: true });
     const writeIdaRegistration = (file: string, timeoutMs: number) =>
@@ -1005,7 +1005,7 @@ cliTest(
           "toml",
         ),
       ),
-      "rea",
+      "r2rea",
     );
     expect.soft(registration).toMatchObject({
       tool_timeout_sec: 1020n,
@@ -1141,7 +1141,7 @@ for (const [client, provider] of [
               client === "codex" ? "toml" : "kimi",
             ),
           ),
-          "rea",
+          "r2rea",
         ),
       ).toMatchObject({
         ...(client === "codex"
@@ -1193,7 +1193,7 @@ for (const [client, provider] of [
               client === "codex" ? "toml" : "kimi",
             ),
           ),
-          "rea",
+          "r2rea",
         ),
       ).toMatchObject(
         client === "codex"
@@ -1327,7 +1327,7 @@ cliTest(
     expect(JSON.parse(await readFile(config, "utf8"))).toMatchObject({
       servers: {
         foreign: { command: "keep" },
-        rea: {
+        r2rea: {
           command: process.execPath,
           args: [resolve("scripts/rea.mjs"), "mcp"],
         },

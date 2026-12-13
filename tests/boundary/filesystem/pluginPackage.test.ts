@@ -7,7 +7,7 @@ import {
 
 const fixture = () => ({
   manifest: {
-    name: "rea-agents",
+    name: "r2rea",
     version: "6.8.0",
     dependencies: { runtime: "1.0.0" },
     devDependencies: { builder: "1.0.0" },
@@ -19,12 +19,12 @@ const fixture = () => ({
     },
   },
   lock: {
-    name: "rea-agents",
+    name: "r2rea",
     version: "6.8.0",
     lockfileVersion: 3,
     packages: {
       "": {
-        name: "rea-agents",
+        name: "r2rea",
         version: "6.8.0",
         dependencies: { runtime: "1.0.0" },
         devDependencies: { builder: "1.0.0" },
@@ -53,7 +53,7 @@ it("preserves locked runtime facts and optional dependencies without mutating so
   expect(packed.packageJson.scripts?.prepare).toBeUndefined();
   // An installed package never runs prepare, so npm need not ask to allow it.
   expect(packed.packageJson).toEqual({
-    name: "rea-agents",
+    name: "r2rea",
     version: "6.8.0",
     dependencies: { runtime: "1.0.0" },
     scripts: {
@@ -64,7 +64,7 @@ it("preserves locked runtime facts and optional dependencies without mutating so
   });
   expect(packed.shrinkwrap.packages).toEqual({
     "": {
-      name: "rea-agents",
+      name: "r2rea",
       version: "6.8.0",
       dependencies: { runtime: "1.0.0" },
     },
@@ -106,11 +106,11 @@ const xzBinary = (os: string, integrity: string): Record<string, unknown> => ({
 });
 
 const platformLock = () => ({
-  name: "rea-agents",
+  name: "r2rea",
   version: "6.8.0",
   lockfileVersion: 3,
   packages: {
-    "": { name: "rea-agents", version: "6.8.0" } as Record<string, unknown>,
+    "": { name: "r2rea", version: "6.8.0" } as Record<string, unknown>,
     "node_modules/pty": {
       version: "1.0.0",
       optionalDependencies: { "pty-darwin-arm64": "1.0.0" },

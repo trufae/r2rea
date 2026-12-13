@@ -1479,7 +1479,7 @@ if (direct) {
   try {
     checkout =
       JSON.parse(await readFile(join(root, "package.json"), "utf8")).name ===
-      "rea-agents";
+      "r2rea";
   } catch (cause) {
     if (cause?.code !== "ENOENT") throw cause;
   }

@@ -58,7 +58,7 @@ const createGrokFixture = async (prefix: string) => {
   await mkdir(dirname(configPath), { recursive: true });
   const configure = (environment?: SetupProviderEnvironment) =>
     configureClientConfiguration(grokConfigAt(configPath), environment, [
-      "rea",
+      "r2rea",
       "mcp",
     ]);
   return { home, configPath, configure };
@@ -217,15 +217,15 @@ describe("client configuration filesystem lifecycle", () => {
           GHIDRA_INSTALL_DIR: "/opt/ghidra",
           JAVA_HOME: "/opt/jdk-21",
         },
-        ["rea", "mcp"],
+        ["r2rea", "mcp"],
       ),
     ).toMatchObject({ status: "configured" });
     expect(parseToml(await readFile(configPath, "utf8"))).toEqual({
       model: "gpt-5",
       mcp_servers: {
         other: { command: "other" },
-        rea: {
-          command: "rea",
+        r2rea: {
+          command: "r2rea",
           args: ["mcp"],
           startup_timeout_sec: 30,
           tool_timeout_sec: 450,
@@ -245,7 +245,7 @@ describe("client configuration filesystem lifecycle", () => {
           GHIDRA_INSTALL_DIR: "/opt/ghidra",
           JAVA_HOME: "/opt/jdk-21",
         },
-        ["rea", "mcp"],
+        ["r2rea", "mcp"],
       ),
     ).toEqual({ status: "unchanged" });
   });
@@ -256,7 +256,7 @@ describe("client configuration filesystem lifecycle", () => {
     await mkdir(dirname(configPath), { recursive: true });
     await writeFile(
       configPath,
-      `[mcp_servers.rea]\ncommand = "rea"\nargs = ["mcp"]\nstartup_timeout_sec = 30\ntool_timeout_sec = 450\n\n[mcp_servers.rea.env]\nJAVA_HOME = "/opt/jdk-21"\nHOPPER_LAUNCHER_PATH = "/Hopper Path"\nGHIDRA_INSTALL_DIR = "/opt/ghidra"\n`,
+      `[mcp_servers.r2rea]\ncommand = "r2rea"\nargs = ["mcp"]\nstartup_timeout_sec = 30\ntool_timeout_sec = 450\n\n[mcp_servers.r2rea.env]\nJAVA_HOME = "/opt/jdk-21"\nHOPPER_LAUNCHER_PATH = "/Hopper Path"\nGHIDRA_INSTALL_DIR = "/opt/ghidra"\n`,
     );
 
     const original = await readFile(configPath, "utf8");
@@ -268,7 +268,7 @@ describe("client configuration filesystem lifecycle", () => {
           GHIDRA_INSTALL_DIR: "/opt/ghidra",
           JAVA_HOME: "/opt/jdk-21",
         },
-        ["rea", "mcp"],
+        ["r2rea", "mcp"],
       ),
     ).toEqual({ status: "unchanged" });
     expect(await readFile(configPath, "utf8")).toBe(original);
@@ -287,13 +287,13 @@ describe("Codex MCP tool deadlines", () => {
       await configureClientConfiguration(
         codexConfigAt(configPath),
         { REA_GHIDRA_STARTUP_TIMEOUT_MS: "2700001" },
-        ["rea", "mcp"],
+        ["r2rea", "mcp"],
       ),
     ).toMatchObject({ status: "configured" });
     expect(parseToml(await readFile(configPath, "utf8"))).toEqual({
       mcp_servers: {
-        rea: {
-          command: "rea",
+        r2rea: {
+          command: "r2rea",
           args: ["mcp"],
           startup_timeout_sec: 30,
           tool_timeout_sec: 2821,
@@ -309,18 +309,18 @@ describe("Codex MCP tool deadlines", () => {
     await mkdir(dirname(configPath), { recursive: true });
     await writeFile(
       configPath,
-      '[mcp_servers.rea]\ncommand = "npx"\nargs = ["-y", "rea-agents@6.1.0", "mcp"]\nstartup_timeout_sec = 5\ntool_timeout_sec = 4500\n',
+      '[mcp_servers.r2rea]\ncommand = "npx"\nargs = ["-y", "r2rea@6.1.0", "mcp"]\nstartup_timeout_sec = 5\ntool_timeout_sec = 4500\n',
     );
     const codex = codexConfigAt(configPath);
     expect(
-      await configureClientConfiguration(codex, {}, ["rea", "mcp"]),
+      await configureClientConfiguration(codex, {}, ["r2rea", "mcp"]),
     ).toMatchObject({ status: "configured" });
     // The 5-second startup deadline is raised to REA's 30 seconds; the
     // caller's 4500-second tool deadline already covers 450 and is kept.
     expect(parseToml(await readFile(configPath, "utf8"))).toEqual({
       mcp_servers: {
-        rea: {
-          command: "rea",
+        r2rea: {
+          command: "r2rea",
           args: ["mcp"],
           startup_timeout_sec: 30,
           tool_timeout_sec: 4500,
@@ -328,7 +328,7 @@ describe("Codex MCP tool deadlines", () => {
       },
     });
     expect(
-      await configureClientConfiguration(codex, {}, ["rea", "mcp"]),
+      await configureClientConfiguration(codex, {}, ["r2rea", "mcp"]),
     ).toEqual({ status: "unchanged" });
   });
 });
@@ -345,13 +345,13 @@ describe("client configuration filesystem lifecycle", () => {
 
     expect(
       await configureClientConfiguration(codexConfigAt(configPath), undefined, [
-        "rea",
+        "r2rea",
         "mcp",
       ]),
     ).toMatchObject({ status: "configured" });
     expect((await lstat(configPath)).isSymbolicLink()).toBe(true);
     expect(await readFile(`${configPath}.rea.backup`, "utf8")).toBe(original);
-    expect(await readFile(targetPath, "utf8")).toContain("[mcp_servers.rea]");
+    expect(await readFile(targetPath, "utf8")).toContain("[mcp_servers.r2rea]");
   });
 
   it("fails before mutation when a TOML config symlink is dangling", async () => {
@@ -385,13 +385,13 @@ describe("Grok Build server table edits", () => {
       'command = "blender"',
       'args = ["--mcp"]',
       "",
-      "# about rea",
-      "[mcp_servers.rea]",
+      "# about r2rea",
+      "[mcp_servers.r2rea]",
       'command = "npx"',
-      'args = ["-y", "rea-agents@6.1.0", "mcp"]',
+      'args = ["-y", "r2rea@6.1.0", "mcp"]',
       "",
-      "# rea environment",
-      "[mcp_servers.rea.env]",
+      "# r2rea environment",
+      "[mcp_servers.r2rea.env]",
       'OLD = "1"',
       "",
       "[[marketplace.sources]]",
@@ -418,8 +418,8 @@ describe("Grok Build server table edits", () => {
     expect(configured.replaceAll("\r\n", "")).not.toContain("\n");
     for (const comment of [
       "# keep this comment",
-      "# about rea",
-      "# rea environment",
+      "# about r2rea",
+      "# r2rea environment",
       "# trailing note",
     ])
       expect(configured).toContain(`${comment}\r\n`);
@@ -432,15 +432,15 @@ describe("Grok Build server table edits", () => {
     expect(configured).toContain('url = "https://example.test/market"');
     expect(configured).toContain("[privacy]");
     expect(configured).toContain("share = false");
-    expect(configured).toContain("[mcp_servers.rea]");
+    expect(configured).toContain("[mcp_servers.r2rea]");
     expect(configured).toContain("startup_timeout_sec = 30");
     expect(configured).toContain('OLD = "1"');
-    expect(configured).not.toContain("rea-agents@6.1.0");
+    expect(configured).not.toContain("r2rea@6.1.0");
     expect(parseToml(configured)).toMatchObject({
       mcp_servers: {
         blender: { command: "blender", args: ["--mcp"] },
-        rea: {
-          command: "rea",
+        r2rea: {
+          command: "r2rea",
           args: ["mcp"],
           startup_timeout_sec: 30,
           env: {
@@ -463,8 +463,8 @@ describe("Grok Build server table edits", () => {
     const removed = await readFile(configPath, "utf8");
     for (const comment of [
       "# keep this comment",
-      "# about rea",
-      "# rea environment",
+      "# about r2rea",
+      "# r2rea environment",
       "# trailing note",
     ])
       expect(removed).toContain(`${comment}\r\n`);
@@ -472,7 +472,7 @@ describe("Grok Build server table edits", () => {
     expect(removed).toContain("[[marketplace.sources]]");
     expect(removed).toContain('url = "https://example.test/market"');
     expect(removed).toContain("[privacy]");
-    expect(removed).not.toContain("[mcp_servers.rea]");
+    expect(removed).not.toContain("[mcp_servers.r2rea]");
     expect(removed).not.toContain("startup_timeout_sec");
     expect(removed).not.toContain("JAVA_HOME");
   });
@@ -482,28 +482,28 @@ it("reenables Grok Build REA without changing other disable-list entries", async
   const { configPath } = await createGrokFixture("rea-grok-disabled-");
   const client = grokConfigAt(configPath);
   const configure = () =>
-    configureClientConfiguration(client, undefined, ["rea", "mcp"]);
+    configureClientConfiguration(client, undefined, ["r2rea", "mcp"]);
   const scopedList =
-    '[profile]\ndisabled_mcp_servers = ["rea"] # unrelated setting';
+    '[profile]\ndisabled_mcp_servers = ["r2rea"] # unrelated setting';
   await writeFile(
     configPath,
     [
       "disabled_mcp_servers = [",
       '  "other",',
       '  "r\\u0065a",',
-      '  "rea", # was off',
-      '  """rea""",',
-      "  '''rea''',",
+      '  "r2rea", # was off',
+      '  """r2rea""",',
+      "  '''r2rea''',",
       '  """',
-      'rea""",',
-      '  """rea',
+      'r2rea""",',
+      '  """r2rea',
       '""",',
       '  "github",',
       "]",
       scopedList,
-      "[mcp_servers.rea]",
+      "[mcp_servers.r2rea]",
       "enabled = false",
-      'command = "rea"',
+      'command = "r2rea"',
       'args = ["mcp"]',
       "startup_timeout_sec = 30",
     ].join("\n"),
@@ -514,22 +514,22 @@ it("reenables Grok Build REA without changing other disable-list entries", async
   expect(configured).toContain(scopedList);
   const active = parseToml(configured);
   expect(active).toMatchObject({
-    disabled_mcp_servers: ["other", "rea\n", "github"],
+    disabled_mcp_servers: ["other", "r2rea\n", "github"],
     mcp_servers: {
-      rea: { command: "rea", args: ["mcp"], startup_timeout_sec: 30 },
+      r2rea: { command: "r2rea", args: ["mcp"], startup_timeout_sec: 30 },
     },
   });
-  expect(active).not.toHaveProperty("mcp_servers.rea.enabled");
+  expect(active).not.toHaveProperty("mcp_servers.r2rea.enabled");
   expect(await configure()).toEqual({ status: "unchanged" });
   expect(await readFile(configPath, "utf8")).toBe(configured);
 
-  await writeFile(configPath, 'disabled_mcp_servers = ["""rea"""] # note\n');
+  await writeFile(configPath, 'disabled_mcp_servers = ["""r2rea"""] # note\n');
   expect(await configure()).toMatchObject({ status: "configured" });
   const created = await readFile(configPath, "utf8");
   expect(created).toContain("# note");
   expect(parseToml(created)).not.toHaveProperty("disabled_mcp_servers");
   expect(parseToml(created)).toMatchObject({
-    mcp_servers: { rea: { command: "rea", args: ["mcp"] } },
+    mcp_servers: { r2rea: { command: "r2rea", args: ["mcp"] } },
   });
 });
 
@@ -540,17 +540,17 @@ describe("Grok Build text that resembles a server table", () => {
     const original = [
       "banner = '''",
       "welcome",
-      "[mcp_servers.rea]",
+      "[mcp_servers.r2rea]",
       "keep this text",
       "[privacy]",
       "'''",
       "",
-      "[mcp_servers.rea]",
+      "[mcp_servers.r2rea]",
       'command = "npx"',
-      'args = ["-y", "rea-agents@6.1.0", "mcp"]',
+      'args = ["-y", "r2rea@6.1.0", "mcp"]',
       "",
       "# Production server: preserve this configuration",
-      '[mcp_servers."rea.env"]',
+      '[mcp_servers."r2rea.env"]',
       'command = "other"',
       'args = ["serve"]',
       "",
@@ -569,16 +569,16 @@ describe("Grok Build text that resembles a server table", () => {
     expect(configured).toContain(
       "# Production server: preserve this configuration",
     );
-    expect(configured).toContain('[mcp_servers."rea.env"]');
+    expect(configured).toContain('[mcp_servers."r2rea.env"]');
     expect(configured).toContain('[mcp_servers."other[prod]"]');
     expect(configured).toContain('[[marketplace."sources[prod]"]]');
-    expect(configured).not.toContain("rea-agents@6.1.0");
+    expect(configured).not.toContain("r2rea@6.1.0");
     expect(parseToml(configured)).toMatchObject({
-      banner: "welcome\n[mcp_servers.rea]\nkeep this text\n[privacy]\n",
+      banner: "welcome\n[mcp_servers.r2rea]\nkeep this text\n[privacy]\n",
       mcp_servers: {
-        "rea.env": { command: "other", args: ["serve"] },
+        "r2rea.env": { command: "other", args: ["serve"] },
         "other[prod]": { command: "other", args: ["serve"] },
-        rea: { command: "rea", args: ["mcp"], startup_timeout_sec: 30 },
+        r2rea: { command: "r2rea", args: ["mcp"], startup_timeout_sec: 30 },
       },
       marketplace: { "sources[prod]": [{ name: "official" }] },
     });
@@ -595,11 +595,11 @@ describe("Grok Build text that resembles a server table", () => {
     expect(removed).toContain('[mcp_servers."other[prod]"]');
     expect(parseToml(removed)).toMatchObject({
       mcp_servers: {
-        "rea.env": { command: "other" },
+        "r2rea.env": { command: "other" },
         "other[prod]": { command: "other" },
       },
     });
-    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.rea");
+    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.r2rea");
   });
 
   it("replaces spaced and escaped Grok REA headers without duplicating them", async () => {
@@ -608,9 +608,9 @@ describe("Grok Build text that resembles a server table", () => {
     await writeFile(
       configPath,
       [
-        "[ mcp_servers . rea ]",
+        "[ mcp_servers . r2rea ]",
         'command = "npx"',
-        'args = ["-y", "rea-agents@6.1.0", "mcp"]',
+        'args = ["-y", "r2rea@6.1.0", "mcp"]',
         "",
         '[mcp_servers."\\u0072ea".env]',
         'OLD = "1"',
@@ -619,18 +619,18 @@ describe("Grok Build text that resembles a server table", () => {
     );
     expect(await configure()).toMatchObject({ status: "configured" });
     const configured = await readFile(configPath, "utf8");
-    expect(configured).not.toContain("mcp_servers . rea");
+    expect(configured).not.toContain("mcp_servers . r2rea");
     expect(configured).not.toContain("\\u0072ea");
     expect(configured).toContain('OLD = "1"');
     expect(
       configured
         .split("\n")
-        .filter((line) => line.trim() === "[mcp_servers.rea]"),
+        .filter((line) => line.trim() === "[mcp_servers.r2rea]"),
     ).toHaveLength(1);
     expect(parseToml(configured)).toMatchObject({
       mcp_servers: {
-        rea: {
-          command: "rea",
+        r2rea: {
+          command: "r2rea",
           args: ["mcp"],
           startup_timeout_sec: 30,
           env: { OLD: "1" },
@@ -651,7 +651,7 @@ describe("Grok Build multiline and escaped headers", () => {
         'banner = ["""',
         "first",
         '""", """',
-        "[mcp_servers.rea]",
+        "[mcp_servers.r2rea]",
         'command = "keep this text"',
         "[privacy]",
         "keep this too",
@@ -660,7 +660,7 @@ describe("Grok Build multiline and escaped headers", () => {
         "marker = ['''",
         "first",
         "''', '''",
-        "[mcp_servers.rea]",
+        "[mcp_servers.r2rea]",
         'command = "keep literal"',
         "''']",
         "",
@@ -674,11 +674,11 @@ describe("Grok Build multiline and escaped headers", () => {
     expect(parseToml(configured)).toMatchObject({
       banner: [
         "first\n",
-        '[mcp_servers.rea]\ncommand = "keep this text"\n[privacy]\nkeep this too\n',
+        '[mcp_servers.r2rea]\ncommand = "keep this text"\n[privacy]\nkeep this too\n',
       ],
-      marker: ["first\n", '[mcp_servers.rea]\ncommand = "keep literal"\n'],
+      marker: ["first\n", '[mcp_servers.r2rea]\ncommand = "keep literal"\n'],
       mcp_servers: {
-        rea: { command: "rea", args: ["mcp"], startup_timeout_sec: 30 },
+        r2rea: { command: "r2rea", args: ["mcp"], startup_timeout_sec: 30 },
       },
     });
     expect(await configure()).toEqual({ status: "unchanged" });
@@ -689,10 +689,10 @@ describe("Grok Build multiline and escaped headers", () => {
       await createGrokFixture("rea-grok-hex-");
     const original = [
       '[mcp_servers."\\x72ea"]',
-      'command = "rea"',
+      'command = "r2rea"',
       'args = ["mcp"]',
       "",
-      '[mcp_servers."rea\\x2Eenv"]',
+      '[mcp_servers."r2rea\\x2Eenv"]',
       'command = "other"',
       'args = ["serve"]',
       "",
@@ -702,27 +702,27 @@ describe("Grok Build multiline and escaped headers", () => {
       "complete",
     );
     const removed = await readFile(configPath, "utf8");
-    expect(removed).toContain('[mcp_servers."rea\\x2Eenv"]');
+    expect(removed).toContain('[mcp_servers."r2rea\\x2Eenv"]');
     expect(removed).not.toContain("\\x72");
     expect(parseToml(removed)).toMatchObject({
-      mcp_servers: { "rea.env": { command: "other", args: ["serve"] } },
+      mcp_servers: { "r2rea.env": { command: "other", args: ["serve"] } },
     });
-    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.rea");
+    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.r2rea");
 
     await writeFile(configPath, original);
     expect(await configure()).toMatchObject({ status: "configured" });
     const configured = await readFile(configPath, "utf8");
     expect(configured).not.toContain("\\x72");
-    expect(configured).toContain('[mcp_servers."rea\\x2Eenv"]');
+    expect(configured).toContain('[mcp_servers."r2rea\\x2Eenv"]');
     expect(
       configured
         .split("\n")
-        .filter((line) => line.trim() === "[mcp_servers.rea]"),
+        .filter((line) => line.trim() === "[mcp_servers.r2rea]"),
     ).toHaveLength(1);
     expect(parseToml(configured)).toMatchObject({
       mcp_servers: {
-        "rea.env": { command: "other", args: ["serve"] },
-        rea: { command: "rea", args: ["mcp"], startup_timeout_sec: 30 },
+        "r2rea.env": { command: "other", args: ["serve"] },
+        r2rea: { command: "r2rea", args: ["mcp"], startup_timeout_sec: 30 },
       },
     });
   });
@@ -734,8 +734,8 @@ describe("Grok Build inline and dotted assignments", () => {
       await createGrokFixture("rea-grok-assign-");
     const inline = [
       "[mcp_servers]",
-      'rea = """',
-      "[mcp_servers.rea]",
+      'r2rea = """',
+      "[mcp_servers.r2rea]",
       'command = "keep? no, this is the old value"',
       '"""',
       'other = { command = "other" }',
@@ -758,7 +758,7 @@ describe("Grok Build inline and dotted assignments", () => {
       configPath,
       [
         "[mcp_servers]",
-        'rea = { command = "npx", args = ["-y", "rea-agents@6.1.0", "mcp"] }',
+        'r2rea = { command = "npx", args = ["-y", "r2rea@6.1.0", "mcp"] }',
         'other = { command = "other" }',
         "",
         "# next table",
@@ -769,14 +769,14 @@ describe("Grok Build inline and dotted assignments", () => {
     );
     expect(await configure()).toMatchObject({ status: "configured" });
     const configuredInline = await readFile(configPath, "utf8");
-    expect(configuredInline).not.toContain("rea-agents@6.1.0");
+    expect(configuredInline).not.toContain("r2rea@6.1.0");
     expect(configuredInline).toContain('other = { command = "other" }');
     expect(configuredInline).toContain("# next table");
     expect(configuredInline).toContain("[privacy]");
     expect(parseToml(configuredInline)).toMatchObject({
       mcp_servers: {
         other: { command: "other" },
-        rea: { command: "rea", args: ["mcp"], startup_timeout_sec: 30 },
+        r2rea: { command: "r2rea", args: ["mcp"], startup_timeout_sec: 30 },
       },
       privacy: { share: false },
     });
@@ -788,10 +788,10 @@ describe("Grok Build inline and dotted assignments", () => {
     const removedInline = await readFile(configPath, "utf8");
     expect(removedInline).toContain('other = { command = "other" }');
     expect(removedInline).toContain("# next table");
-    expect(parseToml(removedInline)).not.toHaveProperty("mcp_servers.rea");
+    expect(parseToml(removedInline)).not.toHaveProperty("mcp_servers.r2rea");
 
     const dotted = [
-      'mcp_servers.rea = { command = "rea", args = ["mcp"] }',
+      'mcp_servers.r2rea = { command = "r2rea", args = ["mcp"] }',
       'mcp_servers.other.command = "other"',
       "",
       "# next table",
@@ -810,14 +810,14 @@ describe("Grok Build inline and dotted assignments", () => {
       mcp_servers: { other: { command: "other" } },
       privacy: { share: false },
     });
-    expect(parseToml(removedDotted)).not.toHaveProperty("mcp_servers.rea");
+    expect(parseToml(removedDotted)).not.toHaveProperty("mcp_servers.r2rea");
 
     await writeFile(
       configPath,
       [
         "[mcp_servers]",
-        'rea.command = "npx"',
-        'rea.args = ["-y", "rea-agents@6.1.0", "mcp"]',
+        'r2rea.command = "npx"',
+        'r2rea.args = ["-y", "r2rea@6.1.0", "mcp"]',
         'other.command = "other"',
         "",
       ].join("\n"),
@@ -825,11 +825,11 @@ describe("Grok Build inline and dotted assignments", () => {
     expect(await configure()).toMatchObject({ status: "configured" });
     const configuredDotted = await readFile(configPath, "utf8");
     expect(configuredDotted).toContain('other.command = "other"');
-    expect(configuredDotted).not.toContain("rea-agents@6.1.0");
+    expect(configuredDotted).not.toContain("r2rea@6.1.0");
     expect(parseToml(configuredDotted)).toMatchObject({
       mcp_servers: {
         other: { command: "other" },
-        rea: { command: "rea", args: ["mcp"], startup_timeout_sec: 30 },
+        r2rea: { command: "r2rea", args: ["mcp"], startup_timeout_sec: 30 },
       },
     });
   });
@@ -842,7 +842,7 @@ describe("Grok Build closed inline tables", () => {
     );
     const original = [
       "# preamble",
-      'mcp_servers = { other = { command = "other" }, "\\x72ea" = { command = "npx", args = ["-y", "rea-agents@6.1.0", "mcp"] } }',
+      'mcp_servers = { other = { command = "other" }, "\\x72ea" = { command = "npx", args = ["-y", "r2rea@6.1.0", "mcp"] } }',
       "",
       "# next table",
       "[privacy]",
@@ -856,12 +856,12 @@ describe("Grok Build closed inline tables", () => {
     expect(configured).toContain("# next table");
     expect(configured).toContain("[privacy]");
     expect(configured).toContain("mcp_servers =");
-    expect(configured).not.toMatch(/^\[mcp_servers\.rea\]$/mu);
+    expect(configured).not.toMatch(/^\[mcp_servers\.r2rea\]$/mu);
     expect(configured).not.toContain("\\x72");
     expect(parseToml(configured)).toMatchObject({
       mcp_servers: {
         other: { command: "other" },
-        rea: { command: "rea", args: ["mcp"], startup_timeout_sec: 30 },
+        r2rea: { command: "r2rea", args: ["mcp"], startup_timeout_sec: 30 },
       },
       privacy: { share: false },
     });
@@ -870,7 +870,7 @@ describe("Grok Build closed inline tables", () => {
     await writeFile(
       configPath,
       [
-        'mcp_servers = { other = { command = "other" }, rea = { command = "rea", args = ["mcp"] } }',
+        'mcp_servers = { other = { command = "other" }, r2rea = { command = "r2rea", args = ["mcp"] } }',
         "",
       ].join("\n"),
     );
@@ -883,16 +883,16 @@ describe("Grok Build closed inline tables", () => {
     expect(parseToml(removed)).toMatchObject({
       mcp_servers: { other: { command: "other" } },
     });
-    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.rea");
+    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.r2rea");
 
     await writeFile(configPath, "mcp_servers = { }\n");
     expect(await configure()).toMatchObject({ status: "configured" });
     const created = await readFile(configPath, "utf8");
     expect(created).toContain("mcp_servers =");
-    expect(created).not.toMatch(/^\[mcp_servers\.rea\]$/mu);
+    expect(created).not.toMatch(/^\[mcp_servers\.r2rea\]$/mu);
     expect(parseToml(created)).toMatchObject({
       mcp_servers: {
-        rea: { command: "rea", args: ["mcp"], startup_timeout_sec: 30 },
+        r2rea: { command: "r2rea", args: ["mcp"], startup_timeout_sec: 30 },
       },
     });
   });
@@ -905,8 +905,8 @@ describe("Grok Build closed inline tables", () => {
       [
         'banner = ["""keep""""]',
         "marker = ['''keep'''']",
-        "[mcp_servers.rea]",
-        'command = "rea"',
+        "[mcp_servers.r2rea]",
+        'command = "r2rea"',
         'args = ["mcp"]',
         "",
       ].join("\n"),
@@ -917,13 +917,13 @@ describe("Grok Build closed inline tables", () => {
       banner: ['keep"'],
       marker: ["keep'"],
       mcp_servers: {
-        rea: { command: "rea", args: ["mcp"], startup_timeout_sec: 30 },
+        r2rea: { command: "r2rea", args: ["mcp"], startup_timeout_sec: 30 },
       },
     });
     expect(
       configured
         .split("\n")
-        .filter((line) => line.trim() === "[mcp_servers.rea]"),
+        .filter((line) => line.trim() === "[mcp_servers.r2rea]"),
     ).toHaveLength(1);
   });
 });
@@ -936,8 +936,8 @@ describe("Grok Build scalar and nested values", () => {
       configPath,
       [
         'banner = "\\e[31m"',
-        "[mcp_servers.rea]",
-        'command = "rea"',
+        "[mcp_servers.r2rea]",
+        'command = "r2rea"',
         'args = ["mcp"]',
         "",
       ].join("\n"),
@@ -948,7 +948,7 @@ describe("Grok Build scalar and nested values", () => {
     expect(parseToml(configured)).toMatchObject({
       banner: "\u001b[31m",
       mcp_servers: {
-        rea: { command: "rea", args: ["mcp"], startup_timeout_sec: 30 },
+        r2rea: { command: "r2rea", args: ["mcp"], startup_timeout_sec: 30 },
       },
     });
   });
@@ -958,14 +958,14 @@ describe("Grok Build scalar and nested values", () => {
       await createGrokFixture("rea-grok-scalar-");
     await writeFile(
       configPath,
-      'mcp_servers = { rea.command = "npx", rea.args = ["-y", "rea-agents@6.1.0", "mcp"], rea.startup_timeout_sec = 45 }\n',
+      'mcp_servers = { r2rea.command = "npx", r2rea.args = ["-y", "r2rea@6.1.0", "mcp"], r2rea.startup_timeout_sec = 45 }\n',
     );
     expect(await configure()).toMatchObject({ status: "configured" });
     const configured = await readFile(configPath, "utf8");
-    expect(configured).not.toMatch(/^\[mcp_servers\.rea\]$/mu);
+    expect(configured).not.toMatch(/^\[mcp_servers\.r2rea\]$/mu);
     expect(parseToml(configured)).toMatchObject({
       mcp_servers: {
-        rea: { command: "rea", args: ["mcp"], startup_timeout_sec: 45 },
+        r2rea: { command: "r2rea", args: ["mcp"], startup_timeout_sec: 45 },
       },
     });
   });
@@ -975,8 +975,8 @@ describe("Grok Build scalar and nested values", () => {
       "rea-grok-nested-array-",
     );
     const original = [
-      "[mcp_servers.rea]",
-      'command = "rea"',
+      "[mcp_servers.r2rea]",
+      'command = "r2rea"',
       'args = ["mcp"]',
       "extra = [",
       "  [1, 2],",
@@ -993,7 +993,7 @@ describe("Grok Build scalar and nested values", () => {
     const removed = await readFile(configPath, "utf8");
     expect(removed).toContain("[privacy]");
     expect(parseToml(removed)).toMatchObject({ privacy: { share: false } });
-    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.rea");
+    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.r2rea");
 
     await writeFile(configPath, original);
     expect(await configure()).toMatchObject({ status: "configured" });
@@ -1002,8 +1002,8 @@ describe("Grok Build scalar and nested values", () => {
     expect(parseToml(configured)).toMatchObject({
       privacy: { share: false },
       mcp_servers: {
-        rea: {
-          command: "rea",
+        r2rea: {
+          command: "r2rea",
           args: ["mcp"],
           extra: [[1, 2]],
           startup_timeout_sec: 30,
@@ -1019,29 +1019,29 @@ describe("Grok Build newlines and leading marks", () => {
       await createGrokFixture("rea-grok-bom-");
     await writeFile(
       configPath,
-      '\uFEFF[profile]\nmcp_servers.rea = "keep this setting"\n',
+      '\uFEFF[profile]\nmcp_servers.r2rea = "keep this setting"\n',
     );
     expect(await configure()).toMatchObject({ status: "configured" });
     const configured = await readFile(configPath, "utf8");
     expect(configured.startsWith("\uFEFF")).toBe(true);
-    expect(configured).toContain('mcp_servers.rea = "keep this setting"');
+    expect(configured).toContain('mcp_servers.r2rea = "keep this setting"');
     expect(parseToml(configured)).toMatchObject({
-      profile: { mcp_servers: { rea: "keep this setting" } },
+      profile: { mcp_servers: { r2rea: "keep this setting" } },
       mcp_servers: {
-        rea: { command: "rea", args: ["mcp"], startup_timeout_sec: 30 },
+        r2rea: { command: "r2rea", args: ["mcp"], startup_timeout_sec: 30 },
       },
     });
 
     await writeFile(
       configPath,
-      '\uFEFF[mcp_servers.rea]\ncommand = "rea"\nargs = ["mcp"]\n',
+      '\uFEFF[mcp_servers.r2rea]\ncommand = "r2rea"\nargs = ["mcp"]\n',
     );
     expect((await runUninstall(false, systemUninstallHost(home))).status).toBe(
       "complete",
     );
     const removed = await readFile(configPath, "utf8");
     expect(removed.startsWith("\uFEFF")).toBe(true);
-    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.rea");
+    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.r2rea");
   });
 
   it("keeps CRLF string values in a Grok file that also uses LF", async () => {
@@ -1049,13 +1049,13 @@ describe("Grok Build newlines and leading marks", () => {
       "rea-grok-crlf-string-",
     );
     const original =
-      'banner = """a\r\nb"""\n[mcp_servers.rea]\ncommand = "rea"\nargs = ["mcp"]\n';
+      'banner = """a\r\nb"""\n[mcp_servers.r2rea]\ncommand = "r2rea"\nargs = ["mcp"]\n';
     await writeFile(configPath, original);
     expect(await configure()).toMatchObject({ status: "configured" });
     expect(parseToml(await readFile(configPath, "utf8"))).toMatchObject({
       banner: "a\r\nb",
       mcp_servers: {
-        rea: { command: "rea", args: ["mcp"], startup_timeout_sec: 30 },
+        r2rea: { command: "r2rea", args: ["mcp"], startup_timeout_sec: 30 },
       },
     });
 
@@ -1065,7 +1065,7 @@ describe("Grok Build newlines and leading marks", () => {
     );
     const removed = await readFile(configPath, "utf8");
     expect(parseToml(removed)).toMatchObject({ banner: "a\r\nb" });
-    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.rea");
+    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.r2rea");
   });
 
   it("keeps LF string values in a Grok file that also uses CRLF", async () => {
@@ -1074,13 +1074,13 @@ describe("Grok Build newlines and leading marks", () => {
     );
     await writeFile(
       configPath,
-      'banner = """keep\nthis LF"""\n[mcp_servers.rea]\r\ncommand = "rea"\r\nargs = ["mcp"]\r\n',
+      'banner = """keep\nthis LF"""\n[mcp_servers.r2rea]\r\ncommand = "r2rea"\r\nargs = ["mcp"]\r\n',
     );
     expect(await configure()).toMatchObject({ status: "configured" });
     expect(parseToml(await readFile(configPath, "utf8"))).toMatchObject({
       banner: "keep\nthis LF",
       mcp_servers: {
-        rea: { command: "rea", args: ["mcp"], startup_timeout_sec: 30 },
+        r2rea: { command: "r2rea", args: ["mcp"], startup_timeout_sec: 30 },
       },
     });
   });
@@ -1093,8 +1093,8 @@ describe("Grok Build inline comments", () => {
     );
     const original = [
       'mcp_servers = { other = {command="other"}, # keep other note',
-      '  rea.command = "rea", # command note',
-      '  rea.args = ["mcp"] }',
+      '  r2rea.command = "r2rea", # command note',
+      '  r2rea.args = ["mcp"] }',
       "",
     ].join("\n");
     await writeFile(configPath, original);
@@ -1105,7 +1105,7 @@ describe("Grok Build inline comments", () => {
     expect(parseToml(configured)).toMatchObject({
       mcp_servers: {
         other: { command: "other" },
-        rea: { command: "rea", args: ["mcp"], startup_timeout_sec: 30 },
+        r2rea: { command: "r2rea", args: ["mcp"], startup_timeout_sec: 30 },
       },
     });
 
@@ -1119,7 +1119,7 @@ describe("Grok Build inline comments", () => {
     expect(parseToml(removed)).toMatchObject({
       mcp_servers: { other: { command: "other" } },
     });
-    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.rea");
+    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.r2rea");
   });
 
   it("keeps an inline comment that sits before the Grok REA pair", async () => {
@@ -1127,7 +1127,7 @@ describe("Grok Build inline comments", () => {
       "rea-grok-inline-before-",
     );
     const original =
-      'mcp_servers = { other = {command="other"}, # important other-server note\n  rea = {command="rea",args=["mcp"]} }\n';
+      'mcp_servers = { other = {command="other"}, # important other-server note\n  r2rea = {command="r2rea",args=["mcp"]} }\n';
     await writeFile(configPath, original);
     expect(await configure()).toMatchObject({ status: "configured" });
     const configured = await readFile(configPath, "utf8");
@@ -1135,7 +1135,7 @@ describe("Grok Build inline comments", () => {
     expect(parseToml(configured)).toMatchObject({
       mcp_servers: {
         other: { command: "other" },
-        rea: { command: "rea", args: ["mcp"], startup_timeout_sec: 30 },
+        r2rea: { command: "r2rea", args: ["mcp"], startup_timeout_sec: 30 },
       },
     });
 
@@ -1148,7 +1148,7 @@ describe("Grok Build inline comments", () => {
     expect(parseToml(removed)).toMatchObject({
       mcp_servers: { other: { command: "other" } },
     });
-    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.rea");
+    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.r2rea");
   });
 
   it("keeps inline-table comments and encodes a DEL in an inline value", async () => {
@@ -1157,7 +1157,7 @@ describe("Grok Build inline comments", () => {
     );
     await writeFile(
       configPath,
-      'mcp_servers = { rea = {command="rea",args=["mcp"]}, # other: one, two\n  other = {command="other"} }\n',
+      'mcp_servers = { r2rea = {command="r2rea",args=["mcp"]}, # other: one, two\n  other = {command="other"} }\n',
     );
     expect(
       await configure({ HOPPER_LAUNCHER_PATH: "/tmp/path\u007fwith-del" }),
@@ -1167,8 +1167,8 @@ describe("Grok Build inline comments", () => {
     expect(parseToml(configured)).toMatchObject({
       mcp_servers: {
         other: { command: "other" },
-        rea: {
-          command: "rea",
+        r2rea: {
+          command: "r2rea",
           args: ["mcp"],
           startup_timeout_sec: 30,
           env: { HOPPER_LAUNCHER_PATH: "/tmp/path\u007fwith-del" },
@@ -1183,7 +1183,7 @@ describe("Grok Build inline comments", () => {
     );
     await writeFile(
       configPath,
-      'mcp_servers = { # policy\n  rea = { command = "rea", args = ["mcp"] } # owned\n}\n',
+      'mcp_servers = { # policy\n  r2rea = { command = "r2rea", args = ["mcp"] } # owned\n}\n',
     );
     expect((await runUninstall(false, systemUninstallHost(home))).status).toBe(
       "complete",
@@ -1191,7 +1191,7 @@ describe("Grok Build inline comments", () => {
     const removed = await readFile(configPath, "utf8");
     expect(removed).toContain("# policy");
     expect(removed).toContain("# owned");
-    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.rea");
+    expect(parseToml(removed)).not.toHaveProperty("mcp_servers.r2rea");
   });
 });
 
@@ -1202,7 +1202,7 @@ describe("Grok Bot registration", () => {
     const configPath = join(directory, "mcp.json");
     await mkdir(directory, { recursive: true });
     const original =
-      '{"mcpServers":{"other":{"command":"other"},"rea":{"command":"rea","args":["mcp"]}}}\n';
+      '{"mcpServers":{"other":{"command":"other"},"r2rea":{"command":"r2rea","args":["mcp"]}}}\n';
     await writeFile(configPath, original);
     const client = supportedClients(home, HOST_PLATFORM.platform).find(
       ({ name }) => name === "grok_bot",
@@ -1211,11 +1211,11 @@ describe("Grok Bot registration", () => {
     expect(client.format).toBe("unsupported");
     expect(client.configPath).toBe(directory);
     expect(
-      await systemSetupHost().configureClient(client, {}, ["rea", "mcp"]),
+      await systemSetupHost().configureClient(client, {}, ["r2rea", "mcp"]),
     ).toEqual({ status: "skipped" });
     expect(await readFile(configPath, "utf8")).toBe(original);
     expect(
-      await readClientRegistrationStatuses(home, "/current/rea", {
+      await readClientRegistrationStatuses(home, "/current/r2rea", {
         platform: HOST_PLATFORM.platform,
         environment: {},
       }),
@@ -1249,7 +1249,7 @@ describe("managed data purge root validation", () => {
           await mkdir(join(outside, name), { recursive: true });
           await writeFile(join(outside, name, "keep.txt"), "unrelated data");
         }
-      const managedRoot = join(home, ".rea");
+      const managedRoot = join(home, ".r2rea");
       await symlink(
         outside,
         managedRoot,
@@ -1279,7 +1279,7 @@ describe("managed data purge root validation", () => {
 
   it("retains a managed data root that is not a directory", async () => {
     const home = await createTestTempDirectory("rea-uninstall-data-file-");
-    const managedRoot = join(home, ".rea");
+    const managedRoot = join(home, ".r2rea");
     await writeFile(managedRoot, "unrelated file");
 
     const result = await runUninstall(
@@ -1299,7 +1299,7 @@ describe("managed data purge root validation", () => {
     const root = await createTestTempDirectory("rea-uninstall-home-link-");
     const home = join(root, "actual-home");
     const linkedHome = join(root, "linked-home");
-    const managedRoot = join(home, ".rea");
+    const managedRoot = join(home, ".r2rea");
     for (const name of ["cache", "state"]) {
       await mkdir(join(managedRoot, name), { recursive: true });
       await writeFile(join(managedRoot, name, "data.txt"), "managed data");
@@ -1333,7 +1333,7 @@ describe("managed data purge root validation", () => {
 
   it("reports root inspection failure without removing managed data", async () => {
     const home = await createTestTempDirectory("rea-uninstall-data-denied-");
-    const managedRoot = join(home, ".rea");
+    const managedRoot = join(home, ".r2rea");
     for (const name of ["cache", "state"]) {
       await mkdir(join(managedRoot, name), { recursive: true });
       await writeFile(join(managedRoot, name, "keep.txt"), "managed data");
@@ -1386,15 +1386,15 @@ describe("client configuration filesystem removal", () => {
       cursor,
       JSON.stringify({
         mcpServers: {
-          rea: { command: PRODUCT_IDENTITY.cliBinary, args: ["mcp"] },
+          r2rea: { command: PRODUCT_IDENTITY.cliBinary, args: ["mcp"] },
           other: { command: "other" },
         },
       }),
     );
     await writeFile(skill, ownedSkillManifest);
-    await mkdir(join(home, ".rea"), { recursive: true });
+    await mkdir(join(home, ".r2rea"), { recursive: true });
     await import("node:fs/promises").then(({ symlink }) =>
-      symlink(home, join(home, ".rea/cache")),
+      symlink(home, join(home, ".r2rea/cache")),
     );
     const first = await runUninstall(true, systemUninstallHost(home));
     expect(first.status).toBe("complete");
@@ -1486,7 +1486,7 @@ describe("uninstall configuration symlink ownership", () => {
     const targetPath = join(home, "managed-mcp.json");
     const original = JSON.stringify({
       mcpServers: {
-        rea: { command: "rea", args: ["mcp"] },
+        r2rea: { command: "r2rea", args: ["mcp"] },
         other: { command: "other" },
       },
     });
@@ -1543,9 +1543,9 @@ describe("uninstall registration ownership preflight", () => {
       args: ["mcp"],
     };
     const original =
-      `{"mcpServers":{"rea":${JSON.stringify(owned)},` +
+      `{"mcpServers":{"r2rea":${JSON.stringify(owned)},` +
       `"peer":{"command":"peer"},` +
-      `"rea":${JSON.stringify(owned)}}}\n`;
+      `"r2rea":${JSON.stringify(owned)}}}\n`;
     await writeFile(config, original);
 
     const result = await runUninstall(false, systemUninstallHost(home));
@@ -1572,8 +1572,8 @@ describe("uninstall registration ownership preflight", () => {
       command: PRODUCT_IDENTITY.cliBinary,
       args: ["mcp"],
     };
-    const claudeOriginal = JSON.stringify({ mcpServers: { rea: owned } });
-    const cursorOriginal = `{"mcpServers":{"rea":null,"rea":${JSON.stringify(owned)}}}`;
+    const claudeOriginal = JSON.stringify({ mcpServers: { r2rea: owned } });
+    const cursorOriginal = `{"mcpServers":{"r2rea":null,"r2rea":${JSON.stringify(owned)}}}`;
     await writeFile(claude, claudeOriginal);
     await writeFile(cursor, cursorOriginal);
 
@@ -1605,13 +1605,13 @@ describe("uninstall registration ownership preflight", () => {
     const original = JSON.stringify({
       mcp: {
         servers: {
-          rea: {
+          r2rea: {
             type: "local",
             command: [PRODUCT_IDENTITY.cliBinary, "mcp"],
             enabled: true,
           },
         },
-        rea: { type: "local", command: ["/usr/bin/false"] },
+        r2rea: { type: "local", command: ["/usr/bin/false"] },
       },
     });
     await writeFile(config, original);
@@ -1645,10 +1645,10 @@ describe("layered uninstall outcomes", () => {
       enabled: true,
     };
     const jsonOriginal = JSON.stringify({
-      mcp: { servers: { rea: registration } },
+      mcp: { servers: { r2rea: registration } },
     });
     const jsoncOriginal = `// OpenCode's later JSONC layer\n${JSON.stringify({
-      mcp: { servers: { rea: registration } },
+      mcp: { servers: { r2rea: registration } },
     })}\n`;
     await writeFile(json, jsonOriginal);
     await writeFile(jsonc, jsoncOriginal);
@@ -1674,7 +1674,7 @@ describe("layered uninstall outcomes", () => {
     });
 
     expect(blocked.status).toBe("failed");
-    expect(await readFile(json, "utf8")).not.toContain('"rea"');
+    expect(await readFile(json, "utf8")).not.toContain('"r2rea"');
     expect(await readFile(jsonc, "utf8")).toBe(jsoncOriginal);
     const client = blocked.items.find(({ name }) => name === "opencode");
     expect(client?.status).toBe("failed");
@@ -1729,18 +1729,18 @@ describe("uninstall configuration preflight", () => {
     );
     const managed = [
       skillMarker,
-      join(home, ".rea/cache/marker.txt"),
-      join(home, ".rea/state/marker.txt"),
+      join(home, ".r2rea/cache/marker.txt"),
+      join(home, ".r2rea/state/marker.txt"),
     ];
     const cursorConfig = JSON.stringify({
       mcpServers: {
-        rea: { command: "npx", args: ["-y", "rea-agents@6.1.0", "mcp"] },
+        r2rea: { command: "npx", args: ["-y", "r2rea@6.1.0", "mcp"] },
         other: { command: "echo", args: ["hello"] },
       },
     });
     for (const path of [codex, cursor, ...managed])
       await mkdir(dirname(path), { recursive: true });
-    await writeFile(codex, "[mcp_servers.rea]\ncommand = [broken\n");
+    await writeFile(codex, "[mcp_servers.r2rea]\ncommand = [broken\n");
     await writeFile(cursor, cursorConfig);
     for (const path of managed) await writeFile(path, "marker");
     const manifest = join(dirname(skillMarker), "SKILL.md");
@@ -1755,7 +1755,7 @@ describe("uninstall configuration preflight", () => {
       ["analysis_engine", "retained"],
     ]);
     expect(await readFile(codex, "utf8")).toBe(
-      "[mcp_servers.rea]\ncommand = [broken\n",
+      "[mcp_servers.r2rea]\ncommand = [broken\n",
     );
     expect(await readFile(cursor, "utf8")).toBe(cursorConfig);
     for (const path of managed)
@@ -1789,8 +1789,8 @@ describe("client configuration changed during uninstall", () => {
       command: PRODUCT_IDENTITY.cliBinary,
       args: ["mcp"],
     };
-    const original = JSON.stringify({ mcpServers: { rea: owned } });
-    const changed = `{"mcpServers":{"rea":null,"rea":${JSON.stringify(owned)}}}`;
+    const original = JSON.stringify({ mcpServers: { r2rea: owned } });
+    const changed = `{"mcpServers":{"r2rea":null,"r2rea":${JSON.stringify(owned)}}}`;
     await writeFile(cursor, original);
     let reads = 0;
     const fileSystem: UninstallFileSystem = {
@@ -1828,13 +1828,13 @@ describe("client configuration changed during uninstall", () => {
       ".agents/skills/reverse-engineer-anything/SKILL.md",
     );
     const cursorConfig = JSON.stringify({
-      mcpServers: { rea: { command: "rea", args: ["mcp"] } },
+      mcpServers: { r2rea: { command: "r2rea", args: ["mcp"] } },
     });
     for (const path of [codex, cursor, skill])
       await mkdir(dirname(path), { recursive: true });
     await writeFile(
       codex,
-      '[mcp_servers.rea]\ncommand = "rea"\nargs = ["mcp"]\n',
+      '[mcp_servers.r2rea]\ncommand = "r2rea"\nargs = ["mcp"]\n',
     );
     await writeFile(cursor, cursorConfig);
     await writeFile(skill, "managed");
@@ -1847,7 +1847,7 @@ describe("client configuration changed during uninstall", () => {
         codexReads += 1;
         return codexReads === 1
           ? readFile(path, "utf8")
-          : Promise.resolve("[mcp_servers.rea]\ncommand = [broken\n");
+          : Promise.resolve("[mcp_servers.r2rea]\ncommand = [broken\n");
       },
     };
 
@@ -2033,7 +2033,9 @@ const uninstallFixture = async (): Promise<{
   await mkdir(dirname(config), { recursive: true });
   await writeFile(
     config,
-    JSON.stringify({ mcpServers: { rea: { command: "rea", args: ["mcp"] } } }),
+    JSON.stringify({
+      mcpServers: { r2rea: { command: "r2rea", args: ["mcp"] } },
+    }),
   );
   return { home, config };
 };

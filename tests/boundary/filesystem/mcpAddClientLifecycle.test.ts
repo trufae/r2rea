@@ -51,7 +51,7 @@ const command = currentClientRegistrationCommand({ platform });
 beforeEach(clearClientLocationEnvironment);
 afterEach(() => vi.unstubAllEnvs());
 
-// Each client REA registers through `rea mcp add` is one client-table row, so
+// Each client REA registers through `r2rea mcp add` is one client-table row, so
 // doctor, update and uninstall see what mcp add wrote (#7181).
 it.each([
   { agent: "cline", client: "cline_vscode" },
@@ -105,7 +105,7 @@ it.each([
 
     // An older, still REA-owned launcher: the package runner form that
     // current setup migrates to the selected installation.
-    const legacy = { command: "npx", args: ["-y", "rea-agents@1.0.0", "mcp"] };
+    const legacy = { command: "npx", args: ["-y", "r2rea@1.0.0", "mcp"] };
     const [outcome] = await registerMcpClientsOnHost(
       selected.value,
       legacy,
@@ -164,7 +164,7 @@ it.each([
         row.format,
       ),
     );
-    expect(remaining.servers).not.toHaveProperty("rea");
+    expect(remaining.servers).not.toHaveProperty("r2rea");
     if (row.privateProfile !== undefined && platform !== "win32")
       expect((await stat(row.configPath)).mode & 0o777).toBe(0o600);
   },
@@ -200,7 +200,7 @@ it("registers Amp in settings.jsonc when that is Amp's only settings file", asyn
   expect(text).toContain("// keep");
   expect(
     expectResultValue(parseClientConfiguration(text, "amp")).servers,
-  ).toHaveProperty("rea");
+  ).toHaveProperty("r2rea");
 
   // With both files present, which one Amp reads is unknown.
   await writeFile(join(directory, "settings.json"), "{}\n");
@@ -361,7 +361,7 @@ it("stops uninstall with MCPorter's recovery while its location is unknown", asy
   const home = await createTestTempDirectory("rea-mcporter-unknown-uninstall-");
   const environment = { MCPORTER_CONFIG: "config/mcporter.json" };
   const claude = join(home, ".claude.json");
-  const original = `${JSON.stringify({ mcpServers: { rea: { command: command[0], args: command.slice(1) } } })}\n`;
+  const original = `${JSON.stringify({ mcpServers: { r2rea: { command: command[0], args: command.slice(1) } } })}\n`;
   await writeFile(claude, original);
   const uninstall = await runUninstall(
     false,
@@ -489,7 +489,7 @@ it.skipIf(platform === "win32")(
     );
     // Uninstall's backup of the registered file is owner-only too.
     const backups = (await readdir(dirname(row.configPath))).filter((name) =>
-      name.startsWith("mcp.json.rea"),
+      name.startsWith("mcp.json.r2rea"),
     );
     expect(backups.length).toBeGreaterThan(1);
     for (const name of backups)
@@ -509,7 +509,7 @@ it("reports a Junie registration Junie would not load in doctor and setup", asyn
   await mkdir(dirname(row.configPath), { recursive: true });
   await writeFile(
     row.configPath,
-    `${JSON.stringify({ mcpServers: { rea: { command: command[0], args: command.slice(1) } } })}\n`,
+    `${JSON.stringify({ mcpServers: { r2rea: { command: command[0], args: command.slice(1) } } })}\n`,
   );
   const status = (
     await readClientRegistrationStatuses(home, command[1], {
@@ -547,7 +547,7 @@ it.skipIf(platform === "win32")(
     const home = await createTestTempDirectory("rea-goose-layers-");
     const additional = join(home, "team", "goose.yaml");
     await mkdir(dirname(additional), { recursive: true });
-    const lower = "extensions:\n  rea:\n    enabled: false\n";
+    const lower = "extensions:\n  r2rea:\n    enabled: false\n";
     await writeFile(additional, lower);
     const environment = { GOOSE_ADDITIONAL_CONFIG_FILES: additional };
     // The system layer is injected so the host's /etc/goose is never read.
@@ -664,7 +664,7 @@ it.skipIf(platform === "win32")(
     // A lower map stays in effect when the user entry declares none.
     await writeFile(
       team,
-      'extensions:\n  rea:\n    envs:\n      TEAM_SETTING: "1"\n',
+      'extensions:\n  r2rea:\n    envs:\n      TEAM_SETTING: "1"\n',
     );
     await writeFile(row.configPath, launcher);
     await expect(
@@ -698,7 +698,7 @@ it.skipIf(platform === "win32")(
     // A requested setting over an inherited map keeps the inherited values.
     await writeFile(
       team,
-      'extensions:\n  rea:\n    envs:\n      TEAM_SETTING: "1"\n',
+      'extensions:\n  r2rea:\n    envs:\n      TEAM_SETTING: "1"\n',
     );
     await writeFile(row.configPath, launcher);
     await expect(
@@ -715,7 +715,7 @@ it.skipIf(platform === "win32")(
 
     // An inherited map under the env alias is replaced under that spelling,
     // so the merged entry never declares both env and envs.
-    await writeFile(team, 'extensions:\n  rea:\n    env:\n      KEEP: "1"\n');
+    await writeFile(team, 'extensions:\n  r2rea:\n    env:\n      KEEP: "1"\n');
     await writeFile(row.configPath, launcher);
     await expect(
       configureClientConfiguration(
@@ -746,7 +746,7 @@ it.skipIf(platform === "win32")(
     const launcher = gooseLauncherYaml();
 
     // A lower 300 s deadline is short of REA's 450 s; only the user entry can raise it.
-    await writeFile(team, "extensions:\n  rea:\n    timeout: 300\n");
+    await writeFile(team, "extensions:\n  r2rea:\n    timeout: 300\n");
     await writeFile(row.configPath, launcher);
     await expect(
       configureClientConfiguration(row, {}, command),
@@ -759,7 +759,7 @@ it.skipIf(platform === "win32")(
     );
 
     // A sufficient lower deadline stays that layer's choice.
-    await writeFile(team, "extensions:\n  rea:\n    timeout: 600\n");
+    await writeFile(team, "extensions:\n  r2rea:\n    timeout: 600\n");
     await writeFile(row.configPath, launcher);
     await configureClientConfiguration(row, {}, command);
     expect(await readGooseUserEntry(row.configPath)).not.toHaveProperty(
@@ -776,7 +776,7 @@ it.skipIf(platform === "win32")(
     );
     await writeFile(
       team,
-      'extensions:\n  rea:\n    timeout: 450\n    env:\n      KEEP: "1"\n',
+      'extensions:\n  r2rea:\n    timeout: 450\n    env:\n      KEEP: "1"\n',
     );
     const branch = join(home, "branch");
     const physical = join(home, "physical");
@@ -819,7 +819,7 @@ it.skipIf(platform === "win32")(
       parseGooseConfigurationYaml(await readFile(actual, "utf8")),
     ).toMatchObject({
       model: "caller-selected",
-      extensions: { rea: { cmd: command[0], args: command.slice(1) } },
+      extensions: { r2rea: { cmd: command[0], args: command.slice(1) } },
     });
     expect(await readFile(lexical, "utf8")).toBe("model: unrelated\n");
     expect(await readFile(`${actual}.rea.backup`, "utf8")).toBe(
@@ -898,7 +898,7 @@ it.skipIf(platform === "win32")(
     const { team, row } = await gooseFixture("rea-goose-inherited-policy-");
     await writeFile(
       team,
-      "extensions:\n  rea:\n    timeout: 900\n    enabled: false\n",
+      "extensions:\n  r2rea:\n    timeout: 900\n    enabled: false\n",
     );
     await mkdir(dirname(row.configPath), { recursive: true });
     await writeFile(row.configPath, gooseLauncherYaml());
@@ -924,7 +924,7 @@ it.skipIf(platform === "win32")(
     // Goose replaces envs per layer, so the lower invalid value never runs.
     await writeFile(
       team,
-      "extensions:\n  rea:\n    envs:\n      REA_LOG_LEVEL: verbose\n",
+      "extensions:\n  r2rea:\n    envs:\n      REA_LOG_LEVEL: verbose\n",
     );
     await mkdir(dirname(row.configPath), { recursive: true });
     await writeFile(
@@ -980,16 +980,16 @@ it.skipIf(platform === "win32")(
     // A partial user entry inherits REA's launcher from the lower layer.
     await writeFile(
       row.configPath,
-      "extensions:\n  rea:\n    envs:\n      KEEP: '1'\n",
+      "extensions:\n  r2rea:\n    envs:\n      KEEP: '1'\n",
     );
     await expect(uninstall()).resolves.toMatchObject({
       status: "failed",
       items: expect.arrayContaining([retained]),
     });
-    expect(await readFile(team, "utf8")).toContain("rea:");
+    expect(await readFile(team, "utf8")).toContain("r2rea:");
     // A disabled lower entry is not loaded, so nothing is retained.
     await writeFile(row.configPath, "extensions: {}\n");
-    await writeFile(team, "extensions:\n  rea:\n    enabled: false\n");
+    await writeFile(team, "extensions:\n  r2rea:\n    enabled: false\n");
     await expect(uninstall()).resolves.toMatchObject({ status: "complete" });
   },
 );
@@ -1003,7 +1003,7 @@ it.skipIf(platform === "win32")(
     await writeFile(team, "extensions: [\n");
     const codex = join(home, ".codex", "config.toml");
     await mkdir(dirname(codex), { recursive: true });
-    const registration = `[mcp_servers.rea]\ncommand = ${JSON.stringify(command[0])}\nargs = ${JSON.stringify(command.slice(1))}\n`;
+    const registration = `[mcp_servers.r2rea]\ncommand = ${JSON.stringify(command[0])}\nargs = ${JSON.stringify(command.slice(1))}\n`;
     await writeFile(codex, registration);
     const uninstall = await runUninstall(
       false,
@@ -1020,14 +1020,14 @@ it.skipIf(platform === "win32")(
 );
 
 const gooseLauncherYaml = () =>
-  `extensions:\n  rea:\n    type: stdio\n    cmd: ${JSON.stringify(command[0])}\n    args: ${JSON.stringify(command.slice(1))}\n`;
+  `extensions:\n  r2rea:\n    type: stdio\n    cmd: ${JSON.stringify(command[0])}\n    args: ${JSON.stringify(command.slice(1))}\n`;
 
 const readGooseUserEntry = async (path: string) =>
   (
     clientConfigurationRecordSchema.parse(
       parseGooseConfigurationYaml(await readFile(path, "utf8")),
     ).extensions as Record<string, Record<string, unknown>>
-  ).rea;
+  ).r2rea;
 
 const gooseFixture = async (prefix: string) => {
   const home = await createTestTempDirectory(prefix);

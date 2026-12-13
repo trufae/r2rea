@@ -168,7 +168,7 @@ describe("setup recovery and readiness guidance", () => {
       host,
     );
     expect(result.remediation).toBe(
-      "Run rea doctor and apply each reported remediation.",
+      "Run r2rea doctor and apply each reported remediation.",
     );
   });
 
@@ -631,7 +631,7 @@ describe("setup Hopper install eligibility", () => {
       label: "Windows",
       platform: "win32",
       refusal:
-        "Hopper does not run on Windows, so setup cannot install it. Run rea setup without --install-hopper. For native analysis, set GHIDRA_INSTALL_DIR to your Ghidra folder or set up IDA.",
+        "Hopper does not run on Windows, so setup cannot install it. Run r2rea setup without --install-hopper. For native analysis, set GHIDRA_INSTALL_DIR to your Ghidra folder or set up IDA.",
     },
     {
       label: "macOS 11",
@@ -672,7 +672,7 @@ describe("setup Hopper install eligibility", () => {
       expect(advised.status).toBe("needs_human");
       expect(advised.remediation).not.toContain("--install-hopper");
       expect(advised.remediation).toContain(
-        "Run rea doctor and apply each reported remediation.",
+        "Run r2rea doctor and apply each reported remediation.",
       );
       expect(advised.remediation).toContain("hosted computer");
       expect(await proposesHopper(host)).toBe(false);

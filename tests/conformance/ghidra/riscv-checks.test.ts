@@ -643,8 +643,8 @@ const TERMINAL_LIMITATION =
   "Ghidra Listing reports a terminal call at 0x1167c to 0x11644 rea_riscv_stop (external=false, thunk=false, hasNoReturn=true); fallthrough is excluded by Ghidra's flow model. This records Ghidra's FunctionManager flag, not an independent verification that the callee cannot return.";
 
 /**
- * REA's reading of that call through `rea inspect-native-instruction` and
- * `rea function` on Ghidra 12.1.4, trimmed to the fields the check reads.
+ * REA's reading of that call through `r2rea inspect-native-instruction` and
+ * `r2rea function` on Ghidra 12.1.4, trimmed to the fields the check reads.
  * The pseudocode was the same with and without the no-return repair.
  */
 const reading = (

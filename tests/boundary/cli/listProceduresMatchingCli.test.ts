@@ -193,7 +193,7 @@ describe("match-native-functions inventory refusal", () => {
         code: "invalid_request",
         details: { issues: [{ path: ["left"], reason: "invalid_value" }] },
         remediation: {
-          action: expect.stringContaining("rea list-procedures"),
+          action: expect.stringContaining("r2rea list-procedures"),
         },
       });
 

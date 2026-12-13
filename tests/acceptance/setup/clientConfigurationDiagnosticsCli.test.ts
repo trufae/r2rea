@@ -237,7 +237,7 @@ cliTest.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     const target = join(locked, "client.json");
     await mkdir(locked);
     const original =
-      '{"mcpServers":{"rea":{"command":"rea","args":["mcp"]}}}\n';
+      '{"mcpServers":{"r2rea":{"command":"r2rea","args":["mcp"]}}}\n';
     await writeFile(target, original);
     const config = join(home, ".claude.json");
     await symlink(target, config);
@@ -342,7 +342,7 @@ cliTest(
       await mkdir(dirname(path), { recursive: true });
       await writeFile(
         path,
-        JSON.stringify({ mcpServers: { rea: { command } } }),
+        JSON.stringify({ mcpServers: { r2rea: { command } } }),
       );
     };
     const doctor = (
@@ -399,7 +399,7 @@ cliTest(
     await writeFile(
       userConfig,
       JSON.stringify({
-        mcpServers: { rea: { url: "https://example.invalid/mcp" } },
+        mcpServers: { r2rea: { url: "https://example.invalid/mcp" } },
       }),
     );
     await writeRegistration(sharedProjectConfig, "shared-project-server");
@@ -428,7 +428,7 @@ cliTest(
       userConfig,
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             command: "user-server",
             env: { GHIDRA_INSTALL_DIR: join(home, "missing-ghidra") },
           },
@@ -532,7 +532,7 @@ cliTest(
 
     await writeFile(
       join(project, ".mcp.json"),
-      JSON.stringify({ mcpServers: { rea: { command: "shared-server" } } }),
+      JSON.stringify({ mcpServers: { r2rea: { command: "shared-server" } } }),
     );
     expect((await doctor()).json).toMatchObject({
       identity: {
@@ -546,7 +546,7 @@ cliTest(
     await mkdir(dirname(nativeConfig));
     await writeFile(
       nativeConfig,
-      JSON.stringify({ mcpServers: { rea: { command: "native-server" } } }),
+      JSON.stringify({ mcpServers: { r2rea: { command: "native-server" } } }),
     );
     expect((await doctor()).json).toMatchObject({
       identity: {
@@ -577,9 +577,9 @@ cliTest.for([
       path,
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             command: "npx",
-            args: ["-y", "rea-agents@1.0.0", "mcp"],
+            args: ["-y", "r2rea@1.0.0", "mcp"],
             env: { REA_KUNA_JOBS: 42 },
           },
         },

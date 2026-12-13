@@ -49,7 +49,7 @@ cliTest(
 
     const original = JSON.stringify({
       mcpServers: {
-        rea: { command: "rea", args: ["mcp"], env: { CALLER_KEY: "keep" } },
+        r2rea: { command: "r2rea", args: ["mcp"], env: { CALLER_KEY: "keep" } },
       },
     });
     await writeFile(config, original);
@@ -67,8 +67,8 @@ cliTest(
 
     const invalidFile = JSON.stringify({
       mcpServers: {
-        rea: {
-          command: "rea",
+        r2rea: {
+          command: "r2rea",
           args: ["mcp"],
           env: { HOPPER_LOADER_ARGS_JSON: "not-json" },
         },

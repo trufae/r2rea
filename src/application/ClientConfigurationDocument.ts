@@ -1273,7 +1273,7 @@ export const clientRegistrationLauncherEntry = (
   format: ClientRegistrationDialect,
   command: readonly string[],
 ): Record<string, unknown> => {
-  const [executable = "rea", ...args] = command;
+  const [executable = "r2rea", ...args] = command;
   switch (format) {
     case "opencode":
     case "opencode_v2":

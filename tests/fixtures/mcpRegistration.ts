@@ -27,7 +27,7 @@ export const globalClient = (
 });
 
 /**
- * `rea mcp add` for clients resolved for the running host, as the CLI runs it.
+ * `r2rea mcp add` for clients resolved for the running host, as the CLI runs it.
  * Tests that resolve clients for another platform call the owner directly.
  */
 export const registerMcpClientOnHost = (
@@ -44,7 +44,7 @@ export const registerMcpClientOnHost = (
     HOST_PLATFORM.platform,
   );
 
-/** Register each host-resolved client in order, as `rea mcp add` does. */
+/** Register each host-resolved client in order, as `r2rea mcp add` does. */
 export const registerMcpClientsOnHost = (
   clients: readonly McpRegistrationClient[],
   launcher: ClientRegistrationCommand,

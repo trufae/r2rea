@@ -46,7 +46,7 @@ describe("serializeCodexConfiguration", () => {
       "# Top user comment",
       'model = "o3"',
       "",
-      '[mcp_servers."rea.env"]',
+      '[mcp_servers."r2rea.env"]',
       'command = "other"',
       "",
       `[mcp_servers.${KEY}]`,
@@ -61,15 +61,15 @@ describe("serializeCodexConfiguration", () => {
     const updated = {
       model: "o3",
       mcp_servers: {
-        "rea.env": { command: "other" },
-        [KEY]: { command: "npx", args: ["-y", "rea-agents@latest", "mcp"] },
+        "r2rea.env": { command: "other" },
+        [KEY]: { command: "npx", args: ["-y", "r2rea@latest", "mcp"] },
         other: { command: "keep-me" },
       },
     };
 
     const first = serializeCodexConfiguration(updated, original);
     expect(first).toContain("# Top user comment");
-    expect(first).toContain('[mcp_servers."rea.env"]');
+    expect(first).toContain('[mcp_servers."r2rea.env"]');
     expect(first).toContain('command = "keep-me"');
     expect(parseClientToml(first)).toEqual(updated);
 
@@ -96,7 +96,7 @@ describe("serializeCodexConfiguration", () => {
   it("serializes from scratch when original text is absent or blank", () => {
     const doc = {
       mcp_servers: {
-        [KEY]: { command: "npx", args: ["rea-agents", "mcp"] },
+        [KEY]: { command: "npx", args: ["r2rea", "mcp"] },
       },
     };
     const fromUndefined = serializeCodexConfiguration(doc, undefined);
@@ -121,7 +121,7 @@ describe("serializeGrokConfiguration", () => {
       theme: "dark",
       mcp_servers: {
         custom: { command: "custom-mcp" },
-        [KEY]: { command: "npx", args: ["rea-agents", "mcp"] },
+        [KEY]: { command: "npx", args: ["r2rea", "mcp"] },
       },
     };
 
@@ -133,7 +133,7 @@ describe("serializeGrokConfiguration", () => {
   it("serializes a fresh document when original text is undefined", () => {
     const doc = {
       mcp_servers: {
-        [KEY]: { command: "npx", args: ["rea-agents", "mcp"] },
+        [KEY]: { command: "npx", args: ["r2rea", "mcp"] },
       },
     };
     expect(parseClientToml(serializeGrokConfiguration(doc, undefined))).toEqual(

@@ -90,7 +90,7 @@ cliTest(
       model: "caller-model",
       mcp_servers: {
         other: { command: "other" },
-        rea: {
+        r2rea: {
           ...codexToolPolicy,
           startup_timeout_ms: 75500,
           tool_timeout_sec: 999,

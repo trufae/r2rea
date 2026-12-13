@@ -18,7 +18,7 @@ export function parseMcpToolError(result: CallToolResult) {
 /**
  * Expect MCP and CLI to report the same failure facts. Only the recovery
  * differs: each adapter names an operation in its own spelling, so the CLI
- * recovery never carries the MCP name and uses `rea <command>` wherever MCP
+ * recovery never carries the MCP name and uses `r2rea <command>` wherever MCP
  * names the operation.
  */
 export function expectAdapterErrorParity(

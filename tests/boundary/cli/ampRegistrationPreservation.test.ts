@@ -34,9 +34,9 @@ cliTest(
     const original = JSON.stringify(
       {
         "amp.mcpServers": {
-          rea: {
+          r2rea: {
             command: "npx",
-            args: ["-y", "rea-agents@6.8.0", "mcp"],
+            args: ["-y", "r2rea@6.8.0", "mcp"],
             env: { KEEP_ME: "1" },
             disabled: false,
           },
@@ -73,7 +73,7 @@ cliTest(
     const after = JSON.parse(await readFile(settingsPath, "utf8"));
     expect(after).toMatchObject({
       "amp.mcpServers": {
-        rea: {
+        r2rea: {
           command: firstReport.command,
           args: firstReport.args,
           env: { KEEP_ME: "1" },
@@ -118,7 +118,7 @@ cliTest(
     );
     expect(await readFile(`${settingsPath}.rea.backup`, "utf8")).toBe(original);
     expect(
-      JSON.parse(await readFile(settingsPath, "utf8"))["amp.mcpServers"].rea,
+      JSON.parse(await readFile(settingsPath, "utf8"))["amp.mcpServers"].r2rea,
     ).toMatchObject({
       command,
       args: [argument, "", "--mcp"],
@@ -133,7 +133,7 @@ cliTest(
   async ({ cli }) => {
     const root = await createTestTempDirectory("rea-amp-rejected-");
     for (const [index, source] of [
-      '{ "amp.mcpServers": { "rea": {} ',
+      '{ "amp.mcpServers": { "r2rea": {} ',
       "null\n",
       '{"amp.mcpServers": []}\n',
       '{"amp.mcpServers": {}}\n',
@@ -174,7 +174,7 @@ it("keeps the first registration backup and secures later recovery copies", asyn
   const root = await createTestTempDirectory("rea-amp-backup-permissions-");
   const settingsPath = join(root, "settings.json");
   const settingsText =
-    '{"amp.mcpServers":{"rea":{"env":{"TOKEN":"secret"}}}}\n';
+    '{"amp.mcpServers":{"r2rea":{"env":{"TOKEN":"secret"}}}}\n';
   await writeFile(settingsPath, settingsText);
   const backup = await writeClientRegistrationBackup(
     settingsPath,

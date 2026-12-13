@@ -1,13 +1,13 @@
 {
-  "name": "rea",
+  "name": "r2rea",
   "version": "7.0.0",
   "description": "Reverse engineer anything with agents, from app behavior down to native binaries.",
   "author": {
-    "name": "morluto",
-    "url": "https://github.com/morluto"
+    "name": "trufae",
+    "url": "https://github.com/trufae"
   },
-  "homepage": "https://rea.tools/",
-  "repository": "https://github.com/morluto/rea",
+  "homepage": "https://github.com/trufae/r2rea",
+  "repository": "https://github.com/trufae/r2rea",
   "license": "MIT",
   "keywords": [
     "reverse-engineering",

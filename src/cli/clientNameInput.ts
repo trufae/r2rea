@@ -18,7 +18,7 @@ const normalizedClientName = (input: string): string =>
 
 /**
  * The supported client a typed name selects: its canonical id, or one of the
- * `rea mcp add` aliases its row declares, compared after normalization.
+ * `r2rea mcp add` aliases its row declares, compared after normalization.
  */
 export const resolveSupportedClientName = (
   input: string,

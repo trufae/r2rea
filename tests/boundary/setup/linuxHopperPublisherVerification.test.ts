@@ -278,7 +278,7 @@ it("reports the current release and selected-path recovery for an unmatched laun
     expect(result.error.message).toContain(
       "Unset or update HOPPER_LAUNCHER_PATH",
     );
-    expect(result.error.message).toContain("rea setup --install-hopper");
+    expect(result.error.message).toContain("r2rea setup --install-hopper");
     expect(network).toHaveBeenCalledOnce();
     expect(network).toHaveBeenCalledWith(
       HOPPER_RELEASES_URL,

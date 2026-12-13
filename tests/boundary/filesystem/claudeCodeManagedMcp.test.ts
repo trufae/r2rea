@@ -93,7 +93,7 @@ it("applies local Claude denies to the full launcher and reports a provided serv
   });
   await write({
     managedMcpServers: {
-      rea: { type: "http", url: "https://example.invalid/mcp" },
+      r2rea: { type: "http", url: "https://example.invalid/mcp" },
     },
   });
   expect(await report()).toMatchObject({ state: "manual", config_path: path });
@@ -147,7 +147,7 @@ it("reports a Claude name deny before suggesting an absent registration be creat
   expect(await report()).toMatchObject({ state: "missing" });
   await writeFile(
     path,
-    JSON.stringify({ deniedMcpServers: [{ serverName: "rea" }] }),
+    JSON.stringify({ deniedMcpServers: [{ serverName: "r2rea" }] }),
   );
   expect(await report()).toMatchObject({
     state: "manual",

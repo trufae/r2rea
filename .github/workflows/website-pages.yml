@@ -160,7 +160,7 @@ jobs:
           def open_public(url, accept=None):
               headers = {
                   "Cache-Control": "no-cache",
-                  "User-Agent": "REA-Website-Verifier/1.0 (+https://github.com/morluto/rea)",
+                  "User-Agent": "REA-Website-Verifier/1.0 (+https://github.com/trufae/r2rea)",
               }
               if accept:
                   headers["Accept"] = accept

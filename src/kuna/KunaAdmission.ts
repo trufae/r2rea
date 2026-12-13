@@ -22,7 +22,7 @@ export interface KunaAdmissionRefusal {
 
 /**
  * Kuna's readiness: valid settings and a configured command that is an
- * executable regular file. Runtime availability and `rea doctor` both project
+ * executable regular file. Runtime availability and `r2rea doctor` both project
  * this one decision. It launches nothing and touches no cache; doctor's
  * version probe and cache inspection are health checks reported beside it.
  */

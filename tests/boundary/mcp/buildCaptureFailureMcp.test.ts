@@ -35,7 +35,7 @@ const reportedSchema = z.looseObject({
   remediation: z.object({ action: z.string() }),
 });
 
-/** What `rea capture-desktop-application --json` prints for a capture that failed this way. */
+/** What `r2rea capture-desktop-application --json` prints for a capture that failed this way. */
 const printedFailure = (error: AnalysisError) => ({
   error: "Desktop capture failed",
   ...projectAnalysisError(error),

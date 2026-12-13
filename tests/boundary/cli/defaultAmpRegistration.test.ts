@@ -60,7 +60,7 @@ const fixture = async (initial: string) => {
 };
 const original = `${JSON.stringify({
   "amp.mcpServers": {
-    rea: { command: "old", env: { KEEP_ME: "1" } },
+    r2rea: { command: "old", env: { KEEP_ME: "1" } },
     peer: { command: "peer" },
   },
   theme: "dark",
@@ -98,7 +98,7 @@ cliTest(
         expect((await stat(outcome.backup_path)).mode & 0o777).toBe(0o600);
       expect(JSON.parse(await readFile(f.settings, "utf8"))).toEqual({
         "amp.mcpServers": {
-          rea: {
+          r2rea: {
             command: "fixture-server",
             args: ["--mcp"],
             env: { KEEP_ME: "1" },
@@ -203,7 +203,7 @@ cliTest(
       const registered = await run();
       expect(registered.exitCode, registered.stdout).toBe(0);
       expect(
-        JSON.parse(await readFile(f.settings, "utf8"))["amp.mcpServers"].rea
+        JSON.parse(await readFile(f.settings, "utf8"))["amp.mcpServers"].r2rea
           .env,
       ).toEqual({ KEEP_ME: "1" });
       expect(await readFile(`${f.settings}.rea.backup`, "utf8")).toBe(original);
@@ -279,7 +279,7 @@ cliTest(
         ok: true,
       });
       expect(
-        JSON.parse(await readFile(f.settings, "utf8"))["amp.mcpServers"].rea,
+        JSON.parse(await readFile(f.settings, "utf8"))["amp.mcpServers"].r2rea,
       ).toMatchObject({ command, args: [], env: { KEEP_ME: "1" } });
     }
   },

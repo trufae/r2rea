@@ -75,10 +75,10 @@ const report = await withVerifierCleanup(async () => {
     { cwd: home, env: environment, timeout: 180_000 },
   );
   const settings = JSON.parse(await readFile(configPath, "utf8"));
-  const registration = settings.mcpServers?.rea;
+  const registration = settings.mcpServers?.r2rea;
   assert(
     registration,
-    "setup must write mcpServers.rea into Cline's default settings file",
+    "setup must write mcpServers.r2rea into Cline's default settings file",
   );
   assert(Array.isArray(registration.args), "the registration must carry args");
   assert.equal(
@@ -132,7 +132,7 @@ const report = await withVerifierCleanup(async () => {
     registration_arguments: registration.args,
     tool_count: connection.definitions.size,
     covered: [
-      "rea setup writes the default Cline registration without path overrides",
+      "r2rea setup writes the default Cline registration without path overrides",
       "Cline lists the REA server from that file",
       "the registered command completes owned MCP discovery and cleanup",
     ],

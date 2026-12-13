@@ -96,7 +96,7 @@ const CHILD_PROGRAM = `
       const text = await readFile(client.config_path, 'utf8');
       const parsed = ['codex','grok-build'].includes(client.client) ? parseToml(text) : client.client === 'hermes' ? parseYaml(text,{version:'1.1'}) : client.client === 'goose' ? parseYaml(text,{version:'1.2'}) : JSON.parse(text);
       const key = client.client === 'amp' ? 'amp.mcpServers' : ['codex','grok-build','hermes'].includes(client.client) ? 'mcp_servers' : ['kilo-code','opencode'].includes(client.client) ? 'mcp' : client.client === 'goose' ? 'extensions' : client.client === 'zed' ? 'context_servers' : client.client === 'vscode' ? 'servers' : 'mcpServers';
-      const entry = parsed[key]?.rea;
+      const entry = parsed[key]?.r2rea;
       const words = client.client === 'goose' ? [entry?.cmd,...entry?.args ?? []] : Array.isArray(entry?.command) ? entry.command : [entry?.command,...entry?.args ?? []];
       native.push({ client: client.client, command: words[0], args: words.slice(1), ambientPersisted: Object.values(entry ?? {}).some(value => value && typeof value === 'object' && value.REA_TEST_CALLER_VISIBLE !== undefined) });
     }
@@ -104,8 +104,8 @@ const CHILD_PROGRAM = `
     const mixedEnvironment = await environmentFor('mixed');
     const cursorPath = join(mixedEnvironment.HOME,'.cursor','mcp.json');
     const ampPath = join(mixedEnvironment.HOME,'.config','amp','settings.json');
-    const cursorOriginal = JSON.stringify({mcpServers:{rea:{command:'old',args:['old'],env:{KEEP:'fixture'},disabled:true,custom:{policy:'retained'}},peer:{command:'peer'}},theme:'dark'}) + '\\n';
-    const ampOriginal = JSON.stringify({'amp.mcpServers':{rea:{command:'old',args:['old'],env:{KEEP:'amp-fixture'},disabled:false},peer:{command:'peer'}},theme:'dark'}) + '\\n';
+    const cursorOriginal = JSON.stringify({mcpServers:{r2rea:{command:'old',args:['old'],env:{KEEP:'fixture'},disabled:true,custom:{policy:'retained'}},peer:{command:'peer'}},theme:'dark'}) + '\\n';
+    const ampOriginal = JSON.stringify({'amp.mcpServers':{r2rea:{command:'old',args:['old'],env:{KEEP:'amp-fixture'},disabled:false},peer:{command:'peer'}},theme:'dark'}) + '\\n';
     await mkdir(join(mixedEnvironment.HOME,'.cursor'),{recursive:true}); await writeFile(cursorPath,cursorOriginal);
     await mkdir(join(mixedEnvironment.HOME,'.config','amp'),{recursive:true}); await writeFile(ampPath,ampOriginal);
     const mixed = await invoke(mixedEnvironment,['cursor','amp'],command);
@@ -124,7 +124,7 @@ const CHILD_PROGRAM = `
     const runners = [];
     for (const runner of ['npx','pnpx','bunx']) {
       const invocation = await invoke(runnerEnvironment,['cursor'],runner + ' "" package --mcp');
-      const entry = JSON.parse(await readFile(join(runnerEnvironment.HOME,'.cursor','mcp.json'),'utf8')).mcpServers.rea;
+      const entry = JSON.parse(await readFile(join(runnerEnvironment.HOME,'.cursor','mcp.json'),'utf8')).mcpServers.r2rea;
       runners.push({runner,invocation,entry});
     }
     const refusedEnvironment = await environmentFor('refused');
@@ -296,7 +296,7 @@ it("preserves default and mixed launcher facts, metadata, backups and no-op iden
   ]);
   expect(observed.mixedChecks.cursor).toMatchObject({
     mcpServers: {
-      rea: {
+      r2rea: {
         command: "/fixture/server path",
         args: ["", "--mcp"],
         env: { KEEP: "fixture" },
@@ -309,7 +309,7 @@ it("preserves default and mixed launcher facts, metadata, backups and no-op iden
   });
   expect(observed.mixedChecks.amp).toMatchObject({
     "amp.mcpServers": {
-      rea: {
+      r2rea: {
         command: "/fixture/server path",
         args: ["", "--mcp"],
         env: { KEEP: "amp-fixture" },

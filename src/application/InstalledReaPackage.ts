@@ -91,10 +91,10 @@ const NPX_LAUNCHER_LAYOUTS: readonly (readonly string[])[] = [
 /**
  * Whether a saved launcher is REA's CLI in an npx cache entry that npm has
  * since removed. Setup writes one of these layouts under `_npx/<16 hex>/
- * node_modules` when it runs through `npx rea-agents setup`, and a cache
+ * node_modules` when it runs through `npx r2rea setup`, and a cache
  * prune deletes it. With the package gone there is no manifest to verify, so
  * this deliberately accepts the lexical layout as REA's own: otherwise
- * `npx rea-agents@latest setup` could not repair its own entry. A launcher
+ * `npx r2rea@latest setup` could not repair its own entry. A launcher
  * that still exists, or that cannot be checked, is not removed.
  */
 export const removedNpxReaScript = (

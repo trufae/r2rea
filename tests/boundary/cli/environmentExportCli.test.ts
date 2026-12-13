@@ -199,7 +199,7 @@ cliTest(
       "COPY --chown=node:node manifest.json evidence.json /env/",
     );
     expect(lines.indexOf("USER node")).toBeGreaterThan(lines.indexOf(install));
-    expect(dockerfile).not.toContain("rea-agents.tgz");
+    expect(dockerfile).not.toContain("r2rea.tgz");
     expect(lines.at(-1)).toBe(
       'CMD ["rea","environment-serve","/env/manifest.json","--evidence","/env/evidence.json"]',
     );
@@ -337,9 +337,7 @@ cliTest.skipIf(process.platform === "win32")(
     });
     expect(
       Buffer.compare(
-        await readFile(
-          join(physical, "bundle/envs/grafana-example/rea-agents.tgz"),
-        ),
+        await readFile(join(physical, "bundle/envs/grafana-example/r2rea.tgz")),
         bytes,
       ),
     ).toBe(0);

@@ -219,8 +219,8 @@ test.each(["unavailable", "unknown"] as const)(
       });
       expect(check?.remediation).toContain(
         state === "unavailable"
-          ? "rea setup --install-hopper"
-          : "Retry rea doctor",
+          ? "r2rea setup --install-hopper"
+          : "Retry r2rea doctor",
       );
     } finally {
       python.mockRestore();
@@ -608,12 +608,12 @@ it("does not save inherited cache defaults into a Kuna registration", async () =
 
 const dshRegistrationHeader = [
   "- insert:",
-  "    - id: rea-mcp",
+  "    - id: r2rea-mcp",
   '      name: "@deepseek-ai/dsh-mcp-client"',
   "      config:",
-  "        serverName: rea",
+  "        serverName: r2rea",
   "        transport: stdio",
-  "        command: rea",
+  "        command: r2rea",
   "        args: [mcp]",
   "        env:",
 ] as const;
@@ -628,7 +628,7 @@ const opencodeRegistration = (
       join(directory, "opencode.json"),
       JSON.stringify({
         mcp: {
-          rea: {
+          r2rea: {
             type: "local",
             command: [process.execPath, CURRENT_ENTRYPOINT_PATH, "mcp"],
             enabled: true,
@@ -673,16 +673,18 @@ test.each(["native", "legacy user alias"] as const)(
       REA_KUNA_COMMAND: join(project, "unavailable-provider"),
     };
     if (layout === "legacy user alias") {
-      await writeFile(direct, JSON.stringify({ mcp: { rea: launcher } }));
+      await writeFile(direct, JSON.stringify({ mcp: { r2rea: launcher } }));
       await writeFile(
         join(home, "opencode.json"),
-        JSON.stringify({ mcp: { rea: { ...launcher, environment: setting } } }),
+        JSON.stringify({
+          mcp: { r2rea: { ...launcher, environment: setting } },
+        }),
       );
     } else {
       await writeFile(
         direct,
         JSON.stringify({
-          mcp: { servers: { rea: { ...launcher, environment: setting } } },
+          mcp: { servers: { r2rea: { ...launcher, environment: setting } } },
         }),
       );
     }
@@ -875,8 +877,8 @@ test("keeps a Qwen registration's variable expression out of the probe", async (
     join(home, ".qwen/settings.json"),
     JSON.stringify({
       mcpServers: {
-        rea: {
-          command: "rea",
+        r2rea: {
+          command: "r2rea",
           args: ["mcp"],
           env: { PATH: "${PATH}:/opt/jdk/bin" },
         },
@@ -1257,9 +1259,9 @@ test("keeps a Qwen PATH expression unresolved for provider readiness", async () 
     join(home, ".qwen/settings.json"),
     JSON.stringify({
       mcpServers: {
-        rea: {
+        r2rea: {
           command: "node",
-          args: ["rea"],
+          args: ["r2rea"],
           env: { PATH: "${PATH}", REA_JADX_MCP_JAR: jar },
         },
       },
@@ -1356,7 +1358,7 @@ it.each([
             name: "cache",
             ok: true,
             details: expect.objectContaining({
-              cache_root: join(cache, "rea", "kuna"),
+              cache_root: join(cache, "r2rea", "kuna"),
             }),
           }),
         );

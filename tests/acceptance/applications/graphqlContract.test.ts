@@ -544,7 +544,7 @@ cliTest(
       cliRefused.json as { remediation?: { action?: string } }
     ).remediation?.action;
     expect(cliRemediation).toContain("--max-file-bytes");
-    expect(cliRemediation).toContain("rea inspect-api-contract");
+    expect(cliRemediation).toContain("r2rea inspect-api-contract");
 
     const cliAdmitted = await cli.run({
       arguments: [

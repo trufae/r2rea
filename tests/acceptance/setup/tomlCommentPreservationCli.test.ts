@@ -17,16 +17,16 @@ const scenarios = [
       "# root explanation",
       'model = "x" # inline model note',
       "",
-      "# about rea",
-      "[mcp_servers.rea]",
-      "# inside the rea table",
+      "# about r2rea",
+      "[mcp_servers.r2rea]",
+      "# inside the r2rea table",
       'command = "npx"',
-      'args = ["-y", "rea-agents@6.1.0", "mcp"]',
+      'args = ["-y", "r2rea@6.1.0", "mcp"]',
       "",
-      "# between rea and its environment",
-      "[mcp_servers.rea.env]",
+      "# between r2rea and its environment",
+      "[mcp_servers.r2rea.env]",
       'OLD = "value"',
-      "# after the rea environment",
+      "# after the r2rea environment",
       "",
       "# about the other server",
       "[mcp_servers.other]",
@@ -38,10 +38,10 @@ const scenarios = [
     comments: [
       "# root explanation",
       'model = "x" # inline model note',
-      "# about rea",
-      "# inside the rea table",
-      "# between rea and its environment",
-      "# after the rea environment",
+      "# about r2rea",
+      "# inside the r2rea table",
+      "# between r2rea and its environment",
+      "# after the r2rea environment",
       "# about the other server",
       'command = "other" # other inline note',
       "# trailing note about the file",
@@ -52,13 +52,13 @@ const scenarios = [
     path: ".codex/config.toml",
     unrelated: {},
     original: [
-      "# about rea",
-      "[mcp_servers.rea]",
+      "# about r2rea",
+      "[mcp_servers.r2rea]",
       'command = "npx"',
-      'args = ["-y", "rea-agents@6.1.0", "mcp"]',
+      'args = ["-y", "r2rea@6.1.0", "mcp"]',
       "# trailing note without a line break",
     ].join("\n"),
-    comments: ["# about rea", "# trailing note without a line break"],
+    comments: ["# about r2rea", "# trailing note without a line break"],
   },
 ] as const;
 
@@ -98,9 +98,9 @@ cliTest(
       const text = await readFile(path, "utf8");
       configured.push({ path, text });
       for (const comment of comments) expect(text, path).toContain(comment);
-      expect(text, path).not.toContain("rea-agents@6.1.0");
+      expect(text, path).not.toContain("r2rea@6.1.0");
       expect(unrelatedValues(text), path).toEqual(unrelated);
-      expect(parseToml(text), path).toHaveProperty("mcp_servers.rea.command");
+      expect(parseToml(text), path).toHaveProperty("mcp_servers.r2rea.command");
       expect(await readFile(`${path}.rea.backup`, "utf8"), path).toBe(original);
     }
 
@@ -112,7 +112,7 @@ cliTest(
     for (const { path, comments, unrelated } of configs) {
       const text = await readFile(path, "utf8");
       for (const comment of comments) expect(text, path).toContain(comment);
-      expect(parseToml(text), path).not.toHaveProperty("mcp_servers.rea");
+      expect(parseToml(text), path).not.toHaveProperty("mcp_servers.r2rea");
       expect(unrelatedValues(text), path).toEqual(unrelated);
       expect(text.endsWith("\n"), path).toBe(true);
     }

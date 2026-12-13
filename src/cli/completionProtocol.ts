@@ -10,7 +10,7 @@ import {
 /**
  * REA's shell completion protocol: the hook script each shell sources, the
  * candidates for the words before the cursor, and their per-shell encoding.
- * A hook calls back into the binary as `COMPLETE=<shell> rea -- <words>`.
+ * A hook calls back into the binary as `COMPLETE=<shell> r2rea -- <words>`.
  * Function names keep the `_incur_complete_` prefix so hooks that users
  * already installed keep working.
  */

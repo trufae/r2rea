@@ -1949,7 +1949,7 @@ test("reports a Windows batch launcher refusal as invalid configuration when dec
     expect(projected.code).toBe("configuration_invalid");
     expect(projected.message).toContain("apk%tool%");
     expect(projected.message).toContain("REA_APKTOOL_COMMAND");
-    expect(projected.message).not.toContain("rea doctor");
+    expect(projected.message).not.toContain("r2rea doctor");
   } finally {
     await provider.close();
   }

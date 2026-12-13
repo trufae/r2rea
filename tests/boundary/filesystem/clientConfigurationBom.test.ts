@@ -23,7 +23,7 @@ import { CURRENT_ENTRYPOINT_PATH } from "../../../src/process/CurrentEntrypointP
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 
 const ownedCommand = currentClientRegistrationCommand();
-const staleOwnedCommand = ["npx", "-y", "rea-agents@6.6.0", "mcp"] as const;
+const staleOwnedCommand = ["npx", "-y", "r2rea@6.6.0", "mcp"] as const;
 
 describe.each(["vscode", "copilot_cli", "opencode", "commandcode"])(
   "client configuration for %s",
@@ -81,7 +81,7 @@ describe.each(["vscode", "copilot_cli", "opencode", "commandcode"])(
           label: "left\uFEFFright",
           [serversKey]: {
             other: { command: "other" },
-            rea: clientRegistrationEntry(client.format, command, {}),
+            r2rea: clientRegistrationEntry(client.format, command, {}),
           },
           theme: "dark",
         });
@@ -129,7 +129,7 @@ describe.each(["vscode", "copilot_cli", "opencode", "commandcode"])(
   },
 );
 
-it.each(['\uFEFF{"servers": {"rea": @}}', '\uFEFF{"setting":\uFEFFtrue}'])(
+it.each(['\uFEFF{"servers": {"r2rea": @}}', '\uFEFF{"setting":\uFEFFtrue}'])(
   "rejects malformed BOM placement without mutation: %j",
   async (original) => {
     const home = await createTestTempDirectory(
@@ -153,10 +153,10 @@ it.each(['\uFEFF{"servers": {"rea": @}}', '\uFEFF{"setting":\uFEFFtrue}'])(
     });
 
     expect(
-      await inspectClientConfiguration(client, {}, ["rea", "mcp"]),
+      await inspectClientConfiguration(client, {}, ["r2rea", "mcp"]),
     ).toMatchObject({ status: "invalid" });
     expect(
-      await configureClientConfiguration(client, {}, ["rea", "mcp"]),
+      await configureClientConfiguration(client, {}, ["r2rea", "mcp"]),
     ).toEqual({ status: "failed", reason: "readback" });
     expect(
       Buffer.compare(await readFile(configPath), Buffer.from(original)),
@@ -193,7 +193,7 @@ it("preserves BOM-prefixed JSONC values and comments through update and removal"
     expectResultValue(parseClientConfiguration(updated, client.format)).servers,
   ).toEqual({
     other: { command: "other\uFEFFtool" },
-    rea: clientRegistrationEntry(client.format, updatedCommand, {}),
+    r2rea: clientRegistrationEntry(client.format, updatedCommand, {}),
   });
 
   expect(await systemUninstallHost(home).removeClient(client)).toMatchObject({
@@ -243,7 +243,7 @@ it.each(["", "\n  \n", "\uFEFF"])(
     });
     expect(JSON.parse(await readFile(client.configPath, "utf8"))).toEqual({
       mcpServers: {
-        rea: {
+        r2rea: {
           ...clientRegistrationEntry(client.format, command, {}),
           // Antigravity's per-server tool deadline, raised to REA's 450 s.
           timeoutSeconds: 450,

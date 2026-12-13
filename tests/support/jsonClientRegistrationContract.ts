@@ -30,7 +30,7 @@ type JsonClientRegistrationContractInput = {
   readonly initialSettings: Record<string, unknown>;
   readonly settingsWithoutServers: Record<string, unknown>;
   /**
-   * Sibling server left beside `rea`. Defaults to `{ command: "other-server" }`.
+   * Sibling server left beside `r2rea`. Defaults to `{ command: "other-server" }`.
    * A caller passes its own object when that object is the preserved caller data.
    */
   readonly unrelatedServer?: Record<string, unknown>;
@@ -99,7 +99,7 @@ export const jsonClientRegistrationContract = (
       return { home, client };
     };
 
-    it("upserts rea into mcpServers while preserving unrelated settings", async () => {
+    it("upserts r2rea into mcpServers while preserving unrelated settings", async () => {
       const { home, client } = await createClient();
       await writeFile(
         client.configPath,
@@ -115,7 +115,7 @@ export const jsonClientRegistrationContract = (
       for (const [key, value] of Object.entries(initialSettings))
         expect(parsed[key]).toEqual(value);
       expect(parsed.mcpServers.other).toEqual(unrelatedServer);
-      expect(parsed.mcpServers.rea).toEqual({
+      expect(parsed.mcpServers.r2rea).toEqual({
         command: command[0],
         args: command.slice(1),
       });
@@ -144,7 +144,7 @@ export const jsonClientRegistrationContract = (
       const parsed = JSON.parse(await readFile(client.configPath, "utf8"));
       for (const [key, value] of Object.entries(settingsWithoutServers))
         expect(parsed[key]).toEqual(value);
-      expect(parsed.mcpServers.rea).toEqual({
+      expect(parsed.mcpServers.r2rea).toEqual({
         command: command[0],
         args: command.slice(1),
       });
@@ -157,13 +157,13 @@ export const jsonClientRegistrationContract = (
         (await configureClientConfiguration(client, {}, command)).status,
       ).toBe("configured");
       const parsed = JSON.parse(await readFile(client.configPath, "utf8"));
-      expect(parsed.mcpServers.rea).toEqual({
+      expect(parsed.mcpServers.r2rea).toEqual({
         command: command[0],
         args: command.slice(1),
       });
     });
 
-    it("removes only the rea entry on uninstall", async () => {
+    it("removes only the r2rea entry on uninstall", async () => {
       const { home, client } = await createClient();
       await writeFile(
         client.configPath,
@@ -177,7 +177,7 @@ export const jsonClientRegistrationContract = (
       ).toBe("removed");
       const parsed = JSON.parse(await readFile(client.configPath, "utf8"));
       expect(parsed.mcpServers.other).toEqual({ command: "other-server" });
-      expect(parsed.mcpServers.rea).toBeUndefined();
+      expect(parsed.mcpServers.r2rea).toBeUndefined();
     });
   });
 };

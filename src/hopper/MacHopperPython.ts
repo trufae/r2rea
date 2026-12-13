@@ -704,7 +704,7 @@ const projectCheck = (
 ): DoctorCheck => {
   const domain =
     bundle.state === "known" ? bundle.identifier : "<Hopper bundle identifier>";
-  const setPythonPath = `Quit Hopper, then point its PythonPath default at an installed Python framework library, for example: defaults write ${domain} PythonPath /Library/Frameworks/Python.framework/Versions/<version>/Python. Then rerun rea doctor --provider hopper.`;
+  const setPythonPath = `Quit Hopper, then point its PythonPath default at an installed Python framework library, for example: defaults write ${domain} PythonPath /Library/Frameworks/Python.framework/Versions/<version>/Python. Then rerun r2rea doctor --provider hopper.`;
   const check = (
     result: Omit<DoctorCheck, "name" | "details">,
   ): DoctorCheck => ({
@@ -730,7 +730,7 @@ const projectCheck = (
       ok: false,
       classification: "unknown",
       detail: `Hopper's PythonPath default could not be read: ${pythonPath.reason}`,
-      remediation: `Resolve the reported reason, or select Hopper's application launcher with HOPPER_LAUNCHER_PATH, then rerun rea doctor --provider hopper.`,
+      remediation: `Resolve the reported reason, or select Hopper's application launcher with HOPPER_LAUNCHER_PATH, then rerun r2rea doctor --provider hopper.`,
     });
   if (pythonPath.state === "set") {
     const { image } = pythonPath;
@@ -763,7 +763,7 @@ const projectCheck = (
           ok: false,
           classification: "unknown",
           detail: `PythonPath ${path} could not be checked: ${image.reason}`,
-          remediation: `Resolve the reported reason, for example by checking that this account can read ${path} or by pointing PythonPath at an image with a slice for this host, then rerun rea doctor --provider hopper.`,
+          remediation: `Resolve the reported reason, for example by checking that this account can read ${path} or by pointing PythonPath at an image with a slice for this host, then rerun r2rea doctor --provider hopper.`,
         });
     }
   }

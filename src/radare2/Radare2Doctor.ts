@@ -60,7 +60,7 @@ interface VersionOutcome {
   readonly stdout?: string;
 }
 
-/** Inspect the BYO radare2 executable for `rea doctor` without installing it. */
+/** Inspect the BYO radare2 executable for `r2rea doctor` without installing it. */
 export const inspectRadare2Provider = async (
   environment: Readonly<NodeJS.ProcessEnv>,
   options: {
@@ -140,7 +140,7 @@ export const inspectRadare2Provider = async (
       detail: `Unable to run ${command} -version.`,
       remediation: missing
         ? `Install radare2 (or point REA_R2_COMMAND at your executable); REA never installs it. Session tools additionally need radare2 >= ${R2PIPE2_FLOOR.major}.${R2PIPE2_FLOOR.minor}.`
-        : `Inspect why ${command} -version fails, then rerun rea doctor.`,
+        : `Inspect why ${command} -version fails, then rerun r2rea doctor.`,
       classification: missing ? "missing_dependency" : "runtime_failure",
     };
     return {

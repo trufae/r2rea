@@ -84,7 +84,7 @@ it("keeps the example manually triggered, least-privileged, pinned and failure-p
   }
   expect(
     job.steps.find((step) => step.name === "Install pinned REA")?.run,
-  ).toContain(`--save-exact rea-agents@${packageVersion}`);
+  ).toContain(`--save-exact r2rea@${packageVersion}`);
   const upload = job.steps.find((step) =>
     step.uses?.startsWith("actions/upload-artifact@"),
   );
@@ -120,7 +120,7 @@ it("links to the workflow asset outside the documentation site's base", async ()
   expect(workflowLinks.length).toBeGreaterThan(0);
   for (const href of workflowLinks)
     expect(href).toBe(
-      "https://github.com/morluto/rea/blob/main/examples/github-actions/rea-analysis.yml",
+      "https://github.com/trufae/r2rea/blob/main/examples/github-actions/rea-analysis.yml",
     );
 });
 
@@ -153,7 +153,7 @@ describe.skipIf(process.platform === "win32")(
             await mkdir(directory);
           await writeFile(outputs, "");
           // Use the real executable, not a stub that invents a successful report.
-          await symlink(resolve("scripts/rea.mjs"), join(bin, "rea"));
+          await symlink(resolve("scripts/rea.mjs"), join(bin, "r2rea"));
           const env = {
             PATH: [bin, dirname(process.execPath), "/usr/bin", "/bin"].join(
               delimiter,
@@ -176,7 +176,7 @@ describe.skipIf(process.platform === "win32")(
                 env,
               },
             );
-          const checkoutReports = join(workspace, "reports", "rea");
+          const checkoutReports = join(workspace, "reports", "r2rea");
           await mkdir(checkoutReports, { recursive: true });
           await writeFile(
             join(checkoutReports, "analysis.json"),

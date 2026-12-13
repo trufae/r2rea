@@ -111,7 +111,7 @@ cliTest(
       theme: "dark",
       mcpServers: {
         other: { command: "other" },
-        rea: expect.any(Object),
+        r2rea: expect.any(Object),
       },
     });
     await expect(access(join(skill, "SKILL.md"))).resolves.toBeUndefined();
@@ -171,7 +171,7 @@ cliTest(
   },
 );
 
-for (const policy of [{ excluded: ["rea"] }, { allowed: ["other"] }]) {
+for (const policy of [{ excluded: ["r2rea"] }, { allowed: ["other"] }]) {
   cliTest(
     `Gemini refuses a registration blocked by ${Object.keys(policy)[0]}`,
     async ({ cli }) => {
@@ -180,7 +180,7 @@ for (const policy of [{ excluded: ["rea"] }, { allowed: ["other"] }]) {
       const original = JSON.stringify({
         mcp: policy,
         mcpServers: {
-          rea: {
+          r2rea: {
             command: "npx",
             args: ["-y", PRODUCT_IDENTITY.registrationPackageSpecifier, "mcp"],
           },
@@ -240,7 +240,7 @@ cliTest(
     const higher = join(directory, "opencode.jsonc");
     const originalLower = JSON.stringify({
       mcp: {
-        rea: {
+        r2rea: {
           type: "local",
           command: [
             "npx",
@@ -254,7 +254,7 @@ cliTest(
       },
     });
     const originalHigher =
-      '// keep this comment\n{"mcp":{"rea":{"enabled":false}},"theme":"system"}\n';
+      '// keep this comment\n{"mcp":{"r2rea":{"enabled":false}},"theme":"system"}\n';
     await writeFile(lower, originalLower);
     await writeFile(higher, originalHigher);
     const run = (arguments_: readonly string[]) =>
@@ -343,7 +343,7 @@ cliTest(
     const home = sharedProfileHome;
     const policy = join(home, "system.json");
     const original = JSON.stringify({
-      mcp: { excluded: ["rea"] },
+      mcp: { excluded: ["r2rea"] },
       unrelated: true,
     });
     await writeFile(policy, original);
@@ -385,12 +385,12 @@ cliTest(
     await mkdir(dirname(user), { recursive: true });
     await writeFile(
       system,
-      JSON.stringify({ mcp: { allowed: ["rea", "other"] } }),
+      JSON.stringify({ mcp: { allowed: ["r2rea", "other"] } }),
     );
     await writeFile(defaults, JSON.stringify({ mcp: { allowed: ["other"] } }));
     await writeFile(
       user,
-      JSON.stringify({ mcp: { allowed: ["rea", "other"] } }),
+      JSON.stringify({ mcp: { allowed: ["r2rea", "other"] } }),
     );
     const environment = {
       HOME: home,
@@ -410,12 +410,12 @@ cliTest(
       status: "needs_human",
       appliedActions: [],
     });
-    await writeFile(defaults, JSON.stringify({ mcp: { allowed: ["rea"] } }));
+    await writeFile(defaults, JSON.stringify({ mcp: { allowed: ["r2rea"] } }));
     const allowed = await run();
     expect(allowed.exitCode).toBe(0);
     expect(allowed.json).toMatchObject({ status: "ready" });
     expect(JSON.parse(await readFile(defaults, "utf8"))).toEqual({
-      mcp: { allowed: ["rea"] },
+      mcp: { allowed: ["r2rea"] },
     });
     // The consumer treats an empty consolidated allowlist as unrestricted.
     await writeFile(defaults, JSON.stringify({ mcp: { allowed: [] } }));
@@ -447,8 +447,8 @@ cliTest(
     // intersection would then exclude REA rather than become an unrestricted
     // empty allowlist, so each ordering independently detects that regression.
     for (const [systemSpelling, defaultSpelling] of [
-      ["REA", "rea"],
-      ["rea", "REA"],
+      ["REA", "r2rea"],
+      ["r2rea", "REA"],
     ]) {
       await writeFile(
         system,
@@ -530,14 +530,14 @@ cliTest(
       defaults,
       JSON.stringify({
         mcpServers: {
-          rea: { command: "managed-default", env: { EXTRA: "default" } },
+          r2rea: { command: "managed-default", env: { EXTRA: "default" } },
         },
       }),
     );
     expect((await run(command)).exitCode).toBe(0);
     const original = await readFile(user, "utf8");
     const managed = JSON.stringify({
-      mcpServers: { rea: { command: "managed-override", args: [] } },
+      mcpServers: { r2rea: { command: "managed-override", args: [] } },
       unrelated: true,
     });
     await writeFile(system, managed);
@@ -556,7 +556,7 @@ cliTest(
           expect.objectContaining({
             client: "gemini_cli",
             state: "stale",
-            remediation: expect.stringContaining("mcpServers.rea"),
+            remediation: expect.stringContaining("mcpServers.r2rea"),
           }),
         ]),
       },
@@ -591,7 +591,10 @@ cliTest(
     const trust = join(home, ".gemini/trustedFolders.json");
     await mkdir(dirname(workspace), { recursive: true });
     await mkdir(dirname(user), { recursive: true });
-    await writeFile(workspace, JSON.stringify({ mcp: { excluded: ["rea"] } }));
+    await writeFile(
+      workspace,
+      JSON.stringify({ mcp: { excluded: ["r2rea"] } }),
+    );
     await writeFile(trust, JSON.stringify({ [project]: "INVALID" }));
     const run = () =>
       cli.run({
@@ -634,7 +637,7 @@ cliTest(
       global,
       JSON.stringify({
         mcp: {
-          rea: {
+          r2rea: {
             type: "local",
             command: currentClientRegistrationCommand({
               entrypointPath: resolve("scripts/rea.mjs"),
@@ -698,7 +701,7 @@ cliTest(
       enabled: true,
     };
     const original = JSON.stringify({
-      mcp: { rea: owned, other: { type: "local", command: ["other"] } },
+      mcp: { r2rea: owned, other: { type: "local", command: ["other"] } },
     });
     await writeFile(global, original);
     await writeFile(custom, "{}");
@@ -762,7 +765,7 @@ cliTest(
       cli.run({ arguments: args, cwd: project, environment });
     const command = ["setup", "--client", "gemini_cli", "--yes", "--json"];
     const original = JSON.stringify({
-      mcp: { excluded: ["rea"] },
+      mcp: { excluded: ["r2rea"] },
       unrelated: true,
     });
     await writeFile(workspace, original);
@@ -839,7 +842,7 @@ cliTest(
       cli.run({ arguments: args, cwd: project, environment });
     const command = ["setup", "--client", "gemini_cli", "--yes", "--json"];
     const original = JSON.stringify({
-      mcpServers: { rea: { command: "project-server", args: [] } },
+      mcpServers: { r2rea: { command: "project-server", args: [] } },
     });
     await writeFile(workspace, original);
     expect((await run(command)).json).toMatchObject({

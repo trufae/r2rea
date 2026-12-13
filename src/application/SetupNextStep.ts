@@ -8,7 +8,7 @@ import { clientDisplayName } from "./SupportedClients.js";
 /**
  * What the person does after a ready setup, decided once for every adapter.
  * `clients` holds setup IDs; `message` is plain words an agent can relay, and
- * `exampleRequest` is a first request to suggest once an agent can use REA.
+ * `exampleRequest` is a first request to suggest once an agent can use r2rea.
  * `addAnalysisTool` is present only when no native analysis tool is ready.
  */
 export interface SetupNextStep {
@@ -26,18 +26,18 @@ export interface SetupNextStep {
 export const addAnalysisToolMessage = (platform: NodeJS.Platform): string =>
   platform === "win32"
     ? "To look inside programs such as .exe files, add Ghidra, a free tool that turns compiled programs into readable code: rea.tools/get-started/#ghidra. You can ask your agent to set it up."
-    : "To look inside compiled programs, add Hopper (its free demo mode works with REA) or Ghidra: rea.tools/get-started/#native. You can ask your agent to set it up.";
+    : "To look inside compiled programs, add Hopper (its free demo mode works with r2rea) or Ghidra: rea.tools/get-started/#native. You can ask your agent to set it up.";
 
 /** A first request that works for any app; brackets mark what to fill in. */
 export const SETUP_EXAMPLE_REQUEST =
-  "Use REA to find out how [a feature] works in [an app on this computer].";
+  "Use r2rea to find out how [a feature] works in [an app on this computer].";
 
 export const humanList = (
   values: readonly string[],
   type: "conjunction" | "disjunction" = "conjunction",
 ): string => new Intl.ListFormat("en", { type }).format(values);
 
-/** Clients setup changed in this run; they must restart to load REA. */
+/** Clients setup changed in this run; they must restart to load r2rea. */
 export const changedSetupClients = (
   clients: Readonly<Record<string, ClientConfigurationResult>>,
 ): readonly string[] =>
@@ -45,7 +45,7 @@ export const changedSetupClients = (
     .filter(([, client]) => client.status === "configured")
     .map(([id]) => id);
 
-/** Clients whose REA registration is in place after setup. */
+/** Clients whose r2rea registration is in place after setup. */
 export const readySetupClients = (
   clients: Readonly<Record<string, ClientConfigurationResult>>,
   doctor: SetupDoctorSummary,
@@ -81,7 +81,7 @@ const clientNextStep = (
     return {
       action: "restart_clients",
       clients: changed,
-      message: `Restart ${names} to load REA, then ask ${changed.length === 1 ? "it" : "one of them"} to use REA.`,
+      message: `Restart ${names} to load r2rea, then ask ${changed.length === 1 ? "it" : "one of them"} to use r2rea.`,
       exampleRequest: SETUP_EXAMPLE_REQUEST,
     };
   }
@@ -90,13 +90,13 @@ const clientNextStep = (
     return {
       action: "open_clients",
       clients: ready,
-      message: `Open ${humanList(ready.map(clientDisplayName), "disjunction")} and ask it to use REA.`,
+      message: `Open ${humanList(ready.map(clientDisplayName), "disjunction")} and ask it to use r2rea.`,
       exampleRequest: SETUP_EXAMPLE_REQUEST,
     };
   return {
     action: "connect_client",
     clients: [],
     message:
-      "No AI agent can use REA yet. Run REA setup again and choose an agent.",
+      "No AI agent can use r2rea yet. Run r2rea setup again and choose an agent.",
   };
 };

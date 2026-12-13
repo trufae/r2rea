@@ -176,7 +176,7 @@ cliTest(
     });
 
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain("Usage: rea setup");
+    expect(result.stdout).toContain("Usage: r2rea setup");
     expect(result.stdout).not.toContain("Invalid --dry-run value");
     await expect(access(config)).rejects.toMatchObject({ code: "ENOENT" });
   },
@@ -578,14 +578,14 @@ cliTest.skipIf(process.platform === "win32")(
       'approval_policy = "on-request"',
       'sandbox_mode = "read-only"',
       "",
-      "[mcp_servers.rea]",
+      "[mcp_servers.r2rea]",
       `command = ${JSON.stringify(process.execPath)}`,
       `args = ${JSON.stringify([alias, "mcp"])}`,
       "startup_timeout_sec = 0",
       "tool_timeout_sec = 900",
       'default_tools_approval_mode = "prompt"',
       "",
-      "[mcp_servers.rea.tools.open_binary]",
+      "[mcp_servers.r2rea.tools.open_binary]",
       'approval_mode = "approve"',
       "output_token_limit = 2048",
       "",
@@ -636,7 +636,7 @@ cliTest.skipIf(process.platform === "win32")(
       approval_policy: "on-request",
       sandbox_mode: "read-only",
       mcp_servers: {
-        rea: {
+        r2rea: {
           command: process.execPath,
           args: [alias, "mcp"],
           startup_timeout_sec: 30,
@@ -722,7 +722,7 @@ describe("interactive setup journey", () => {
           ...actions[0],
           operation: "update",
           backupPath: "/isolated/.codex/config.toml.bak",
-          commands: ["npx -y rea-agents@3.2.1 mcp"],
+          commands: ["npx -y r2rea@3.2.1 mcp"],
         },
         actions[1],
         actions[2],
@@ -733,7 +733,7 @@ describe("interactive setup journey", () => {
     expect(preflight).toContain(
       "Changes /isolated/.codex/config.toml (a backup is kept at /isolated/.codex/config.toml.bak)",
     );
-    expect(preflight).toContain("Runs: npx -y rea-agents@3.2.1 mcp");
+    expect(preflight).toContain("Runs: npx -y r2rea@3.2.1 mcp");
     expect(preflight).toContain("Add REA's guide for your AI agents");
     expect(preflight).not.toContain(actions[0].detail);
     expect(preflight).not.toContain("Install Hopper, a tool");
@@ -900,7 +900,7 @@ describe("interactive setup client hints", () => {
       status: "foreign",
       configPathError: undefined,
       expected:
-        "Another program uses the name rea here · rename or remove it first",
+        "Another program uses the name r2rea here · rename or remove it first",
     },
   ] as const)(
     "shows the recovery for $name when setup reports $status",
@@ -1098,16 +1098,16 @@ describe("interactive setup completion", () => {
   });
 
   it.each([
-    { npmCommand: "", userAgent: "", launcher: "rea" },
+    { npmCommand: "", userAgent: "", launcher: "r2rea" },
     {
       npmCommand: "exec",
       userAgent: "npm/10.9.0 node/v24.11.0 linux x64",
-      launcher: "npx rea-agents",
+      launcher: "npx r2rea",
     },
     {
       npmCommand: "exec",
       userAgent: "bun/1.4.2 npm/? node/v26.3.0 linux x64",
-      launcher: "bunx rea-agents",
+      launcher: "bunx r2rea",
     },
   ])(
     "names the $launcher setup command when no agent is connected",

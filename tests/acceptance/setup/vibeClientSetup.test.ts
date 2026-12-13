@@ -105,7 +105,7 @@ cliTest(
           args: ["mcp-server-fetch"],
         },
         {
-          name: "rea",
+          name: "r2rea",
           transport: "stdio",
           args: expect.arrayContaining(["mcp"]),
         },
@@ -156,7 +156,7 @@ cliTest(
 );
 
 cliTest(
-  "refuses a user-owned rea collision and a malformed Vibe config.toml",
+  "refuses a user-owned r2rea collision and a malformed Vibe config.toml",
   async ({ cli }) => {
     const home = await createTestTempDirectory("rea-vibe-cli-collision-");
     const vibeHome = join(home, ".vibe");
@@ -165,7 +165,7 @@ cliTest(
 
     const foreign = [
       "[[mcp_servers]]",
-      'name = "rea"',
+      'name = "r2rea"',
       'transport = "stdio"',
       'command = "custom-rea"',
       'args = ["serve"]',
@@ -184,7 +184,7 @@ cliTest(
       code: "ENOENT",
     });
 
-    const malformed = '[[mcp_servers]\nname = "rea"\n';
+    const malformed = '[[mcp_servers]\nname = "r2rea"\n';
     await writeFile(config, malformed, "utf8");
     const invalid = await setupVibe(cli, home);
     expect(invalid.exitCode).toBe(1);

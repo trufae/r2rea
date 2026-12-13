@@ -61,7 +61,7 @@ const clientOutcomeSchema = z.discriminatedUnion("status", [
 ]);
 /** Exact selected argv and every selected client's completion, including partial work. */
 export const mcpRegistrationReportSchema = z.object({
-  name: z.literal("rea"),
+  name: z.literal("r2rea"),
   command: z.string().min(1),
   args: z.array(z.string()),
   ok: z.boolean(),

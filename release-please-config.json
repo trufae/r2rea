@@ -15,7 +15,7 @@
   ],
   "packages": {
     ".": {
-      "package-name": "rea-agents",
+      "package-name": "r2rea",
       "extra-files": [
         { "type": "generic", "path": "docs/getting-started/installation.md" },
         {
@@ -44,7 +44,7 @@
         {
           "type": "json",
           "path": ".claude-plugin/plugin.json",
-          "jsonpath": "$.mcpServers.rea.args[1]"
+          "jsonpath": "$.mcpServers.r2rea.args[1]"
         },
         {
           "type": "json",
@@ -54,7 +54,7 @@
         {
           "type": "json",
           "path": ".codex-plugin/mcp.json",
-          "jsonpath": "$.mcpServers.rea.args[1]"
+          "jsonpath": "$.mcpServers.r2rea.args[1]"
         },
         {
           "type": "json",
@@ -64,7 +64,7 @@
         {
           "type": "json",
           "path": "mcp.json",
-          "jsonpath": "$.mcpServers.rea.args[1]"
+          "jsonpath": "$.mcpServers.r2rea.args[1]"
         },
         {
           "type": "json",

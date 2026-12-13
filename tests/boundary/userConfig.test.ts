@@ -38,23 +38,23 @@ describe("userConfigFilePath", () => {
       { XDG_CONFIG_HOME: "/custom/xdg" },
       "darwin",
     );
-    expect(path).toBe("/custom/xdg/rea/rea.json");
+    expect(path).toBe("/custom/xdg/r2rea/r2rea.json");
   });
 
   it("falls back to ~/.config when XDG_CONFIG_HOME is relative or empty", () => {
     const home = "/home/custom";
     expect(
       userConfigFilePath({ HOME: home, XDG_CONFIG_HOME: "relative" }, "linux"),
-    ).toBe(posix.join(home, ".config", "rea", "rea.json"));
+    ).toBe(posix.join(home, ".config", "r2rea", "r2rea.json"));
     expect(
       userConfigFilePath({ HOME: home, XDG_CONFIG_HOME: "" }, "linux"),
-    ).toBe(posix.join(home, ".config", "rea", "rea.json"));
+    ).toBe(posix.join(home, ".config", "r2rea", "r2rea.json"));
   });
 
   it("resolves under USERPROFILE on Windows", () => {
     const home = "C:\\Users\\custom";
     expect(userConfigFilePath({ USERPROFILE: home }, "win32")).toBe(
-      win32.join(home, ".config", "rea", "rea.json"),
+      win32.join(home, ".config", "r2rea", "r2rea.json"),
     );
   });
 });
@@ -139,7 +139,7 @@ describe("loadUserConfigurationDefaults", () => {
   it("loads validated defaults from the selected config file", async () => {
     const root = tempHome();
     const path = userConfigFilePath({ HOME: root }, "darwin");
-    await mkdir(join(root, ".config", "rea"), { recursive: true });
+    await mkdir(join(root, ".config", "r2rea"), { recursive: true });
     await writeFile(
       path,
       JSON.stringify({ GHIDRA_INSTALL_DIR: "/opt/ghidra" }),
@@ -168,7 +168,7 @@ describe("loadUserConfigurationDefaults", () => {
       const path = userConfigFilePath({ HOME: root }, "darwin");
       const target = join(root, "selected.json");
       const text = '{ "JAVA_HOME": "/linked" }\n';
-      await mkdir(join(root, ".config", "rea"), { recursive: true });
+      await mkdir(join(root, ".config", "r2rea"), { recursive: true });
       await writeFile(target, text);
       await symlink(target, path);
       expect(
@@ -181,7 +181,9 @@ describe("loadUserConfigurationDefaults", () => {
         updateUserConfig({ HOME: root }, { JAVA_HOME: "/other" }, [], "darwin"),
       ).rejects.toThrow("regular JSON file");
       expect(await readFile(target, "utf8")).toBe(text);
-      expect(await readdir(join(root, ".config", "rea"))).toEqual(["rea.json"]);
+      expect(await readdir(join(root, ".config", "r2rea"))).toEqual([
+        "r2rea.json",
+      ]);
     },
   );
 });
@@ -192,13 +194,13 @@ it.skipIf(process.platform === "win32")(
     const home = tempHome();
     const lexical = join(home, "lexical");
     const physical = join(home, "physical");
-    await mkdir(join(lexical, "rea"), { recursive: true });
+    await mkdir(join(lexical, "r2rea"), { recursive: true });
     await mkdir(join(physical, "child"), { recursive: true });
-    await mkdir(join(physical, "rea"), { recursive: true });
+    await mkdir(join(physical, "r2rea"), { recursive: true });
     await symlink(join(physical, "child"), join(lexical, "alias"));
     const selectedConfigHome = `${lexical}/alias/..`;
-    const selected = join(physical, "rea", "rea.json");
-    const decoy = join(lexical, "rea", "rea.json");
+    const selected = join(physical, "r2rea", "r2rea.json");
+    const decoy = join(lexical, "r2rea", "r2rea.json");
     const selectedBytes = '{ "JAVA_HOME": "/selected-java" }\n';
     const decoyBytes = '{ "JAVA_HOME": "/decoy-java" }\n';
     await writeFile(selected, selectedBytes);
@@ -217,10 +219,10 @@ it.skipIf(process.platform === "win32")(
       selectedBytes,
     );
     expect(await readFile(decoy, "utf8")).toBe(decoyBytes);
-    expect(await readdir(join(lexical, "rea"))).toEqual(["rea.json"]);
-    expect((await readdir(join(physical, "rea"))).sort()).toEqual([
-      "rea.json",
-      "rea.json.rea.backup",
+    expect(await readdir(join(lexical, "r2rea"))).toEqual(["r2rea.json"]);
+    expect((await readdir(join(physical, "r2rea"))).sort()).toEqual([
+      "r2rea.json",
+      "r2rea.json.rea.backup",
     ]);
   },
 );
@@ -243,10 +245,10 @@ it
       ? { HOME: home, XDG_CONFIG_HOME: `${link}/..` }
       : { HOME: home };
     const settings = { JAVA_HOME: "/initial-java" };
-    const selectedDirectory = join(physical, "rea");
+    const selectedDirectory = join(physical, "r2rea");
 
     await expect(
-      readFile(join(selectedDirectory, "rea.json")),
+      readFile(join(selectedDirectory, "r2rea.json")),
     ).rejects.toMatchObject({
       code: "ENOENT",
     });
@@ -255,9 +257,9 @@ it
       removed: [],
     });
     expect(
-      JSON.parse(await readFile(join(selectedDirectory, "rea.json"), "utf8")),
+      JSON.parse(await readFile(join(selectedDirectory, "r2rea.json"), "utf8")),
     ).toEqual(settings);
-    expect(await readdir(selectedDirectory)).toEqual(["rea.json"]);
+    expect(await readdir(selectedDirectory)).toEqual(["r2rea.json"]);
     expect(await readdir(lexical)).toEqual(nested ? ["alias"] : []);
   },
 );
@@ -276,7 +278,7 @@ describe("updateUserConfig", () => {
       JAVA_HOME: "/usr/lib/jvm",
     });
     const onDisk = await readFile(
-      join(root, ".config", "rea", "rea.json"),
+      join(root, ".config", "r2rea", "r2rea.json"),
       "utf8",
     );
     expect(onDisk).toBe(
@@ -320,7 +322,7 @@ describe("updateUserConfig", () => {
     );
     expect(removed).toEqual(["GHIDRA_INSTALL_DIR"]);
     const onDisk = JSON.parse(
-      await readFile(join(root, ".config", "rea", "rea.json"), "utf8"),
+      await readFile(join(root, ".config", "r2rea", "r2rea.json"), "utf8"),
     );
     expect(onDisk).toEqual({ JAVA_HOME: "/usr/lib/jvm" });
   });
@@ -338,7 +340,7 @@ describe("updateUserConfig", () => {
   it("keeps the exact first snapshot and leaves no lock or staging entries", async () => {
     const root = tempHome();
     const path = userConfigFilePath({ HOME: root }, "darwin");
-    const configDir = join(root, ".config", "rea");
+    const configDir = join(root, ".config", "r2rea");
     const original = Buffer.from(
       '{ \t"GHIDRA_INSTALL_DIR": "/opt/ghidra" }\r\n',
     );
@@ -357,8 +359,8 @@ describe("updateUserConfig", () => {
       "darwin",
     );
     expect((await readdir(configDir)).sort()).toEqual([
-      "rea.json",
-      "rea.json.rea.backup",
+      "r2rea.json",
+      "r2rea.json.rea.backup",
     ]);
     expect((await readFile(`${path}.rea.backup`)).equals(original)).toBe(true);
     expect(JSON.parse(await readFile(path, "utf8"))).toEqual({
@@ -393,11 +395,13 @@ describe("updateUserConfig", () => {
 describe("loadUserConfiguration", () => {
   it("reports an unreadable config file as a configuration error, not a crash", async () => {
     const root = tempHome();
-    await mkdir(join(root, ".config", "rea", "rea.json"), { recursive: true });
+    await mkdir(join(root, ".config", "r2rea", "r2rea.json"), {
+      recursive: true,
+    });
     const result = await loadUserConfiguration({ HOME: root });
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.error.message).toContain("rea.json");
+      expect(result.error.message).toContain("r2rea.json");
       expect(result.error.message).toContain("could not be read");
     }
   });

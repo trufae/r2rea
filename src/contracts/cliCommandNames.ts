@@ -52,7 +52,7 @@ export const CLI_COMMANDS = Object.freeze({
 
 /**
  * Commands that announce their progress at info level when REA_LOG_LEVEL is
- * unset, like `rea mcp --http`. Their logger writes to stderr directly.
+ * unset, like `r2rea mcp --http`. Their logger writes to stderr directly.
  */
 export const DEFAULT_INFO_LOGGING_COMMANDS: ReadonlySet<string> = new Set([
   CLI_COMMANDS.environmentServe,

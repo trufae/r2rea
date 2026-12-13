@@ -25,4 +25,4 @@ export async function compiledRuntimeExists(packageRoot, paths) {
 
 /** @param {string} packageRoot */
 export const missingCompiledRuntimeMessage = (packageRoot) =>
-  `REA's compiled runtime is missing. Run \`npm ci && npm run build:cached\` in ${packageRoot} to install dependencies and build REA, then restart it. If this is an installed package, reinstall rea-agents.\n`;
+  `r2rea's compiled runtime is missing. Run \`npm ci && npm run build:cached\` in ${packageRoot} to install dependencies and build r2rea, then restart it. If this is an installed package, reinstall r2rea.\n`;

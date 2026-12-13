@@ -45,8 +45,8 @@ describe("MCP tool deadline allowance for a Ghidra decompile limit", () => {
         parseClientConfiguration(
           JSON.stringify({
             mcpServers: {
-              rea: {
-                command: "rea",
+              r2rea: {
+                command: "r2rea",
                 args: ["mcp"],
                 env: {
                   REA_ANALYSIS_PROVIDER: "ghidra",

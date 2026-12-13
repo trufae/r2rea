@@ -1,11 +1,11 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.morluto/rea",
-  "title": "REA",
+  "name": "io.github.trufae/r2rea",
+  "title": "r2rea",
   "description": "Reverse engineer anything from your terminal or agent with one CLI and MCP server.",
-  "websiteUrl": "https://rea.tools",
+  "websiteUrl": "https://github.com/trufae/r2rea",
   "repository": {
-    "url": "https://github.com/morluto/rea",
+    "url": "https://github.com/trufae/r2rea",
     "source": "github"
   },
   "version": "7.0.0",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
-      "identifier": "rea-agents",
+      "identifier": "r2rea",
       "version": "7.0.0",
       "runtimeHint": "npx",
       "transport": {

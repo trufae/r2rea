@@ -182,7 +182,7 @@ export function contributionRecord(raw) {
 /** Keep the full authorship snapshot available without duplicating public thanks. */
 export function contributionSummary(raw) {
   const inventory = releaseInventorySchema.parse(raw);
-  return `Full contribution record: [${inventory.commits.length} commits and ${inventory.pullRequests.length} merged PR${inventory.pullRequests.length === 1 ? "" : "s"}](https://github.com/${inventory.repository}/blob/rea-agents-${inventory.version}/docs/releases/${inventory.version}.contributions.json).\n`;
+  return `Full contribution record: [${inventory.commits.length} commits and ${inventory.pullRequests.length} merged PR${inventory.pullRequests.length === 1 ? "" : "s"}](https://github.com/${inventory.repository}/blob/r2rea-${inventory.version}/docs/releases/${inventory.version}.contributions.json).\n`;
 }
 
 function readReleaseSection(text, version) {
@@ -379,7 +379,7 @@ export function verifyReleaseNotes(raw, text, body) {
 
 const GITHUB_ACTIONS_EXAMPLE = "examples/github-actions/rea-analysis.yml";
 const GITHUB_ACTIONS_EXAMPLE_PIN =
-  /(?<=--save-exact rea-agents@)\S+(?= # x-release-please-version$)/mu;
+  /(?<=--save-exact r2rea@)\S+(?= # x-release-please-version$)/mu;
 
 const VERSION_ONLY_PLUGIN_METADATA = new Set([
   ".claude-plugin/plugin.json",
@@ -401,16 +401,16 @@ function pluginMetadataWithoutVersions(path, text) {
         if (
           plugin?.name === "rea" &&
           plugin?.source?.source === "npm" &&
-          plugin.source.package === "rea-agents" &&
+          plugin.source.package === "r2rea" &&
           typeof plugin.source.version === "string"
         )
           plugin.source.version = "";
     return JSON.stringify(manifest);
   }
   if ("version" in manifest) manifest.version = "";
-  const launch = manifest.mcpServers?.rea?.args;
+  const launch = manifest.mcpServers?.r2rea?.args;
   // Only the scalar pinned version is release-owned. Blank that version and
-  // keep a package name such as rea-agents@ so a renamed package still counts
+  // keep a package name such as r2rea@ so a renamed package still counts
   // as a product change. The executable and path remain product behavior.
   if (Array.isArray(launch) && typeof launch[1] === "string")
     launch[1] = launch[1].replace(

@@ -14,7 +14,7 @@ export async function verifyPackageInstall({
     const capabilityUrl = pathToFileURL(
       join(
         installedPrefix,
-        "lib/node_modules/rea-agents/dist/process/capture/ProcessCaptureCapability.js",
+        "lib/node_modules/r2rea/dist/process/capture/ProcessCaptureCapability.js",
       ),
     ).href;
     const { stdout } = await commands.exec(
@@ -44,14 +44,9 @@ export async function verifyPackageInstall({
     ],
     { env: environment },
   );
-  const cli = join(prefix, "bin", "rea");
-  const packageRunnerCli = join(prefix, "bin", "rea-agents");
-  if (
-    !(await commands.run(packageRunnerCli, ["--help"], environment)).includes(
-      "setup",
-    )
-  )
-    throw new Error("packaged rea-agents alias did not expose setup");
+  const cli = join(prefix, "bin", "r2rea");
+  if (!(await commands.run(cli, ["--help"], environment)).includes("setup"))
+    throw new Error("packaged r2rea command did not expose setup");
   const processCaptureCapability = await readInstalledCapability(prefix);
   if (processCaptureCapability.available !== true)
     throw new Error(
@@ -72,11 +67,11 @@ export async function verifyPackageInstall({
     ],
     { env: environment },
   );
-  const noOptionalCli = join(noOptionalPrefix, "bin", "rea");
+  const noOptionalCli = join(noOptionalPrefix, "bin", "r2rea");
   await rm(
     join(
       noOptionalPrefix,
-      "lib/node_modules/rea-agents/node_modules/@lydell",
+      "lib/node_modules/r2rea/node_modules/@lydell",
       `node-pty-${process.platform}-${process.arch}`,
     ),
     { recursive: true, force: true },
@@ -100,7 +95,7 @@ const verifyInstalledPackageCanRepack = async (
   prefix,
   environment,
 ) => {
-  const installedPackageRoot = join(prefix, "lib/node_modules/rea-agents");
+  const installedPackageRoot = join(prefix, "lib/node_modules/r2rea");
   const repackedTarball = (
     await commands.execNpm(["pack", "--silent"], {
       cwd: installedPackageRoot,

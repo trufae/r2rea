@@ -45,7 +45,7 @@ export const registerUserConfigCommands = (
         const persistable = PERSISTED_SETTINGS as readonly string[];
         const supported = `is not a persistable REA setting; supported: ${persistable.join(", ")}`;
         const rejectSetting = (setting: string, constraint: string): never => {
-          throw new ConfigurationError("Invalid rea config request", {
+          throw new ConfigurationError("Invalid r2rea config request", {
             settings: [{ setting, constraint }],
           });
         };

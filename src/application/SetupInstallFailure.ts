@@ -120,13 +120,13 @@ const packageManagerRemediation = (
   failure: LinuxPackageInstallFailure | undefined,
 ): string => {
   if (failure === undefined)
-    return "Allow the system package-manager operation or install the planned Hopper package and Linux runtime dependencies, then rerun rea setup.";
+    return "Allow the system package-manager operation or install the planned Hopper package and Linux runtime dependencies, then rerun r2rea setup.";
   const status =
     failure.exitCode === null ? "no exit status" : `exit ${failure.exitCode}`;
   const excerpt = packageOutputExcerpt(failure);
   const observed =
     excerpt === "" ? "no output was captured." : `its output: ${excerpt}`;
-  return `The system package-manager command failed (${failure.command}; ${status}); ${observed} Resolve the reported problem, grant the authorization the command needs, or install the planned Hopper package and Linux runtime dependencies manually, then rerun rea setup.`;
+  return `The system package-manager command failed (${failure.command}; ${status}); ${observed} Resolve the reported problem, grant the authorization the command needs, or install the planned Hopper package and Linux runtime dependencies manually, then rerun r2rea setup.`;
 };
 
 /**
@@ -168,12 +168,12 @@ export const setupInstallFailure = (
         "unsupported_host",
         platform === "linux"
           ? unsupportedLinuxHopperSetupRemediation(distribution)
-          : "Use a supported host, then rerun rea setup.",
+          : "Use a supported host, then rerun r2rea setup.",
       );
     case "incompatible_host_version":
       return failed(
         "incompatible_host_version",
-        "The current Hopper release requires a newer macOS version than this Mac runs, so REA did not install it. Update macOS to at least the version the installer detail names, or install a Hopper release that supports this macOS version yourself and set HOPPER_LAUNCHER_PATH to its launcher, then rerun rea setup.",
+        "The current Hopper release requires a newer macOS version than this Mac runs, so REA did not install it. Update macOS to at least the version the installer detail names, or install a Hopper release that supports this macOS version yourself and set HOPPER_LAUNCHER_PATH to its launcher, then rerun r2rea setup.",
       );
     case "integrity":
       return failed(
@@ -193,22 +193,22 @@ export const setupInstallFailure = (
     case "launcher_missing":
       return failed(
         "launcher_missing",
-        "The package operation completed but Hopper is not runnable. Run rea doctor and repair the reported launcher issue.",
+        "The package operation completed but Hopper is not runnable. Run r2rea doctor and repair the reported launcher issue.",
       );
     case "runtime_dependencies":
       return failed(
         "runtime_dependency_unavailable",
-        "Hopper's required runtime could not be verified. Inspect rea doctor --provider hopper; on a supported system use rea setup --install-hopper to repair its dependencies.",
+        "Hopper's required runtime could not be verified. Inspect r2rea doctor --provider hopper; on a supported system use r2rea setup --install-hopper to repair its dependencies.",
       );
     case "unsupported_hopper_build":
       return failed(
         "unsupported_hopper_build",
-        "The installed Hopper launcher does not match the authenticated vendor package. Check HOPPER_LAUNCHER_PATH and reinstall the official Hopper demo through rea setup.",
+        "The installed Hopper launcher does not match the authenticated vendor package. Check HOPPER_LAUNCHER_PATH and reinstall the official Hopper demo through r2rea setup.",
       );
     case "cancelled":
       return failed(
         "setup_cancelled",
-        "Setup was cancelled. Run rea doctor to inspect the current state before retrying.",
+        "Setup was cancelled. Run r2rea doctor to inspect the current state before retrying.",
       );
     case "destination_inspection":
       return failed(
@@ -228,12 +228,12 @@ export const setupInstallFailure = (
     case "destination_exists":
       return failed(
         "destination_exists",
-        "The Hopper installation destination already exists and was not replaced. Reuse the existing installation or move it aside, then rerun rea setup.",
+        "The Hopper installation destination already exists and was not replaced. Reuse the existing installation or move it aside, then rerun r2rea setup.",
       );
     case "mount":
       return failed(
         "mount_failed",
-        "The verified Hopper disk image could not be mounted. Eject any stale Hopper image, check local disk access, then rerun rea setup.",
+        "The verified Hopper disk image could not be mounted. Eject any stale Hopper image, check local disk access, then rerun r2rea setup.",
       );
     case "bundle":
       return failed(
@@ -245,7 +245,7 @@ export const setupInstallFailure = (
         "publisher_verification_failed",
         platform === "linux"
           ? `The Hopper package signature did not verify under the pinned primary PGP fingerprint ${HOPPER_LINUX_PRIMARY_FINGERPRINT}; the package manager was not run. Download the official package and retry setup.`
-          : `The mounted Hopper application is not signed by the publisher REA pins (${HOPPER_PUBLISHER.bundleIdentifier}, Apple team ${HOPPER_PUBLISHER.teamIdentifier}); nothing was copied or launched. Install Hopper yourself and set HOPPER_LAUNCHER_PATH to its launcher, then rerun rea setup.`,
+          : `The mounted Hopper application is not signed by the publisher REA pins (${HOPPER_PUBLISHER.bundleIdentifier}, Apple team ${HOPPER_PUBLISHER.teamIdentifier}); nothing was copied or launched. Install Hopper yourself and set HOPPER_LAUNCHER_PATH to its launcher, then rerun r2rea setup.`,
       );
     case "verification_unavailable":
       return failed(
@@ -260,7 +260,7 @@ export const setupInstallFailure = (
     case "copy":
       return failed(
         "copy_failed",
-        "The verified Hopper application could not be copied to the installation destination. Check destination permissions and free space, then rerun rea setup.",
+        "The verified Hopper application could not be copied to the installation destination. Check destination permissions and free space, then rerun r2rea setup.",
       );
     default:
       return failed(

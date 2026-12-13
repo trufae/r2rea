@@ -11,7 +11,7 @@ const runtime = async (tag: string, version = "1.0.0", extraTool = "extra") => {
   await mkdir(join(root, "dist/contracts"), { recursive: true });
   await writeFile(
     join(root, "package.json"),
-    JSON.stringify({ name: "rea-agents", version, type: "module" }),
+    JSON.stringify({ name: "r2rea", version, type: "module" }),
   );
   await writeFile(
     join(root, "dist/contracts/toolFamilies.js"),

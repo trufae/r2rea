@@ -102,7 +102,7 @@ export const ADVERTISED_BOUND_LIMIT = 1999;
 // (DEFAULT_COMPACT_TOOL_SCHEMA_BYTES in codex-rs/tools/src/json_schema/
 // compaction.rs), dropping descriptions and nested structure first. Moonshot
 // rejects a request above a larger cap, measured between ~13.7 KB and ~15 KB
-// (https://github.com/morluto/rea/issues/1484), so this budget satisfies both.
+// (https://github.com/trufae/r2rea/issues/1484), so this budget satisfies both.
 export const ADVERTISED_INPUT_SCHEMA_MAX_BYTES = 5_000;
 
 // ---- Portable regex grammar -------------------------------------------------

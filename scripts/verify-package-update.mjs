@@ -24,7 +24,7 @@ export async function verifyPackageUpdate({
   const homeEnvironment = packageVerifierHomeEnvironment(home);
   const codexPath = join(homeEnvironment.CODEX_HOME, "config.toml");
   const originalConfig =
-    '[mcp_servers.rea]\ncommand = "npx"\nargs = ["-y", "rea-agents@0.0.0", "mcp"]\n';
+    '[mcp_servers.r2rea]\ncommand = "npx"\nargs = ["-y", "r2rea@0.0.0", "mcp"]\n';
   await mkdir(dirname(codexPath), { recursive: true });
   await writeFile(codexPath, originalConfig);
   let fixtureFailure;
@@ -61,7 +61,7 @@ export async function verifyPackageUpdate({
       request.url.startsWith("/") ? `${registry}${request.url}` : request.url,
     );
     const { pathname } = requested;
-    if (pathname === "/rea-agents") {
+    if (pathname === "/r2rea") {
       response.setHeader("Content-Type", "application/json");
       response.end(
         JSON.stringify({

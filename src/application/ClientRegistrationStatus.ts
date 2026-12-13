@@ -388,7 +388,7 @@ export const readClientRegistrationInspections = async (
             scope: error.scope === "project" ? "project" : undefined,
             message:
               error.scope === "project" && error.kind !== "unknown_project_root"
-                ? `${error.detail} REA setup writes only user-level configuration and does not modify project-scoped configuration at ${error.path}. Repair or remove ${error.path}, then rerun rea doctor.`
+                ? `${error.detail} REA setup writes only user-level configuration and does not modify project-scoped configuration at ${error.path}. Repair or remove ${error.path}, then rerun r2rea doctor.`
                 : error.detail,
           },
         );
@@ -760,7 +760,7 @@ export const readClientRegistrationInspections = async (
             ? `Multiple "${PRODUCT_IDENTITY.mcpServerKey}" registrations exist in ${configPath}. ${remediation(effectiveClient, configPath, selectedScope)}`
             : undefined),
         approvalRemediation: ampApprovalUnknown
-          ? "Amp requires approval for workspace MCP servers. Run amp mcp doctor rea in the project to check its approval and connection."
+          ? "Amp requires approval for workspace MCP servers. Run amp mcp doctor r2rea in the project to check its approval and connection."
           : undefined,
         packageReference,
         advisory:
@@ -864,7 +864,7 @@ const retiredRegistrationAdvisory = async (
     )
       continue;
     messages.push(
-      `An earlier REA registration remains in ${path}. Run rea setup --client ${client.name} to register at ${client.configPath}. If you still use the earlier file, update its ${name} launcher separately. Otherwise, remove that row from ${path} after verifying the new registration.`,
+      `An earlier REA registration remains in ${path}. Run r2rea setup --client ${client.name} to register at ${client.configPath}. If you still use the earlier file, update its ${name} launcher separately. Otherwise, remove that row from ${path} after verifying the new registration.`,
     );
   }
   return messages.length === 0 ? undefined : messages.join(" ");
@@ -873,7 +873,7 @@ const retiredRegistrationAdvisory = async (
 /** A disable that setup preserves is a manual conflict: its remediation
  * must not point at an ineffective setup run. */
 const sharedDisabledActivationRemediation = (): string =>
-  "This shared registration row carries enable: false, which binds every reader of the shared storage, including ZCode's fallback view. REA preserves that flag, so rea setup will not change this row. Re-enable it with the product that disabled it, or remove enable: false manually, then rerun rea doctor.";
+  "This shared registration row carries enable: false, which binds every reader of the shared storage, including ZCode's fallback view. REA preserves that flag, so r2rea setup will not change this row. Re-enable it with the product that disabled it, or remove enable: false manually, then rerun r2rea doctor.";
 const registrationAligned = ({
   registration,
   client,
@@ -893,7 +893,7 @@ const registrationAligned = ({
   // Setup raises a client deadline below REA's requirement.
   if (deadlinePlans.some(({ write }) => write !== undefined)) return "stale";
   // Native transport is admitted separately; the Harness route must name REA.
-  if (client.format === "dsh" && registration.serverName !== "rea")
+  if (client.format === "dsh" && registration.serverName !== "r2rea")
     return "stale";
   // Legacy package runners and launchers of another installed REA package
   // remain owned, but setup migrates them to the selected installation.
@@ -920,7 +920,7 @@ const remediation = (
 ): string => {
   if (scope === "project") {
     const target = configPath ?? client.configPath;
-    return `REA setup writes only user-level client configuration and does not modify project-scoped configuration at ${target}. Update or remove the rea registration in ${target}, then restart the client.`;
+    return `REA setup writes only user-level client configuration and does not modify project-scoped configuration at ${target}. Update or remove the r2rea registration in ${target}, then restart the client.`;
   }
   const inline = inlineRegistrationRemediation(client);
   if (client.quitBeforeSetup !== true)
@@ -939,7 +939,7 @@ const inlineRegistrationRemediation = (client: SetupClient): string => {
 };
 
 const unknownEntryPointRemediation = (): string =>
-  "The existing registration was retained because its executable identity cannot be verified. Check the registered launcher path, symlink targets and access permissions. Run the installed REA CLI or a supported package runner, then rerun rea doctor; no registration was changed.";
+  "The existing registration was retained because its executable identity cannot be verified. Check the registered launcher path, symlink targets and access permissions. Run the installed REA CLI or a supported package runner, then rerun r2rea doctor; no registration was changed.";
 
 const invalidRegistrationStatus = (
   client: SetupClient,
@@ -982,8 +982,8 @@ const missingTransientLauncherRemediation = async (
       if (isEnoentError(cause)) {
         const detail = `The saved session launcher path ${path} is missing.`;
         return client.format === "dsh"
-          ? `${detail} Run rea setup --client dsh to review and refresh the installed REA registration, then restart the client.`
-          : `${detail} Launcher ownership is unknown. Back up the client configuration and replace that path with the verified installed interpreter or REA script, then rerun rea doctor and restart the client.`;
+          ? `${detail} Run r2rea setup --client dsh to review and refresh the installed REA registration, then restart the client.`
+          : `${detail} Launcher ownership is unknown. Back up the client configuration and replace that path with the verified installed interpreter or REA script, then rerun r2rea doctor and restart the client.`;
       }
     }
   }
@@ -1126,7 +1126,7 @@ const packageLauncherRemediation = (
   const packageDetail = versionDrift
     ? `requests ${packageReference}, while the current REA CLI package is ${PRODUCT_IDENTITY.packageVersion}`
     : `uses the package runner ${packageReference}`;
-  const setupCommand = `rea setup --client ${client.name}`;
+  const setupCommand = `r2rea setup --client ${client.name}`;
   if (launcher.scope !== "project")
     return `This registration ${packageDetail}. REA does not resolve package-runner requests during doctor; update the registration with ${setupCommand}, then restart the client.`;
   const repair = launcher.preferManaged
@@ -1196,7 +1196,7 @@ const clientEvidencePresent = async (
       if (!isMissingPathError(cause))
         unavailable ??= {
           path,
-          detail: `Client configuration evidence at ${path} could not be inspected: ${errorMessage(cause)}. Check file permissions and rerun rea doctor.`,
+          detail: `Client configuration evidence at ${path} could not be inspected: ${errorMessage(cause)}. Check file permissions and rerun r2rea doctor.`,
         };
     }
   }

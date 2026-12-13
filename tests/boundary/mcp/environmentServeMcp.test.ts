@@ -266,7 +266,7 @@ processTest(
   },
 );
 
-describe("rea environment-serve --replay-only", () => {
+describe("r2rea environment-serve --replay-only", () => {
   processTest(
     "lists one tool per manifest tool and replays exact and best-effort records as untrusted target content",
     async ({ processes }) => {
@@ -411,7 +411,7 @@ describe("rea environment-serve --replay-only", () => {
   );
 });
 
-describe("rea environment-serve", () => {
+describe("r2rea environment-serve", () => {
   processTest(
     "serves read tools from the state it derives from the capture and loads a replacement state through the data plane",
     async ({ processes }) => {

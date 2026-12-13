@@ -31,7 +31,7 @@ export const completionHelpNote = (
   global: CliGlobalArguments,
 ): string | undefined => {
   const words =
-    global.command[0] === "rea" ? global.command.slice(1) : global.command;
+    global.command[0] === "r2rea" ? global.command.slice(1) : global.command;
   if (words[0] !== "completions") return undefined;
   const rest = words.slice(1);
   if (

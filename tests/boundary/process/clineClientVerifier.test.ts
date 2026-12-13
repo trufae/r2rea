@@ -32,11 +32,11 @@ export async function createVerifierCommands(){
    if(args.includes('setup')){
     assert(args.includes('cline'));assert.equal(options.cwd,env.HOME);
     const path=join(env.HOME,'.cline','data','settings');await mkdir(path,{recursive:true});
-    await writeFile(join(path,'cline_mcp_settings.json'),JSON.stringify({mcpServers:{rea:{command:'recorded-server',args:['mcp'],env:{RECORDED:'yes'}}}}));
+    await writeFile(join(path,'cline_mcp_settings.json'),JSON.stringify({mcpServers:{r2rea:{command:'recorded-server',args:['mcp'],env:{RECORDED:'yes'}}}}));
     await event('setup');return {stdout:'{}',stderr:''};
    }
    assert.deepEqual(args,['--data-dir',join(env.HOME,'.cline','data'),'config','mcp']);
-   await event('client-list');return {stdout:'rea [stdio]',stderr:''};
+   await event('client-list');return {stdout:'r2rea [stdio]',stderr:''};
   },
   async close(){await event('commands-close-start');for(const owner of owners)await owner.close();await event('commands-close-done');}
  };
@@ -53,7 +53,7 @@ export async function createOwnedMcpStdioTransport(options){
     await event(message.method+'-request');
     setTimeout(async()=>{
      await event(message.method+'-reply');
-     this.onmessage?.({jsonrpc:'2.0',id:message.id,result:message.method==='initialize'?{protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:process.env.MODE==='wrong-server'?'other':'rea',version:'1'}}:{tools:[{name:'recorded_tool',inputSchema:{type:'object'}}]}});
+     this.onmessage?.({jsonrpc:'2.0',id:message.id,result:message.method==='initialize'?{protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:process.env.MODE==='wrong-server'?'other':'r2rea',version:'1'}}:{tools:[{name:'recorded_tool',inputSchema:{type:'object'}}]}});
     },15);
    }
   },
@@ -122,7 +122,7 @@ registerHooks({resolve(specifier,context,next){
       expect(events).toContain("commands-close-done\n");
       if (mode === "wrong-server") {
         expect(result.status).not.toBe(0);
-        expect(result.stderr).toMatch(/initialize|identify|server|rea/u);
+        expect(result.stderr).toMatch(/initialize|identify|server|r2rea/u);
         expect(result.stdout).not.toContain('"status": "verified"');
       } else {
         expect(result.status, result.stderr).toBe(0);

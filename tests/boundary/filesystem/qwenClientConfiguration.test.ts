@@ -90,7 +90,7 @@ describe("Qwen Code client lifecycle", () => {
     return { home, client };
   };
 
-  it("registers rea in mcpServers while preserving unrelated settings and comments", async () => {
+  it("registers r2rea in mcpServers while preserving unrelated settings and comments", async () => {
     const { home, client } = await qwenClient();
     await writeFile(
       client.configPath,
@@ -110,7 +110,7 @@ describe("Qwen Code client lifecycle", () => {
       model: { name: "qwen3-coder-plus" },
       mcpServers: {
         other: { command: "other-server" },
-        rea: { command: command[0], args: command.slice(1) },
+        r2rea: { command: command[0], args: command.slice(1) },
       },
     });
     expect(await configureClientConfiguration(client, {}, command)).toEqual({
@@ -136,7 +136,7 @@ describe("Qwen Code client lifecycle", () => {
       client.configPath,
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             command: command[0],
             args: command.slice(1),
             env: {
@@ -158,7 +158,7 @@ describe("Qwen Code client lifecycle", () => {
       ).status,
     ).toBe("configured");
     const text = await readFile(client.configPath, "utf8");
-    expect(parseJsonc(text).mcpServers.rea.env).toEqual({
+    expect(parseJsonc(text).mcpServers.r2rea.env).toEqual({
       PATH: "/opt/bin:${PATH}",
       REA_GHIDRA_PROJECT_PATH: projectPath,
       REA_GHIDRA_LANGUAGE_ID: language,
@@ -245,7 +245,7 @@ describe("Qwen Code effective settings", () => {
     const { client, cwd, defaults, environment, project, status, write } =
       await qwenSettings();
     await write(defaults, {
-      mcpServers: { rea: { command: command[0], args: ["default"] } },
+      mcpServers: { r2rea: { command: command[0], args: ["default"] } },
       security: { folderTrust: { enabled: true } },
     });
     expect(await status()).toMatchObject({
@@ -253,9 +253,9 @@ describe("Qwen Code effective settings", () => {
       command: [command[0], "default"],
     });
     await write(client.configPath, {
-      mcpServers: { rea: { command: command[0], args: command.slice(1) } },
+      mcpServers: { r2rea: { command: command[0], args: command.slice(1) } },
     });
-    await write(project, { mcpServers: { rea: { command: command[0] } } });
+    await write(project, { mcpServers: { r2rea: { command: command[0] } } });
     expect(await status()).toMatchObject({
       config_path: client.configPath,
       state: "aligned",
@@ -270,7 +270,7 @@ describe("Qwen Code effective settings", () => {
       state: "unknown",
       remediation: expect.stringContaining("qwen mcp list"),
     });
-    await write(project, { mcpServers: { rea: { command: 42 } } });
+    await write(project, { mcpServers: { r2rea: { command: 42 } } });
     expect(await status()).toMatchObject({
       config_path: project,
       scope: "project",
@@ -278,7 +278,7 @@ describe("Qwen Code effective settings", () => {
       remediation: expect.stringContaining(project),
     });
     await write(environment.QWEN_CODE_SYSTEM_SETTINGS_PATH, {
-      mcpServers: { rea: { command: command[0], args: ["system"] } },
+      mcpServers: { r2rea: { command: command[0], args: ["system"] } },
     });
     expect(await status()).toMatchObject({
       config_path: environment.QWEN_CODE_SYSTEM_SETTINGS_PATH,
@@ -286,7 +286,7 @@ describe("Qwen Code effective settings", () => {
       state: "stale",
     });
     await write(environment.QWEN_CODE_SYSTEM_SETTINGS_PATH, {
-      mcpServers: { rea: { command: command[0], args: command.slice(1) } },
+      mcpServers: { r2rea: { command: command[0], args: command.slice(1) } },
     });
     expect(await status()).toMatchObject({
       config_path: environment.QWEN_CODE_SYSTEM_SETTINGS_PATH,
@@ -306,7 +306,7 @@ describe("Qwen Code effective settings", () => {
     const { client, inWorkspace, project, status, write } =
       await qwenSettings();
     await write(client.configPath, {
-      mcpServers: { rea: { command: command[0], args: command.slice(1) } },
+      mcpServers: { r2rea: { command: command[0], args: command.slice(1) } },
     });
     expect(await status()).toMatchObject({
       config_path: client.configPath,
@@ -330,9 +330,9 @@ describe("Qwen Code effective settings", () => {
       await qwenSettings();
     await write(defaults, {
       mcpServers: {
-        rea: {
+        r2rea: {
           command: "npx",
-          args: ["-y", "rea-agents@1.0.0", "mcp"],
+          args: ["-y", "r2rea@1.0.0", "mcp"],
           env: { CALLER_SETTING: "kept" },
         },
       },
@@ -359,7 +359,7 @@ describe("Qwen Code effective settings", () => {
     );
     await write(defaults, {
       mcpServers: {
-        rea: {
+        r2rea: {
           command: command[0],
           args: command.slice(1),
           env: { REA_KUNA_JOBS: 42 },
@@ -380,7 +380,7 @@ describe("Qwen Code effective settings", () => {
       mcp: { excluded: ["r.a", "r?b"] },
     });
     await write(client.configPath, {
-      mcpServers: { rea: { command: command[0], args: command.slice(1) } },
+      mcpServers: { r2rea: { command: command[0], args: command.slice(1) } },
     });
     expect(await status()).toMatchObject({ state: "aligned" });
     await write(defaults, {

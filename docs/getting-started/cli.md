@@ -16,13 +16,13 @@ After [installing REA](installation.md), use `rea`. You can also run a command
 without a global installation:
 
 ```bash
-npx -y rea-agents@latest analyze-javascript-application /absolute/path/to/app --json
+npx -y r2rea@latest analyze-javascript-application /absolute/path/to/app --json
 ```
 
 Use an extracted application directory or an ASAR as the target. The CLI applies the
 agent result budget by default. A large graph can produce a summary with a
 reference to the complete Evidence.
-Generic `rea analyze PATH` selects this workflow for directories and `.asar`
+Generic `r2rea analyze PATH` selects this workflow for directories and `.asar`
 files when neither `--provider` nor `--snapshot` is supplied. See
 [JavaScript artifact reconstruction](../guides/javascript/javascript-artifact-reconstruction.md)
 for results, integrity checks and coverage.
@@ -32,8 +32,8 @@ application. When an agent or a person reads the result, save it to a file and
 project a summary, a module page or one module from the saved Evidence:
 
 ```bash
-rea analyze-javascript-application /absolute/path/to/app --detail complete --json > app-evidence.json
-rea inspect-analysis-view '{"source":{"kind":"evidence-file","path":"app-evidence.json"},"view":{"kind":"summary"}}'
+r2rea analyze-javascript-application /absolute/path/to/app --detail complete --json > app-evidence.json
+r2rea inspect-analysis-view '{"source":{"kind":"evidence-file","path":"app-evidence.json"},"view":{"kind":"summary"}}'
 ```
 
 The CLI resolves the Evidence file path against the working directory. MCP
@@ -45,7 +45,7 @@ reads the request from standard input, so a generated request needs no
 temporary file:
 
 ```bash
-jq -nc '{source: {kind: "evidence-file", path: "app-evidence.json"}, view: {kind: "summary"}}' | rea inspect-analysis-view -
+jq -nc '{source: {kind: "evidence-file", path: "app-evidence.json"}, view: {kind: "summary"}}' | r2rea inspect-analysis-view -
 ```
 
 Standard input is read once as a single UTF-8 JSON document without a
@@ -56,7 +56,7 @@ relative inputs, auxiliary files or output destinations. An empty string never
 selects the working directory; use an explicit `.` when selecting that directory
 is supported by the command.
 
-Command options use the kebab-case spelling that `rea <command> --help`
+Command options use the kebab-case spelling that `r2rea <command> --help`
 lists, such as `--max-rows`. The camelCase spelling of an option, such as
 `--maxRows`, fails with `PARSE_ERROR` and names the documented flag:
 `Unknown flag: --maxRows. Did you mean --max-rows?` Other unknown flags,
@@ -84,7 +84,7 @@ module page. See
 views, feature traces and comparisons that take the same saved Evidence.
 
 Add `--timings` to a command to write one JSON timing record to stderr. For
-example, `rea inspect-elf-notes program --json --timings > result.json` keeps
+example, `r2rea inspect-elf-notes program --json --timings > result.json` keeps
 stdout as a parseable result and writes
 `{"rea_timings":{"version":1,"command_ms":42}}` to stderr. `command_ms`
 measures CLI command dispatch and result delivery; it is not provider-only or
@@ -100,7 +100,7 @@ Use `--format jsonl` to consume row-oriented results one record per line:
 cat > observations-view.json <<'JSON'
 {"source":{"kind":"evidence-file","path":"app-evidence.json"},"view":{"kind":"javascript-facts","property_keys":[],"offset":0,"limit":32}}
 JSON
-rea inspect-analysis-view observations-view.json --format jsonl > observations.jsonl
+r2rea inspect-analysis-view observations-view.json --format jsonl > observations.jsonl
 ```
 
 This request selects up to 32 observation identities and their provenance,
@@ -187,12 +187,12 @@ in JSON Lines mode. MCP application results and Evidence contracts are unchanged
 
 ## Shell completion
 
-The CLI includes optional shell completion. Run `rea completions --help` to
+The CLI includes optional shell completion. Run `r2rea completions --help` to
 see the available shells and their setup commands. For Bash, load the hook
 into the current shell:
 
 ```bash
-eval "$(rea completions bash)"
+eval "$(r2rea completions bash)"
 ```
 
 For zsh, initialize completion before loading the hook. If your shell already
@@ -201,13 +201,13 @@ runs `compinit`, place the hook after that existing initialization:
 ```zsh
 autoload -Uz compinit
 compinit
-eval "$(rea completions zsh)"
+eval "$(r2rea completions zsh)"
 ```
 
 The Bash hook supports macOS system Bash 3.2. It uses optional completion
 features when the shell provides them and falls back to portable registration.
 Completion includes standard global options and the active command's options;
-`rea mcp ` offers only `add` and `doctor`. Output-option values remain data when
+`r2rea mcp ` offers only `add` and `doctor`. Output-option values remain data when
 resolving the command scope.
 
 For future interactive non-login Bash sessions, add the command to
@@ -228,9 +228,9 @@ Language (CIL) without loading or executing the assembly and require no native
 analysis engine:
 
 ```bash
-rea inspect-managed-artifact /absolute/path/Assembly.dll --json
-rea inspect-managed-members /absolute/path/Assembly.dll --json
-rea inspect-managed-members /absolute/path/Assembly.dll --type Example.Parser --json
+r2rea inspect-managed-artifact /absolute/path/Assembly.dll --json
+r2rea inspect-managed-members /absolute/path/Assembly.dll --json
+r2rea inspect-managed-members /absolute/path/Assembly.dll --type Example.Parser --json
 ```
 
 Replace `Example.Parser` with an exact `full_name` from the member inspection,
@@ -256,7 +256,7 @@ with the same `--type`, `--max-snapshot-bytes` and
 MCP `compare_managed_members` does:
 
 ```bash
-rea compare-managed-members /absolute/path/v1/Assembly.dll /absolute/path/v2/Assembly.dll --type Example.Parser --json
+r2rea compare-managed-members /absolute/path/v1/Assembly.dll /absolute/path/v2/Assembly.dll --type Example.Parser --json
 ```
 
 The comparison Evidence records both selected paths and those options. Two
@@ -281,9 +281,9 @@ WPF assembly's `.g.resources` with its BAML documents, is an artifact too:
 inventory its named resources and extract them.
 
 ```bash
-rea extract-artifact /absolute/path/App.exe --output-root /absolute/path/assembly --json
-rea inspect-artifact /absolute/path/App.g.resources --json
-rea extract-artifact /absolute/path/App.g.resources --output-root /absolute/path/resources --json
+r2rea extract-artifact /absolute/path/App.exe --output-root /absolute/path/assembly --json
+r2rea inspect-artifact /absolute/path/App.g.resources --json
+r2rea extract-artifact /absolute/path/App.g.resources --output-root /absolute/path/resources --json
 ```
 
 Serialized objects are listed by type and never deserialized. See
@@ -293,7 +293,7 @@ Decode an extracted `.baml` view's element tree, names, bindings and resource
 references without loading WPF:
 
 ```bash
-rea inspect-baml /absolute/path/resources/views/mainwindow.baml --json
+r2rea inspect-baml /absolute/path/resources/views/mainwindow.baml --json
 ```
 
 See [WPF BAML documents](../guides/managed/baml.md).
@@ -302,7 +302,7 @@ Recover the protobuf descriptors a managed assembly embeds, and a
 FileDescriptorSet for decoding captured payloads:
 
 ```bash
-rea recover-protobuf-descriptors /absolute/path/App.Client.dll --json
+r2rea recover-protobuf-descriptors /absolute/path/App.Client.dll --json
 ```
 
 See [protobuf descriptors](../guides/managed/protobuf-descriptors.md).
@@ -311,14 +311,14 @@ List a managed assembly's enums, the enum constants its calls pass, and its
 GUID literals:
 
 ```bash
-rea inventory-managed-features /absolute/path/App.exe --json
+r2rea inventory-managed-features /absolute/path/App.exe --json
 ```
 
 See [feature inventory](../guides/managed/feature-inventory.md).
 
 ## SQLite snapshots
 
-For a local database snapshot, use `rea inspect-sqlite-database PATH --json`.
+For a local database snapshot, use `r2rea inspect-sqlite-database PATH --json`.
 Add `--table NAME --row-limit 20` to read a bounded sample from an ordinary
 table. This command does not require a native analysis provider. See
 [SQLite database snapshots](../guides/data/sqlite-databases.md) for database/WAL identity,
@@ -330,7 +330,7 @@ Inspect embedded Go build metadata without installing Go or configuring a
 disassembler:
 
 ```bash
-rea inspect-go-binary /absolute/path/to/program --json
+r2rea inspect-go-binary /absolute/path/to/program --json
 ```
 
 The shared CLI/MCP workflow reports compiler version, modules, replacements,
@@ -341,11 +341,11 @@ Project that Evidence, or Rust dependency Evidence, as CycloneDX. The command
 prints JSON on stdout:
 
 ```bash
-rea inspect-go-binary /absolute/path/to/program --json > go-evidence.json
+r2rea inspect-go-binary /absolute/path/to/program --json > go-evidence.json
 cat > cyclonedx-view.json <<'JSON'
 {"source":{"kind":"evidence-file","path":"go-evidence.json"},"view":{"kind":"cyclonedx"}}
 JSON
-rea inspect-analysis-view cyclonedx-view.json --json | jq '.normalized_result.document' > sbom.cdx.json
+r2rea inspect-analysis-view cyclonedx-view.json --json | jq '.normalized_result.document' > sbom.cdx.json
 ```
 
 See [CycloneDX dependencies](../guides/native/cyclonedx-view.md).
@@ -353,8 +353,8 @@ See [CycloneDX dependencies](../guides/native/cyclonedx-view.md).
 Inspect a Godot PCK without running the game:
 
 ```sh
-rea inspect-artifact game.pck --detail summary --evidence_output evidence.json --json
-rea extract-artifact game.pck --json
+r2rea inspect-artifact game.pck --detail summary --evidence_output evidence.json --json
+r2rea extract-artifact game.pck --json
 ```
 
 Formats 1, 2, 3 and 4 retain header, directory and integrity facts. Compact delivery
@@ -364,8 +364,8 @@ for embedded packs, batch queries and unknown encrypted coverage.
 Inspect a UnityFS AssetBundle without running Unity:
 
 ```sh
-rea inspect-artifact content.bundle --detail summary --evidence_output evidence.json --json
-rea extract-artifact content.bundle --json
+r2rea inspect-artifact content.bundle --detail summary --evidence_output evidence.json --json
+r2rea extract-artifact content.bundle --json
 ```
 
 Format versions 6 through 8 retain header, block and directory facts with
@@ -375,8 +375,8 @@ and LZMA coverage boundaries.
 Inspect a WeChat mini-program package without WeChat or an unpacker:
 
 ```sh
-rea inspect-artifact app.wxapkg --detail summary --evidence_output evidence.json --json
-rea extract-artifact app.wxapkg --json
+r2rea inspect-artifact app.wxapkg --detail summary --evidence_output evidence.json --json
+r2rea extract-artifact app.wxapkg --json
 ```
 
 Plaintext packages retain header, table and member facts with verbatim member
@@ -386,8 +386,8 @@ extraction. See [wxapkg](../wxapkg.md) for layout and coverage boundaries.
 Inspect an ESP32-family app or bootloader image without esptool:
 
 ```sh
-rea inspect-artifact firmware.bin --json
-rea extract-artifact firmware.bin --json
+r2rea inspect-artifact firmware.bin --json
+r2rea extract-artifact firmware.bin --json
 ```
 
 The inventory lists each segment with its ESP-IDF load classification, the
@@ -396,8 +396,8 @@ blocks. An ESP8266 image shares the ESP32 magic and is never detected; name
 the chip to read its header, segments and checksum:
 
 ```sh
-rea inspect-artifact 0x00000.bin --target-format esp8266-image --json
-rea extract-artifact 0x00000.bin --target-format esp8266-image --json
+r2rea inspect-artifact 0x00000.bin --target-format esp8266-image --json
+r2rea extract-artifact 0x00000.bin --target-format esp8266-image --json
 ```
 
 See [ESP images](../esp-image.md) for recognition, coverage and refusals.
@@ -405,9 +405,9 @@ See [ESP images](../esp-image.md) for recognition, coverage and refusals.
 Inspect an ESP flash dump, or one read from a flash address other than 0:
 
 ```sh
-rea inspect-artifact flash.bin --json
-rea inspect-artifact dump.bin --target-format esp-flash-image --flash-offset 0x1000 --json
-rea extract-artifact flash.bin --json
+r2rea inspect-artifact flash.bin --json
+r2rea inspect-artifact dump.bin --target-format esp-flash-image --flash-offset 0x1000 --json
+r2rea extract-artifact flash.bin --json
 ```
 
 The inventory lists the bootloader, the partition table and each partition,
@@ -417,8 +417,8 @@ with ESP image facts for app partitions and the OTA records. See
 Inspect a Node.js SEA carrier without running it:
 
 ```sh
-rea inspect-artifact ./application --json
-rea extract-artifact ./application --json
+r2rea inspect-artifact ./application --json
+r2rea extract-artifact ./application --json
 ```
 
 See [Node.js SEA](../node-sea.md) for supported layouts, script and asset paths,
@@ -427,8 +427,8 @@ fuse observations, and the real-fixture verification lane.
 Inventory and extract Intel HEX or S-record regions:
 
 ```sh
-rea inspect-artifact ./firmware.hex --json
-rea extract-artifact ./firmware.hex --json
+r2rea inspect-artifact ./firmware.hex --json
+r2rea extract-artifact ./firmware.hex --json
 ```
 
 See [Intel HEX and S-record images](../hex-records.md) for recognition, region
@@ -437,8 +437,8 @@ names, metadata and limits.
 Inspect and extract stored U-Boot legacy uImage payloads and components:
 
 ```sh
-rea inspect-artifact ./firmware.bin --detail summary --evidence_output firmware.json --json
-rea extract-artifact ./firmware.bin --json
+r2rea inspect-artifact ./firmware.bin --detail summary --evidence_output firmware.json --json
+r2rea extract-artifact ./firmware.bin --json
 ```
 
 See [U-Boot uImage](../uimage.md) for verified CRCs, physical component ranges,
@@ -448,8 +448,8 @@ Inspect a macOS flat installer package without `pkgutil` or installer
 execution:
 
 ```sh
-rea inspect-artifact installer.pkg --detail summary --evidence_output evidence.json --json
-rea extract-artifact installer.pkg --json
+r2rea inspect-artifact installer.pkg --detail summary --evidence_output evidence.json --json
+r2rea extract-artifact installer.pkg --json
 ```
 
 The portable XAR reader reports header and TOC facts, Distribution/PackageInfo
@@ -460,8 +460,8 @@ payloads or truncated archives. XAR signatures are not verified. See
 Inspect an Android A/B OTA `payload.bin` (CrAU v2) without applying the update:
 
 ```sh
-rea inspect-artifact ./payload.bin --detail summary --evidence_output payload.json --json
-rea extract-artifact ./payload.bin --json
+r2rea inspect-artifact ./payload.bin --detail summary --evidence_output payload.json --json
+r2rea extract-artifact ./payload.bin --json
 ```
 
 See [Android OTA update payloads](../guides/firmware/android-ota-payload.md) for manifest
@@ -471,8 +471,8 @@ Inventory an Android sparse image and expand it to one raw partition image
 without `simg2img`:
 
 ```sh
-rea inspect-artifact ./system.img --json
-rea extract-artifact ./system.img --json
+r2rea inspect-artifact ./system.img --json
+r2rea extract-artifact ./system.img --json
 ```
 
 See [Android sparse images](../guides/firmware/android-sparse-image.md) for chunk
@@ -481,8 +481,8 @@ facts, DONT_CARE handling, unverified checksums and the expansion allowance.
 Inventory the volumes of a UBI image or NAND dump and reassemble each one:
 
 ```sh
-rea inspect-artifact ./nand.ubi --detail summary --evidence_output nand.json --json
-rea extract-artifact ./nand.ubi --json
+r2rea inspect-artifact ./nand.ubi --detail summary --evidence_output nand.json --json
+r2rea extract-artifact ./nand.ubi --json
 ```
 
 See [UBI images](../guides/firmware/ubi-images.md) for eraseblock layout, the volume
@@ -501,14 +501,14 @@ Extraction verifies each written file before publishing the output. REA syncs
 the file, reopens it, and checks its size and SHA-256 against the bytes it wrote.
 Each file adds filesystem work, so archives with many small files can take
 longer to extract even when their total size is modest. If you only need the
-archive inventory, run `rea inspect-artifact <path> --json` to get it without
+archive inventory, run `r2rea inspect-artifact <path> --json` to get it without
 writing an extracted tree.
 
 Inventory and extract UF2 or DfuSe regions:
 
 ```sh
-rea inspect-artifact ./firmware.uf2 --json
-rea extract-artifact ./firmware.dfu --json
+r2rea inspect-artifact ./firmware.uf2 --json
+r2rea extract-artifact ./firmware.dfu --json
 ```
 
 See [UF2 and DfuSe images](../uf2-dfuse.md) for recognition, families, numbering,
@@ -517,8 +517,8 @@ the DfuSe suffix CRC and limits.
 Inventory and extract U-Boot FIT images:
 
 ```sh
-rea inspect-artifact ./boot.itb --json
-rea extract-artifact ./boot.itb --json
+r2rea inspect-artifact ./boot.itb --json
+r2rea extract-artifact ./boot.itb --json
 ```
 
 See [U-Boot FIT images](../fit-images.md) for recognition, data sources, hashes
@@ -527,8 +527,8 @@ and limits.
 Inspect and extract an Android boot or vendor_boot image:
 
 ```sh
-rea inspect-artifact ./boot.img --detail summary --evidence_output boot.json --json
-rea extract-artifact ./vendor_boot.img --json
+r2rea inspect-artifact ./boot.img --detail summary --evidence_output boot.json --json
+r2rea extract-artifact ./vendor_boot.img --json
 ```
 
 See [Android boot images](../android-boot-image.md) for header versions 0 through
@@ -538,8 +538,8 @@ footer. `ANDROID!` does not record boot versus init_boot versus recovery.
 Inspect a standalone Android Verified Boot vbmeta image:
 
 ```sh
-rea inspect-artifact ./vbmeta.img --json
-rea extract-artifact ./vbmeta.img --json
+r2rea inspect-artifact ./vbmeta.img --json
+r2rea extract-artifact ./vbmeta.img --json
 ```
 
 See [Android Verified Boot vbmeta images](../guides/firmware/android-vbmeta.md)
@@ -552,8 +552,8 @@ and extracted with `inspect-artifact` and `extract-artifact`; see [Android DTBO 
 Inventory and extract an ISO 9660 disc image without mounting it:
 
 ```sh
-rea inspect-artifact ./installer.iso --detail summary --evidence_output installer.json --json
-rea extract-artifact ./installer.iso --json
+r2rea inspect-artifact ./installer.iso --detail summary --evidence_output installer.json --json
+r2rea extract-artifact ./installer.iso --json
 ```
 
 See [ISO 9660 disc images](../guides/firmware/iso9660-images.md) for volume facts, Joliet
@@ -562,8 +562,8 @@ names, multi-extent and interleaved files, and what is not decoded.
 Inventory and extract a Nintendo Switch NSO module or NRO executable:
 
 ```sh
-rea inspect-artifact ./main.nso --json
-rea extract-artifact ./main.nso --json
+r2rea inspect-artifact ./main.nso --json
+r2rea extract-artifact ./main.nso --json
 ```
 
 See [Switch executables](../guides/firmware/switch-executables.md) for header facts, segment
@@ -572,8 +572,8 @@ hashes, LZ4 decompression limits and NRO assets.
 Inventory and extract a uClinux bFLT flat executable:
 
 ```sh
-rea inspect-artifact ./busybox.bflt --detail summary --evidence_output busybox.json --json
-rea extract-artifact ./busybox.bflt --json
+r2rea inspect-artifact ./busybox.bflt --detail summary --evidence_output busybox.json --json
+r2rea extract-artifact ./busybox.bflt --json
 ```
 
 See [uClinux bFLT flat executables](../bflt-executables.md) for header facts,
@@ -582,8 +582,8 @@ segments, gzip and gzdata bodies, and the limitations kept beside the facts.
 Inventory and extract a Game Boy, Game Boy Color or Game Boy Advance ROM:
 
 ```sh
-rea inspect-artifact ./game.gb --detail summary --evidence_output gameboy-evidence.json --json
-rea extract-artifact ./game.gba --json
+r2rea inspect-artifact ./game.gb --detail summary --evidence_output gameboy-evidence.json --json
+r2rea extract-artifact ./game.gba --json
 ```
 
 See [Game Boy ROMs](../guides/firmware/game-boy-roms.md) and
@@ -593,8 +593,8 @@ checksums, logo match, and the limitations kept beside them.
 Inventory and extract a Nintendo DS ROM's CPU binaries, overlays, and files:
 
 ```sh
-rea inspect-artifact ./game.nds --detail summary --evidence_output nds-evidence.json --json
-rea extract-artifact ./game.nds --json
+r2rea inspect-artifact ./game.nds --detail summary --evidence_output nds-evidence.json --json
+r2rea extract-artifact ./game.nds --json
 ```
 
 See [Nintendo DS ROMs](../guides/firmware/nds-roms.md) for header detection, member paths,
@@ -603,8 +603,8 @@ checksum and range limitations, and what is not decoded.
 Inventory and extract a Sega Mega Drive or Genesis ROM, including an SMD dump:
 
 ```sh
-rea inspect-artifact ./game.bin --detail summary --evidence_output megadrive-evidence.json --json
-rea extract-artifact ./game.smd --json
+r2rea inspect-artifact ./game.bin --detail summary --evidence_output megadrive-evidence.json --json
+r2rea extract-artifact ./game.smd --json
 ```
 
 See [Sega Mega Drive ROMs](../guides/firmware/mega-drive-roms.md) for the vector
@@ -613,8 +613,8 @@ Inventory and extract a Nintendo 64 ROM. z64, v64 and n64 dumps all yield a
 big-endian `program.z64`:
 
 ```sh
-rea inspect-artifact ./game.z64 --detail summary --evidence_output n64-evidence.json --json
-rea extract-artifact ./game.z64 --json
+r2rea inspect-artifact ./game.z64 --detail summary --evidence_output n64-evidence.json --json
+r2rea extract-artifact ./game.z64 --json
 ```
 
 See [Nintendo 64 ROMs](../guides/firmware/n64-roms.md) for byte order, the
@@ -624,8 +624,8 @@ Inventory and extract a Lua precompiled chunk (`luac` output for Lua 5.1 to
 5.4). Each function prototype's instruction array is one member:
 
 ```sh
-rea inspect-artifact ./game.luac --detail summary --evidence_output lua-evidence.json --json
-rea extract-artifact ./game.luac --json
+r2rea inspect-artifact ./game.luac --detail summary --evidence_output lua-evidence.json --json
+r2rea extract-artifact ./game.luac --json
 ```
 
 See [Lua precompiled chunks](../guides/artifacts/lua-bytecode.md) for header
@@ -634,8 +634,8 @@ facts, member paths, limitations and the fixed ceilings.
 Inventory and extract a PlayStation executable (PS-X EXE):
 
 ```sh
-rea inspect-artifact ./SLUS_000.01 --detail summary --evidence_output psx-evidence.json --json
-rea extract-artifact ./SLUS_000.01 --json
+r2rea inspect-artifact ./SLUS_000.01 --detail summary --evidence_output psx-evidence.json --json
+r2rea extract-artifact ./SLUS_000.01 --json
 ```
 
 See [PlayStation executables](../guides/firmware/psx-exe.md) for the header
@@ -644,8 +644,8 @@ fields, the region marker, and the size check against the declared text.
 Inventory and extract a Qualcomm MBN boot image or an ELF image with a hash segment:
 
 ```sh
-rea inspect-artifact ./sbl1.mbn --json
-rea extract-artifact ./sbl1.mbn --json
+r2rea inspect-artifact ./sbl1.mbn --json
+r2rea extract-artifact ./sbl1.mbn --json
 ```
 
 See [Qualcomm MBN images](../guides/firmware/qualcomm-mbn-images.md) for header
@@ -654,8 +654,8 @@ recognition, regions, hash segments and what is not verified.
 Inventory and extract an Image4 firmware container:
 
 ```sh
-rea inspect-artifact ./kernelcache.im4p --json
-rea extract-artifact ./kernelcache.im4p --json
+r2rea inspect-artifact ./kernelcache.im4p --json
+r2rea extract-artifact ./kernelcache.im4p --json
 ```
 
 See [Image4 containers](../guides/apple/image4-containers.md) for IM4P, IM4M
@@ -664,8 +664,8 @@ and IMG4 facts, keybag reporting, and what is not decrypted.
 Inventory a MetaTrader 4 or 5 compiled program and extract its stored ranges:
 
 ```sh
-rea inspect-artifact ./Expert.ex5 --json
-rea extract-artifact ./Indicator.ex4 --json
+r2rea inspect-artifact ./Expert.ex5 --json
+r2rea extract-artifact ./Indicator.ex4 --json
 ```
 
 See [MetaTrader compiled programs](../guides/artifacts/mql-programs.md) for
@@ -674,8 +674,8 @@ header facts, properties, resources and what is not decoded.
 Inventory and extract an MCUboot (`0x96f3b83d`) firmware image:
 
 ```sh
-rea inspect-artifact ./zephyr.signed.bin --json
-rea extract-artifact ./zephyr.signed.bin --json
+r2rea inspect-artifact ./zephyr.signed.bin --json
+r2rea extract-artifact ./zephyr.signed.bin --json
 ```
 
 See [MCUboot images](../guides/firmware/mcuboot-images.md) for header and TLV
@@ -685,8 +685,8 @@ hand-off.
 Inspect local model declarations without loading weights:
 
 ```bash
-rea inspect-model-artifact /absolute/path/model.gguf --json
-rea inspect-model-artifact /absolute/path/model.safetensors --hash full --json
+r2rea inspect-model-artifact /absolute/path/model.gguf --json
+r2rea inspect-model-artifact /absolute/path/model.safetensors --hash full --json
 ```
 
 Default hashing reads only headers and leaves full-file identity unknown.
@@ -698,7 +698,7 @@ uses `--detail summary --evidence_output FILE`. See [model files](../model-artif
 Inspect Unity IL2CPP metadata names without Unity or a disassembler:
 
 ```bash
-rea inspect-il2cpp-metadata /absolute/path/global-metadata.dat --json
+r2rea inspect-il2cpp-metadata /absolute/path/global-metadata.dat --json
 ```
 
 The command decodes a version 24, 27, 29, 31 or 39 `global-metadata.dat` and reports assembly
@@ -716,8 +716,8 @@ Inspect an embedded cargo-auditable Rust dependency list without installing
 Rust or configuring a disassembler:
 
 ```bash
-rea inspect-rust-binary /absolute/path/to/program --json
-rea inspect-uniffi-library /absolute/path/to/engine.dll --json
+r2rea inspect-rust-binary /absolute/path/to/program --json
+r2rea inspect-uniffi-library /absolute/path/to/engine.dll --json
 ```
 
 The same workflow reports package names, versions, sources, the root package,
@@ -729,7 +729,7 @@ Inspect a PE Authenticode certificate table without executing the image or
 verifying signatures:
 
 ```bash
-rea inspect-pe-certificates /absolute/path/to/application.exe --json
+r2rea inspect-pe-certificates /absolute/path/to/application.exe --json
 ```
 
 The workflow reports `WIN_CERTIFICATE` entries and, for PKCS#7 signedData,
@@ -740,7 +740,7 @@ directory is observed absence of that table. See
 Inspect PE import and delay-load tables without executing the image:
 
 ```bash
-rea inspect-pe-imports /absolute/path/to/application.exe --json
+r2rea inspect-pe-imports /absolute/path/to/application.exe --json
 ```
 
 The workflow reports DLL names, named and ordinal functions, delay-load
@@ -752,7 +752,7 @@ Inspect a Windows Shell Link (`.lnk`) without resolving or executing the
 target:
 
 ```bash
-rea inspect-windows-shortcut /absolute/path/to/shortcut.lnk --json
+r2rea inspect-windows-shortcut /absolute/path/to/shortcut.lnk --json
 ```
 
 The workflow reports header flags and FILETIMEs, IDList items, LinkInfo volume
@@ -764,7 +764,7 @@ as argument length and a minimized ShowCommand. See
 Inspect ELF PT_NOTE and SHT_NOTE tables without executing the image:
 
 ```bash
-rea inspect-elf-notes /absolute/path/to/program --json
+r2rea inspect-elf-notes /absolute/path/to/program --json
 ```
 
 The workflow reports note owners, types, descriptor hashes, and supported
@@ -774,7 +774,7 @@ observed absence of those declarations. See [ELF note tables](../elf-notes.md).
 Inspect DWARF compile units without executing the image:
 
 ```bash
-rea inspect-dwarf-units /absolute/path/to/program --json
+r2rea inspect-dwarf-units /absolute/path/to/program --json
 ```
 
 The workflow reads DWARF 2 through 5 unit headers and the unit DIE from an
@@ -788,7 +788,7 @@ opened; pass the DWARF file inside it. See
 Identify a Nim, Zig, GHC, OCaml or D toolchain, including in a stripped image:
 
 ```bash
-rea identify-native-toolchain /absolute/path/to/program --json
+r2rea identify-native-toolchain /absolute/path/to/program --json
 ```
 
 The workflow lists each observed runtime symbol, message, mangled name, path
@@ -802,8 +802,8 @@ the bytes searched, `--max-version-bytes` bounds the stated versions kept, and
 Inspect ELF separate debug-file linkage without executing the image:
 
 ```bash
-rea inspect-elf-debug-link /absolute/path/to/program --json
-rea inspect-elf-debug-link /absolute/path/to/program --candidate-path /absolute/path/to/program.debug --json
+r2rea inspect-elf-debug-link /absolute/path/to/program --json
+r2rea inspect-elf-debug-link /absolute/path/to/program --candidate-path /absolute/path/to/program.debug --json
 ```
 
 The workflow reports `.gnu_debuglink` name and CRC32, `.gnu_debugaltlink`
@@ -817,7 +817,7 @@ Inspect ELF needed libraries and required symbol versions without executing
 the image or invoking the dynamic loader:
 
 ```bash
-rea inspect-elf-dependencies /absolute/path/to/program --json
+r2rea inspect-elf-dependencies /absolute/path/to/program --json
 ```
 
 The fields, coverage rules and delivery options are documented in
@@ -827,7 +827,7 @@ List ELF and Mach-O initializer and finalizer functions without executing the
 image:
 
 ```bash
-rea inspect-native-initializers /absolute/path/to/program --json
+r2rea inspect-native-initializers /absolute/path/to/program --json
 ```
 
 The workflow reports `DT_INIT`, init/fini arrays, legacy `.ctors`/`.dtors`, and
@@ -838,7 +838,7 @@ their resolved targets. Universal Mach-O files need `--architecture`. See
 Inspect ELF unwind function ranges without executing the image:
 
 ```bash
-rea inspect-elf-unwind-ranges /absolute/path/to/program --json
+r2rea inspect-elf-unwind-ranges /absolute/path/to/program --json
 ```
 
 The workflow reports FDE start, end, and size, the containing section, an exact
@@ -853,7 +853,7 @@ List Mach-O function starts and data-in-code entries without executing the
 image:
 
 ```bash
-rea inspect-macho-function-starts /absolute/path/to/program --json
+r2rea inspect-macho-function-starts /absolute/path/to/program --json
 ```
 
 The workflow reports `LC_FUNCTION_STARTS` VM addresses and `LC_DATA_IN_CODE`
@@ -864,7 +864,7 @@ need `--architecture`. Counts cover every entry. See
 Inspect an Apple `.ips` crash report without executing a target:
 
 ```bash
-rea inspect-apple-ips /absolute/path/to/report.ips --json
+r2rea inspect-apple-ips /absolute/path/to/report.ips --json
 ```
 
 The workflow reports first-line metadata, process/exception/termination facts,
@@ -875,7 +875,7 @@ Inspect Linux kernel module metadata without executing the module or requiring
 `modinfo`:
 
 ```bash
-rea inspect-kernel-module /absolute/path/to/module.ko --json
+r2rea inspect-kernel-module /absolute/path/to/module.ko --json
 ```
 
 The workflow reports ordered `.modinfo` keys (duplicate `alias` and `parm`
@@ -892,8 +892,8 @@ Read a Linux kernel image's version banner and embedded `CONFIG_IKCONFIG`
 build config without executing it:
 
 ```bash
-rea inspect-kernel-build-config /absolute/path/to/vmlinux --json
-rea inspect-kernel-build-config /absolute/path/to/bzImage --name CONFIG_MODULE_SIG --json
+r2rea inspect-kernel-build-config /absolute/path/to/vmlinux --json
+r2rea inspect-kernel-build-config /absolute/path/to/bzImage --name CONFIG_MODULE_SIG --json
 ```
 
 The workflow reports the banner version, builder, and compiler, the config
@@ -908,7 +908,7 @@ Inspect a CPython 3.7–3.15 `.pyc` header and nested marshal code objects
 without executing bytecode or installing Python:
 
 ```bash
-rea inspect-python-pyc /absolute/path/to/module.pyc --json
+r2rea inspect-python-pyc /absolute/path/to/module.pyc --json
 ```
 
 The workflow reports the pinned CPython version for the magic, PEP 552 hash or
@@ -919,7 +919,7 @@ Inspect a local Debian `.deb` without installing it or running maintainer
 scripts:
 
 ```bash
-rea inspect-deb-package /absolute/path/to/hello_2.03-1_all.deb --json
+r2rea inspect-deb-package /absolute/path/to/hello_2.03-1_all.deb --json
 ```
 
 The workflow reports the ar members, control identity and parsed
@@ -930,7 +930,7 @@ lzma are unsupported. See [Debian package inspection](../deb-package.md).
 Inspect an Erlang BEAM file without executing bytecode:
 
 ```bash
-rea inspect-erlang-beam /absolute/path/to/app.beam --json
+r2rea inspect-erlang-beam /absolute/path/to/app.beam --json
 ```
 
 The workflow reports IFF chunk names, atom tables, exports, imports, lambdas,
@@ -941,8 +941,8 @@ Inspect a Maven POM or Gradle module-metadata file without running Maven or
 Gradle, resolving a tree, or contacting a repository:
 
 ```bash
-rea inspect-maven-gradle-metadata /absolute/path/to/pom.xml --json
-rea inspect-maven-gradle-metadata /absolute/path/to/demo-1.2.3.module --json
+r2rea inspect-maven-gradle-metadata /absolute/path/to/pom.xml --json
+r2rea inspect-maven-gradle-metadata /absolute/path/to/demo-1.2.3.module --json
 ```
 
 The workflow reports coordinates as spelled, dependency and
@@ -953,7 +953,7 @@ unresolved property or parent references. See
 Inspect a NuGet `.nupkg` without restoring the package or contacting a feed:
 
 ```bash
-rea inspect-nuget-nupkg /absolute/path/to/Demo.Package.1.2.3.nupkg --json
+r2rea inspect-nuget-nupkg /absolute/path/to/Demo.Package.1.2.3.nupkg --json
 ```
 
 The workflow reports package identity, license and repository fields as present,
@@ -965,7 +965,7 @@ Inspect a VS Code `.vsix` without installing the extension or contacting a
 marketplace:
 
 ```bash
-rea inspect-vsix-package /absolute/path/to/demo.hello-1.2.3.vsix --json
+r2rea inspect-vsix-package /absolute/path/to/demo.hello-1.2.3.vsix --json
 ```
 
 The workflow reports identity from `extension.vsixmanifest` and
@@ -978,7 +978,7 @@ Inspect an OCI image-layout directory without unpacking a tar, decompressing
 layers, or contacting a registry:
 
 ```bash
-rea inspect-oci-image-layout /absolute/path/to/busybox.oci --json
+r2rea inspect-oci-image-layout /absolute/path/to/busybox.oci --json
 ```
 
 The workflow reports layout version, index entries, image config facts, layers,
@@ -991,7 +991,7 @@ Scan a local file with YARA rule files you supply, using the installed `yara`
 command:
 
 ```bash
-rea inspect-yara-matches /absolute/path/to/sample.bin \
+r2rea inspect-yara-matches /absolute/path/to/sample.bin \
   --rule-paths /absolute/path/to/packers.yar --json
 ```
 
@@ -1000,7 +1000,7 @@ offsets, bound to the SHA-256 of the file and of each rule file. Set
 `REA_YARA_COMMAND` when `yara` is not on `PATH`. A rule that does not compile
 is an input error naming its file. See [YARA rule matches](../guides/native/yara-matches.md).
 
-Complete `rea decompile --json` Evidence can be saved and inspected through
+Complete `r2rea decompile --json` Evidence can be saved and inspected through
 `inspect-analysis-view` with an inline source and
 `view: {kind: "native", facet: "pseudocode", offset: 0, limit: 20000}`.
 The projection reads that saved observation without starting a provider;
@@ -1015,20 +1015,20 @@ native target. Substitute
 your target, search text and function name or address in these examples:
 
 ```bash
-rea analyze /absolute/path/to/program --provider ghidra --json
-rea search /absolute/path/to/program "search" --provider ghidra --json
-rea function /absolute/path/to/program main --provider ghidra --json
-rea decompile /absolute/path/to/program 0x1000 --provider ghidra --json
-rea xrefs /absolute/path/to/program 0x1000 --provider ghidra --json
-rea trace /absolute/path/to/program "search" --provider ghidra --json
+r2rea analyze /absolute/path/to/program --provider ghidra --json
+r2rea search /absolute/path/to/program "search" --provider ghidra --json
+r2rea function /absolute/path/to/program main --provider ghidra --json
+r2rea decompile /absolute/path/to/program 0x1000 --provider ghidra --json
+r2rea xrefs /absolute/path/to/program 0x1000 --provider ghidra --json
+r2rea trace /absolute/path/to/program "search" --provider ghidra --json
 ```
 
 `analyze` and `inspect` share the native overview workflow. `function` returns
 a function dossier; `decompile` returns pseudocode. For assembly instructions
-alone, use `rea instructions`. A macOS `.app` bundle can be supplied directly.
+alone, use `r2rea instructions`. A macOS `.app` bundle can be supplied directly.
 
 A complete dossier can reach several megabytes of value-flow and references.
-`rea function ... --detail summary --evidence_output /absolute/path/dossier.json` returns the
+`r2rea function ... --detail summary --evidence_output /absolute/path/dossier.json` returns the
 compact summary and saves the complete dossier as an Evidence bundle, never
 overwriting an existing file. Page that bundle without reanalysis by naming it
 as an `inspect-analysis-view` source, selecting the summary's
@@ -1037,7 +1037,7 @@ as an `inspect-analysis-view` source, selecting the summary's
 MCP `analyze_function` defaults to the same summary and retains the complete
 dossier in the session for `inspect_analysis_view`.
 
-Run `rea --help` or a command's `--help` for arguments and output options.
+Run `r2rea --help` or a command's `--help` for arguments and output options.
 The [generated catalog](../reference/mcp-contracts.md#generated-catalog) lists all CLI commands and MCP
 tools. Provider-specific target support is described in the
 [native guide](../guides/native/native-investigation.md), [DOS guide](../providers/ghidra-dos.md),
@@ -1049,8 +1049,8 @@ tools. Provider-specific target support is described in the
 List the available providers and their supported operations:
 
 ```bash
-rea providers --json
-rea capabilities --json
+r2rea providers --json
+r2rea capabilities --json
 ```
 
 These commands describe binary-session providers and auxiliary capabilities.
@@ -1061,7 +1061,7 @@ With automatic selection, REA uses the single available provider that supports
 the target. When several providers support it, select one explicitly:
 
 ```bash
-rea analyze /absolute/path/to/program --provider hopper
+r2rea analyze /absolute/path/to/program --provider hopper
 ```
 
 Set `REA_ANALYSIS_PROVIDER` for a standing preference. An explicit `--provider`
@@ -1085,7 +1085,7 @@ entries record a refused kind, format, architecture, or role. An availability-on
 message describes the recorded rejections without claiming that every provider
 is unconfigured or that target support is known.
 For Hopper, Ghidra, IDA, JADX, and Kuna, run
-`rea doctor --provider ID --json` to diagnose the selected engine;
+`r2rea doctor --provider ID --json` to diagnose the selected engine;
 `--provider desktop_build` checks the desktop application build host instead of
 an analysis engine. Other adapters,
 such as `pwntools-elf`, report their configuration requirements directly and are
@@ -1116,7 +1116,7 @@ For one-shot commands, `details.limit` reports `scope: "rea-invocation"` and
 `parameter`) for a new invocation and rerun. For example, a Ghidra decompile
 deadline names `REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS`.
 
-`rea debug-with-gdb` and `rea debug-with-rizin` hold their debugger only for the
+`r2rea debug-with-gdb` and `r2rea debug-with-rizin` hold their debugger only for the
 command's own process. GDB's optional `--executable ./program` hashes and loads
 that initial file before running the caller's console command, without starting
 the inferior automatically. The Evidence target retains this initial file
@@ -1180,9 +1180,9 @@ cannot be retained, the entire history is excluded instead of reverting the
 question to an earlier revision or disposition.
 
 ```bash
-rea analyze /absolute/path/to/program --provider ghidra --snapshot /absolute/path/to/analysis/program.json
+r2rea analyze /absolute/path/to/program --provider ghidra --snapshot /absolute/path/to/analysis/program.json
 # Repeat the same query to reuse its saved result.
-rea analyze /absolute/path/to/program --provider ghidra --snapshot /absolute/path/to/analysis/program.json
+r2rea analyze /absolute/path/to/program --provider ghidra --snapshot /absolute/path/to/analysis/program.json
 ```
 
 An exact CLI cache hit is normally read before starting a provider process.
@@ -1295,21 +1295,21 @@ inferences and unresolved findings. Validate an existing bundle, export its
 canonical form, or compare two supplied bundles:
 
 ```bash
-rea evidence-import /absolute/path/to/evidence/bundle.json
-rea evidence-export /absolute/path/to/evidence/bundle.json /absolute/path/to/evidence/canonical.json
-rea compare /absolute/path/to/evidence/left.json /absolute/path/to/evidence/right.json
-rea compare left.json right.json --record-pairs '[{"left_evidence_id":"ev_<left-sha256>","right_evidence_id":"ev_<right-sha256>"}]' --json
+r2rea evidence-import /absolute/path/to/evidence/bundle.json
+r2rea evidence-export /absolute/path/to/evidence/bundle.json /absolute/path/to/evidence/canonical.json
+r2rea compare /absolute/path/to/evidence/left.json /absolute/path/to/evidence/right.json
+r2rea compare left.json right.json --record-pairs '[{"left_evidence_id":"ev_<left-sha256>","right_evidence_id":"ev_<right-sha256>"}]' --json
 ```
 
-`rea compare` is the CLI form of the MCP `compare_bundles` tool.
+`r2rea compare` is the CLI form of the MCP `compare_bundles` tool.
 
-`rea evidence-import` performs process-local bundle authentication and
+`r2rea evidence-import` performs process-local bundle authentication and
 validation, reporting record and Unknown-revision counts. `unknowns_added`
 counts revisions, not distinct Unknown IDs. It does not retain records in a
 separate or background MCP server process. To retain records across calls in an
 active MCP session, use the MCP tool `import_evidence_bundle` in that session.
 
-`rea compare` compares records by Evidence identity and explicit pairs. It does
+`r2rea compare` compares records by Evidence identity and explicit pairs. It does
 not read artifact contents: the inventories of two builds are unresolved
 records, or one opaque change when you pair them. Use `compare-artifacts`,
 described at the end of this section, to compare their contents.
@@ -1320,7 +1320,7 @@ to export its Evidence for comparison.
 
 `--record-pairs` accepts an inline JSON array or the path to a local JSON
 file containing that array, matching MCP `compare_bundles.record_pairs`. For a
-file, use `rea compare left.json right.json --record-pairs pairs.json --json`.
+file, use `r2rea compare left.json right.json --record-pairs pairs.json --json`.
 Pair IDs must exist on their named sides and be one-to-one. Without pairs,
 one-sided membership remains unknown; REA does not infer correspondence from
 position or display names.
@@ -1331,7 +1331,7 @@ To discover records in a saved bundle without returning their payloads, page
 its metadata with `inspect-evidence-bundle`:
 
 ```bash
-rea inspect-evidence-bundle '{"path":"/absolute/path/to/evidence/bundle.json","detail":"summary","filters":{"operation":"analyze_function"},"offset":0,"limit":64}' --json
+r2rea inspect-evidence-bundle '{"path":"/absolute/path/to/evidence/bundle.json","detail":"summary","filters":{"operation":"analyze_function"},"offset":0,"limit":64}' --json
 ```
 
 For paging defaults, continuation, ordering and counts, see the
@@ -1354,7 +1354,7 @@ belong to one connection. Separate CLI calls can consume full saved records or
 resolve exact retained IDs from an explicitly selected local bundle:
 
 ```bash
-rea trace-application-feature request.json --evidence-bundle /absolute/path/evidence.json --json
+r2rea trace-application-feature request.json --evidence-bundle /absolute/path/evidence.json --json
 ```
 
 Here `request.json` uses the same logical Evidence input as MCP, for example
@@ -1402,9 +1402,9 @@ Compare two artifact inventories with `compare-artifacts`. It takes the same
 from a bundle. Relative paths resolve from the working directory:
 
 ```bash
-rea inspect-artifact old.zip --json > old.json
-rea inspect-artifact new.zip --json > new.json
-rea compare-artifacts '{"left":{"kind":"evidence-file","path":"old.json"},"right":{"kind":"evidence-file","path":"new.json"}}' --json
+r2rea inspect-artifact old.zip --json > old.json
+r2rea inspect-artifact new.zip --json > new.json
+r2rea compare-artifacts '{"left":{"kind":"evidence-file","path":"old.json"},"right":{"kind":"evidence-file","path":"new.json"}}' --json
 ```
 
 A one-shot `compare-artifacts` command keeps no session Evidence, so it refuses a
@@ -1414,7 +1414,7 @@ For an artifact summary selected from a bundle, include its complete parent
 inventory in the same bundle. The command resolves that parent from the
 authenticated file records; a summary-only file cannot supply missing facts.
 
-`rea cluster-artifacts` reads two or more complete inventory or inspection
+`r2rea cluster-artifacts` reads two or more complete inventory or inspection
 Evidence files and partitions them by exact root content digest. It indexes
 byte-identified content as shared, partially shared, unique or unresolved.
 `--shared-member-minimum` sets how many members establish sharing;
@@ -1428,7 +1428,7 @@ Incomplete inventories cannot establish uniqueness; unresolved singleton
 groups remain distinct from proven unique content.
 
 ```bash
-rea cluster-artifacts --member old.json --member new.json \
+r2rea cluster-artifacts --member old.json --member new.json \
   --detail summary --evidence_output clusters.json --json
 ```
 
@@ -1449,9 +1449,9 @@ load that filename or apply Node's runtime file-URL admission policy.
 Import an older source tree to compare with the current artifact:
 
 ```bash
-rea import-reference-source /absolute/path/to/source
-rea import-reference-source /absolute/path/to/source --detail summary --outline-depth 2 --json
-rea import-reference-source /absolute/path/to/source --exclude-paths '["vendor/","*.generated","!keep.generated"]'
+r2rea import-reference-source /absolute/path/to/source
+r2rea import-reference-source /absolute/path/to/source --detail summary --outline-depth 2 --json
+r2rea import-reference-source /absolute/path/to/source --exclude-paths '["vendor/","*.generated","!keep.generated"]'
 ```
 
 The default (`--detail full`) returns the complete `HistoricalSourceGraph`.
@@ -1609,18 +1609,18 @@ user permissions; consult the chosen guide for host requirements and effects.
 
 ## Start the MCP server
 
-Start REA's MCP server with `rea mcp` (or `rea --mcp`). The per-command
-`rea <command> --mcp` form returns `MCP_MODE_REMOVED` and points to
-`rea mcp`.
+Start REA's MCP server with `r2rea mcp` (or `r2rea --mcp`). The per-command
+`r2rea <command> --mcp` form returns `MCP_MODE_REMOVED` and points to
+`r2rea mcp`.
 
 ## Serve MCP over streamable HTTP
 
-`rea mcp` speaks stdio to the client that launched it. To serve the same MCP
+`r2rea mcp` speaks stdio to the client that launched it. To serve the same MCP
 catalog over streamable HTTP for one local client, such as an agent environment
 runtime, start the dispatcher entry with `--http`:
 
 ```sh
-rea mcp --http --port 8765
+r2rea mcp --http --port 8765
 ```
 
 `--host` and `--port` default to `MCP_HOST` and `MCP_PORT` from the environment,
@@ -1636,14 +1636,14 @@ after hostname normalization; the explicit list replaces `MCP_ALLOWED_HOSTS`.
 For example:
 
 ```sh
-rea mcp --http --host 0.0.0.0 --allowed-hosts 127.0.0.1,rea.lan
+r2rea mcp --http --host 0.0.0.0 --allowed-hosts 127.0.0.1,rea.lan
 ```
 
 Requests with a different `Host` or browser `Origin` receive `403`; a missing
 `Origin` is accepted. The announced client URL uses the bound hostname when
 admitted, otherwise the first declared hostname, with the actual bound port.
 It is written to stderr as one JSON log line (`"msg":"MCP transport listening"`) whatever `REA_LOG_LEVEL`
-is set to; nothing is written to stdout. `rea mcp --http --help` lists the accepted options. The listener serves
+is set to; nothing is written to stdout. `r2rea mcp --http --help` lists the accepted options. The listener serves
 one client at a time: a session ends with the client's `DELETE`, and a client
 that connects while another session is open takes it over, so a client that
 exited without ending its session needs no restart. The listener runs until
@@ -1654,7 +1654,7 @@ entry keep stdio.
 
 ## Serve an environment manifest
 
-`rea environment-serve <manifest.json> --evidence <capture.json>
+`r2rea environment-serve <manifest.json> --evidence <capture.json>
 [--replay-only] [--host H] [--port N]` serves an environment manifest
 projected by `inspect-analysis-view` as an agent environment: an MCP server at
 `/mcp`, the environment card at `/.well-known/agent-env.json`, and a
@@ -1676,17 +1676,17 @@ member is `{"served": true, "evidence_id": …}`,
 [serve from the state](../agent-environments.md#serve-from-the-state).
 
 ```sh
-rea environment-serve manifest.json --evidence capture.json --port 8765
+r2rea environment-serve manifest.json --evidence capture.json --port 8765
 ```
 
-`--host` and `--port` resolve like `rea mcp --http`: flags, then `MCP_HOST` and
+`--host` and `--port` resolve like `r2rea mcp --http`: flags, then `MCP_HOST` and
 `MCP_PORT`, then `127.0.0.1` and an ephemeral port. A non-loopback bind requires
 `MCP_ALLOWED_HOSTS` with the same hostname rules and Host/Origin gates as above.
 `environment-serve` uses this environment setting; `--allowed-hosts` belongs to
-`rea mcp --http`. For example:
+`r2rea mcp --http`. For example:
 
 ```sh
-MCP_ALLOWED_HOSTS=127.0.0.1,rea.lan rea environment-serve manifest.json --evidence capture.json --host 0.0.0.0
+MCP_ALLOWED_HOSTS=127.0.0.1,rea.lan r2rea environment-serve manifest.json --evidence capture.json --host 0.0.0.0
 ```
 
 `ENVIRONMENT_NAME` renames
@@ -1698,7 +1698,7 @@ return and do not establish.
 
 ## Build an environment bundle
 
-`rea environment-build <capture> [dir] [--name <name>] [--template-rule <rule> ...]
+`r2rea environment-build <capture> [dir] [--name <name>] [--template-rule <rule> ...]
 [--format-rules-only] [--package-tarball <path>] [--capture-timeout-ms <ms>] [--dry-run]` builds the bundle
 `environment-export` writes from one recorded capture: a `.har` file, which it
 inspects as `inspect-web-network-capture` does, or capture Evidence JSON from
@@ -1715,7 +1715,7 @@ and why each write is withheld with a hint, the files, warnings and the next
 command. `--dry-run` writes nothing and may omit the directory.
 
 ```sh
-rea environment-build grafana.har ./grafana --json
+r2rea environment-build grafana.har ./grafana --json
 ```
 
 See [agent environments](../agent-environments.md#build-a-bundle-in-one-step)
@@ -1723,7 +1723,7 @@ for the report, the hints and what the bundle ships.
 
 ## Export an environment bundle
 
-`rea environment-export <manifest.json> --evidence <capture.json> <dir>
+`r2rea environment-export <manifest.json> --evidence <capture.json> <dir>
 [--package-tarball <path>] [--name <override>]` writes the same manifest and
 capture pair as a bundle folder the agentenv framework runs with
 `agent-env run <dir>`. It reads each file once, authenticates and cross-checks
@@ -1734,16 +1734,16 @@ copies the bytes it authenticated, refuses to write into a directory that
 exists and is not empty, and never overwrites a file.
 
 ```sh
-rea environment-export manifest.json --evidence capture.json ./grafana-example --json
+r2rea environment-export manifest.json --evidence capture.json ./grafana-example --json
 ```
 
 The folder holds a `README.md` with the bundle's provenance, an env folder
-`envs/<name>/` with a `Dockerfile` that installs this exact `rea-agents`
+`envs/<name>/` with a `Dockerfile` that installs this exact `r2rea`
 version and serves the copied `manifest.json` and `evidence.json` (written
 with mode `0600` on POSIX; Windows retains inherited ACLs) with
 `environment-serve` (from the state by default), a Python verifier under
 `artifacts/check_<name>/` that checks the served tool count and one served
-answer, and the smoke task `tasks/smoke.json`. `--package-tarball` copies a packed `rea-agents`
+answer, and the smoke task `tasks/smoke.json`. `--package-tarball` copies a packed `r2rea`
 tarball into the env folder and installs it instead of the registry package,
 which is how the hosted lane proves a checkout rather than a release. `--name`
 replaces the manifest's kebab-case name as the env folder and env id; a device
@@ -1754,7 +1754,7 @@ of the serve command's stopped document. See
 [agent environments](../agent-environments.md#export-a-bundle) for the folder
 layout and what the smoke task checks.
 
-`rea environment-export` prints the written files and exits `0` on success.
+`r2rea environment-export` prints the written files and exits `0` on success.
 Input-pair refusals, an occupied destination, a missing package tarball, and
 invalid labels fail before writing output. Host permission failures identify
 whether reading or writing was denied and retain the affected path.
@@ -1773,7 +1773,7 @@ separate obligation.
 
 ## Compare an environment with its application
 
-`rea environment-compare <manifest.json> --evidence <capture.json> --probe <probe.json> [--probe <probe.json> ...]`
+`r2rea environment-compare <manifest.json> --evidence <capture.json> --probe <probe.json> [--probe <probe.json> ...]`
 compares the environment the pair serves with probe captures of the application it came from. Each probe is capture
 Evidence of one call sequence recorded against the application after a reset; the environment's state is reset before
 each probe, every request to the application's origin is answered as the served environment answers it, and the
@@ -1784,24 +1784,24 @@ without response bodies, or without the request bodies its writes need. See
 [agent environments](../agent-environments.md#measure-fidelity-against-the-application) for the report.
 
 ```sh
-rea environment-compare manifest.json --evidence capture.json --probe probe.json --json
+r2rea environment-compare manifest.json --evidence capture.json --probe probe.json --json
 ```
 
 ## Report version and runtime
 
-`rea --version` prints the package version. Add an output format to get the
+`r2rea --version` prints the package version. Add an output format to get the
 version with the runtime and platform context that a support request needs:
 
 Version reports do not initialize analysis providers. Invalid global settings
 or output options still report their usual errors.
 
 ```bash
-rea --version --json
+r2rea --version --json
 ```
 
 ```json
 {
-  "name": "rea-agents",
+  "name": "r2rea",
   "version": "6.7.0",
   "runtime": { "id": "node", "version": "24.22.1" },
   "platform": "linux",
@@ -1821,7 +1821,7 @@ rea --version --json
 | `runtime.node_compatibility_version` | Bun only: the Node.js version it reports compatibility with.                                                   |
 | `platform`, `architecture`           | Node.js `process.platform` and `process.arch`, such as `linux` and `x64`.                                      |
 | `supported_runtime.range`            | Supported Node.js range.                                                                                       |
-| `supported_runtime.satisfied`        | Whether this runtime is supported, judged as `rea doctor` judges it; Bun by its Node.js compatibility version. |
+| `supported_runtime.satisfied`        | Whether this runtime is supported, judged as `r2rea doctor` judges it; Bun by its Node.js compatibility version. |
 
 The field names are stable. The report contains no paths, environment values,
 user or host names, and it starts no provider and reads no target. `--format`
@@ -1831,14 +1831,14 @@ takes precedence. With other output controls, `--version` keeps its existing
 behavior: valid controls such as `--filter-output` or `--full-output` print the
 plain version, and invalid combinations report the usual output-flag error,
 such as `UNSUPPORTED_OUTPUT_COMBINATION` for `--json` with `--token-limit`. Use
-`rea doctor` for provider and host readiness.
+`r2rea doctor` for provider and host readiness.
 
 ## Output and exit status
 
 Commands reject surplus positional arguments before execution, including commands
-that accept no positionals. Use `rea <command> --help` for the declared argument
+that accept no positionals. Use `r2rea <command> --help` for the declared argument
 shape; a final variadic argument continues to accept multiple values.
-`rea mcp add` accepts options only and rejects unknown options before reading or
+`r2rea mcp add` accepts options only and rejects unknown options before reading or
 backing up client settings or starting registration. Its `--agent` and
 `--command`/`-c` options accept spaced and equals forms. Values must be nonempty; a following flag does not satisfy a spaced option's
 missing value.
@@ -1850,7 +1850,7 @@ arguments are preserved, including an empty argument after the executable. An
 empty executable, unfinished quote or NUL character fails before registration. For example:
 
 ```sh
-rea mcp add --agent cursor --command '"/path with spaces/server" "" --mcp' --json
+r2rea mcp add --agent cursor --command '"/path with spaces/server" "" --mcp' --json
 ```
 
 The registered executable is `/path with spaces/server`, with arguments `""` and
@@ -1860,7 +1860,7 @@ runtime and entrypoint arguments without converting them to text and parsing the
 again. No package acquisition or server execution occurs during registration.
 `--no-global` refuses any selection requiring global storage before writing files.
 
-`rea mcp add --schema --json` returns the named input and output JSON Schemas.
+`r2rea mcp add --schema --json` returns the named input and output JSON Schemas.
 Successful and partial registration reports contain the exact `command`, `args`
 and a `clients` outcome list. `ok` is true only when every selected client is
 configured or unchanged. Failed clients retain actionable errors; cancellation
@@ -1881,12 +1881,12 @@ source must be updated before registration can succeed; readonly layers are neve
 copied into the selected file. An unknown project root fails before writing and
 does not fall back to global settings.
 
-`rea mcp add --command` accepts stdio launcher text. An HTTP(S) URL in the
+`r2rea mcp add --command` accepts stdio launcher text. An HTTP(S) URL in the
 executable position is refused before any settings change; configure remote MCP
 transport in the client's own settings. Launcher arguments that happen to
 contain URLs remain arguments.
 
-`rea mcp doctor --json` checks production MCP startup and reports child logs in
+`r2rea mcp doctor --json` checks production MCP startup and reports child logs in
 `diagnostics`. It drains stderr while retaining at most its first 64 KiB of raw
 bytes as text, omitting a final UTF-8 code point if it crosses that byte limit.
 `stderr_bytes` counts all observed bytes, including omitted output;
@@ -1953,7 +1953,7 @@ For an artifact inventory request that selects the `occurrences` collection
 and includes `logical_path` and `artifact_id` in its view fields:
 
 ```bash
-rea inspect-analysis-view request.json --format csv \
+r2rea inspect-analysis-view request.json --format csv \
   --filter-output normalized_result.items --columns logical_path,artifact_id
 ```
 
@@ -2012,11 +2012,11 @@ the CLI result should use JSON; either argument order is accepted.
 | `3`       | `audit-release-exposure` completed with `--fail-on` and an exposed check meets that severity. Unknown and unassessed checks do not change this status.                                                                                                                                                                                                                                 |
 | `128 + N` | Signal-derived status. An unhandled signal may have ended the process, with the shell or runtime preserving the conventional status; a command may instead have handled the signal, waited for its operation and cleanup to settle, and assigned the same status (`130` for SIGINT, `143` for SIGTERM). In the handled case, it may also have printed a structured `cancelled` result. |
 
-`rea mcp --http` is long-running and prints no structured result. It exits
+`r2rea mcp --http` is long-running and prints no structured result. It exits
 `130` on SIGINT or `143` on SIGTERM after closing the listener, the session and
 its providers, and `1` when that cleanup fails.
 
-`rea environment-serve` is also long-running: it serves until SIGINT or
+`r2rea environment-serve` is also long-running: it serves until SIGINT or
 SIGTERM, closes the listener, then prints one structured
 `{"status":"stopped", …}` document naming the URL, environment and tool count
 and exits `130` or `143` through the shared cancellation handler below.
@@ -2030,7 +2030,7 @@ server resources. It preserves a primary listener diagnostic, or a
 tool count and Evidence identifiers. The successful `stopped` document is
 returned only after cleanup is confirmed. The same in-process server owner
 retains failed stages for retry; the CLI exposes no separate retry command.
-`rea environment-build` is one-shot too: it prints its report and exits `0`,
+`r2rea environment-build` is one-shot too: it prints its report and exits `0`,
 or prints the refusing stage's structured error and exits `1`, writing nothing
 when the refusal comes before the bundle is written. SIGINT cancels it with a
 `cancelled` error; a cancellation before the bundle stage writes nothing.
@@ -2093,7 +2093,7 @@ REA's failure status:
 
 ```bash
 set -o pipefail
-rea inspect-artifact ./app.asar --json | jq . > inspection.json
+r2rea inspect-artifact ./app.asar --json | jq . > inspection.json
 ```
 
 `--token-count` reports a tokenx estimate for the selected emitted document,
@@ -2114,14 +2114,14 @@ selected phandle references. See [devicetree inspection](../devicetree.md) for
 limits and retained-view pagination.
 
 ```bash
-rea inspect-devicetree /artifacts/board.dtb --json
-rea inspect-devicetree /artifacts/board.dtb --detail summary --evidence_output /artifacts/board-evidence.json --json
+r2rea inspect-devicetree /artifacts/board.dtb --json
+r2rea inspect-devicetree /artifacts/board.dtb --detail summary --evidence_output /artifacts/board-evidence.json --json
 ```
 
 ### PE TLS and load configuration
 
 ```sh
-rea inspect-pe-load-config /absolute/path/to/application.exe --json
+r2rea inspect-pe-load-config /absolute/path/to/application.exe --json
 ```
 
 Reports TLS callbacks and size-covered load-config fields without execution.
@@ -2131,7 +2131,7 @@ Use `--max-callbacks` and `--max-file-bytes` to set read budgets. See
 ### PE overlay
 
 ```sh
-rea inspect-pe-overlay /absolute/path/to/application.exe --json
+r2rea inspect-pe-overlay /absolute/path/to/application.exe --json
 ```
 
 Reports where the PE image ends on disk and the bytes appended after it. A
@@ -2141,7 +2141,7 @@ certificate table inside that span is split from the other ranges. Use
 ### Binary hardening
 
 ```sh
-rea inspect-binary-hardening /absolute/path/to/program --json
+r2rea inspect-binary-hardening /absolute/path/to/program --json
 ```
 
 Reports ELF, PE, and Mach-O hardening rows without execution. A missing import
@@ -2156,8 +2156,8 @@ sourcemaps and bytecode without running the executable. See
 ### Release exposure
 
 ```sh
-rea audit-release-exposure /absolute/path/to/MyApp.app --json
-rea audit-release-exposure ./dist/MyApp.app --fail-on high --json
+r2rea audit-release-exposure /absolute/path/to/MyApp.app --json
+r2rea audit-release-exposure ./dist/MyApp.app --fail-on high --json
 ```
 
 Reports what static analysis of a shipped `.app`, install directory, ASAR, or

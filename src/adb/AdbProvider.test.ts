@@ -1145,7 +1145,7 @@ it("projects package details from dumpsys package output", async () => {
 
 // Package Manager prints an absent installer as the text "null"; the
 // normalized result must report the absence, not a package named "null"
-// (morluto/rea#3943).
+// (trufae/r2rea#3943).
 it("reports a null installer declaration as an absent installer", async () => {
   const { binary } = await writeAdbStub(
     shellStub({

@@ -16,8 +16,8 @@ const metadata = (
   integrity: string,
   tags: Record<string, string>,
 ) => ({
-  name: "rea-agents",
-  versions: { [version]: { name: "rea-agents", version, dist: { integrity } } },
+  name: "r2rea",
+  versions: { [version]: { name: "r2rea", version, dist: { integrity } } },
   "dist-tags": tags,
 });
 
@@ -26,17 +26,17 @@ it("verifies a published version missing from the compact package index", async 
   const result = await readNpmRelease("6.10.1", async (url) => {
     requests.push(String(url));
     switch (String(url)) {
-      case "https://registry.npmjs.org/rea-agents":
+      case "https://registry.npmjs.org/r2rea":
         return Response.json(
           metadata("6.9.0", "sha512-old", { latest: "6.9.0" }),
         );
-      case "https://registry.npmjs.org/rea-agents/6.10.1":
+      case "https://registry.npmjs.org/r2rea/6.10.1":
         return Response.json({
-          name: "rea-agents",
+          name: "r2rea",
           version: "6.10.1",
           dist: { integrity: "sha512-qualified" },
         });
-      case "https://registry.npmjs.org/-/package/rea-agents/dist-tags":
+      case "https://registry.npmjs.org/-/package/r2rea/dist-tags":
         return Response.json({ latest: "6.10.1" });
       default:
         throw new Error(`Unexpected request: ${url}`);
@@ -49,7 +49,7 @@ it("verifies a published version missing from the compact package index", async 
     stableVersion: "6.10.1",
     integrity: "sha512-qualified",
   });
-  expect(requests).toContain("https://registry.npmjs.org/rea-agents/6.10.1");
+  expect(requests).toContain("https://registry.npmjs.org/r2rea/6.10.1");
 });
 
 it.each(["index", "exact"] as const)(
@@ -65,7 +65,7 @@ it.each(["index", "exact"] as const)(
       await expect(
         readNpmRelease("6.10.1", async (url, options) => {
           options?.signal?.throwIfAborted();
-          if (String(url).endsWith("/rea-agents")) {
+          if (String(url).endsWith("/r2rea")) {
             if (stage === "index")
               controllers[0]?.abort(new Error("lookup deadline reached"));
             return Response.json(
@@ -76,7 +76,7 @@ it.each(["index", "exact"] as const)(
             if (stage === "exact")
               controllers[0]?.abort(new Error("lookup deadline reached"));
             return Response.json({
-              name: "rea-agents",
+              name: "r2rea",
               version: "6.10.1",
               dist: { integrity: "sha512-qualified" },
             });
@@ -102,17 +102,17 @@ it.each([
     await expect(
       readNpmRelease("6.10.1", async (url) => {
         switch (new URL(String(url)).pathname) {
-          case "/rea-agents":
+          case "/r2rea":
             return Response.json(
               metadata("6.9.0", "sha512-old", { latest: "6.9.0" }),
             );
-          case "/rea-agents/6.10.1":
+          case "/r2rea/6.10.1":
             return Response.json({
-              name: "rea-agents",
+              name: "r2rea",
               version: "6.10.1",
               dist: { integrity: "sha512-qualified" },
             });
-          case "/-/package/rea-agents/dist-tags":
+          case "/-/package/r2rea/dist-tags":
             return tagResponse();
           default:
             throw new Error(`Unexpected request: ${url}`);
@@ -216,7 +216,7 @@ it("distinguishes absence from failed or malformed registry responses", async ()
     readNpmRelease("6.5.0", async (url) =>
       String(url).endsWith("/6.5.0")
         ? new Response(null, { status: 404 })
-        : Response.json({ name: "rea-agents", versions: {}, "dist-tags": {} }),
+        : Response.json({ name: "r2rea", versions: {}, "dist-tags": {} }),
     ),
   ).resolves.toEqual({ status: "absent" });
   await expect(
@@ -307,12 +307,12 @@ it("covers the observed 55-minute publication delay with a finite retry budget",
 it.each([
   {
     name: "array versions",
-    value: { name: "rea-agents", versions: [], "dist-tags": {} },
+    value: { name: "r2rea", versions: [], "dist-tags": {} },
     error: "Invalid npm registry metadata",
   },
   {
     name: "invalid tag facts",
-    value: { name: "rea-agents", versions: {}, "dist-tags": { latest: 42 } },
+    value: { name: "r2rea", versions: {}, "dist-tags": { latest: 42 } },
     error: "Invalid npm dist-tags",
   },
   {

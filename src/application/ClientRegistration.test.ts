@@ -39,11 +39,11 @@ const client: SetupClient = {
 
 it("preserves every OpenCode environment key while normalizing its launcher", () => {
   const input = JSON.parse(
-    '{"type":"local","command":["rea","mcp"],"environment":{"__proto__":"operator","constructor":"selected","normal":"value"}}',
+    '{"type":"local","command":["r2rea","mcp"],"environment":{"__proto__":"operator","constructor":"selected","normal":"value"}}',
   );
   const result = parseClientRegistrationPolicy(input, client);
   if (!result.ok) throw result.error;
-  expect(result.value.command).toBe("rea");
+  expect(result.value.command).toBe("r2rea");
   expect(result.value.args).toEqual(["mcp"]);
   expect(result.value.environment).toEqual(input.environment);
   const environment = result.value.environment;
@@ -57,7 +57,7 @@ it.each([42, null, {}])(
   (value) => {
     const environment = Object.fromEntries([["__proto__", value]]);
     const result = parseClientRegistrationPolicy(
-      { type: "local", command: ["rea", "mcp"], environment },
+      { type: "local", command: ["r2rea", "mcp"], environment },
       client,
     );
     expect(result.ok).toBe(false);
@@ -138,14 +138,14 @@ it.each([{ envs: { KEEP: "1" } }, {}])(
 it("keeps a native Goose leading-zero string when normalizing the env alias", () => {
   const parsed = expectResultValue(
     parseClientConfiguration(
-      "extensions:\n  rea:\n    cmd: old\n    env:\n      VALUE: 0123\n",
+      "extensions:\n  r2rea:\n    cmd: old\n    env:\n      VALUE: 0123\n",
       "goose",
     ),
   );
   const result = replaceClientRegistrationLauncher(
     gooseTarget,
     ["fixture"],
-    parsed.servers.rea,
+    parsed.servers.r2rea,
   );
   if (!result.ok) throw result.error;
   expect(result.value.envs).toEqual({ VALUE: "0123" });
@@ -199,8 +199,8 @@ it.each([null, 42, ["value"], { VALUE: 123 }])(
 );
 
 it.each([
-  "extensions:\n  rea:\n    cmd: old\n    env:\n",
-  "extensions:\n  rea:\n    cmd: old\n    env: null\n",
+  "extensions:\n  r2rea:\n    cmd: old\n    env:\n",
+  "extensions:\n  r2rea:\n    cmd: old\n    env: null\n",
 ])(
   "reads a null Goose env alias as a malformed environment, not an empty one: %j",
   (text) => {
@@ -245,7 +245,7 @@ it.each([
     value: {
       type: "remote",
       url: "https://fixture.invalid",
-      command: ["/fixture/rea", "--mcp"],
+      command: ["/fixture/r2rea", "--mcp"],
     },
   },
   {
@@ -254,7 +254,7 @@ it.each([
       transport: {
         type: "streamableHttp",
         url: "https://fixture.invalid",
-        command: "/fixture/rea",
+        command: "/fixture/r2rea",
         args: ["--mcp"],
       },
     },
@@ -264,7 +264,7 @@ it.each([
   ({ target, value }) => {
     expect(parseClientRegistrationLauncher(value, target)).toEqual({
       ok: true,
-      value: { command: "/fixture/rea", args: ["--mcp"] },
+      value: { command: "/fixture/r2rea", args: ["--mcp"] },
     });
     expect(admitClientStdioConnection(value, target).ok).toBe(false);
   },
@@ -272,7 +272,7 @@ it.each([
 
 it("retains malformed stored argv syntax for ownership while refusing launch readiness", () => {
   const value = {
-    command: "/fixture/rea",
+    command: "/fixture/r2rea",
     args: ["--mcp", "recorded\0argument"],
   };
   expect(parseClientRegistrationLauncher(value, cursorTarget)).toEqual({

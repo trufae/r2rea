@@ -40,7 +40,7 @@ export const registerGuidedWorkflowCommands = (
         await import("../application/GuidedWorkflowAccess.js");
       const result = accessGuidedWorkflows(input, {
         listRemediation:
-          "Run `rea guided-workflows` to list workflow identifiers and their argument requirements.",
+          "Run `r2rea guided-workflows` to list workflow identifiers and their argument requirements.",
       });
       return result.ok ? result.value : projectAnalysisError(result.error);
     },

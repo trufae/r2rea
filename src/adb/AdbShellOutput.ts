@@ -341,7 +341,7 @@ const DETAIL_LINE = /^\s+([A-Za-z][A-Za-z0-9_]*)=(.*)$/u;
 /**
  * Package Manager prints its `String` fields by concatenation, so an absent
  * `installerPackageName` appears as the literal text `null`
- * (morluto/rea#3943). No installer can be named "null", so an empty value or
+ * (trufae/r2rea#3943). No installer can be named "null", so an empty value or
  * that sentinel is the absence of the fact and becomes the nullable result's
  * null. `versionName` keeps the printed text: a manifest may declare the
  * string "null" on purpose, and the parser cannot tell the two apart.

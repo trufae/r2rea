@@ -481,7 +481,7 @@ describe("response-budget recovery routes", () => {
   it("names the CLI command only for a one-shot contract that reads no session", () => {
     const stateless = overflowed("inspect_byte_entropy");
     expect(stateless.limits).not.toHaveProperty("next_operation");
-    expect(stateless.action).toContain("`rea inspect-byte-entropy`");
+    expect(stateless.action).toContain("`r2rea inspect-byte-entropy`");
     // A session read and a committed mutation have no CLI equivalent.
     expect(overflowed("list_unknowns").action).not.toContain("CLI");
     const committed = overflowed("record_unknown");

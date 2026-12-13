@@ -52,7 +52,7 @@ const projectedCommand = (
   cliCommandForOperation(
     operation,
     context.commands,
-    context.cliName ?? "rea",
+    context.cliName ?? "r2rea",
     context.recordedCommands,
   );
 

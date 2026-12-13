@@ -54,7 +54,7 @@ jobs:
     steps:
       - name: Install pinned REA
         run: |
-          npm install --ignore-scripts --save-exact rea-agents@${version} # x-release-please-version
+          npm install --ignore-scripts --save-exact r2rea@${version} # x-release-please-version
 `;
 
 const pluginManifests = [
@@ -67,15 +67,15 @@ const pluginMarketplaces = [
   ".claude-plugin/marketplace.json",
   ".agents/plugins/marketplace.json",
 ] as const;
-const pluginMarketplace = (version: string, packageName = "rea-agents") => ({
+const pluginMarketplace = (version: string, packageName = "r2rea") => ({
   plugins: [
-    { name: "rea", source: { source: "npm", package: packageName, version } },
+    { name: "r2rea", source: { source: "npm", package: packageName, version } },
   ],
 });
 
 const pluginServer = (version: string, command = "node") => ({
   mcpServers: {
-    rea: {
+    r2rea: {
       command,
       args: ["./scripts/plugin-mcp-launcher.mjs", version],
       startup_timeout_sec: 30,
@@ -97,7 +97,7 @@ const pluginManifestFor = (
     path === ".codex-plugin/plugin.json"
       ? "./.codex-plugin/mcp.json"
       : {
-          rea: {
+          r2rea: {
             command,
             args: [
               "${CLAUDE_PLUGIN_ROOT}/scripts/plugin-mcp-launcher.mjs",
@@ -150,7 +150,7 @@ beforeAll(async () => {
   await git(directory, ["add", "."]);
   await git(directory, ["commit", "-m", "chore: baseline"]);
   const base = await git(directory, ["rev-parse", "HEAD"]);
-  await git(directory, ["tag", "rea-agents-6.3.0"]);
+  await git(directory, ["tag", "r2rea-6.3.0"]);
   await git(directory, ["switch", "-c", "feature"]);
   await writeFile(join(directory, "feature.txt"), "capability");
   await git(directory, ["add", "."]);
@@ -173,9 +173,9 @@ beforeAll(async () => {
   await mkdir(bin);
   const issue = (number: number, login: string) => ({
     number,
-    url: `https://github.com/fixture/rea/issues/${number}`,
+    url: `https://github.com/fixture/r2rea/issues/${number}`,
     author: actor(login),
-    repository: { nameWithOwner: "fixture/rea" },
+    repository: { nameWithOwner: "fixture/r2rea" },
   });
   const metadata = {
     commits: {
@@ -213,7 +213,7 @@ beforeAll(async () => {
       101: {
         number: 101,
         title: "feat: useful capability",
-        url: "https://github.com/fixture/rea/pull/101",
+        url: "https://github.com/fixture/r2rea/pull/101",
         author: actor("alice"),
         mergeCommit: { oid: target },
         closingIssuesReferences: page([issue(51, "reporter")], "issues-2"),
@@ -287,7 +287,7 @@ async function fixture() {
   await invoke([
     "inventory",
     "--repository",
-    "fixture/rea",
+    "fixture/r2rea",
     "--base",
     base,
     "--target",
@@ -371,7 +371,7 @@ it("inventories side branches and paginated credits, then checks and renders syn
   ]);
   expect(summary).toContain("3 commits and 1 merged PR]");
   expect(summary).toContain(
-    "/blob/rea-agents-6.4.0/docs/releases/6.4.0.contributions.json",
+    "/blob/r2rea-6.4.0/docs/releases/6.4.0.contributions.json",
   );
   expect(summary).not.toContain("Thanks");
   const conciseNotes = f.notes
@@ -396,7 +396,7 @@ it("inventories side branches and paginated credits, then checks and renders syn
     f.invoke([
       "inventory",
       "--repository",
-      "fixture/rea",
+      "fixture/r2rea",
       "--base",
       f.base,
       "--target",
@@ -412,7 +412,7 @@ it("inventories side branches and paginated credits, then checks and renders syn
 it("rejects lost grouped credits, fabricated references, bots, and stale PR bodies", async () => {
   const f = await fixture();
   const directLink =
-    /\[[a-f0-9]{7}\]\(https:\/\/github\.com\/fixture\/rea\/commit\/[a-f0-9]+\)/u.exec(
+    /\[[a-f0-9]{7}\]\(https:\/\/github\.com\/fixture\/r2rea\/commit\/[a-f0-9]+\)/u.exec(
       f.record,
     )?.[0];
   if (!directLink)
@@ -597,7 +597,7 @@ it("requires release notes that Release Please can extract from the PR body", as
     readiness + releaseBody(f.notes),
     releaseBody(f.notes) + readiness,
     releaseBody(
-      `<details><summary>rea-agents: 6.4.0</summary>\n\n${f.notes}\n</details>`,
+      `<details><summary>r2rea: 6.4.0</summary>\n\n${f.notes}\n</details>`,
     ),
   ]) {
     await writeFile(body, validBody);
@@ -609,7 +609,7 @@ it("requires release notes that Release Please can extract from the PR body", as
     releaseBody(readiness + f.notes),
     f.notes,
     releaseBody(
-      `<details><summary>rea-agents: 6.5.0</summary>\n\n${f.notes}\n</details>`,
+      `<details><summary>r2rea: 6.5.0</summary>\n\n${f.notes}\n</details>`,
     ),
   ]) {
     await writeFile(body, invalidBody);
@@ -627,7 +627,7 @@ it("checks the live merged PR and exact Git snapshot before either publication r
     f.invoke([
       "publication",
       "--repository",
-      "fixture/rea",
+      "fixture/r2rea",
       "--source",
       sourceCommit,
       ...options,
@@ -656,10 +656,10 @@ it("checks the live merged PR and exact Git snapshot before either publication r
     merge_commit_sha: source,
     base: { ref: "main" },
     head: {
-      ref: "release-please--branches--main--components--rea-agents",
-      repo: { full_name: "fixture/rea" },
+      ref: "release-please--branches--main--components--r2rea",
+      repo: { full_name: "fixture/r2rea" },
     },
-    labels: [{ name: "rea:release-notes-finalized" }],
+    labels: [{ name: "r2rea:release-notes-finalized" }],
   };
   const prFile = join(f.directory, ".git/release-pr.json");
   await writeFile(prFile, JSON.stringify(pr));
@@ -680,7 +680,7 @@ it("checks the live merged PR and exact Git snapshot before either publication r
       base: { ref: "release/6.4.0" },
       head: {
         ...pr.head,
-        ref: "release-please--branches--release/6.4.0--components--rea-agents",
+        ref: "release-please--branches--release/6.4.0--components--r2rea",
       },
     }),
   );
@@ -755,7 +755,7 @@ it("fails closed on partial GitHub errors and non-advancing pagination without s
   const args = [
     "inventory",
     "--repository",
-    "fixture/rea",
+    "fixture/r2rea",
     "--base",
     f.base,
     "--target",
@@ -861,7 +861,7 @@ it("verifies complete bullets without counting inline code as credit or referenc
   const bullet = f.bullet
     .replace(
       "#101",
-      "[the implementation](https://github.com/fixture/rea/pull/101)",
+      "[the implementation](https://github.com/fixture/r2rea/pull/101)",
     )
     .replace("Thanks", `Example ${example}.\n  Thanks`);
   const notes = f.notes.replace(f.bullet, bullet);

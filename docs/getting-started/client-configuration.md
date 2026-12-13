@@ -9,7 +9,7 @@ acceptance is verified only where explicitly recorded.
 ## Launchers and PATH
 
 A client launched from a desktop app, IDE or service can inherit a different
-`PATH` from your terminal. An absolute path to `rea-agents` does not resolve its
+`PATH` from your terminal. An absolute path to `r2rea` does not resolve its
 interpreter: the npm launcher's `#!/usr/bin/env node` still searches `PATH` for
 Node. Running that command successfully in a terminal does not establish that
 the client can launch it.
@@ -25,9 +25,9 @@ installation paths. This also applies when setup
 runs through a package runner: the registration uses the selected cache entry
 and runtime, and clearing either makes startup fail without resolving another
 package from the client's project. Setup refreshes a registration of another
-installed `rea-agents` package. If npm removes the `_npx` cache entry setup
+installed `r2rea` package. If npm removes the `_npx` cache entry setup
 saved, doctor reports that launcher as owned but stale and
-`npx rea-agents@latest setup` repairs it; other missing or unidentified
+`npx r2rea@latest setup` repairs it; other missing or unidentified
 launchers remain untouched. See
 [installation and recovery](installation.md#package-runners-and-global-installation).
 
@@ -43,7 +43,7 @@ switches between the two supported shim formats.
 
 Setup forwards supported, explicitly selected REA settings into client
 configuration, but does not copy unrelated ambient environment values. To refresh an older registration, preview
-`rea setup --client <client-id> --skill=false --dry-run`, then run the same command
+`r2rea setup --client <client-id> --skill=false --dry-run`, then run the same command
 without `--dry-run` and approve the displayed changes. Setup preserves unrelated
 settings, backs up changed configuration and leaves an aligned registration
 unchanged. Restart the client after applying the update.
@@ -61,7 +61,7 @@ Rerun setup to review the registration and restart the client.
 
 Doctor JSON records each registration's `command_identity` as `owned`, `foreign`,
 or `unknown`, separately from its readiness `state`. A launcher of another
-installed `rea-agents` package or runtime is `owned` with a `stale` state. An
+installed `r2rea` package or runtime is `owned` with a `stale` state. An
 invalid timeout or client policy can leave ownership established. Setup uses that recorded observation for
 its default client selection, then inspects selected configuration again before
 planning writes; a missing or unreadable launcher remains unknown.
@@ -71,13 +71,13 @@ that client's native transport selectors; a higher-priority remote selector can
 leave the command owned while alignment remains unknown. Metadata that is not a
 native connection selector is preserved rather than interpreted as a transport.
 
-`rea mcp doctor --json` tests the production MCP adapter using the runtime
+`r2rea mcp doctor --json` tests the production MCP adapter using the runtime
 executable and environment of the terminal running doctor. It does not launch
 the client's configured command or reproduce the client's environment. If doctor
 passes but the client disconnects, inspect the client's startup error and registered
 launcher; see [verification scope](../development/client-verification.md#launch-environment-verification).
 
-`rea doctor` has the same limit for provider checks, and reports a provider setting
+`r2rea doctor` has the same limit for provider checks, and reports a provider setting
 the registration's file does not carry as a
 [non-blocking unknown](installation.md#check-readiness-for-your-task).
 
@@ -89,7 +89,7 @@ launching REA:
 
 ```powershell
 $env:REA_MCP_OUTPUT_SCHEMA_PROFILE = "compact"
-rea mcp doctor --json
+r2rea mcp doctor --json
 ```
 
 The assignment applies to the current PowerShell process and commands it launches.
@@ -115,7 +115,7 @@ whose deadline REA knows, setup writes that recommendation into the `rea` entry
 when the client's current deadline is shorter, up to the client's maximum. Setup
 never lowers a longer deadline you chose. Doctor reports the registration as
 needing a refresh while the deadline is shorter, names both numbers, and says
-which setting setup writes. Run `npx rea-agents@latest setup`, or ask your agent
+which setting setup writes. Run `npx r2rea@latest setup`, or ask your agent
 to run it, then restart the client.
 
 | Client                       | Setting REA writes                                  | Client default      |
@@ -139,10 +139,10 @@ know them.
 
 `update_analysis_settings` changes curated defaults inside the running REA
 server. It does not edit the client registration, extend the client's tool-call
-deadline, or recompute timeout values previously derived by `rea setup`. When
+deadline, or recompute timeout values previously derived by `r2rea setup`. When
 raising a REA startup or operation deadline, separately ensure the client allows
 enough time for the full request. Use `inspect_analysis_settings` for the running
-server's defaults; `rea doctor` checks launch configuration and cannot observe
+server's defaults; `r2rea doctor` checks launch configuration and cannot observe
 another process's runtime overrides. See the
 [analysis settings and recovery](../reference/limits-and-recovery.md#precedence-and-lifetime)
 for precedence and lifetime.
@@ -162,7 +162,7 @@ for that prefix does not isolate REA permissions. Inspect that client's actual
 tool names and approval rules before selecting a permission scope. REA setup
 does not repair a client's naming behavior or infer permission drift from an
 unfamiliar prefix. The unavailable fork reported in
-[#5512](https://github.com/morluto/rea/issues/5512) has not been reverified.
+[#5512](https://github.com/trufae/r2rea/issues/5512) has not been reverified.
 
 <a id="client-tool-limits"></a>
 
@@ -187,7 +187,7 @@ count). Some apps limit how many tools a model can see at once:
 
 If your app limits tools, or answers get worse with many tools, give REA fewer
 tools. Either rerun setup with only the tool families you need, for example
-`rea setup --client <id> --tool-families electron,javascript-runtime`
+`r2rea setup --client <id> --tool-families electron,javascript-runtime`
 (this sets `REA_MCP_TOOL_FAMILIES`; see
 [tool family scope](../reference/mcp-contracts.md#tool-family-advertising-scope)),
 or use a [hot/cold catalog](#hotcold-catalogs) if your app refreshes its tool
@@ -203,8 +203,8 @@ the connection. REA then advertises a small initial catalog and loads other
 named tools through `discover_tools`. Setup can record the explicit choice:
 
 ```bash
-rea setup --client codex --tool-catalog-profile hot-cold --dry-run
-rea setup --client codex --tool-catalog-profile hot-cold
+r2rea setup --client codex --tool-catalog-profile hot-cold --dry-run
+r2rea setup --client codex --tool-catalog-profile hot-cold
 ```
 
 The plan shows `REA_MCP_TOOL_CATALOG_PROFILE=hot-cold` before approval. This
@@ -244,7 +244,7 @@ without replacing other feature or REA settings:
 [features]
 mcp_tool_list_changed = true
 
-[mcp_servers.rea.env]
+[mcp_servers.r2rea.env]
 REA_MCP_TOOL_CATALOG_PROFILE = "hot-cold"
 ```
 
@@ -288,7 +288,7 @@ initial tools in 33,903 bytes, then explicitly refreshed through 34 loaded
 tools. Hot/cold alone later exceeded the SSE limit during refresh. Follow
 the [refresh requirements](#hotcold-catalogs).
 
-The Unsloth report [#9093](https://github.com/morluto/rea/issues/9093) failed at
+The Unsloth report [#9093](https://github.com/trufae/r2rea/issues/9093) failed at
 catalog delivery; pagination now delivers the default catalog to clients that
 follow cursors, and the settings above keep it in one response. The Unsloth
 application itself was not exercised in this trial. Schema compaction does not
@@ -304,11 +304,11 @@ preserving your REA client entry. See the
 ## VS Code
 
 Setup detects the native Copilot integration from VS Code's user directory.
-`rea setup --client github-copilot` and `rea setup --client copilot_cli`
-select it explicitly. Setup writes `mcpServers.rea` in
+`r2rea setup --client github-copilot` and `r2rea setup --client copilot_cli`
+select it explicitly. Setup writes `mcpServers.r2rea` in
 `$COPILOT_HOME/mcp-config.json` or `~/.copilot/mcp-config.json` when
-`COPILOT_HOME` is unset. `rea doctor --client` accepts the same client names.
-Plain `rea uninstall` scans supported clients for REA registrations and takes
+`COPILOT_HOME` is unset. `r2rea doctor --client` accepts the same client names.
+Plain `r2rea uninstall` scans supported clients for REA registrations and takes
 no `--client` flag.
 Run these commands on the host where the Copilot harness runs. See the
 [VS Code MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
@@ -317,7 +317,7 @@ Use `--client vscode_local` or `--client vscode` for the deprecated Local harnes
 Setup keeps `vscode` as the client ID so older updaters can refresh the existing
 registration. The target is the default VS Code user profile's `mcp.json`,
 with `VSCODE_PORTABLE` and `VSCODE_APPDATA` overrides. Configure named profiles
-and custom `--user-data-dir` paths separately. `rea mcp add --agent vscode`
+and custom `--user-data-dir` paths separately. `r2rea mcp add --agent vscode`
 also targets the editor-managed configuration.
 
 ## GitHub Copilot CLI
@@ -338,7 +338,7 @@ directory is read.
 
 For GitHub Copilot CLI 1.0.95, `gpt-4.1` model metadata blocked ordinary
 chat with REA's former full input-schema profile before sending a model request
-(`compaction_static_context_blocked`; [#1554](https://github.com/morluto/rea/issues/1554)).
+(`compaction_static_context_blocked`; [#1554](https://github.com/trufae/r2rea/issues/1554)).
 That profile was removed. For the native offline OpenAI-compatible BYOK adapter,
 chat and analysis with it also passed with a distinct `COPILOT_PROVIDER_MODEL_ID` such as
 `rea-gpt-4.1`, `COPILOT_PROVIDER_WIRE_MODEL=gpt-4.1`, and that distinct ID selected
@@ -354,7 +354,7 @@ Windows remain unverified; see [native client verification](../development/testi
 
 ## Claude Desktop
 
-Setup registers `mcpServers.rea` in `claude_desktop_config.json`: under
+Setup registers `mcpServers.r2rea` in `claude_desktop_config.json`: under
 `~/Library/Application Support/Claude` on macOS, under
 `$XDG_CONFIG_HOME/Claude` (default `~/.config/Claude`) on Linux, and on Windows
 in the file the installed app reads:
@@ -373,7 +373,7 @@ in the file the installed app reads:
 - Current builds of that package move its data to
   `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc` and read
   `claude_desktop_config.json` there
-  ([#8968](https://github.com/morluto/rea/issues/8968)). Once that folder
+  ([#8968](https://github.com/trufae/r2rea/issues/8968)). Once that folder
   exists, setup and doctor use that file and no longer create or read the
   package-private copy; uninstall removes REA's entry from it and from the
   package-private and `%APPDATA%` files that older setups wrote. Setup, doctor
@@ -390,7 +390,7 @@ in the file the installed app reads:
   The reported `AnthropicPBC.Claude_fnn82j28hfe8t` build can use the `Claude-3p`
   deployment directory. REA recognizes that package as an unresolved location;
   it does not assume that it reads the legacy AppData file or automatically
-  register in `Claude-3p`. See [#4432](https://github.com/morluto/rea/issues/4432)
+  register in `Claude-3p`. See [#4432](https://github.com/trufae/r2rea/issues/4432)
   for the reported build and manual registration evidence.
 
 Quit Claude Desktop fully before approving setup; closing its window is not
@@ -421,7 +421,7 @@ read it. From that redirected view, setup and uninstall refuse to change other
 clients' files there (VS Code, Trae, Devin and Hermes) and skill directories
 there. `npm install -g` run from such a process installs into the package's
 `LocalCache\Roaming\npm`, which other processes cannot see at the `%APPDATA%`
-path. Setup and the default `rea mcp add` launcher reject runtimes and REA
+path. Setup and the default `r2rea mcp add` launcher reject runtimes and REA
 scripts stored in any MSIX package's private storage. Install REA from an
 ordinary terminal and retry the registration there.
 
@@ -457,7 +457,7 @@ Claude Code normally defers MCP tool definitions through tool search. It
 when `ANTHROPIC_BASE_URL` points to a non-first-party host, such as DeepSeek's
 Anthropic-compatible endpoint. It then sends every REA tool's name, description
 and input schema with every request
-([#2019](https://github.com/morluto/rea/issues/2019)). On main at 04089d5be,
+([#2019](https://github.com/trufae/r2rea/issues/2019)). On main at 04089d5be,
 that payload measured about 496 KB with the default profile and about 290 KB
 with `compact`. By the o200k and cl100k tokenizers, that is roughly
 120k and 68k tokens. Compaction cannot remove tool definitions. If they nearly
@@ -473,7 +473,7 @@ and Claude Code reports that autocompact is thrashing. To avoid this:
   `tool_reference` among its supported content blocks, so this setting may cause
   its requests to fail.
 - To remove entire tool families from the upfront catalog, run
-  `rea setup --client claude_code --tool-families <ids>` with the families the
+  `r2rea setup --client claude_code --tool-families <ids>` with the families the
   workflow needs (see [the advertising scope contract](../reference/mcp-contracts.md#tool-family-advertising-scope)).
   Out-of-scope tools are not advertised and their calls fail with the SDK's
   disabled-tool error, so widen the selection when a task needs another
@@ -549,7 +549,7 @@ Start a new Kimi Code session to pick up MCP and skill changes.
 
 ## LM Studio
 
-For [LM Studio](https://lmstudio.ai/docs/app/mcp), setup writes `mcpServers.rea`
+For [LM Studio](https://lmstudio.ai/docs/app/mcp), setup writes `mcpServers.r2rea`
 into `mcp.json` in the LM Studio home directory. Setup finds that directory as
 LM Studio does: the path stored in `~/.lmstudio-home-pointer`, otherwise
 `~/.cache/lm-studio` when it exists, otherwise `~/.lmstudio`. Setup only reads
@@ -564,11 +564,11 @@ Windows remain unverified.
 ## Pi
 
 For [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/mcp.md),
-setup writes a `type: "stdio"` entry under `mcpServers.rea` in the user-level
+setup writes a `type: "stdio"` entry under `mcpServers.r2rea` in the user-level
 `~/.pi/agent/mcp.json` and installs the bundled skill under `~/.agents/skills`.
-Use `rea setup --client pi --dry-run --json` to inspect the plan, then
-`rea setup --client pi --yes --json` to approve it. Check the registration with
-`rea doctor --client pi --json`. Pi reads `mcp.json` as strict JSON, like its
+Use `r2rea setup --client pi --dry-run --json` to inspect the plan, then
+`r2rea setup --client pi --yes --json` to approve it. Check the registration with
+`r2rea doctor --client pi --json`. Pi reads `mcp.json` as strict JSON, like its
 own loader: comments, trailing commas, a byte-order mark, or an empty existing
 file are invalid, and setup reports them instead of rewriting the file. Repair
 such a file to plain JSON first, then rerun setup.
@@ -592,8 +592,8 @@ entry if it defines a launcher or type, or overrides only its enabled state and
 exposure when omitting those fields. Doctor discovers project-scoped
 registrations in `.pi/mcp.json` for the current working directory in trusted
 projects and evaluates them with project precedence; its remediation text
-points to the project file. Plain `rea uninstall` removes user registrations.
-Use `rea uninstall --project DIR` to select a trusted Pi project's
+points to the project file. Plain `r2rea uninstall` removes user registrations.
+Use `r2rea uninstall --project DIR` to select a trusted Pi project's
 `.pi/mcp.json`. REA verifies ownership and the effect of removal, backs up the
 file before changing it, and verifies the write. Project flags that only
 override a user registration are preserved.
@@ -629,21 +629,21 @@ parent environment does not establish that Qwen removed Homebrew from it.
 
 ## Antigravity
 
-For Antigravity, setup writes `mcpServers.rea` into the user-level
+For Antigravity, setup writes `mcpServers.r2rea` into the user-level
 `~/.gemini/config/mcp_config.json` (`%USERPROFILE%\.gemini\config\mcp_config.json`
 on Windows). Antigravity also loads `<workspace>/.agents/mcp_config.json` from
 the working directory up to the repository root, or only the working directory
 outside a Git repository. A same-named server there overrides the user entry,
 and doctor reports that workspace file. Use
-`rea mcp add --no-global --agent antigravity` to write the working directory's
-`.agents/mcp_config.json`, and `rea uninstall --project DIR` to remove REA's row
+`r2rea mcp add --no-global --agent antigravity` to write the working directory's
+`.agents/mcp_config.json`, and `r2rea uninstall --project DIR` to remove REA's row
 from `DIR/.agents/mcp_config.json`.
 Antigravity 2.0 discovers personal skills in `~/.gemini/config/skills`.
 Setup installs its selected skill copy there.
 
 ## Cursor
 
-For Cursor, setup writes `mcpServers.rea` into the user-level `~/.cursor/mcp.json`
+For Cursor, setup writes `mcpServers.r2rea` into the user-level `~/.cursor/mcp.json`
 (`%USERPROFILE%\.cursor\mcp.json` on Windows). Entries carry `command`, `args`,
 and `env`; stdio is the default transport. Setup manages only this user-scope
 file. Cursor has no client-specific skill directory, so setup installs the
@@ -652,7 +652,7 @@ bundled skill under the shared `~/.agents/skills`.
 ## Windsurf
 
 Windsurf Cascade opens the same user MCP file as Devin. Setup and
-`rea mcp add --agent windsurf` write `mcpServers.rea` to
+`r2rea mcp add --agent windsurf` write `mcpServers.r2rea` to
 `$XDG_CONFIG_HOME/devin/mcp_config.json` on macOS and Linux (default
 `~/.config/devin/mcp_config.json`) or `%APPDATA%\devin\mcp_config.json` on
 Windows. Selecting Windsurf and Devin together produces one setup action.
@@ -660,7 +660,7 @@ See [Windsurf Cascade MCP configuration](https://docs.devin.ai/windsurf/plugins/
 
 The editor discovery folders are `~/.codeium/windsurf` for stable and
 `~/.codeium/windsurf-next` for Next. If an earlier REA setup registered only
-with editor discovery, rerun `rea setup --client windsurf` to register with
+with editor discovery, rerun `r2rea setup --client windsurf` to register with
 Cascade. Setup leaves editor discovery settings in place, so review any custom
 options you want in Cascade separately. Doctor reports owned entries still in
 the former stable file, independently of the Cascade registration. If you
@@ -671,7 +671,7 @@ bundled skill.
 
 ## Command Code
 
-For Command Code, setup writes `mcpServers.rea` into the user-level
+For Command Code, setup writes `mcpServers.r2rea` into the user-level
 `~/.commandcode/mcp.json` (`%USERPROFILE%\.commandcode\mcp.json` on Windows).
 Entries carry `transport: "stdio"`, `enabled: true`, `command`, `args`, and
 `env`. Doctor reads the entry's transport from `transport`, falling back to
@@ -696,7 +696,7 @@ system overrides. Workspace trust follows `GEMINI_CLI_TRUST_WORKSPACE`,
 `GEMINI_RESTRICTED_MODE`, the effective `security.folderTrust.enabled` setting,
 and the selected `trustedFolders.json` (including
 `GEMINI_CLI_TRUSTED_FOLDERS_PATH`). Settings in an untrusted workspace do not
-participate. A workspace or system `mcpServers.rea` replaces the entire user
+participate. A workspace or system `mcpServers.r2rea` replaces the entire user
 entry; setup stops if the winning definition conflicts with its planned entry.
 Setup checks user policy against the file snapshot it is inspecting or about to
 update, including confirmed absence; an earlier discovery snapshot does not veto
@@ -711,7 +711,7 @@ diagnostic, the actual running REA version, Gemini CLI version and selected
 model. For schema rejection, review the [input presentation profiles](../reference/mcp-contracts.md#compact-input-schema-profile)
 and reconnect after changing REA's registration environment. Compact is the
 current default; an explicitly stored `full` choice is preserved. The generic
-error in [#4620](https://github.com/morluto/rea/issues/4620) does not establish
+error in [#4620](https://github.com/trufae/r2rea/issues/4620) does not establish
 which constraint failed, and local schema checks do not prove live API acceptance.
 
 ## Codex and Devin
@@ -726,7 +726,7 @@ trust decision stays on the user file. Setup reports a trusted project file
 and leaves it unchanged.
 Setup patches REA's connection fields in the selected file and retains other
 server settings, including `default_tools_approval_mode`, nested
-`[mcp_servers.rea.tools.<name>]` tables, tool allow/deny lists, and unrecognized
+`[mcp_servers.r2rea.tools.<name>]` tables, tool allow/deny lists, and unrecognized
 client settings. Doctor also checks the working directory type, the bootstrap flags `required` and
 `supports_parallel_tool_calls` and the `env_vars` list. Each list item can be a
 variable name or a table with `name` and optional `source` (`local` or
@@ -798,7 +798,7 @@ REA setup configures only Devin's user file. Devin also reads
 directory up to the project root (the nearest `.git` or `.jj`). A nested
 directory outranks its ancestors, and the local file wins within the same
 directory. The highest `rea` entry replaces lower ones. Doctor reports the
-file that supplies the entry. Use `rea uninstall --project DIR` to remove an
+file that supplies the entry. Use `r2rea uninstall --project DIR` to remove an
 owned entry from a project's `.devin` files.
 
 ### ChatGPT Work on macOS
@@ -806,7 +806,7 @@ owned entry from a project's `.devin` files.
 If Work shows tools outside the families you selected, check the REA entry in
 the trusted project's `.codex/config.toml`. On macOS build 30866, Work started
 REA without the literal `REA_MCP_TOOL_FAMILIES` value from
-`[mcp_servers.rea.env]`, so REA advertised its default catalog. The Codex CLI
+`[mcp_servers.r2rea.env]`, so REA advertised its default catalog. The Codex CLI
 bundled with that app delivered the same setting correctly.
 
 For a non-sensitive family selector, replace the existing REA entry's
@@ -814,7 +814,7 @@ For a non-sensitive family selector, replace the existing REA entry's
 REA paths from your registration, then open a fresh Work window in that project.
 
 ```toml
-[mcp_servers.rea]
+[mcp_servers.r2rea]
 command = "/usr/bin/env"
 args = [
   "REA_MCP_TOOL_FAMILIES=electron,javascript-runtime",
@@ -838,7 +838,7 @@ allowed it to start. The bundled CLI accepted both spellings.
 Work returned a final answer in all three paired checks, including the runs
 with a missing server. If you're reporting an “Error in message stream,”
 include the desktop build and which configuration produced the error in a fresh
-window. [Desktop test results](https://github.com/morluto/rea/issues/15077#issuecomment-7259889703)
+window. [Desktop test results](https://github.com/trufae/r2rea/issues/15077#issuecomment-7259889703)
 
 ### Codex with Moonshot or Kimi models
 
@@ -858,7 +858,7 @@ REA advertises compact input schemas. A registration that still sets
 (`~/.codex/config.toml` by default) fails at startup, so remove that key and
 restart/reconnect Codex. Compact advertisement preserves the
 tool inventory and canonical server validation while reducing advertised input
-detail. The probes in [#5160](https://github.com/morluto/rea/issues/5160) covered
+detail. The probes in [#5160](https://github.com/trufae/r2rea/issues/5160) covered
 individual tools through one gateway, not the entire current catalog or a
 model-driven analysis workflow.
 
@@ -878,7 +878,7 @@ it. Run setup under each profile that should load REA.
 
 ## Hermes
 
-For Hermes, setup writes a `mcp_servers.rea` entry to `config.yaml`, preserving
+For Hermes, setup writes a `mcp_servers.r2rea` entry to `config.yaml`, preserving
 comments and unrelated settings. It resolves that file from `HERMES_HOME`, else
 from the platform default Hermes itself uses — `%LOCALAPPDATA%\hermes` on
 Windows, `~/.hermes` elsewhere — including any `HERMES_DATA_DIR_SUFFIX`. Hermes
@@ -910,7 +910,7 @@ does not change either outcome.
 This is a contract change from the earlier native-root rule, which read the
 default home's selection for overrides inside it. It follows the documented
 override-root contract in
-[#3939](https://github.com/morluto/rea/issues/3939), which the maintainer
+[#3939](https://github.com/trufae/r2rea/issues/3939), which the maintainer
 has not ruled on. It also matches Hermes's own
 [`resolve_profile_env`](https://github.com/NousResearch/hermes-agent/blob/748c79a1c6873124d84071cdabb4062a75913e1f/hermes_cli/profiles.py#L2431-L2461),
 which resolves the selection beneath the configured `HERMES_HOME`; only the
@@ -937,7 +937,7 @@ configuration and skill destinations; doctor and uninstall use those same paths.
 ## Qoder CLI
 
 For [Qoder](https://docs.qoder.com/cli/mcp-reference), setup writes
-`mcpServers.rea` into the user-level `~/.qoder/settings.json` (the
+`mcpServers.r2rea` into the user-level `~/.qoder/settings.json` (the
 `QODER_CONFIG_DIR` override is honored). Entries carry `command`, `args`, and
 `env`; stdio is the default transport. Qoder CLI discovers personal skills
 from `~/.qoder/skills` (following `QODER_CONFIG_DIR` when set), so setup
@@ -946,7 +946,7 @@ installs its skill copy there.
 ## Factory Droid
 
 For [Factory Droid](https://docs.factory.com/harness/mcp), setup writes
-`mcpServers.rea` into the user-level `~/.factory/mcp.json` (the
+`mcpServers.r2rea` into the user-level `~/.factory/mcp.json` (the
 `FACTORY_HOME_OVERRIDE` override replaces the home that contains `.factory`).
 Entries carry `command`, `args`, and `env`. Droid discovers personal skills
 from `~/.factory/skills` ([skills](https://docs.factory.com/harness/skills),
@@ -956,7 +956,7 @@ there.
 ## Trae
 
 For [Trae](https://docs.trae.ai/ide/add-mcp-servers), setup writes
-`mcpServers.rea` into the user-scope `mcp.json` under Trae's VS Code-style
+`mcpServers.r2rea` into the user-scope `mcp.json` under Trae's VS Code-style
 user directory (`%APPDATA%\Trae\User` on Windows,
 `~/Library/Application Support/Trae/User` on macOS, and
 `~/.config/Trae/User` elsewhere). Entries carry `command`, `args`, and
@@ -970,7 +970,7 @@ loading this registration in Trae remains unverified.
 
 ## CodeBuddy
 
-For CodeBuddy, setup writes `mcpServers.rea` into the global
+For CodeBuddy, setup writes `mcpServers.r2rea` into the global
 `~/.codebuddy/mcp.json` (a standard `mcpServers` JSON file at the user home
 root on every platform). Entries carry `command`, `args`, and `env`; stdio is
 the default transport. CodeBuddy discovers personal skills from
@@ -982,13 +982,13 @@ bundled skill, and real REA tool calls through CodeBuddy are verified.
 
 ## Cline
 
-MCP registration already supports both clients: `rea mcp add --agent cline`
+MCP registration already supports both clients: `r2rea mcp add --agent cline`
 (or `cline-vscode`) configures the VS Code extension, while
-`rea mcp add --agent cline-cli` configures the CLI. The setup lifecycle uses
-`rea setup --client cline` and `rea doctor --client cline` for the CLI.
-`rea uninstall` also removes its REA-owned Cline CLI entry.
+`r2rea mcp add --agent cline-cli` configures the CLI. The setup lifecycle uses
+`r2rea setup --client cline` and `r2rea doctor --client cline` for the CLI.
+`r2rea uninstall` also removes its REA-owned Cline CLI entry.
 
-For Cline's CLI, setup writes `mcpServers.rea` into
+For Cline's CLI, setup writes `mcpServers.r2rea` into
 `~/.cline/data/settings/cline_mcp_settings.json`; set `CLINE_MCP_SETTINGS_PATH`
 to select another file. Otherwise `CLINE_DATA_DIR` selects the data directory,
 then `CLINE_DIR` selects the root containing `data`; blank overrides are ignored.
@@ -1006,7 +1006,7 @@ setup preserves those values and other nested metadata separately from outer
 registration policy.
 
 Ownership depends on launcher evidence, including for a hand-written `rea`
-entry. A launcher of another installed `rea-agents` package or runtime remains
+entry. A launcher of another installed `r2rea` package or runtime remains
 owned with a stale state, so setup can migrate it to the selected installation;
 setup backs the settings file up before replacing the entry. Foreign or
 unresolved launchers remain unchanged. For a missing launcher, follow the
@@ -1020,8 +1020,8 @@ and `--skill-client cline` resolves to that shared directory; setup does not
 write a second copy under `~/.cline/skills`.
 
 The IDE extension keeps its own MCP settings, reached from the Cline panel's
-**Configure MCP Servers** action. Use `rea mcp add --agent cline` for that
-registration; `rea setup --client cline` configures the CLI only.
+**Configure MCP Servers** action. Use `r2rea mcp add --agent cline` for that
+registration; `r2rea setup --client cline` configures the CLI only.
 
 Restart Cline after setup so the client reloads `mcpServers`. Cline's default
 MCP tool-call timeout is 60 seconds, and its per-server `timeout` is in seconds,
@@ -1054,7 +1054,7 @@ same process.
 
 ## Cline VS Code extension, Kiro, Mastra Code, Zed and Amp
 
-Setup, doctor, update, uninstall and `rea mcp add` share one definition for each
+Setup, doctor, update, uninstall and `r2rea mcp add` share one definition for each
 of these clients. Setup offers a client when its directory exists.
 
 | Client                  | `--client`     | User configuration                                                                                                                                                                      | Server table      |
@@ -1071,7 +1071,7 @@ it. `cline_vscode_insiders`, `cline_vscodium`, `cline_cursor` and
 (`Code - Insiders`, `VSCodium`, `Cursor` or `Windsurf` in place of `Code`), and
 setup offers each where that editor's Cline settings folder exists.
 `VSCODE_APPDATA` applies to all of them; `VSCODE_PORTABLE` only to VS Code.
-`rea mcp add --agent cline` keeps add-mcp's meaning, VS Code. A same-named server
+`r2rea mcp add --agent cline` keeps add-mcp's meaning, VS Code. A same-named server
 in a Zed project file overrides the user registration; doctor reports the user
 file for Zed. Kiro uses one `rea` server: a workspace agent file in
 `.kiro/agents`, otherwise a profile agent file in `~/.kiro/agents` or
@@ -1085,7 +1085,7 @@ the selected agent. Uninstall removes `rea` from each file that defines it. For 
 `.mastracode/mcp.json` and then `.mcp.json` at the Git worktree root, or in the
 working directory outside Git, before the user file. Each higher-priority file
 replaces the complete same-named server entry. Setup writes the user file.
-Run `rea mcp add --agent mastracode --no-global` from the project root to write
+Run `r2rea mcp add --agent mastracode --no-global` from the project root to write
 its `.mastracode/mcp.json`.
 
 Mastra Code keeps per-server enabled state outside `mcp.json`. Doctor
@@ -1093,13 +1093,13 @@ checks the environment-wide disable flag separately.
 
 Mastra Code skips all MCP sources when `MASTRACODE_DISABLE_MCP` is `1`,
 `true`, `yes`, or `on`, ignoring case and surrounding whitespace. Run setup
-or `rea mcp add` with the flag unset or false to prepare a registration the
+or `r2rea mcp add` with the flag unset or false to prepare a registration the
 client will load.
 
 Amp reads the nearest `.amp/settings.json` or `.amp/settings.jsonc` from the
 working directory up to the Git root, or only the working directory outside a
 Git repository. A same-named server there overrides the user entry, and doctor
-reports the workspace file. Run `rea uninstall --project DIR` to remove REA's
+reports the workspace file. Run `r2rea uninstall --project DIR` to remove REA's
 row from the workspace file in `DIR`.
 
 Amp's managed settings, `amp.mcpPermissions` and workspace-server approval can
@@ -1116,8 +1116,8 @@ was run to verify loading.
 
 ## MCPorter
 
-`rea setup --client mcporter` and `rea mcp add --agent mcporter` write
-`mcpServers.rea` into MCPorter's home file: the file `MCPORTER_CONFIG` names,
+`r2rea setup --client mcporter` and `r2rea mcp add --agent mcporter` write
+`mcpServers.r2rea` into MCPorter's home file: the file `MCPORTER_CONFIG` names,
 otherwise the first existing of `$XDG_CONFIG_HOME/mcporter/mcporter.json[c]`
 (an absolute `XDG_CONFIG_HOME` only) and `~/.mcporter/mcporter.json[c]`. A new
 file goes to the XDG path when `XDG_CONFIG_HOME` is set, as
@@ -1135,7 +1135,7 @@ Update and uninstall refresh and remove the row REA wrote. A project
 
 ## fx
 
-Setup and `rea mcp add` write `mcpServers.rea` into fx's profile,
+Setup and `r2rea mcp add` write `mcpServers.r2rea` into fx's profile,
 `~/.fx/mcp.json`, or `$FX_HOME/mcp.json` when `FX_HOME` is set. fx accepts only
 an absolute `FX_HOME` other than the root and home folders, so REA refuses other
 values before writing. An existing profile that still uses fx's older `mcp`
@@ -1148,12 +1148,12 @@ not written by REA.
 
 ## Junie
 
-Setup and `rea mcp add` write `mcpServers.rea` into `~/.junie/mcp/mcp.json`, or
+Setup and `r2rea mcp add` write `mcpServers.r2rea` into `~/.junie/mcp/mcp.json`, or
 `$JUNIE_HOME/mcp/mcp.json` when `JUNIE_HOME` is set (Junie CLI honors it; the
 JetBrains plugin reads `~/.junie`). A relative `JUNIE_HOME` depends on Junie's
 working directory, so REA refuses it until it is made absolute (on Windows,
 with a drive letter or UNC share). Junie loads that
-file only while its default MCP locations are enabled. Setup, `rea mcp add` and doctor all refuse or report
+file only while its default MCP locations are enabled. Setup, `r2rea mcp add` and doctor all refuse or report
 a registration Junie would not load: `JUNIE_MCP_DEFAULT_LOCATIONS=false`, or
 `mcp-default-locations: false` in `~/.junie/config.json` unless
 `JUNIE_CONFIG_DEFAULT_LOCATIONS=false` skips that file. While
@@ -1163,7 +1163,7 @@ Project registration writes `.junie/mcp/mcp.json`.
 
 ## Goose
 
-Setup and `rea mcp add` write `extensions.rea` into Goose's user file:
+Setup and `r2rea mcp add` write `extensions.rea` into Goose's user file:
 `~/.config/goose/config.yaml` (an absolute `XDG_CONFIG_HOME` replaces
 `~/.config`), `%APPDATA%\Block\goose\config\config.yaml` on Windows, or
 `$GOOSE_PATH_ROOT/config/config.yaml` when that root is absolute. Goose also
@@ -1182,7 +1182,7 @@ startup; restart it after setup.
 ## Kilo Code
 
 For [Kilo Code](https://kilo.ai/docs/automate/mcp/using-in-kilo-code), setup
-and `rea mcp add` write `mcp.rea` into the last user-scope file Kilo loads.
+and `r2rea mcp add` write `mcp.r2rea` into the last user-scope file Kilo loads.
 Kilo's config root is `$XDG_CONFIG_HOME/kilo` when `XDG_CONFIG_HOME` is set,
 otherwise `~/.config/kilo`, on every OS including Windows. Kilo reads that
 root's `config.json`, `kilo.json`, `kilo.jsonc`, `opencode.json` and
@@ -1192,10 +1192,10 @@ root's `config.json`, `kilo.json`, `kilo.jsonc`, `opencode.json` and
 the root (or in an empty `KILO_CONFIG_DIR`). A relative Kilo path depends on
 Kilo's working directory, so REA refuses it. The entry is
 `{ "type": "local", "command": [exe, ...args], "enabled": true }`, plus
-`environment` only when it is non-empty. `rea mcp add` preserves an existing
-`enabled: false`; `rea setup` sets `enabled: true`.
+`environment` only when it is non-empty. `r2rea mcp add` preserves an existing
+`enabled: false`; `r2rea setup` sets `enabled: true`.
 `KILO_CONFIG_CONTENT` is Kilo's highest layer and is never edited (see
-[installation](installation.md)); project registration with `rea mcp add` is in
+[installation](installation.md)); project registration with `r2rea mcp add` is in
 the [CLI guide](cli.md). Kilo also reads its legacy extension MCP files
 (`mcpServers` in the VS Code extension's `mcp_settings.json`, and the project
 `.kilocode/mcp.json` and `.kilo/mcp.json`) at the lowest precedence, below any
@@ -1205,14 +1205,14 @@ there by hand stays in effect after uninstall.
 ## Mistral Vibe CLI
 
 For [Mistral Vibe CLI](https://docs.mistral.ai/vibe/code/cli/mcp-servers),
-`rea setup --client vibe` writes a named `[[mcp_servers]]` stdio entry (`name = "rea"`,
+`r2rea setup --client vibe` writes a named `[[mcp_servers]]` stdio entry (`name = "rea"`,
 `transport = "stdio"`, `command`, `args`, and `[mcp_servers.env]` when provider
 overrides are set) into `~/.vibe/config.toml`, or `$VIBE_HOME/config.toml` when
 `VIBE_HOME` is set. Leading `~` in `VIBE_HOME` expands to the user's home; a
 relative or Windows drive-less `VIBE_HOME` depends on Vibe's working directory
 and is refused until made absolute.
 
-Setup and `rea uninstall` preserve sibling `[[mcp_servers]]` entries (including
+Setup and `r2rea uninstall` preserve sibling `[[mcp_servers]]` entries (including
 nested tables such as `[mcp_servers.env]` and `[mcp_servers.auth]`), unrelated
 TOML settings, and comments. Re-running setup keeps a single REA entry. A
 user-owned `name = "rea"` entry (or duplicate `rea` rows where any entry is not
@@ -1222,13 +1222,13 @@ non-array `mcp_servers` value blocks setup and uninstall before any write.
 If `rea` is on `PATH`, Vibe's manual registration command is:
 
 ```bash
-vibe mcp add rea --transport stdio --command rea --arg mcp
+vibe mcp add r2rea --transport stdio --command r2rea --arg mcp
 ```
 
 Mistral Vibe CLI's `enable_mcp = false` setting blocks MCP tools and native
 registration commands. When `enable_mcp = false` appears in `config.toml` or
 `VIBE_ENABLE_MCP` is set to a falsy value (`0`, `false`, `f`, `n`, `no`, `off`),
-setup refuses to report a usable registration and `rea doctor --client vibe`
+setup refuses to report a usable registration and `r2rea doctor --client vibe`
 reports why MCP is unavailable. A non-boolean `enable_mcp` value is reported as
 malformed. Setup edits only the user-level `config.toml`; project-level
 `.vibe/config.toml` overrides and remote organization/workspace admin
@@ -1241,12 +1241,12 @@ second copy. Disposable-profile TOML round trips, collisions, malformed files,
 and `enable_mcp = false` checks are covered by REA's tests. With Mistral Vibe
 3.2.0 on Linux, Vibe's configuration schema loaded this registration and its
 MCP integration discovered REA's tools over stdio; after `vibe mcp add`
-rewrote the file, setup left it unchanged and `rea uninstall` removed only the
+rewrote the file, setup left it unchanged and `r2rea uninstall` removed only the
 REA entry. Other Vibe releases and platforms are unverified.
 
 ## WorkBuddy
 
-For [WorkBuddy](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/MCP-Guide), setup writes `mcpServers.rea` into the
+For [WorkBuddy](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/MCP-Guide), setup writes `mcpServers.r2rea` into the
 global `~/.workbuddy/mcp.json` (a standard `mcpServers` JSON file at the user
 home root on every platform). Entries carry `command`, `args`, and `env`;
 stdio is the default transport. WorkBuddy discovers personal skills from
@@ -1296,7 +1296,7 @@ writing a registration ZCode cannot load.
 
 ## FreeBuff
 
-For FreeBuff, `rea setup --client freebuff` writes `mcpServers.rea` into the
+For FreeBuff, `r2rea setup --client freebuff` writes `mcpServers.r2rea` into the
 user-scope `~/.agents/mcp.json` shared-agent file. Entries carry `command`,
 `args`, and `env`; stdio is the default transport. The personal skill location
 is `~/.agents/skills`, so setup installs its skill copy there. Because the same
@@ -1317,19 +1317,19 @@ FreeBuff or ZCode product applicability is established or unresolved, the same
 malformed shared file stops uninstall before removals. See
 [Diagnose, update, and remove](installation.md#diagnose-update-and-remove).
 
-FreeBuff setup support requires `rea-agents@6.8.0` or later (including the
+FreeBuff setup support requires `r2rea@6.8.0` or later (including the
 current npm `latest` release). Older versions reject
-`rea setup --client freebuff` as an unsupported client. See the
+`r2rea setup --client freebuff` as an unsupported client. See the
 [installation guide](installation.md#supported-agents) for client availability.
 
 ## DeepSeek Harness
 
 DeepSeek Harness registers MCP clients through a Cordis YAML patch sequence
-rather than a `mcpServers` object. `rea setup --client dsh` appends (or
+rather than a `mcpServers` object. `r2rea setup --client dsh` appends (or
 replaces) the REA entry in the home patch `$DSH_HOME/cordis.patch.yml`
 (`~/.dsh/cordis.patch.yml` when `DSH_HOME` is unset), preserving unrelated
-patches and comments. `rea doctor --client dsh` checks that same entry id.
-`rea uninstall` removes it by scanning supported clients; uninstall takes no
+patches and comments. `r2rea doctor --client dsh` checks that same entry id.
+`r2rea uninstall` removes it by scanning supported clients; uninstall takes no
 `--client` flag. The home patch applies to every Harness profile, so the
 registration is written once and no per-profile edit is needed.
 
@@ -1343,7 +1343,7 @@ The written entry is:
 
 ```yaml
 - insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         serverName: rea
@@ -1370,9 +1370,9 @@ that produces the entire REA config, or a group-targeted REA insertion. Use a
 literal config and a root-level insertion as shown above.
 
 For a global npm installation, the launcher is under
-`$(npm root -g)/rea-agents/scripts/rea.mjs`. Restart Harness after setup; it
-exposes tools as `mcp__rea__<tool_name>`. Run `rea setup --skill --dry-run`,
-review the destination, then `rea setup --skill --yes` to install the workflow
+`$(npm root -g)/r2rea/scripts/rea.mjs`. Restart Harness after setup; it
+exposes tools as `mcp__rea__<tool_name>`. Run `r2rea setup --skill --dry-run`,
+review the destination, then `r2rea setup --skill --yes` to install the workflow
 in `~/.agents/skills` (`$DSH_AGENTS_HOME/skills` when configured); Harness
 discovers that directory, and its native `skill` tool can load
 `reverse-engineer-anything`.
@@ -1382,20 +1382,20 @@ loopback-model probe, `discover_tools` activated the requested tool. Harness
 re-fetched `tools/list` and received the new definition, but its next model
 request still omitted that tool. Verify that an active task can call a newly
 listed tool before opting into hot/cold on another Harness version. To restore
-upfront advertisement, run `rea setup --client dsh --tool-catalog-profile full`
+upfront advertisement, run `r2rea setup --client dsh --tool-catalog-profile full`
 and restart Harness.
 
 ### If a new chat hits its token limit after adding REA
 
 If your [DSH MCP client supports on-demand tool loading](https://github.com/deepseek-ai/deepseek-harness/blob/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87/packages/mcp/mcp-client/README.md#model-experience),
-set `toolLoading: on-demand` under `config` for `id: rea-mcp` in the patch
+set `toolLoading: on-demand` under `config` for `id: r2rea-mcp` in the patch
 above, at the same indentation as `toolCallTimeoutMs`. Keep REA's `full`
 catalog. DSH uses short tool summaries and loads the definitions when an
 agent needs them. Fully restart DSH, start a new chat, and ask your agent
 to use one REA tool.
 
 If your DSH version does not support that option, run
-`npx rea-agents@latest setup --client dsh --tool-families session --no-skill`
+`npx r2rea@latest setup --client dsh --tool-families session --no-skill`
 or ask your agent to run it for you. Review the setup plan before applying
 it, then fully restart DSH. This smaller catalog is suitable for testing
 session tools. Use the tool families your task needs, such as `artifact`
@@ -1424,31 +1424,31 @@ Install REA in a persistent location so the configuration below can use a stable
 entrypoint. For a project-local installation, run this in your chosen directory:
 
 ```bash
-npm install --save-exact rea-agents
+npm install --save-exact r2rea
 ```
 
 Or install it globally:
 
 ```bash
-npm install --global rea-agents
+npm install --global r2rea
 ```
 
 See [package runners and global installation](installation.md#package-runners-and-global-installation)
-for runtime requirements and installation options. Running `npx rea-agents setup`
+for runtime requirements and installation options. Running `npx r2rea setup`
 alone does not create either installation; do not use its temporary package-cache path.
 Use a llama.cpp build whose `llama-server --help` lists
 `--mcp-servers-config`; older builds without that option cannot use this route.
 The configuration below uses an already installed REA package, so tool discovery
 does not depend on downloading an npm package during server startup.
 
-Save a JSON file, for example `rea-mcp.json`:
+Save a JSON file, for example `r2rea-mcp.json`:
 
 ```json
 {
   "mcpServers": {
     "rea": {
       "command": "/absolute/path/to/node",
-      "args": ["/absolute/path/to/rea-agents/scripts/rea.mjs", "mcp"],
+      "args": ["/absolute/path/to/r2rea/scripts/rea.mjs", "mcp"],
       "timeout_ms": 450000
     }
   }
@@ -1457,8 +1457,8 @@ Save a JSON file, for example `rea-mcp.json`:
 
 Replace both paths with your installation's actual paths. For a project-local npm
 installation, run `npm root` in that project; the script is under
-`$(npm root)/rea-agents/scripts/rea.mjs`. For a global installation, use
-`$(npm root -g)/rea-agents/scripts/rea.mjs` instead. Write the resulting absolute
+`$(npm root)/r2rea/scripts/rea.mjs`. For a global installation, use
+`$(npm root -g)/r2rea/scripts/rea.mjs` instead. Write the resulting absolute
 paths as JSON strings; llama-server does not expand shell expressions there.
 On Windows, use forward slashes, such as `"C:/Program Files/nodejs/node.exe"`,
 or double each backslash, as in `"C:\\Program Files\\nodejs\\node.exe"`.
@@ -1478,7 +1478,7 @@ Start the server with your own tool-capable GGUF model:
 ```bash
 llama-server -m /absolute/path/to/model.gguf \
   --host 127.0.0.1 --port 8080 --parallel 1 --ctx-size 16384 \
-  --mcp-servers-config /absolute/path/to/rea-mcp.json
+  --mcp-servers-config /absolute/path/to/r2rea-mcp.json
 ```
 
 Open `http://127.0.0.1:8080`. REA tools appear with a `rea_` prefix, such as
@@ -1511,10 +1511,10 @@ checks from model behavior and lists the tested versions.
 
 ## Other client settings
 
-For OpenCode, setup writes the V1 `mcp.rea` entry, which OpenCode V1 and V2
+For OpenCode, setup writes the V1 `mcp.r2rea` entry, which OpenCode V1 and V2
 both load. If the configuration already uses OpenCode V2's native
 `mcp.servers` table, setup registers REA there instead and replaces any earlier
-`mcp.rea` entry from REA. Setup honors `OPENCODE_CONFIG_DIR` and
+`mcp.r2rea` entry from REA. Setup honors `OPENCODE_CONFIG_DIR` and
 `OPENCODE_CONFIG`, preferring the later-loaded JSONC file when both JSON and
 JSONC exist. The ordinary XDG global configuration still participates when a
 custom directory is selected. OpenCode V2 discovers project configuration
@@ -1529,8 +1529,8 @@ native row in the selected upper file whenever a loaded layer uses
 named `servers` that conflicts with the native table requires manual repair.
 Doctor checks the effective registration and reports its scope. For a project
 registration, run provider probes separately with settings you explicitly
-select in the terminal. Plain `rea uninstall` removes user
-registrations. Use `rea uninstall --project DIR` to select a project; REA
+select in the terminal. Plain `r2rea uninstall` removes user
+registrations. Use `r2rea uninstall --project DIR` to select a project; REA
 can remove an owned registration defined in that directory and checks whether
 removal would expose another launcher. Ancestors remain read-only.
 
@@ -1554,13 +1554,13 @@ Confirm the running version and inspect the system registration before making
 changes.
 
 An `mcp.use` policy that denies `rea` in a user, system or managed file makes
-doctor report the registration stale and stops setup and `rea mcp add`. The last
+doctor report the registration stale and stops setup and `r2rea mcp add`. The last
 matching statement wins, with user files evaluated before system and managed
 ones. Project and OpenCode Console policies are not read.
 
-Grok Build loads `[mcp_servers.rea]` from `$GROK_HOME/config.toml`, or from
+Grok Build loads `[mcp_servers.r2rea]` from `$GROK_HOME/config.toml`, or from
 `~/.grok/config.toml` when `GROK_HOME` is unset or empty. Setup edits that server
-table, `[mcp_servers.rea.env]`, and a root `disabled_mcp_servers` entry that
+table, `[mcp_servers.r2rea.env]`, and a root `disabled_mcp_servers` entry that
 names `rea`. It raises `startup_timeout_sec` to 30 seconds when it is missing or
 shorter, keeps a longer one, and leaves every other name in that list.
 [Grok supports longer startup timeouts](https://docs.x.ai/build/features/mcp-servers)
@@ -1578,17 +1578,17 @@ the data directory as aligned. Ask the Grok Bot chat to add a custom MCP
 server named `rea` that runs on the Bot's computer:
 
 ```bash
-npx -y rea-agents@<version> mcp
+npx -y r2rea@<version> mcp
 ```
 
-Do not put credentials in that command or its arguments. `rea doctor --client grok_bot`
-reports this manual step. `rea uninstall` does not remove the account connector.
+Do not put credentials in that command or its arguments. `r2rea doctor --client grok_bot`
+reports this manual step. `r2rea uninstall` does not remove the account connector.
 
 ## Skill selection and maintenance
 
 With no client selected, the interactive skill choice targets the shared
 `~/.agents/skills` copy. Selecting a client targets its personal destination
-when supported. Use `rea setup --skill-client shared --skill` for the shared
+when supported. Use `r2rea setup --skill-client shared --skill` for the shared
 copy, or `--skill-client claude_code --skill` for that client's copy. Setup
 resolves the final selection before deciding which files need installation.
 Doctor retains each selected stale or missing path and names the matching
@@ -1617,11 +1617,11 @@ policy.
 
 ## Persisted provider settings
 
-Use `rea config --set NAME=VALUE` to save a provider path in
-`${XDG_CONFIG_HOME:-~/.config}/rea/rea.json`. `rea config --get NAME --json`
+Use `r2rea config --set NAME=VALUE` to save a provider path in
+`${XDG_CONFIG_HOME:-~/.config}/rea/rea.json`. `r2rea config --get NAME --json`
 shows the value and its source. For Hopper on macOS and Linux, it reports
 the launcher path the provider would try when no value is set.
-`rea config --unset NAME` removes the saved value. Environment variables override the file, and absent settings
+`r2rea config --unset NAME` removes the saved value. Environment variables override the file, and absent settings
 use provider discovery. When setup relies on saved defaults from a non-default
 `XDG_CONFIG_HOME`, it records that directory only if the client registration
 does not already define `XDG_CONFIG_HOME`. Each MCP start reads the saved

@@ -26,7 +26,7 @@ select a project-local executable before REA starts; see
 This does not change agent registrations:
 
 ```bash
-npx rea-agents@latest inspect-artifact /absolute/path/to/archive.zip --json
+npx r2rea@latest inspect-artifact /absolute/path/to/archive.zip --json
 ```
 
 This reads the selected artifact without configuring an MCP client. npm may
@@ -45,7 +45,7 @@ attachment and configuration restoration across clients.
 ## Start setup
 
 ```bash
-npx rea-agents setup
+npx r2rea setup
 ```
 
 Choose the agents to configure, review the proposed paths and changes, and
@@ -59,13 +59,13 @@ During package resolution, npm may print a deprecation warning for `prebuild-ins
 from transitive native dependencies (such as Frida). This warning originates from
 the upstream dependency tree and does not affect REA or indicate setup failure.
 
-For the latest published release, use `npx rea-agents@latest setup`.
+For the latest published release, use `npx r2rea@latest setup`.
 [Package-runner and global-installation options](#package-runners-and-global-installation)
 cover explicit versions, Bun, runtime requirements, and the curl wrapper.
 
 ## Review setup changes
 
-`rea setup` first offers the supported agents in a multi-select. Existing REA
+`r2rea setup` first offers the supported agents in a multi-select. Existing REA
 registrations and clients detected on this computer are selected by default;
 nothing is written until you approve the reviewed plan. Clients whose
 configuration location is unresolved stay unselected. Clients without a
@@ -83,7 +83,7 @@ save verified paths for an existing Ghidra installation.
 After selection, review the plan and approve before REA writes files or
 installs Hopper. The terminal review lists each change, the file or folder it
 touches, any backup it keeps, anything to do first (such as quitting Claude
-Desktop), and the download sources and commands of software it installs. `rea setup --dry-run --json` with the same choices reports each
+Desktop), and the download sources and commands of software it installs. `r2rea setup --dry-run --json` with the same choices reports each
 action's full detail, including the registration command, detected provider
 environment, and package integrity. The approval view also shows known manual
 completion steps for selected clients, such as Grok Bot's hosted connector.
@@ -128,7 +128,7 @@ Setup refreshes an existing `rea` registration only when its launcher proves REA
 ownership. Foreign or unresolved launcher identity blocks setup before any
 backup or write, including an OpenCode legacy entry that migration would remove.
 Review the existing launcher and manually rename or remove that registration to
-approve replacing it. A launcher of another installed `rea-agents` package or
+approve replacing it. A launcher of another installed `r2rea` package or
 runtime remains owned with a stale state, and setup migrates it to the selected
 installation; a path that cannot be resolved remains unknown. Cordis uses
 its stable REA entry ID instead of launcher identity.
@@ -171,7 +171,7 @@ even when an explicit client is not detected. Each client is configured once.
 with status `planned` and exit code 0:
 
 ```bash
-rea setup --client codex --client cursor --skill=false --dry-run
+r2rea setup --client codex --client cursor --skill=false --dry-run
 ```
 
 Prompt UI and progress are written to stderr so stdout remains available for
@@ -181,8 +181,8 @@ interactive setup requires stdin, stdout, and stderr to all be terminals; when
 any stream is redirected, setup stays non-interactive. Declining or cancelling
 returns status `cancelled` with exit code 0.
 
-For automation, `rea setup --json` reports the plan and a compact `.doctor`
-readiness projection without applying it. Use `rea doctor --json` for full
+For automation, `r2rea setup --json` reports the plan and a compact `.doctor`
+readiness projection without applying it. Use `r2rea doctor --json` for full
 health diagnostics and canonical tool catalog details. Pair
 `--yes` with explicit scope such as `--client codex`, or use
 `--all-detected` when the broad scope is intended. Without a scope flag,
@@ -192,7 +192,7 @@ exits 1. Installing missing Hopper non-interactively additionally requires
 `--install-hopper`:
 
 ```bash
-rea setup --yes --all-detected --install-hopper --json
+r2rea setup --yes --all-detected --install-hopper --json
 ```
 
 Client configuration writes detect changes to the file read by setup, including
@@ -244,7 +244,7 @@ These checks do not lock out another writer modifying the same inode or exclude
 pathname changes between the last check and publication. Avoid editing managed
 skill files or running another installer while setup applies them.
 
-`rea setup --skill-client claude_code --yes --json` refreshes and verifies the
+`r2rea setup --skill-client claude_code --yes --json` refreshes and verifies the
 selected skill destination independently of MCP registration selection. The
 final `doctor.scope.skill_clients` records which skill destinations were
 checked; `doctor.scope.clients` continues to describe required registrations.
@@ -267,7 +267,7 @@ is already configured. Codex also receives a
 ## Limit REA to one project or agent profile
 
 Setup registers REA for the whole client. For Claude Code it writes
-`mcpServers.rea` in `~/.claude.json` and installs the bundled skill under
+`mcpServers.r2rea` in `~/.claude.json` and installs the bundled skill under
 `~/.claude/skills`, so every project that Claude Code opens can call REA. To
 offer REA's tools only where they're wanted, use one of the routes below.
 
@@ -286,7 +286,7 @@ skill remain active in other projects. Back up the default configuration and
 REA skill first, then, with `CLAUDE_CONFIG_DIR` unset, remove the REA user
 registration with `claude mcp remove --scope user rea` and remove the known
 REA-installed `~/.claude/skills/reverse-engineer-anything` directory. Preserve
-unrelated registrations and skills. `rea uninstall` applies to other clients
+unrelated registrations and skills. `r2rea uninstall` applies to other clients
 as well, so it is broader than this Claude-only migration.
 
 **A separate Claude Code profile.** Claude Code keeps settings, skills and session
@@ -297,7 +297,7 @@ For REA setup, an empty `CLAUDE_CONFIG_DIR` is treated as unset: registration
 goes to `~/.claude.json` and the skill goes to `~/.claude/skills`.
 
 ```bash
-CLAUDE_CONFIG_DIR=~/.claude-rea npx rea-agents setup --client claude_code
+CLAUDE_CONFIG_DIR=~/.claude-rea npx r2rea setup --client claude_code
 CLAUDE_CONFIG_DIR=~/.claude-rea claude
 ```
 
@@ -313,13 +313,13 @@ environment and can otherwise inspect or recreate default-profile state:
 
 ```bash
 CLAUDE_CONFIG_DIR=~/.claude-rea claude mcp list
-CLAUDE_CONFIG_DIR=~/.claude-rea npx rea-agents doctor --client claude_code --skill --json
-CLAUDE_CONFIG_DIR=~/.claude-rea npx -y rea-agents@latest setup --client claude_code --dry-run
+CLAUDE_CONFIG_DIR=~/.claude-rea npx r2rea doctor --client claude_code --skill --json
+CLAUDE_CONFIG_DIR=~/.claude-rea npx -y r2rea@latest setup --client claude_code --dry-run
 ```
 
 After reviewing an update plan, rerun that same prefixed setup command without
 `--dry-run` and approve its exact changes. Profile removal likewise needs the
-prefix on `claude mcp remove --scope user rea` and any `rea uninstall` command;
+prefix on `claude mcp remove --scope user rea` and any `r2rea uninstall` command;
 keep the broader client scope of uninstall in mind. Restart the selected
 profile after changing its registration.
 
@@ -337,10 +337,10 @@ restore the previous selection afterward:
 $previousClaudeConfigDir = $env:CLAUDE_CONFIG_DIR
 try {
   $env:CLAUDE_CONFIG_DIR = Join-Path $HOME ".claude-rea"
-  npx rea-agents setup --client claude_code
+  npx r2rea setup --client claude_code
   claude mcp list
-  npx rea-agents doctor --client claude_code --skill --json
-  npx -y rea-agents@latest setup --client claude_code --dry-run
+  npx r2rea doctor --client claude_code --skill --json
+  npx -y r2rea@latest setup --client claude_code --dry-run
   # After reviewing the plan, repeat setup without --dry-run and approve it.
   claude
   # Profile removal, when intended, also belongs inside this selected scope:
@@ -375,22 +375,22 @@ Register with the variable unset, substituting the absolute runtime and entry
 script from your existing installation or setup dry-run:
 
 ```bash
-claude mcp add --scope local rea -- "/absolute/path/to/node" "/absolute/path/to/rea/scripts/rea.mjs" mcp
+claude mcp add --scope local r2rea -- "/absolute/path/to/node" "/absolute/path/to/rea/scripts/rea.mjs" mcp
 ```
 
 On native Windows, use the same project directory and absolute paths:
 
 ```powershell
-claude mcp add --scope local rea -- "C:\Program Files\nodejs\node.exe" "C:\tools\rea\scripts\rea.mjs" mcp
+claude mcp add --scope local r2rea -- "C:\Program Files\nodejs\node.exe" "C:\tools\rea\scripts\rea.mjs" mcp
 ```
 
 Local scope stores the entry under that directory's path in `~/.claude.json`,
 so other projects don't load it. This route doesn't install the bundled skill.
 Avoid `--scope project`, which writes `.mcp.json` into the repository where it
-can be committed or copied. `rea doctor` and `rea uninstall` read only the
+can be committed or copied. `r2rea doctor` and `r2rea uninstall` read only the
 user-level entry, so they don't report or remove a local-scope registration;
 remove it with `claude mcp remove --scope local rea` from the same directory.
-`rea update` doesn't refresh it either, so it continues using the selected installation.
+`r2rea update` doesn't refresh it either, so it continues using the selected installation.
 To move it to a newer release, first back up the project entry in
 `~/.claude.json` and record its environment and other metadata. In particular,
 preserve caller-selected overrides such as `REA_MCP_OUTPUT_SCHEMA_PROFILE` and
@@ -408,7 +408,7 @@ with the default profile with `CLAUDE_CONFIG_DIR` unset. For local scope, run
 
 ## Check readiness for your task
 
-Run `rea doctor` when you need diagnosis. It reads host prerequisites and agent
+Run `r2rea doctor` when you need diagnosis. It reads host prerequisites and agent
 configuration without changing them. Without options, it audits every detected
 registration, the installed skill and optional analysis engines; its overall
 `healthy` value can be false while your chosen workflow works. An audit-wide
@@ -420,7 +420,7 @@ such as `registration_environment:<client>` when doctor cannot establish what
 the client passes. `--filter-output` applies to an unhealthy report as to a
 healthy one, including inside the `--full-output` envelope, which still has
 `ok: false`, and the exit status is still 1:
-`rea doctor --filter-output healthy --json` prints `false`. JSON Lines output
+`r2rea doctor --filter-output healthy --json` prints `false`. JSON Lines output
 frames an unhealthy report whole as an error record.
 
 Doctor's `providerInspections` are host-level engine and registration checks,
@@ -436,11 +436,11 @@ Select the part you want to check:
 
 | Task                                | Readiness check                                                            |
 | ----------------------------------- | -------------------------------------------------------------------------- |
-| Static JavaScript/Electron analysis | Run `rea analyze-javascript-application PATH --json` directly.             |
-| One analysis engine                 | `rea doctor --provider ghidra --json` (or `hopper`, `ida`, `jadx`, `kuna`) |
-| One agent registration              | `rea doctor --client codex --json` (see [client IDs](#supported-agents))   |
-| Installed workflow instructions     | `rea doctor --skill --json`                                                |
-| Desktop app environment builds      | `rea doctor --provider desktop_build --client claude_code --json`          |
+| Static JavaScript/Electron analysis | Run `r2rea analyze-javascript-application PATH --json` directly.             |
+| One analysis engine                 | `r2rea doctor --provider ghidra --json` (or `hopper`, `ida`, `jadx`, `kuna`) |
+| One agent registration              | `r2rea doctor --client codex --json` (see [client IDs](#supported-agents))   |
+| Installed workflow instructions     | `r2rea doctor --skill --json`                                                |
+| Desktop app environment builds      | `r2rea doctor --provider desktop_build --client claude_code --json`          |
 
 A scoped report has `scope.mode: "explicit"`. Its `scope_checks` determine
 `healthy` and the exit status. Other checks appear in `informational_checks`;
@@ -457,8 +457,8 @@ recorded provider settings and that client's skill copies apply rather than the
 terminal's, and it becomes false when doctor's own cleanup fails.
 `failing_checks` lists the checks that make it unhealthy, with their detail and
 remediation, and is empty when it is healthy. `argv` holds the exact arguments
-of the `rea doctor` invocation that reports that scope, starting with
-`npx -y rea-agents@<version>` or `bunx rea-agents@<version>`, pinned to the
+of the `r2rea doctor` invocation that reports that scope, starting with
+`npx -y r2rea@<version>` or `bunx r2rea@<version>`, pinned to the
 running release, when doctor was launched that way, and passing a target as
 one `--target=<path>` argument. `command` is the same invocation quoted for
 PowerShell on Windows and for POSIX shells elsewhere. `configured_scope` is
@@ -479,7 +479,7 @@ records with other text, doctor adds a non-blocking
 setting names appear in that registration's `provider_settings`. Selecting the
 client or an affected provider places the check in `scope_checks`; it never
 changes `healthy`, because the client may still pass the setting on. Preview
-`rea setup --client <client-id> --skill=false --dry-run` from that terminal and
+`r2rea setup --client <client-id> --skill=false --dry-run` from that terminal and
 approve it to record the settings, then restart the client. To see what the
 running server can use, call `binary_session` in the client and read
 `result.tool_availability`. For Hopper, only an explicit `HOPPER_LAUNCHER_PATH`
@@ -526,12 +526,12 @@ their own status. `open_binary` keeps the refusal described above.
 
 ## Diagnose, update, and remove
 
-`rea doctor --json` is strictly read-only. `rea update` updates only the npm or Bun global installation that owns the running CLI. Source checkouts and package-runner copies must be updated through the mechanism that owns them; a fresh package-runner invocation can use `npx rea-agents@latest` or `bunx rea-agents@latest`. `rea uninstall` removes only REA-owned agent registrations and skill files; `--purge-data` additionally removes REA cache and state paths.
+`r2rea doctor --json` is strictly read-only. `r2rea update` updates only the npm or Bun global installation that owns the running CLI. Source checkouts and package-runner copies must be updated through the mechanism that owns them; a fresh package-runner invocation can use `npx r2rea@latest` or `bunx r2rea@latest`. `r2rea uninstall` removes only REA-owned agent registrations and skill files; `--purge-data` additionally removes REA cache and state paths.
 
 ```bash
-rea update
-rea uninstall
-rea uninstall --purge-data
+r2rea update
+r2rea uninstall
+r2rea uninstall --purge-data
 ```
 
 Uninstall preserves Hopper, Node.js, Evidence files, captures, unrelated skills
@@ -578,7 +578,7 @@ REA's managed shared and Claude Code personal skill locations. See the
 
 If REA exits with `ERR_MODULE_NOT_FOUND` before `doctor` can produce a report,
 inspect the missing path in the error. A path under npm's `_npx/<key>/node_modules`
-identifies a package-runner installation. In [#5259](https://github.com/morluto/rea/issues/5259),
+identifies a package-runner installation. In [#5259](https://github.com/trufae/r2rea/issues/5259),
 the missing file was `@modelcontextprotocol/client/dist/index.mjs`. That file is
 present in a clean Windows installation of REA 6.7.0; its absence alone does not
 establish an incompatible dependency release or explain how the file went missing.
@@ -598,7 +598,7 @@ entry:
    ```
 
    Replace `REA_CACHE_KEY` with the key from the failing `_npx` path. Check that
-   `info` reports that location and the expected `rea-agents` version. Its
+   `info` reports that location and the expected `r2rea` version. Its
    `valid` label describes the cache entry metadata, not the presence of every
    installed file. These subcommands require npm with `cache npx` support.
 
@@ -607,7 +607,7 @@ entry:
 
    ```powershell
    npm.cmd cache npx rm REA_CACHE_KEY
-   npx.cmd --yes rea-agents@6.7.0 doctor --json
+   npx.cmd --yes r2rea@6.7.0 doctor --json
    ```
 
    Keep the key argument: this recovery does not require clearing all npm caches
@@ -629,9 +629,9 @@ stopped, the updater reports a cleanup failure.
 
 If the terminal's progress stream closes unexpectedly, the updater continues
 draining output so the package manager can finish. If you see a progress error,
-check `rea --version` before retrying. The installation may have completed.
+check `r2rea --version` before retrying. The installation may have completed.
 
-`rea update` installs the exact resolved
+`r2rea update` installs the exact resolved
 release into the npm prefix or Bun global directory that owns the running
 package, then checks the new executable's version before reporting success.
 That verification covers the CLI version. Separately, `optionalProviderReadiness`
@@ -646,7 +646,7 @@ Updates keep dependency lifecycle scripts disabled. If Frida cannot load,
 inspect the returned diagnostic, recovery arguments and working directory.
 The manual recovery command runs only the resolved Frida package's install
 script, including when the dependency is hoisted; it may download or build the
-native binding. The updater never runs that command. Rerun `rea update` after
+native binding. The updater never runs that command. Rerun `r2rea update` after
 repair to check readiness. An absent optional dependency requires reinstalling
 REA with optional dependencies included. A failed or unparseable probe remains
 `unknown` and does not imply that a binding is missing.
@@ -688,7 +688,7 @@ A source build or a later release is required for functionality added to main
 after the installed release. Package startup alone does not verify a provider's real
 platform workflow.
 
-To check the published version, run `npm view rea-agents dist-tags.latest`.
+To check the published version, run `npm view r2rea dist-tags.latest`.
 Use the connected server's actual tool list and advertised input schemas for
 feature selection. The same package version string in a development checkout
 does not establish that its bytes match the npm tarball. Update a registration
@@ -700,7 +700,7 @@ To run code that is not released yet, build a checkout with the Node.js
 version in `.nvmrc`:
 
 ```bash
-git clone https://github.com/morluto/rea.git
+git clone https://github.com/trufae/r2rea.git
 cd rea
 npm ci
 npm run build:cached
@@ -708,11 +708,11 @@ npm run build:cached
 
 These commands do not build the Windows x64 native addon or its manifest.
 Windows workflows that need native controls require the extra step in
-[Windows source checkouts](https://github.com/morluto/rea/blob/main/CONTRIBUTING.md#windows-source-checkouts).
+[Windows source checkouts](https://github.com/trufae/r2rea/blob/main/CONTRIBUTING.md#windows-source-checkouts).
 
 On hosts where Turborepo does not ship a binary (such as FreeBSD), run
 `npm run build:direct` instead of `npm run build:cached` (and after `git pull`).
-See [FreeBSD and other non-Turborepo source checkouts](https://github.com/morluto/rea/blob/main/CONTRIBUTING.md#freebsd-and-other-non-turborepo-source-checkouts)
+See [FreeBSD and other non-Turborepo source checkouts](https://github.com/trufae/r2rea/blob/main/CONTRIBUTING.md#freebsd-and-other-non-turborepo-source-checkouts)
 for the produced artifacts and available checks.
 
 Then run `npm link` once in the checkout to put its `rea` on your `PATH`, or,
@@ -720,8 +720,8 @@ wherever these docs say `rea …`, run
 `node /absolute/path/to/rea/scripts/rea.mjs …`. Setup run this way registers
 the checkout's `scripts/rea.mjs` with your agents.
 
-Avoid `npx rea-agents` from inside this checkout. Its package name is
-`rea-agents`, so npm can select the checkout, including when the requested
+Avoid `npx r2rea` from inside this checkout. Its package name is
+`r2rea`, so npm can select the checkout, including when the requested
 version matches it. If the checkout's `rea` command is unavailable, the launch
 fails. Use the linked `rea` or
 `node /absolute/path/to/rea/scripts/rea.mjs` forms above. Run setup through
@@ -732,10 +732,10 @@ checkout's skill changed, refresh each installed copy before restarting its
 agent. For example, preview and review the Claude Code skill changes:
 
 ```bash
-rea setup --skill-client claude_code --dry-run --json
+r2rea setup --skill-client claude_code --dry-run --json
 ```
 
-Then apply the reviewed changes with `rea setup --skill-client claude_code --yes --json`.
+Then apply the reviewed changes with `r2rea setup --skill-client claude_code --yes --json`.
 Substitute the relevant skill client; use the checkout's
 `node /absolute/path/to/rea/scripts/rea.mjs` form if `rea` is not linked. For desktop builds, also pack the [build computer's runtime
 archive](../desktop-build-computer.md#requirements) again.
@@ -743,12 +743,12 @@ archive](../desktop-build-computer.md#requirements) again.
 ## Skill-only installation
 
 ```bash
-npx skills add morluto/rea --skill reverse-engineer-anything
+npx skills add trufae/r2rea --skill reverse-engineer-anything
 ```
 
 This installs agent instructions and bundled references, not REA MCP
 registration or analysis engines. Follow the skill's
-[conditional connection guide](https://github.com/morluto/rea/blob/main/.agents/skills/reverse-engineer-anything/SKILL.md#connect-only-when-needed).
+[conditional connection guide](https://github.com/trufae/r2rea/blob/main/.agents/skills/reverse-engineer-anything/SKILL.md#connect-only-when-needed).
 Working tools can be used immediately. If tools are missing, inspect the current
 client's registration with `doctor --client codex --json` (substitute its client
 ID), then plan repairs with `setup --client codex --dry-run --json`. Show and
@@ -762,7 +762,7 @@ and the release boundary above. Static JavaScript CLI inspection can proceed
 while MCP is unavailable:
 
 ```bash
-npx -y rea-agents@latest analyze-javascript-application /absolute/path/to/app --json
+npx -y r2rea@latest analyze-javascript-application /absolute/path/to/app --json
 ```
 
 It returns the complete Evidence record directly and requires no native engine.
@@ -823,8 +823,8 @@ hosted connector; see [its configuration](client-configuration.md#other-client-s
 
 Some clients require a minimum release.
 `droid`, `dsh`, `kimi`, `qoder`, `trae`, `workbuddy` and `zcode` require
-`rea-agents@6.5.0` or later. `freebuff` requires 6.8.0 or later; older releases
-reject `rea setup --client freebuff` as an unsupported client. `lm_studio`
+`r2rea@6.5.0` or later. `freebuff` requires 6.8.0 or later; older releases
+reject `r2rea setup --client freebuff` as an unsupported client. `lm_studio`
 requires a release after 6.8.0. `cline_vscode`, `cline_vscode_insiders`,
 `cline_vscodium`, `cline_cursor`, `cline_windsurf`, `kiro`, `mastracode`, `zed`,
 `amp`, `mcporter`, `fx`, `junie`, `goose` and `kilo` require a release after
@@ -837,19 +837,19 @@ configuration paths, profiles, trust policies, and schema-limit workarounds.
 
 ### Mistral Vibe CLI
 
-`rea setup --client vibe` manages a named `[[mcp_servers]]` stdio entry in
+`r2rea setup --client vibe` manages a named `[[mcp_servers]]` stdio entry in
 `~/.vibe/config.toml` (or `$VIBE_HOME/config.toml`). To register REA manually
 when `rea` is on `PATH`:
 
 ```bash
-vibe mcp add rea --transport stdio --command rea --arg mcp
+vibe mcp add r2rea --transport stdio --command r2rea --arg mcp
 ```
 
 Setup writes user-level configuration only (not project `.vibe/config.toml` or
 remote admin configuration). When `enable_mcp = false` is set in `config.toml`
 (or `VIBE_ENABLE_MCP` disables MCP), Vibe blocks MCP tools and native
 registration commands; setup refuses to report a usable registration and
-`rea doctor` explains why it is unavailable. See
+`r2rea doctor` explains why it is unavailable. See
 [Mistral Vibe CLI configuration](client-configuration.md#mistral-vibe-cli) for
 details and limits.
 
@@ -892,10 +892,10 @@ above. Install REA and Hopper in that container, give it access to the files you
 want to analyze, and configure your agent to launch REA there. Verify installation
 and analysis before relying on that workflow.
 
-`rea doctor` checks health; it does not offer to install Hopper. Run `rea setup`
+`r2rea doctor` checks health; it does not offer to install Hopper. Run `r2rea setup`
 for installation. Setup cannot prompt when its output is redirected or during a
 container image build. To approve Hopper installation without prompts, run
-`rea setup --yes --install-hopper`.
+`r2rea setup --yes --install-hopper`.
 
 If a Hopper request fails on macOS or Linux, the setup result's `download`
 field names the request (`release_feed`, `package` or `public_key`), its `url`,
@@ -1007,11 +1007,11 @@ desktop display. Unattended package-manager access requires
 mount, REA first verifies the conflict and then uses an unprivileged user and
 mount namespace with a private mode-1777 tmpfs over that directory only. The
 host mount and the rest of `/tmp` remain unchanged; this fallback never invokes
-`sudo`. `rea doctor --provider hopper --json` reports the selected
+`sudo`. `r2rea doctor --provider hopper --json` reports the selected
 strategy and both host and effective mount facts.
 
 You do not need to start a separate `Xvfb :99` server. REA starts and manages its
-own display. After installation, run `rea doctor --provider hopper --json` and
+own display. After installation, run `r2rea doctor --provider hopper --json` and
 check `hopper-demo-runtime` for display and Python problems. Setup also runs these
 health checks: installing the package is only one step toward a working provider.
 
@@ -1028,7 +1028,7 @@ APT resolves the concrete package (for example, `libpython3.12t64` on Ubuntu
 24.04). Doctor includes these fresh observations in the `embedded_python`
 details of its `hopper-demo-runtime` check, alongside the private-display
 diagnostic. Failed inspections remain unknown rather than proving a library
-absent. Run `rea setup --yes --install-hopper` to repair a supported install.
+absent. Run `r2rea setup --yes --install-hopper` to repair a supported install.
 This prerequisite check does not launch the bridge or validate a custom Python
 interpreter configured inside Hopper; that interpreter needs its own matching
 shared runtime. Custom installation prefixes or shared-library ABIs require
@@ -1041,7 +1041,7 @@ registrations and skill, then reports `needs_human` with the Hopper failure. On
 Arch Linux and CachyOS, the unversioned compatibility package `zlib-ng-compat`
 may conflict with Hopper's versioned `zlib` dependency. Resolve the package
 conflict yourself, install Hopper's official package manually, or use another
-provider such as Ghidra; rerun `rea setup` after installing Hopper.
+provider such as Ghidra; rerun `r2rea setup` after installing Hopper.
 
 If setup cannot finish releasing its resources, a normally returned structured
 result reports `needs_human` and includes `cleanup.reason` with the identified
@@ -1077,9 +1077,9 @@ sessions before removing that recovery directory and retrying.
 ### Launcher paths and troubleshooting
 
 On macOS, REA checks executable Hopper launchers in this order: the canonical
-system application, the canonical application installed by `rea setup` under
+system application, the canonical application installed by `r2rea setup` under
 `~/Applications`, then other `Hopper*.app` bundles in `/Applications` and
-`~/Applications`. The Homebrew cask location is an optional `rea doctor`
+`~/Applications`. The Homebrew cask location is an optional `r2rea doctor`
 diagnostic; to use a Homebrew-installed launcher for CLI/MCP startup, set
 `HOPPER_LAUNCHER_PATH` to the path reported by doctor. REA does not run Homebrew
 while loading runtime configuration.
@@ -1088,13 +1088,13 @@ and skips directories.
 On Linux, it prefers executable `/opt/hopper/bin/Hopper`, then executable
 `~/.local/share/rea/hopper/bin/Hopper`, followed by `/opt/hopper-v4/bin/hopper`
 and `/usr/bin/hopper`; if none exists, `/opt/hopper/bin/Hopper` remains the
-diagnostic fallback. `rea doctor` checks only the current platform's candidates, in the
+diagnostic fallback. `r2rea doctor` checks only the current platform's candidates, in the
 same order; other platforms have no automatic candidates.
 `HOPPER_LAUNCHER_PATH` overrides those choices:
 
 ```bash
 export HOPPER_LAUNCHER_PATH=/absolute/path/to/Hopper
-rea doctor --provider hopper --json
+r2rea doctor --provider hopper --json
 ```
 
 Hopper startup allows 120,000 ms for launch, initial analysis, and authenticated
@@ -1170,7 +1170,7 @@ retained-resource guidance below before reopening the target.
 On macOS, Hopper embeds no Python. It runs REA's bridge bootstrap with the
 library named by its `PythonPath` user default, or with a framework it finds
 itself. Without one, Hopper logs `Cannot execute Python script` or shows `Python
-is Unavailable`, and REA reports a startup timeout. `rea doctor` reports a
+is Unavailable`, and REA reports a startup timeout. `r2rea doctor` reports a
 `hopper-python` check on macOS:
 
 - `config_drift`, failing: `PythonPath` names a missing path, or a file that is
@@ -1198,8 +1198,8 @@ Launcher aliases are resolved before the bundle is identified. Hopper's full
 search order is not observed, so the interpreter it will load stays `unknown`.
 To choose one, quit Hopper and run
 `defaults write <Hopper bundle identifier> PythonPath <path to the Python library>`,
-then rerun `rea doctor --provider hopper`. See
-[#7954](https://github.com/morluto/rea/issues/7954).
+then rerun `r2rea doctor --provider hopper`. See
+[#7954](https://github.com/trufae/r2rea/issues/7954).
 
 On macOS, Hopper can show an `Executing Python Script...` overlay while the REA
 bridge serves an active MCP connection. Long-lived MCP clients can keep that
@@ -1305,7 +1305,7 @@ starting an unattended job. Ephemeral macOS runners therefore need a
 pre-provisioned user session or a deliberate interactive bootstrap step.
 
 When Hopper cannot start in CI, run
-`rea doctor --provider hopper --json` in the failing runner.
+`r2rea doctor --provider hopper --json` in the failing runner.
 Structured failures distinguish private-display dependencies, an unsupported
 demo dialog or build, process-ownership conflicts, and an early lifecycle exit.
 Once launcher authentication succeeds, an absent first-run dialog is reported as
@@ -1442,8 +1442,8 @@ Extract Ghidra and install the JDK outside REA, then export absolute paths:
 ```bash
 export GHIDRA_INSTALL_DIR=/absolute/path/to/ghidra_12.2_PUBLIC
 export JAVA_HOME=/absolute/path/to/jdk-25 # optional if java/javac are on PATH
-rea doctor --json
-rea setup
+r2rea doctor --json
+r2rea setup
 ```
 
 On macOS, [Homebrew OpenJDK is keg-only](https://formulae.brew.sh/formula/openjdk)
@@ -1473,18 +1473,18 @@ On Windows, configure the existing installation in PowerShell:
 ```powershell
 $env:GHIDRA_INSTALL_DIR = "C:\tools\ghidra_12.2_PUBLIC"
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-25"
-rea doctor --json
-rea providers --json
+r2rea doctor --json
+r2rea providers --json
 ```
 
-`rea setup` can configure supported Windows agents and install the bundled
+`r2rea setup` can configure supported Windows agents and install the bundled
 REA skill after approval. Managed registrations use the absolute selected Node or
 Bun runtime and REA entry script, including when setup ran through a package runner. Hopper
 installation remains unavailable on Windows. Setup never installs Ghidra,
 Java, or Python. It preserves valid detected Ghidra/JDK settings in agent
 registrations. See [Windows Ghidra P0](../providers/windows-ghidra-p0.md) for provider diagnostics.
 
-`rea mcp add` registers the selected server launcher directly in client settings.
+`r2rea mcp add` registers the selected server launcher directly in client settings.
 It does not acquire a package or start the server. Omit `--command` to register
 the runtime and REA entrypoint currently executing the CLI. Use `--agent` to
 select clients; repeat it for a mixed selection. With no selection, REA uses
@@ -1500,7 +1500,7 @@ the file and creates no new backup. The result reports exact
 unchanged, failed or not-started outcomes. A partial failure returns a nonzero
 status while retaining successful client outcomes and recovery paths.
 
-User-level registration for a client that `rea setup` also supports uses that
+User-level registration for a client that `r2rea setup` also supports uses that
 client's setup definition, so the same native read rules apply, and doctor,
 update and uninstall inspect, refresh and remove what it wrote. For Kilo Code
 that is the last user-scope file Kilo loads (its config root, `KILO_CONFIG`,
@@ -1516,17 +1516,17 @@ workspace settings exclude `rea`, leave it off a nonempty allowlist, or define
 a different `rea` entry with higher precedence. On Windows, registration refuses
 to write a Claude Desktop MSIX configuration the running app could overwrite,
 or any file this process's MSIX AppData redirection would divert.
-Because `rea mcp add` writes without an approval step, after it changes Claude
+Because `r2rea mcp add` writes without an approval step, after it changes Claude
 Desktop's configuration it prints a notice on stderr: a running Claude Desktop
 can rewrite the file from memory and drop the registration, so quit it fully,
-rerun `rea mcp add`, then start it again. The JSON report is unchanged.
+rerun `r2rea mcp add`, then start it again. The JSON report is unchanged.
 fx registration follows `FX_HOME` and fails without writing when fx would
 refuse its value or when it contains `.` or `..` segments, which could name the
 home folder.
 
 `--no-global` writes only project-level settings. A selection containing Amp or
 another client without project storage fails before any writes; select those
-clients in a separate global registration. Managed `rea setup` remains available
+clients in a separate global registration. Managed `r2rea setup` remains available
 for its supported clients and additional setup tasks. Registration preserves
 Windows launcher paths and arguments as data. Windows ACL privacy cannot be
 verified through POSIX mode bits; Fx results distinguish requested Windows modes
@@ -1652,7 +1652,7 @@ by that server.
 For a CLI retry with an example 30-minute allowance:
 
 ```sh
-REA_GHIDRA_STARTUP_TIMEOUT_MS=1800000 rea analyze /absolute/path/to/app.exe --provider ghidra --json
+REA_GHIDRA_STARTUP_TIMEOUT_MS=1800000 r2rea analyze /absolute/path/to/app.exe --provider ghidra --json
 ```
 
 For MCP, update the runtime setting and resolve any retained cleanup before the
@@ -1716,7 +1716,7 @@ value for newly accepted operations on the existing Program; explicit `null`
 removes the deadline. A transient timeout remains uncached so the same function
 can be retried after an update. See the
 [analysis settings and recovery](../reference/limits-and-recovery.md#runtime-settings-through-mcp).
-Codex/Kimi registrations derived by `rea setup` add the selected launch value
+Codex/Kimi registrations derived by `r2rea setup` add the selected launch value
 to the tool deadline as a single-decompile estimate; a runtime update does not
 change that registration. A bulk call can need that limit for
 every attempted function plus listing and file work; select the client deadline
@@ -1727,12 +1727,12 @@ pseudocode is never treated as original source or Hopper-equivalent text.
 
 ### Missing macOS native decompiler
 
-If `rea doctor --json` reports `native_decompiler` as missing on macOS x64 or
+If `r2rea doctor --json` reports `native_decompiler` as missing on macOS x64 or
 arm64, the official release archive does not ship a macOS decompiler. Ghidra
 12.2's `ghidra_12.2_PUBLIC_20261016.zip` includes only `os/linux_x86_64` and
 `os/win_x86_64`, the same gap tracked in
-[#7018](https://github.com/morluto/rea/issues/7018) and
-[#7019](https://github.com/morluto/rea/issues/7019). The archive includes the
+[#7018](https://github.com/trufae/r2rea/issues/7018) and
+[#7019](https://github.com/trufae/r2rea/issues/7019). The archive includes the
 decompiler source. For Ghidra 12.2, you can build the executable manually with
 an existing Xcode Command Line Tools installation, `make`, and `bison`:
 
@@ -1743,7 +1743,7 @@ decompiler_dir="$GHIDRA_INSTALL_DIR/Ghidra/Features/Decompiler/os/mac_x86_64"
 mkdir -p "$decompiler_dir"
 test ! -e "$decompiler_dir/decompile" && test ! -L "$decompiler_dir/decompile" &&
   install -m 755 ghidra_opt "$decompiler_dir/decompile"
-rea doctor --json
+r2rea doctor --json
 ```
 
 The copy step requires the destination to be absent and preserves an existing
@@ -1770,13 +1770,13 @@ decompiler_dir="$GHIDRA_INSTALL_DIR/Ghidra/Features/Decompiler/os/mac_arm_64"
 mkdir -p "$decompiler_dir"
 test ! -e "$decompiler_dir/decompile" && test ! -L "$decompiler_dir/decompile" &&
   install -m 755 ghidra_opt "$decompiler_dir/decompile"
-rea doctor --json
+r2rea doctor --json
 ```
 
 Verified on Ghidra 12.2 on macOS 26.3 arm64 with Apple clang 21: the build
 produced a Mach-O arm64 `ghidra_opt`, the doctor check
 `ghidra-native_decompiler` turned healthy with "reports mach-o arm64, which
-matches darwin/arm64", and `rea decompile` on an arm64 Mach-O returned
+matches darwin/arm64", and `r2rea decompile` on an arm64 Mach-O returned
 decompiled C through the headless provider. The JDK is not needed for the make
 step, only for the Ghidra provider. The Darwin block also sets
 `ADDITIONAL_FLAGS=-mmacosx-version-min=10.6 -w`, which Apple clang 21 accepts.
@@ -1789,7 +1789,7 @@ On Linux/macOS, opt in with an absolute storage directory:
 
 ```bash
 export REA_GHIDRA_CHECKPOINT_DIR=/absolute/rea-checkpoints
-rea decompile /absolute/target/app --procedure entry --provider ghidra --json
+r2rea decompile /absolute/target/app --procedure entry --provider ghidra --json
 ```
 
 Use the same setting in the MCP server environment. CLI and MCP share the
@@ -1859,7 +1859,7 @@ not change it and `inspect_analysis_settings` does not list it. The busy
 refusal names the control, the value applied, whether it came from the default
 or the launch environment, and the range, and reports them as an environment
 `details.limit`. An empty, malformed or out-of-range value does not fall back
-to the default: `rea doctor` and registration validation report it, REA still
+to the default: `r2rea doctor` and registration validation report it, REA still
 starts, and a checkpointed Ghidra session refuses to open with
 `configuration_invalid` until it is corrected. Sessions without a checkpoint
 never apply the wait. The control lengthens only this session's wait; it does
@@ -1946,11 +1946,11 @@ opens its own read-only project copy; it does not import the packed program.
 export REA_ANALYSIS_PROVIDER=ghidra
 export REA_GHIDRA_PROJECT_PATH=/absolute/projects/app-analysis.gpr
 export REA_GHIDRA_PROGRAM_NAME=app
-rea decompile /absolute/target/app --procedure entry --provider ghidra --json
+r2rea decompile /absolute/target/app --procedure entry --provider ghidra --json
 ```
 
 Set the same variables in the MCP server environment and restart/reconnect;
-`open_binary` still selects the original target file. `rea setup` retains these
+`open_binary` still selects the original target file. `r2rea setup` retains these
 explicit settings in a saved registration. Fresh import remains the default
 when the project setting is absent. This route supports native ELF, PE and
 Mach-O programs on POSIX without provider-pinned import preparation; Windows,
@@ -2263,7 +2263,7 @@ generator also pins CLI recovery commands to the same version.
 
 The repository's single-plugin marketplaces are declared in
 `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json`.
-Both select an exact `rea-agents` npm version instead of mutable source-checkout
+Both select an exact `r2rea` npm version instead of mutable source-checkout
 contents. Release Please updates their selectors alongside the plugin manifests.
 Claude Code and Codex do not need plugin-only publication or generated skill
 files committed to Git. The Cursor Marketplace plugin is the exception in
@@ -2282,32 +2282,32 @@ A source plugin uses the locally built runtime and generated skill; rebuild afte
 source changes. Missing builds and mismatched version pins fail with an actionable
 error. The authored `.agents/skills/` tree is not the plugin's shipped skill layout.
 Windows source workflows that need native controls still require the
-[Windows source-checkout build](https://github.com/morluto/rea/blob/main/native/windows/README.md#build).
+[Windows source-checkout build](https://github.com/trufae/r2rea/blob/main/native/windows/README.md#build).
 
 In Claude Code:
 
 ```text
-/plugin marketplace add morluto/rea
+/plugin marketplace add trufae/r2rea
 /plugin install rea@rea
 ```
 
 In Codex CLI, add the marketplace and install REA:
 
 ```bash
-codex plugin marketplace add morluto/rea
+codex plugin marketplace add trufae/r2rea
 codex plugin add rea@rea
 ```
 
 Each release updates both manifest versions and their pinned server version
 together, which is when installed copies refresh the bundled skill and move to
-the new server. A plugin does not run `rea setup`, so provider
+the new server. A plugin does not run `r2rea setup`, so provider
 configuration still follows the sections above. Use the plugin or a
-`rea setup` registration for a client, not both, to avoid two `rea` servers.
+`r2rea setup` registration for a client, not both, to avoid two `rea` servers.
 
-`rea doctor` does not see plugin-owned state. Its client and skill checks read
-only the registrations and skill locations that `rea setup` manages, so for a
-plugin-only install `rea doctor --client <id>` and `rea doctor --skill` report
-`missing` and recommend `rea setup`. Do not follow that remediation. Check the
+`r2rea doctor` does not see plugin-owned state. Its client and skill checks read
+only the registrations and skill locations that `r2rea setup` manages, so for a
+plugin-only install `r2rea doctor --client <id>` and `r2rea doctor --skill` report
+`missing` and recommend `r2rea setup`. Do not follow that remediation. Check the
 plugin with the client instead (`claude plugin list` and `/mcp` in Claude
 Code, `codex plugin list` in Codex, Cursor's plugin settings for a Marketplace
 install).
@@ -2323,7 +2323,7 @@ terminal, use the package runner at the version the plugin pins:
 <!-- x-release-please-start-version -->
 
 ```bash
-npx -y rea-agents@7.0.0 doctor --provider ghidra --json
+npx -y r2rea@7.0.0 doctor --provider ghidra --json
 ```
 
 <!-- x-release-please-end -->
@@ -2354,9 +2354,9 @@ therefore runs the published package instead of a local build:
 ```json
 {
   "mcpServers": {
-    "rea": {
+    "r2rea": {
       "command": "npx",
-      "args": ["-y", "rea-agents@7.0.0", "mcp"]
+      "args": ["-y", "r2rea@7.0.0", "mcp"]
     }
   }
 }
@@ -2367,25 +2367,25 @@ therefore runs the published package instead of a local build:
 Release Please updates that pin with `.cursor-plugin/plugin.json` and
 `package.json`. The skill text can describe capabilities newer than the pinned
 server until the next release; follow the connected server's tool list. The
-same pin is what `rea doctor --provider <id>` should use when you inspect an
+same pin is what `r2rea doctor --provider <id>` should use when you inspect an
 engine from a terminal, as shown above.
 
 A Marketplace install gives you:
 
 - the `reverse-engineer-anything` skill and its references
-- an `rea` MCP server launched with `npx -y rea-agents@<pinned version> mcp`
+- an `rea` MCP server launched with `npx -y r2rea@<pinned version> mcp`
   (Cursor shows it as `plugin-rea-rea`)
 - the shared plugin logo at `assets/rea-plugin.png`
 
 It does not install analysis engines, put `rea` on `PATH`, or write
-`~/.cursor/mcp.json`. `rea setup --client cursor` remains the direct
+`~/.cursor/mcp.json`. `r2rea setup --client cursor` remains the direct
 registration path and still writes that file plus the setup-owned skill. Use
 the Marketplace plugin or that registration, not both, so Cursor does not
 start two `rea` servers.
 
 Node.js and npm must be available to Cursor. The plugin does not install them.
 Restart Cursor after the plugin is listed. If tools stay missing, read the
-plugin server's launch error. `rea doctor --client cursor` does not see
+plugin server's launch error. `r2rea doctor --client cursor` does not see
 Marketplace state and can report `missing`; do not run setup to repair a
 plugin-only install.
 
@@ -2395,15 +2395,15 @@ This repository change does not submit the plugin.
 
 ## MCP Registry
 
-REA is published in the official MCP Registry as `io.github.morluto/rea`. Registry
-clients can discover the server and install the existing public `rea-agents` npm
+REA is published in the official MCP Registry as `io.github.trufae/r2rea`. Registry
+clients can discover the server and install the existing public `r2rea` npm
 package; the Registry entry does not introduce a second distribution artifact.
 
-For a client that supports Registry discovery, search for `io.github.morluto/rea`
+For a client that supports Registry discovery, search for `io.github.trufae/r2rea`
 and select the npm package. The published metadata launches the existing stdio
 server through `npx` with the `mcp` command.
 
-For supported clients, prefer `rea setup`: it records the absolute JavaScript
+For supported clients, prefer `r2rea setup`: it records the absolute JavaScript
 runtime and entry script of the REA installation performing setup. Client starts
 then use that installation directly, keeping the client's working directory
 without running npm or Bun package resolution there. Registry clients control
@@ -2415,7 +2415,7 @@ installation (use the command shown in a setup dry-run):
 ```json
 {
   "mcpServers": {
-    "rea": {
+    "r2rea": {
       "command": "/absolute/path/to/node",
       "args": ["/absolute/path/to/rea/scripts/rea.mjs", "mcp"]
     }
@@ -2433,9 +2433,9 @@ makes startup fail; it does not download or resolve another package. Changing
 package requests, cache roots, or runtimes selects a different installation. Doctor
 reports a registration of another installation as owned but stale, and setup
 refreshes it with a backup, when its script still resolves to the CLI script that
-an installed `node_modules/rea-agents/package.json` names. When npm has removed
-the npx cache entry that `npx rea-agents setup` saved, doctor reports the
-registration as owned but stale, and `npx rea-agents@latest setup` replaces it
+an installed `node_modules/r2rea/package.json` names. When npm has removed
+the npx cache entry that `npx r2rea setup` saved, doctor reports the
+registration as owned but stale, and `npx r2rea@latest setup` replaces it
 with a backup. Other removed installations leave ownership unknown: restore the
 same installation first or manually remove the confirmed REA registration before
 running setup again. A global installation provides a more durable path.
@@ -2450,7 +2450,7 @@ REA cannot validate package acquisition that happens before its entrypoint start
 To request the latest release explicitly, use:
 
 ```bash
-npx rea-agents@latest setup
+npx r2rea@latest setup
 ```
 
 REA runs the version npm selects. To update older agent registrations, run the
@@ -2461,21 +2461,21 @@ setup changes.
 For an intentional rollback, make the package request explicit:
 
 ```bash
-npm exec --yes --package=rea-agents@2.4.0 -- rea setup
+npm exec --yes --package=r2rea@2.4.0 -- r2rea setup
 ```
 
 Setup binds persistent MCP registrations to the installation that performed setup.
 Running current setup later migrates recognized legacy package-runner registrations
 through the normal reviewed setup transaction.
 
-With Bun, `bunx rea-agents setup` (or `bunx rea-agents@latest setup`) is the
+With Bun, `bunx r2rea setup` (or `bunx r2rea@latest setup`) is the
 equivalent acquisition entry point. Managed registrations use the selected Bun
 executable and REA entry script directly. Windows registrations likewise use
 absolute runtime and script paths, without a package-runner command shim.
 
 REA supports Node.js 22.x (>=22.23.4), 24.x (>=24.22.1), and 26.12.1+. Node.js 23, 25, earlier 26.x releases, and prereleases are unsupported. It uses the npm already paired with that runtime and never upgrades Node.js, npm, or Homebrew.
 
-When REA runs on Bun, the `rea doctor` `node` check reports the Bun version and
+When REA runs on Bun, the `r2rea doctor` `node` check reports the Bun version and
 the Node.js compatibility version Bun declares, and passes when that
 compatibility version is in the supported range. Bun does not enforce the V8
 heap flags REA gives its owned helper processes, so Evidence that reports those
@@ -2487,25 +2487,25 @@ the matching bundled Windows native artifact; an artifact without the control
 refuses to start the helper rather than running it unlimited. CI tests Node.js
 only.
 
-Running `npm install rea-agents` without `--global` installs the executable only
+Running `npm install r2rea` without `--global` installs the executable only
 in the current project's `node_modules/.bin`; it does not make `rea` available
 on the shell `PATH`. Use the setup command above for the guided setup
-journey, `npx -y rea-agents@latest` for unattended one-off commands, or install globally
-with `npm install --global rea-agents` for a shell-visible `rea` command.
+journey, `npx -y r2rea@latest` for unattended one-off commands, or install globally
+with `npm install --global r2rea` for a shell-visible `rea` command.
 
 For many concurrent agent sessions, run setup directly from a global installation
 to avoid keeping a separate npm launcher process for each MCP connection:
 
 ```bash
-npm install --global rea-agents
-rea setup
+npm install --global r2rea
+r2rea setup
 ```
 
 Review the plan, approve the selected client changes, then restart those clients.
 This registers the installed entrypoint directly; installing the global package
 alone does not replace existing `npx` registrations. Each client still has its own
 REA process and analysis state. Direct registrations follow the installed CLI;
-use `rea update` to update it. Running setup through `npx` again selects the
+use `r2rea update` to update it. Running setup through `npx` again selects the
 installation that executes setup, potentially in npm's temporary package cache;
 retain that cache entry for as long as the registration uses it.
 
@@ -2515,12 +2515,12 @@ An `npx` launch can inspect the caller's npm project before executing REA. For
 example, a direct dependency whose override conflicts with its declared spec
 can cause npm's `EOVERRIDE`, even when the requested REA package is already
 cached. This is a package-runner failure: REA has not started and cannot return
-an MCP error. [#3690](https://github.com/morluto/rea/issues/3690) reproduced it
+an MCP error. [#3690](https://github.com/trufae/r2rea/issues/3690) reproduced it
 outside OpenCode as well as through that client's workspace-default launch.
 
 Use the direct global-installation setup flow above to replace the affected
 package-runner registration, then restart the client. If REA is already installed
-globally, run that installed `rea setup --client <client-id> --dry-run`, review
+globally, run that installed `r2rea setup --client <client-id> --dry-run`, review
 the direct launcher in the plan, and apply the approved scope. Installing a
 global copy alone does not change an existing registration. Keep the client's
 working directory: changing it to bypass npm inspection can change the meaning
@@ -2535,7 +2535,7 @@ Replace the version to install a different release.
 
 ```bash
 rea_version=6.10.1
-curl -fsSL "https://raw.githubusercontent.com/morluto/rea/rea-agents-${rea_version}/install.sh" -o rea-install.sh &&
+curl -fsSL "https://raw.githubusercontent.com/trufae/r2rea/r2rea-${rea_version}/install.sh" -o rea-install.sh &&
   less rea-install.sh &&
   bash rea-install.sh --version "$rea_version"
 ```
@@ -2543,14 +2543,14 @@ curl -fsSL "https://raw.githubusercontent.com/morluto/rea/rea-agents-${rea_versi
 The tag selects the script revision. `--version` selects the npm package
 version. These commands do not verify a signature on the downloaded script. The
 script prints the version, runtime, npm command, and destination before
-installing. When a controlling terminal exists, it starts `rea setup`. Otherwise,
+installing. When a controlling terminal exists, it starts `r2rea setup`. Otherwise,
 it prints the command to run later.
 
 The default-branch URL tracks `main` and is not a pinned release. Use it only
 when that moving script is intentional:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/morluto/rea/main/install.sh |
+curl -fsSL https://raw.githubusercontent.com/trufae/r2rea/main/install.sh |
   bash -s -- --dry-run
 ```
 

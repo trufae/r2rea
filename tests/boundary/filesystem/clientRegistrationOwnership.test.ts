@@ -20,7 +20,7 @@ const ownedLauncher = [
 const codexSource = (invalid: string): string =>
   [
     'caller_root = "keep"',
-    "[mcp_servers.rea]",
+    "[mcp_servers.r2rea]",
     `command = "${ownedLauncher[0]}"`,
     `args = ${JSON.stringify(ownedLauncher.slice(1))}`,
     invalid,
@@ -61,7 +61,7 @@ it.each([
       caller_root: "keep",
       mcp: {
         servers: {
-          rea: {
+          r2rea: {
             type: "local",
             command: [...ownedLauncher],
             environment: { CALLER_SETTING: 42 },
@@ -128,7 +128,7 @@ it("removes the owned OpenCode launcher despite invalid transport", async () => 
     caller_root: "keep",
     mcp: {
       servers: {
-        rea: {
+        r2rea: {
           type: "remote",
           url: "https://caller.example/mcp",
           command: [...ownedLauncher],

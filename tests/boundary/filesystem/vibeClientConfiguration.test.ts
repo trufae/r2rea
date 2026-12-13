@@ -183,7 +183,7 @@ describe("Mistral Vibe CLI configuration boundary", () => {
         url: "https://api.mistral.ai/mcp",
       },
       {
-        name: "rea",
+        name: "r2rea",
         transport: "stdio",
         command: launcher[0],
         args: launcher.slice(1),
@@ -218,17 +218,17 @@ describe("Mistral Vibe CLI configuration boundary", () => {
     expect(parseClientToml(afterUninstall)).toEqual(parseClientToml(original));
   });
 
-  it("reports user-owned same-name rea collisions in setup, doctor, and uninstall", async () => {
+  it("reports user-owned same-name r2rea collisions in setup, doctor, and uninstall", async () => {
     const home = await createTestTempDirectory("rea-vibe-collision-");
     const vibeHome = join(home, ".vibe");
     const configPath = join(vibeHome, "config.toml");
     await mkdir(vibeHome, { recursive: true });
     const launcher = currentLauncher();
 
-    // Case 1: user-owned stdio server named "rea"
+    // Case 1: user-owned stdio server named "r2rea"
     const foreignStdio = [
       "[[mcp_servers]]",
-      'name = "rea"',
+      'name = "r2rea"',
       'transport = "stdio"',
       'command = "uvx"',
       'args = ["custom-rea-server"]',
@@ -268,10 +268,10 @@ describe("Mistral Vibe CLI configuration boundary", () => {
     ).toBe("retained");
     expect(await readFile(configPath, "utf8")).toBe(foreignStdio);
 
-    // Case 2: user-owned remote streamable-http entry named "rea"
+    // Case 2: user-owned remote streamable-http entry named "r2rea"
     const foreignRemote = [
       "[[mcp_servers]]",
-      'name = "rea"',
+      'name = "r2rea"',
       'transport = "streamable-http"',
       'url = "https://example.invalid/mcp"',
       "",
@@ -285,11 +285,11 @@ describe("Mistral Vibe CLI configuration boundary", () => {
     });
     expect(await readFile(configPath, "utf8")).toBe(foreignRemote);
 
-    // Case 3: duplicate "rea" rows where an earlier row is foreign and last row is REA-owned
+    // Case 3: duplicate "r2rea" rows where an earlier row is foreign and last row is REA-owned
     const shadowedForeign = [
       foreignStdio,
       "[[mcp_servers]]",
-      'name = "rea"',
+      'name = "r2rea"',
       'transport = "stdio"',
       `command = ${JSON.stringify(launcher[0])}`,
       `args = ${JSON.stringify(launcher.slice(1))}`,
@@ -318,11 +318,11 @@ describe("Mistral Vibe CLI configuration boundary", () => {
     });
     expect(await readFile(configPath, "utf8")).toBe(shadowedForeign);
 
-    // Case 4: duplicate "rea" rows where an earlier row has unknown ownership (remote) and last row is REA-owned
+    // Case 4: duplicate "r2rea" rows where an earlier row has unknown ownership (remote) and last row is REA-owned
     const shadowedUnknown = [
       foreignRemote,
       "[[mcp_servers]]",
-      'name = "rea"',
+      'name = "r2rea"',
       'transport = "stdio"',
       `command = ${JSON.stringify(launcher[0])}`,
       `args = ${JSON.stringify(launcher.slice(1))}`,
@@ -336,16 +336,16 @@ describe("Mistral Vibe CLI configuration boundary", () => {
       remediation: expect.stringContaining("unknown ownership"),
     });
 
-    // Case 5: duplicate REA-owned "rea" rows report stale in doctor and collapse cleanly on setup
+    // Case 5: duplicate REA-owned "r2rea" rows report stale in doctor and collapse cleanly on setup
     const duplicateOwned = [
       "[[mcp_servers]]",
-      'name = "rea"',
+      'name = "r2rea"',
       'transport = "stdio"',
       `command = ${JSON.stringify(launcher[0])}`,
       `args = ${JSON.stringify(launcher.slice(1))}`,
       "",
       "[[mcp_servers]]",
-      'name = "rea"',
+      'name = "r2rea"',
       'transport = "stdio"',
       `command = ${JSON.stringify(launcher[0])}`,
       `args = ${JSON.stringify(launcher.slice(1))}`,
@@ -356,7 +356,7 @@ describe("Mistral Vibe CLI configuration boundary", () => {
     expect(doctorDuplicateOwned).toMatchObject({
       state: "stale",
       command_identity: "owned",
-      remediation: expect.stringContaining('Multiple "rea" registrations'),
+      remediation: expect.stringContaining('Multiple "r2rea" registrations'),
     });
     expect(
       await configureClientConfiguration(client, {}, launcher),
@@ -377,7 +377,7 @@ describe("Mistral Vibe CLI configuration boundary", () => {
     await mkdir(vibeHome, { recursive: true });
     const { launcher, inspect, configure } = vibeProfile(home, env);
 
-    // Without a rea entry: setup refuses, doctor explains enable_mcp = false
+    // Without a r2rea entry: setup refuses, doctor explains enable_mcp = false
     const disabledWithoutRea = [
       "enable_mcp = false",
       'active_model = "devstral-2"',
@@ -402,13 +402,13 @@ describe("Mistral Vibe CLI configuration boundary", () => {
       remediation: expect.stringContaining("enable_mcp = false"),
     });
 
-    // With an existing owned rea entry: setup STILL refuses (never reports already_current)
+    // With an existing owned r2rea entry: setup STILL refuses (never reports already_current)
     // and doctor reports stale with enable_mcp = false explanation.
     const disabledWithRea = [
       "enable_mcp = false",
       "",
       "[[mcp_servers]]",
-      'name = "rea"',
+      'name = "r2rea"',
       'transport = "stdio"',
       `command = ${JSON.stringify(launcher[0])}`,
       `args = ${JSON.stringify(launcher.slice(1))}`,
@@ -450,12 +450,12 @@ describe("Mistral Vibe CLI configuration boundary", () => {
       remediation: expect.stringContaining("VIBE_ENABLE_MCP"),
     });
 
-    // Boolean enable_mcp = false still allows uninstall to remove an owned rea row
+    // Boolean enable_mcp = false still allows uninstall to remove an owned r2rea row
     const disabledWithOwned = [
       "enable_mcp = false",
       "",
       "[[mcp_servers]]",
-      'name = "rea"',
+      'name = "r2rea"',
       'transport = "stdio"',
       `command = ${JSON.stringify(launcher[0])}`,
       `args = ${JSON.stringify(launcher.slice(1))}`,
@@ -476,7 +476,7 @@ describe("Mistral Vibe CLI configuration boundary", () => {
       'enable_mcp = "false"',
       "",
       "[[mcp_servers]]",
-      'name = "rea"',
+      'name = "r2rea"',
       'transport = "stdio"',
       `command = ${JSON.stringify(launcher[0])}`,
       `args = ${JSON.stringify(launcher.slice(1))}`,
@@ -501,7 +501,7 @@ describe("Mistral Vibe CLI configuration boundary", () => {
     const vibeHome = join(home, ".vibe");
     const configPath = join(vibeHome, "config.toml");
     await mkdir(vibeHome, { recursive: true });
-    const malformed = '[[mcp_servers]\nname = "rea"\n';
+    const malformed = '[[mcp_servers]\nname = "r2rea"\n';
     await writeFile(configPath, malformed, "utf8");
 
     const client = vibeClientFor(home);

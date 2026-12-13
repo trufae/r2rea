@@ -50,7 +50,7 @@ export const confirmInteractiveSetup = async (
   // opens the rail when it is the first to render.
   if (!journey.introduced) {
     journey.introduced = true;
-    intro("REA setup", promptStreams);
+    intro("r2rea setup", promptStreams);
     writeLine(
       "│  Understand local apps and binaries from your terminal or agent.",
     );
@@ -113,7 +113,7 @@ export const renderSetupPlan = (
   remediation: string | undefined,
   closing: string,
 ): void => {
-  intro("REA setup plan", promptStreams);
+  intro("r2rea setup plan", promptStreams);
   renderPreflight(actions);
   // A known manual step belongs to the plan, as it does at approval.
   if (remediation !== undefined) {
@@ -132,7 +132,7 @@ export const renderInteractiveSetupResult = (
   if (result.status === "planned" || result.status === "cancelled") return;
   if (journey !== undefined && !journey.introduced) {
     journey.introduced = true;
-    intro("REA setup", promptStreams);
+    intro("r2rea setup", promptStreams);
   }
   if (result.status === "ready") {
     const { nextStep } = result;
@@ -167,12 +167,12 @@ const selectSetupActions = async (
       : await selectClients(clientStates, initial, signal);
     if (selectedClientIds === undefined) return undefined;
     if (selectedClientIds.length > 0 || clientStates.length === 0) break;
-    // An empty choice is valid, but it leaves every agent without REA.
+    // An empty choice is valid, but it leaves every agent without r2rea.
     const proceed = await confirm({
       ...promptStreams,
       ...(signal === undefined ? {} : { signal }),
       message:
-        "No agent selected, so your AI agent won't be able to use REA. Continue anyway?",
+        "No agent selected, so your AI agent won't be able to use r2rea. Continue anyway?",
       initialValue: false,
       active: "Yes, continue",
       inactive: "No, choose an agent",
@@ -192,7 +192,7 @@ const selectSetupActions = async (
         ...promptStreams,
         ...(signal === undefined ? {} : { signal }),
         message:
-          "Add REA's guide for AI agents that run REA from the terminal?",
+          "Add r2rea's guide for AI agents that run r2rea from the terminal?",
         initialValue: false,
         vertical: accessible,
       });
@@ -217,13 +217,13 @@ const selectSetupActions = async (
 
 const clientHint = (state: SetupClientState): string =>
   state.configured
-    ? "REA already configured · selected from existing configuration"
+    ? "r2rea already configured · selected from existing configuration"
     : state.client.configPathError !== undefined
       ? state.client.configPathError
       : state.status === "invalid"
         ? "Existing configuration needs repair before setup"
         : state.status === "foreign"
-          ? "Another program uses the name rea here · rename or remove it first"
+          ? "Another program uses the name r2rea here · rename or remove it first"
           : state.detected
             ? "Detected on this computer"
             : "Not detected · configuration is still available";
@@ -237,7 +237,7 @@ const selectClients = async (
   const selection = await multiselect({
     ...promptStreams,
     ...(signal === undefined ? {} : { signal }),
-    message: "Which agents should use REA?",
+    message: "Which agents should use r2rea?",
     options: states.map((state) => ({
       value: state.client.name,
       label: clientDisplayName(state.client.name),
@@ -297,7 +297,7 @@ const renderKeyboardHelp = (accessible: boolean): void => {
 
 const cliInvocation = (environment: Readonly<NodeJS.ProcessEnv>): string => {
   const runner = invokingPackageRunner(environment, HOST_PLATFORM.platform);
-  return runner === undefined ? "rea" : `${runner} rea-agents`;
+  return runner === undefined ? "r2rea" : `${runner} r2rea`;
 };
 
 const renderReadyCapabilities = (
@@ -308,8 +308,8 @@ const renderReadyCapabilities = (
   const readyClients = readySetupClients(result.clients, result.doctor);
   writeLine(
     readyClients.length > 0
-      ? `│  Agents that can use REA: ${humanList(readyClients.map(clientDisplayName))}`
-      : "│  No AI agent is connected to REA yet.",
+      ? `│  Agents that can use r2rea: ${humanList(readyClients.map(clientDisplayName))}`
+      : "│  No AI agent is connected to r2rea yet.",
   );
   const providers = readyProviders(result);
   if (providers.length > 0)
@@ -331,7 +331,7 @@ const readyNextStep = (
   environment: Readonly<NodeJS.ProcessEnv>,
 ): string =>
   nextStep.action === "connect_client"
-    ? `Next: to use REA from your AI agent, run \`${cliInvocation(environment)} setup\` again, make sure your agent is selected, then press Enter.`
+    ? `Next: to use r2rea from your AI agent, run \`${cliInvocation(environment)} setup\` again, make sure your agent is selected, then press Enter.`
     : `Next: ${nextStep.message}`;
 
 const readyProviders = (result: SetupResult): readonly string[] =>
@@ -374,17 +374,17 @@ const renderPreflight = (actions: readonly SetupAction[]): void => {
 const reviewTitle = (action: SetupAction): string => {
   switch (action.kind) {
     case "configure_client":
-      return `Connect REA to ${action.label}`;
+      return `Connect r2rea to ${action.label}`;
     case "install_skill":
       return action.id === "install_skill:claude_code"
-        ? "Add REA's guide for Claude Code"
-        : "Add REA's guide for your AI agents";
+        ? "Add r2rea's guide for Claude Code"
+        : "Add r2rea's guide for your AI agents";
     case "install_hopper":
       return "Install Hopper, a tool for analyzing compiled programs";
     case "install_agentenv":
       return `Install ${action.label}`;
     case "pack_build_runtime":
-      return "Create REA's build-computer archive";
+      return "Create r2rea's build-computer archive";
   }
 };
 
@@ -393,7 +393,7 @@ const reviewTarget = (action: SetupAction): string => {
     return `Changes ${action.target} (a backup is kept at ${action.backupPath})`;
   if (action.target === SYSTEM_PACKAGE_MANAGER_TARGET)
     return "Uses your system's package manager";
-  // An install can replace an existing copy, such as a changed REA guide.
+  // An install can replace an existing copy, such as a changed r2rea guide.
   switch (action.operation) {
     case "create":
       return `Adds ${action.target}`;

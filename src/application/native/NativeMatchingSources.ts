@@ -30,7 +30,7 @@ const INVENTORY_ROLE: MatchingSourceRole = {
   operations: ["list_procedures"],
   borrowable: true,
   remediationAction:
-    "Select complete list_procedures Evidence: MCP list_procedures, or CLI rea list-procedures <path> --json (or --detail summary --evidence_output <bundle> with --source_bundle). search_procedures results are filtered by their pattern and are not inventories.",
+    "Select complete list_procedures Evidence: MCP list_procedures, or CLI r2rea list-procedures <path> --json (or --detail summary --evidence_output <bundle> with --source_bundle). search_procedures results are filtered by their pattern and are not inventories.",
 };
 const OBSERVATION_ROLE: MatchingSourceRole = {
   operations: [

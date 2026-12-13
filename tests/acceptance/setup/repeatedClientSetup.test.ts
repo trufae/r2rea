@@ -99,12 +99,12 @@ cliTest(
     // the server key and the Codex deadlines are compared.
     const launcher = { command: launcherCommand, args: launcherArgs };
     const cursorServers = JSON.parse(cursor ?? "").mcpServers;
-    expect(Object.keys(cursorServers)).toEqual(["rea"]);
-    expect(cursorServers.rea).toMatchObject(launcher);
+    expect(Object.keys(cursorServers)).toEqual(["r2rea"]);
+    expect(cursorServers.r2rea).toMatchObject(launcher);
     const codexServers = parseToml(codex ?? "").mcp_servers;
-    expect(Object.keys(codexServers ?? {})).toEqual(["rea"]);
+    expect(Object.keys(codexServers ?? {})).toEqual(["r2rea"]);
     expect(codexServers).toMatchObject({
-      rea: { ...launcher, startup_timeout_sec: 30, tool_timeout_sec: 450 },
+      r2rea: { ...launcher, startup_timeout_sec: 30, tool_timeout_sec: 450 },
     });
     const repeated = await run(combined, "--yes");
     expect(repeated.exitCode, repeated.stdout).toBe(0);

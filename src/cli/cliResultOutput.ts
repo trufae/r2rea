@@ -88,7 +88,7 @@ const resultMeta = (metadata: CliResultOutputMetadata) => ({
 });
 
 /** CLI-only issue tracker URL appended to human-TTY refusal hints. */
-const CLI_ISSUE_REPORT_URL = "https://github.com/morluto/rea/issues";
+const CLI_ISSUE_REPORT_URL = "https://github.com/trufae/r2rea/issues";
 
 const ISSUE_HINT_ERROR_CODES: ReadonlySet<AnalysisErrorProjection["code"]> =
   new Set(["unsupported_target", "target_unavailable", "execution_failure"]);

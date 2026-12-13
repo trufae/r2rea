@@ -135,7 +135,7 @@ const parseBareKey = (
 
 /**
  * Parse a table header. Quoted segments stay one key, so `mcp_servers."rea.env"`
- * is not the dotted path `mcp_servers.rea.env`.
+ * is not the dotted path `mcp_servers.r2rea.env`.
  */
 export const parseTomlTableHeader = (
   line: string,

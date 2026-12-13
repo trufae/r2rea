@@ -46,11 +46,11 @@ import {
 import { MCP_SUBCOMMANDS } from "./mcpBuiltinCommands.js";
 import type { CliInstance } from "./types.js";
 
-/** The root page's description of REA. */
+/** The root page's description of r2rea. */
 export const CLI_DESCRIPTION =
   "Reverse engineer anything from your terminal or agent.";
 
-/** Global options REA defines beyond the standard output controls. */
+/** Global options r2rea defines beyond the standard output controls. */
 export const CLI_CUSTOM_GLOBAL_OPTIONS = z.object({
   timings: z
     .boolean()
@@ -61,11 +61,11 @@ export const CLI_CUSTOM_GLOBAL_OPTIONS = z.object({
 export const MCP_GROUP_DESCRIPTION = "Register as MCP server";
 export const COMPLETIONS_DESCRIPTION = "Generate shell completion script";
 
-/** REA's verified update command is the only CLI installation workflow. */
+/** r2rea's verified update command is the only CLI installation workflow. */
 export const CLI_UPDATE_REFUSAL = {
   code: "UPDATE_FAILED",
   message:
-    "Use 'rea update' to update the identified installation. The '--update' alias accepts only global output flags.",
+    "Use 'r2rea update' to update the identified installation. The '--update' alias accepts only global output flags.",
 } as const;
 
 /** Shells in the order the completions page lists them. */
@@ -134,7 +134,7 @@ const integrationIndex = (
       ? 1
       : -1;
 
-/** A document REA writes instead of running a command, and the status it ends with. */
+/** A document r2rea writes instead of running a command, and the status it ends with. */
 type DiscoveryAnswer =
   | {
       readonly kind: "text";
@@ -329,7 +329,7 @@ const retiredMcpAnswer = (
     {
       code: "MCP_MODE_REMOVED",
       message: text(
-        `Per-command --mcp has been removed. Use '${cli.name} mcp' to start REA's MCP server.`,
+        `Per-command --mcp has been removed. Use '${cli.name} mcp' to start r2rea's MCP server.`,
       ),
     },
     {
@@ -437,7 +437,7 @@ const discoveryAnswer = (
       );
     if (!help && command.length > completions + 2)
       return answer(
-        "Error (PARSE_ERROR): completions expects exactly one shell. Use 'rea completions --help' for usage.",
+        "Error (PARSE_ERROR): completions expects exactly one shell. Use 'r2rea completions --help' for usage.",
         1,
       );
     return help || shell === undefined

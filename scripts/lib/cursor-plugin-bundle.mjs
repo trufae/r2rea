@@ -13,7 +13,7 @@ const AUTHORED_SKILL_DIRECTORY = ".agents/skills/reverse-engineer-anything";
 const CURSOR_PLUGIN_SKILLS = ".cursor-plugin/skills";
 const CURSOR_PLUGIN_SKILL = "reverse-engineer-anything";
 const CURSOR_PLUGIN_LOGO = "assets/rea-plugin.png";
-const CURSOR_PLUGIN_REPOSITORY = "https://github.com/morluto/rea";
+const CURSOR_PLUGIN_REPOSITORY = "https://github.com/trufae/r2rea";
 const GENERATE_COMMAND = "node scripts/generate-cursor-plugin-skill.mjs";
 const INSTALL_LINK_MARKERS = ["install-mcp", "deeplink/mcp", "mcp-install"];
 
@@ -23,7 +23,7 @@ const failure = (code, detail) => {
   return error;
 };
 
-const cursorServerArgs = (version) => ["-y", `rea-agents@${version}`, "mcp"];
+const cursorServerArgs = (version) => ["-y", `r2rea@${version}`, "mcp"];
 
 /** Relative file inventory for one skill directory, in stable order. */
 const cursorPluginSkillPaths = async (directory, prefix = "") => {
@@ -88,7 +88,7 @@ export const cursorPluginBundleIssues = ({
 }) => {
   const issues = [];
   const add = (field) => issues.push({ field });
-  if (manifest?.name !== "rea") add("name");
+  if (manifest?.name !== "r2rea") add("name");
   if (manifest?.version !== packageVersion) add("version");
   if (!isNonemptyString(manifest?.description)) add("description");
   if (!isNonemptyString(manifest?.author?.name)) add("author.name");
@@ -104,7 +104,7 @@ export const cursorPluginBundleIssues = ({
   if (manifest?.logo !== CURSOR_PLUGIN_LOGO) add("logo");
   if (Object.hasOwn(manifest ?? {}, "mcpServers")) add("mcpServers");
   if (logoExists !== true) add("logo.file");
-  const server = mcp?.mcpServers?.rea;
+  const server = mcp?.mcpServers?.r2rea;
   if (
     server?.command !== "npx" ||
     JSON.stringify(server?.args) !==

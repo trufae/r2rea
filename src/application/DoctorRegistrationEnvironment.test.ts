@@ -33,7 +33,7 @@ const recordingHost = (overrides: Partial<DoctorHost>) => {
             client: "cursor",
             config_path: "/home/user/.cursor/mcp.json",
             command_identity: "owned",
-            command: ["/current/rea", "mcp"],
+            command: ["/current/r2rea", "mcp"],
             state: "aligned",
             remediation: null,
             provider_settings: {
@@ -135,8 +135,8 @@ it("compares a caller selection as setup spells it", async () => {
     join(home, ".claude.json"),
     JSON.stringify({
       mcpServers: {
-        rea: {
-          command: "/current/rea",
+        r2rea: {
+          command: "/current/r2rea",
           args: ["mcp"],
           env: {
             GHIDRA_INSTALL_DIR: "/opt/ghidra",
@@ -169,7 +169,7 @@ it("states each comparison result without a claim it did not establish", async (
             client: "cursor",
             config_path: "/cursor.json",
             command_identity: "owned",
-            command: ["/current/rea", "mcp"],
+            command: ["/current/r2rea", "mcp"],
             state: "aligned",
             remediation: null,
             provider_settings: {

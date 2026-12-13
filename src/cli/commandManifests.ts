@@ -64,7 +64,7 @@ const tableType = (property: JsonSchema | undefined): string => {
 const shape = (schema: z.ZodObject): Readonly<Record<string, z.ZodType>> =>
   schema.shape as Readonly<Record<string, z.ZodType>>;
 
-/** `rea <command> <required> [optional] <variadic...>`. */
+/** `r2rea <command> <required> [optional] <variadic...>`. */
 const signature = (cli: string, { name, definition }: CliCommandEntry) => {
   const base = `${cli} ${name}`;
   if (definition.args === undefined) return base;

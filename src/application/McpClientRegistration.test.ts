@@ -128,7 +128,7 @@ it("registers Cline CLI in the settings file selected by its environment", async
       await registerMcpClientOnHost(client, launcher, undefined, resources),
     ).toEqual(ok({ status: unchanged ? "unchanged" : "configured" }));
     expect(JSON.parse(await readFile(expected, "utf8"))).toMatchObject({
-      mcpServers: { rea: launcher },
+      mcpServers: { r2rea: launcher },
     });
   }
 });
@@ -406,7 +406,7 @@ describe("Selected argv and client metadata preservation", () => {
   it("preserves every peer and entry metadata while publishing exact argv with a private backup", async () => {
     const document = {
       "amp.mcpServers": {
-        rea: {
+        r2rea: {
           command: "old",
           args: ["old"],
           env: { KEEP: "value" },
@@ -429,7 +429,7 @@ describe("Selected argv and client metadata preservation", () => {
       ...document,
       "amp.mcpServers": {
         ...document["amp.mcpServers"],
-        rea: { ...document["amp.mcpServers"].rea, ...launcher },
+        r2rea: { ...document["amp.mcpServers"].r2rea, ...launcher },
       },
     });
     expect(await readFile(`${path}.rea.backup`, "utf8")).toBe(original);
@@ -456,14 +456,14 @@ describe("Selected argv and client metadata preservation", () => {
       ok({ status: "configured" }),
     );
     expect(JSON.parse(await readFile(path, "utf8"))).toEqual({
-      "amp.mcpServers": { rea: launcher },
+      "amp.mcpServers": { r2rea: launcher },
     });
-    const scalar = '{"amp.mcpServers":{"rea":false,"other":7}}';
+    const scalar = '{"amp.mcpServers":{"r2rea":false,"other":7}}';
     await writeFile(fixture.path, scalar);
     expect((await register(fixture.path, launcher)).ok).toBe(true);
     expect(
       JSON.parse(await readFile(fixture.path, "utf8"))["amp.mcpServers"],
-    ).toEqual({ rea: launcher, other: 7 });
+    ).toEqual({ r2rea: launcher, other: 7 });
     expect(await readFile(`${fixture.path}.rea.backup`, "utf8")).toBe(scalar);
   });
 
@@ -552,7 +552,7 @@ describe("Registration cancellation and mixed outcomes", () => {
       ),
     ).toBe(false);
     expect(JSON.parse(await readFile(path, "utf8"))).toEqual({
-      "amp.mcpServers": { rea: launcher },
+      "amp.mcpServers": { r2rea: launcher },
     });
     expect(await readdir(directory)).toEqual(["settings.json"]);
   });
@@ -628,7 +628,7 @@ describe("Registration cancellation with independent failures", () => {
     ]);
     expect(outcomes[1]).toMatchObject({ status: "not_started" });
     expect(JSON.parse(await readFile(first.path, "utf8"))).toEqual({
-      "amp.mcpServers": { rea: launcher },
+      "amp.mcpServers": { r2rea: launcher },
     });
     expect(await readFile(second.path, "utf8")).toBe("{}");
     close.mockRestore();
@@ -727,7 +727,7 @@ describe("Registration cancellation and sibling outcomes", () => {
       { status: "not_started" },
     ]);
     expect(
-      JSON.parse(await readFile(good.path, "utf8")).mcpServers.rea.command,
+      JSON.parse(await readFile(good.path, "utf8")).mcpServers.r2rea.command,
     ).toBe("next");
   });
 });
@@ -844,7 +844,7 @@ describe("Client registration publication recovery", () => {
       expect(resources.hasPending).toBe(false);
       expect(await readdir(first.directory)).toEqual(["settings.json"]);
       expect(
-        JSON.parse(await readFile(second.path, "utf8")).mcp.rea.command,
+        JSON.parse(await readFile(second.path, "utf8")).mcp.r2rea.command,
       ).toEqual([launcher.command, ...launcher.args]);
     } finally {
       close.mockRestore();
@@ -859,14 +859,14 @@ describe("Client registration publication recovery", () => {
     const result = await register(alias, launcher);
     expect(result.ok).toBe(true);
     expect(
-      JSON.parse(await readFile(path, "utf8"))["amp.mcpServers"].rea,
+      JSON.parse(await readFile(path, "utf8"))["amp.mcpServers"].r2rea,
     ).toEqual(launcher);
     expect(await readFile(alias, "utf8")).toBe(await readFile(path, "utf8"));
   });
 });
 
 it("refuses a semantic no-op when the admitted file was replaced with identical bytes", async () => {
-  const original = JSON.stringify({ "amp.mcpServers": { rea: launcher } });
+  const original = JSON.stringify({ "amp.mcpServers": { r2rea: launcher } });
   const { path } = await settingsFixture(original);
   const read = regularReads.readRegularFileTextSnapshot;
   let reads = 0;

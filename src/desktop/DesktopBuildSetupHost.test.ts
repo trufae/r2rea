@@ -153,7 +153,7 @@ it.skipIf(process.platform === "win32").each([
     const bin = join(root, "bin");
     const home = join(root, "home");
     const cache = join(root, "cache");
-    const owned = join(cache, "rea/build-computer");
+    const owned = join(cache, "r2rea/build-computer");
     await mkdir(bin);
     await mkdir(home);
     await mkdir(owned, { recursive: true });
@@ -169,9 +169,9 @@ it.skipIf(process.platform === "win32").each([
       join(home, ".claude.json"),
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             command: process.execPath,
-            args: ["/opt/rea/scripts/rea.mjs", "mcp"],
+            args: ["/opt/r2rea/scripts/rea.mjs", "mcp"],
             env: {
               REA_DOCKER_COMMAND: "/custom/docker",
               REA_BUILD_COMPUTER_REA_ARCHIVE: kept
@@ -237,9 +237,9 @@ it.skipIf(process.platform === "win32")(
       join(home, ".claude.json"),
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             command: process.execPath,
-            args: ["/opt/rea/scripts/rea.mjs", "mcp"],
+            args: ["/opt/r2rea/scripts/rea.mjs", "mcp"],
             env: {
               REA_DOCKER_COMMAND: "/custom/docker",
               REA_BUILD_COMPUTER_REA_ARCHIVE: "/srv/rea-mine.tar.xz",

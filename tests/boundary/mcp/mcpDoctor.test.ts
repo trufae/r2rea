@@ -294,7 +294,7 @@ describe("production MCP doctor", () => {
         checks: [{ name: "transport", ok: false }],
       },
       meta: {
-        command: "rea mcp doctor",
+        command: "r2rea mcp doctor",
         duration: expect.stringMatching(/^\d+ms$/u),
       },
     });
@@ -528,7 +528,7 @@ describe("production MCP doctor output", () => {
           ? {
               ok: false,
               error: { healthy: false },
-              meta: { command: "rea mcp doctor" },
+              meta: { command: "r2rea mcp doctor" },
             }
           : { healthy: false },
       });

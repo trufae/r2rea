@@ -191,7 +191,7 @@ it("stops uninstall and retains the backup read owner when its close fails", asy
     await configureClientConfiguration(client, {}, [
       "npx",
       "-y",
-      "rea-agents@6.6.0",
+      "r2rea@6.6.0",
       "mcp",
     ]),
   ).toMatchObject({ status: "configured" });
@@ -222,9 +222,9 @@ it("reports a completed uninstall edit while publication cleanup remains owned",
     "rea-uninstall-publication-close-",
   );
   const path = join(home, ".cursor", "mcp.json");
-  const cache = join(home, ".rea", "cache", "marker");
+  const cache = join(home, ".r2rea", "cache", "marker");
   const original =
-    '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.6.0","mcp"]},"peer":{}}}\n';
+    '{"mcpServers":{"r2rea":{"command":"npx","args":["-y","r2rea@6.6.0","mcp"]},"peer":{}}}\n';
   await mkdir(dirname(path), { recursive: true });
   await mkdir(dirname(cache), { recursive: true });
   await writeFile(path, original);
@@ -292,7 +292,7 @@ it.each(["owned registration", "shadowed duplicate"] as const)(
     if (scenario === "shadowed duplicate") {
       await writeFile(
         path,
-        '{"mcpServers":{"rea":{"command":"foreign-server","args":[]},"rea":{"command":"npx","args":["-y","rea-agents@6.6.0","mcp"]}}}',
+        '{"mcpServers":{"r2rea":{"command":"foreign-server","args":[]},"r2rea":{"command":"npx","args":["-y","r2rea@6.6.0","mcp"]}}}',
       );
     } else {
       await writeFile(path, '{"mcpServers":{"other":{"command":"other"}}}');
@@ -300,13 +300,13 @@ it.each(["owned registration", "shadowed duplicate"] as const)(
         await configureClientConfiguration(client, {}, [
           "npx",
           "-y",
-          "rea-agents@6.6.0",
+          "r2rea@6.6.0",
           "mcp",
         ]),
       ).toMatchObject({ status: "configured" });
     }
     const registration = await readFile(path, "utf8");
-    const marker = join(home, ".rea", "cache", "marker");
+    const marker = join(home, ".r2rea", "cache", "marker");
     await mkdir(dirname(marker), { recursive: true });
     await writeFile(marker, "managed data");
     const { release } = holdReadHandle(path, "held ownership read handle");
@@ -352,9 +352,9 @@ it("stops removal when a completed reread leaves its handle unreleased", async (
   await mkdir(dirname(client.configPath), { recursive: true });
   await writeFile(
     client.configPath,
-    '{"mcpServers":{"rea":{"command":"foreign-server","args":[]}}}',
+    '{"mcpServers":{"r2rea":{"command":"foreign-server","args":[]}}}',
   );
-  const marker = join(home, ".rea", "cache", "marker");
+  const marker = join(home, ".r2rea", "cache", "marker");
   await mkdir(dirname(marker), { recursive: true });
   await writeFile(marker, "managed data");
   const { hold, release } = holdReadHandle(
@@ -403,7 +403,7 @@ it("keeps the shared registration fail-closed when ZCode's probe is unresolved",
   const profile = join(home, ".zcode", "cli");
   const cursor = join(home, ".cursor", "mcp.json");
   const original =
-    '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.6.0","mcp"]}}}';
+    '{"mcpServers":{"r2rea":{"command":"npx","args":["-y","r2rea@6.6.0","mcp"]}}}';
   await mkdir(dirname(fallback), { recursive: true });
   await mkdir(dirname(cursor), { recursive: true });
   await writeFile(fallback, "{ malformed");
@@ -484,7 +484,7 @@ it("removes a shared registration once and reports that outcome to both clients"
         configPath: shared,
       },
       {},
-      ["npx", "-y", "rea-agents@6.6.0", "mcp"],
+      ["npx", "-y", "r2rea@6.6.0", "mcp"],
     ),
   ).toMatchObject({ status: "configured" });
   const host = systemUninstallHost(home, undefined, { HOME: home }, "linux");
@@ -534,18 +534,18 @@ it.each([true, false])(
       shared,
       JSON.stringify({
         mcp: {
-          rea: {
+          r2rea: {
             type: "local",
             command: sharedOwned
               ? ["foreign-server", "mcp"]
-              : ["npx", "-y", "rea-agents@6.6.0", "mcp"],
+              : ["npx", "-y", "r2rea@6.6.0", "mcp"],
           },
         },
         mcpServers: {
-          rea: sharedOwned
+          r2rea: sharedOwned
             ? {
                 command: "npx",
-                args: ["-y", "rea-agents@6.6.0", "mcp"],
+                args: ["-y", "r2rea@6.6.0", "mcp"],
               }
             : { command: "foreign-server", args: ["mcp"] },
         },
@@ -589,13 +589,13 @@ it.each([true, false])(
       const remaining = JSON.parse(await readFile(shared, "utf8"));
       expect(remaining.mcp).toEqual(
         sharedOwned
-          ? { rea: { type: "local", command: ["foreign-server", "mcp"] } }
+          ? { r2rea: { type: "local", command: ["foreign-server", "mcp"] } }
           : {},
       );
       expect(remaining.mcpServers).toEqual(
         sharedOwned
           ? {}
-          : { rea: { command: "foreign-server", args: ["mcp"] } },
+          : { r2rea: { command: "foreign-server", args: ["mcp"] } },
       );
     } finally {
       await host.close?.();
@@ -625,7 +625,7 @@ it("does not treat a dangling FreeBuff profile link as installed", async () => {
         configPath: cursor,
       },
       {},
-      ["npx", "-y", "rea-agents@6.6.0", "mcp"],
+      ["npx", "-y", "r2rea@6.6.0", "mcp"],
     ),
   ).toMatchObject({ status: "configured" });
   lstatMock.mockImplementation((path) =>
@@ -656,7 +656,7 @@ it("does not treat a dangling FreeBuff profile link as installed", async () => {
       expect.objectContaining({ name: "cursor", status: "removed" }),
     );
     expect(JSON.parse(await readFile(cursor, "utf8"))).not.toHaveProperty(
-      "mcpServers.rea",
+      "mcpServers.r2rea",
     );
     expect(result.items).toContainEqual(
       expect.objectContaining({ name: "freebuff", status: "retained" }),
@@ -684,9 +684,9 @@ it("serves a completed removal reread when its close retry releases the handle",
   await mkdir(dirname(client.configPath), { recursive: true });
   await writeFile(
     client.configPath,
-    '{"mcpServers":{"rea":{"command":"foreign-server","args":[]}}}',
+    '{"mcpServers":{"r2rea":{"command":"foreign-server","args":[]}}}',
   );
-  const cacheOwned = join(home, ".rea", "cache", "owned");
+  const cacheOwned = join(home, ".r2rea", "cache", "owned");
   await mkdir(dirname(cacheOwned), { recursive: true });
   await writeFile(cacheOwned, "owned\n");
   const { hold, release } = holdReadHandle(
@@ -702,7 +702,7 @@ it("serves a completed removal reread when its close retry releases the handle",
       // Another writer registers REA between preflight and removal.
       await writeFile(
         client.configPath,
-        '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.6.0","mcp"]}}}',
+        '{"mcpServers":{"r2rea":{"command":"npx","args":["-y","r2rea@6.6.0","mcp"]}}}',
       );
       hold();
       return base.inspectSkill?.();
@@ -714,7 +714,7 @@ it("serves a completed removal reread when its close retry releases the handle",
     expect(result.items).toContainEqual(
       expect.objectContaining({ name: "freebuff", status: "removed" }),
     );
-    expect(await readFile(client.configPath, "utf8")).not.toContain("rea");
+    expect(await readFile(client.configPath, "utf8")).not.toContain("r2rea");
     await expect(readFile(cacheOwned)).rejects.toMatchObject({
       code: "ENOENT",
     });
@@ -751,13 +751,13 @@ describe("ZCode fallback cleanup ownership", () => {
             ? host.inspectClientConfiguration?.(client, {}, [
                 "npx",
                 "-y",
-                "rea-agents@6.6.0",
+                "r2rea@6.6.0",
                 "mcp",
               ])
             : host.configureClient(client, {}, [
                 "npx",
                 "-y",
-                "rea-agents@6.6.0",
+                "r2rea@6.6.0",
                 "mcp",
               ]);
         if (action === undefined) throw new Error("setup preflight missing");
@@ -803,14 +803,14 @@ describe("setup client configuration cleanup ownership", () => {
           host,
           [client],
           { providerEnvironment: {} },
-          ["npx", "-y", "rea-agents@6.6.0", "mcp"],
+          ["npx", "-y", "r2rea@6.6.0", "mcp"],
         )
           .then((detectedClients) =>
             configureDetectedClients({
               host,
               detectedClients,
               providerEnvironment: {},
-              command: ["npx", "-y", "rea-agents@6.6.0", "mcp"],
+              command: ["npx", "-y", "r2rea@6.6.0", "mcp"],
               clients: {},
               appliedActions: [],
             }),
@@ -880,7 +880,7 @@ describe("setup client configuration cleanup ownership", () => {
     const alignment = host.clientNeedsConfigure(client, {}, [
       "npx",
       "-y",
-      "rea-agents@6.6.0",
+      "r2rea@6.6.0",
       "mcp",
     ]);
     let closeResult: ReturnType<NonNullable<typeof host.close>> | undefined;
@@ -895,12 +895,7 @@ describe("setup client configuration cleanup ownership", () => {
       });
 
       const lateAdmission = await host
-        .clientNeedsConfigure(client, {}, [
-          "npx",
-          "-y",
-          "rea-agents@6.6.0",
-          "mcp",
-        ])
+        .clientNeedsConfigure(client, {}, ["npx", "-y", "r2rea@6.6.0", "mcp"])
         .then(
           () => undefined,
           (cause: unknown) => cause,
@@ -937,7 +932,7 @@ const unscopedRegistrationReaders = [
       source,
       readOutcome,
       read: (home: string, environment: NodeJS.ProcessEnv) =>
-        readClientRegistrationInspections(home, "/current/rea", {
+        readClientRegistrationInspections(home, "/current/r2rea", {
           platform: HOST_PLATFORM.platform,
           environment,
         }),
@@ -948,7 +943,7 @@ const unscopedRegistrationReaders = [
     source: "configuration",
     readOutcome: "completed",
     read: (home: string, environment: NodeJS.ProcessEnv) =>
-      readClientRegistrationStatuses(home, "/current/rea", {
+      readClientRegistrationStatuses(home, "/current/r2rea", {
         platform: HOST_PLATFORM.platform,
         environment,
       }),
@@ -962,7 +957,7 @@ const unscopedRegistrationReaders = [
       environment: NodeJS.ProcessEnv,
       execute: Parameters<typeof planIntegrationMaintenance>[3],
     ) =>
-      planIntegrationMaintenance(home, "/current/rea", environment, execute, {
+      planIntegrationMaintenance(home, "/current/r2rea", environment, execute, {
         platform: HOST_PLATFORM.platform,
       }),
   },
@@ -980,7 +975,7 @@ it.each(unscopedRegistrationReaders)(
     );
     await mkdir(dirname(config), { recursive: true });
     const registration =
-      '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.6.0","mcp"]}}}\n';
+      '{"mcpServers":{"r2rea":{"command":"npx","args":["-y","r2rea@6.6.0","mcp"]}}}\n';
     await writeFile(config, registration);
     const heldPath = source === "policy" ? join(home, "system.json") : config;
     const heldText = source === "policy" ? "{}\n" : registration;
@@ -1046,14 +1041,14 @@ it("keeps a supplied registration scope responsible for diagnostics and cleanup 
   await mkdir(dirname(config), { recursive: true });
   await writeFile(
     config,
-    '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.6.0","mcp"]}}}',
+    '{"mcpServers":{"r2rea":{"command":"npx","args":["-y","r2rea@6.6.0","mcp"]}}}',
   );
   const held = holdReadHandle(config, "held scoped registration descriptor");
   const resources = new ArtifactResourceScope();
   try {
     expect(
       (
-        await readClientRegistrationStatuses(home, "/current/rea", {
+        await readClientRegistrationStatuses(home, "/current/r2rea", {
           platform: HOST_PLATFORM.platform,
           environment: { HOME: home },
           resources,
@@ -1084,12 +1079,12 @@ it("keeps a supplied maintenance scope responsible for a refresh-check read whos
   await mkdir(dirname(config), { recursive: true });
   const environment = { HOME: home };
   const [command, ...args] = currentClientRegistrationCommand({
-    entrypointPath: "/current/rea",
+    entrypointPath: "/current/r2rea",
     environment,
   });
   await writeFile(
     config,
-    JSON.stringify({ mcpServers: { rea: { command, args } } }),
+    JSON.stringify({ mcpServers: { r2rea: { command, args } } }),
   );
   // The registration inspection reads the file first; fail only the close of
   // the refresh check's later read of the same file.
@@ -1116,7 +1111,7 @@ it("keeps a supplied maintenance scope responsible for a refresh-check read whos
   try {
     const maintenance = await planIntegrationMaintenance(
       home,
-      "/current/rea",
+      "/current/r2rea",
       environment,
       execute,
       { platform: HOST_PLATFORM.platform, resources },
@@ -1159,7 +1154,7 @@ it.each([
     const { closeAttempts, release } = holdReadHandle(path, "held upper file");
     const resources = new ArtifactResourceScope();
     try {
-      const statuses = await readClientRegistrationStatuses(home, "rea", {
+      const statuses = await readClientRegistrationStatuses(home, "r2rea", {
         platform,
         environment: {},
         resources,

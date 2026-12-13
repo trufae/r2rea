@@ -323,7 +323,7 @@ it("keeps pattern-admitted property names open in deep schemas", () => {
 });
 
 it("inlines the Kimi/Moonshot-rejected reference pattern from #9581", () => {
-  // Minimal trigger from morluto/rea#9581: Moonshot rejects a $ref whose
+  // Minimal trigger from trufae/r2rea#9581: Moonshot rejects a $ref whose
   // target is a oneOf whose branches contain another $ref ("detected
   // infinite recursion without termination condition"), even though none
   // of these schemas actually recurse. The compact presentation inlines

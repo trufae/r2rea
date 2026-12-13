@@ -1,16 +1,16 @@
 {
-  "name": "rea-agents",
-  "mcpName": "io.github.morluto/rea",
+  "name": "r2rea",
+  "mcpName": "io.github.trufae/r2rea",
   "version": "7.0.0",
   "description": "Reverse engineer anything from your terminal or agent with one CLI and MCP server.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/morluto/rea.git"
+    "url": "git+https://github.com/trufae/r2rea.git"
   },
-  "homepage": "https://rea.tools",
+  "homepage": "https://github.com/trufae/r2rea",
   "bugs": {
-    "url": "https://github.com/morluto/rea/issues"
+    "url": "https://github.com/trufae/r2rea/issues"
   },
   "keywords": [
     "reverse-engineering",
@@ -21,7 +21,7 @@
     "mcp-server",
     "model-context-protocol",
     "static-analysis",
-    "rea",
+    "r2rea",
     "decompiler",
     "mcp",
     "hopper",
@@ -40,8 +40,7 @@
     "#web-bundle-analysis-worker": "./dist/composition/webBundleAnalysisWorkerProcess.js"
   },
   "bin": {
-    "rea": "scripts/rea.mjs",
-    "rea-agents": "scripts/rea.mjs"
+    "r2rea": "scripts/rea.mjs"
   },
   "engines": {
     "node": "^22.23.4 || ^24.22.1 || >=26.12.1"

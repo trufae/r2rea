@@ -257,7 +257,7 @@ const getOperationCommandIndex = (
 };
 
 /**
- * The CLI command spelling (`rea <command>`) that runs a contract operation,
+ * The CLI command spelling (`r2rea <command>`) that runs a contract operation,
  * or undefined when no CLI command answers it. Prefers the canonical
  * single-contract command, then a contract command whose own operations start
  * with or include it, then any other registered command whose own operations

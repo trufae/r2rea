@@ -113,7 +113,7 @@ it.skipIf(
       },
     });
     expect(JSON.stringify(response)).not.toContain("caller-marked");
-    expect(JSON.stringify(response)).not.toContain("rea doctor");
+    expect(JSON.stringify(response)).not.toContain("r2rea doctor");
     const remediation = String(exhausted.error.remediation?.action ?? "");
     expect(remediation).toContain(
       captureDecoderHeapContinuingRecovery(testHeap),

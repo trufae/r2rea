@@ -23,7 +23,7 @@ rea() {
   [[ "$1" == -- && "$2" == rea && "$3" == ana ]] || return 1
   printf 'analyze\\013analyze-web-bundle\\013*.json\\013'
 }
-COMP_WORDS=(rea ana)
+COMP_WORDS=(r2rea ana)
 COMP_CWORD=1
 _incur_complete_rea || exit
 printf '%s\\n' "\${COMPREPLY[@]}"
@@ -55,7 +55,7 @@ type() { [[ "$1" != compopt ]] && builtin type "$@"; }
 ${bashCompletionScript("rea")}
 builtin complete -p rea || exit
 rea() { printf 'group\\001\\013'; }
-COMP_WORDS=(rea gr)
+COMP_WORDS=(r2rea gr)
 COMP_CWORD=1
 _incur_complete_rea || exit
 printf '%s\\n' "\${COMPREPLY[@]}"

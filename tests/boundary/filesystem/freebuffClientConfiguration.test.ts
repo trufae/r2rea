@@ -178,7 +178,11 @@ describe("FreeBuff shared-row activation", () => {
       JSON.stringify(
         {
           mcpServers: {
-            rea: { command: command[0], args: command.slice(1), enable: false },
+            r2rea: {
+              command: command[0],
+              args: command.slice(1),
+              enable: false,
+            },
           },
         },
         null,
@@ -198,7 +202,7 @@ describe("FreeBuff shared-row activation", () => {
       (await configureClientConfiguration(client, {}, command)).status,
     );
     const parsed = JSON.parse(await readFile(client.configPath, "utf8"));
-    expect(parsed.mcpServers.rea).toMatchObject({
+    expect(parsed.mcpServers.r2rea).toMatchObject({
       command: command[0],
       args: command.slice(1),
       enable: false,
@@ -253,8 +257,8 @@ describe("uninstall applicability for shared FreeBuff storage", () => {
     await mkdir(dirname(codex.configPath), { recursive: true });
     await writeFile(codex.configPath, "");
     await configureClientConfiguration(codex, {}, command);
-    await mkdir(join(home, ".rea", "cache"), { recursive: true });
-    await writeFile(join(home, ".rea", "cache", "owned"), "owned");
+    await mkdir(join(home, ".r2rea", "cache"), { recursive: true });
+    await writeFile(join(home, ".r2rea", "cache", "owned"), "owned");
     const result = await runUninstall(
       true,
       systemUninstallHost(home, undefined, {}),
@@ -345,7 +349,7 @@ describe("uninstall applicability for shared FreeBuff storage", () => {
       throw new Error("freebuff discovery path missing");
     await mkdir(profile, { recursive: true });
     await configureClientConfiguration(client, {}, command);
-    const state = join(home, ".rea", "state.json");
+    const state = join(home, ".r2rea", "state.json");
     await mkdir(dirname(state), { recursive: true });
     await writeFile(state, "{}\n");
     const fileSystem = unreadableClientFileSystem(client.configPath, profile);

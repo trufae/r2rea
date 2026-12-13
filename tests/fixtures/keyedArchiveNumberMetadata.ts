@@ -27,7 +27,7 @@ export const mixedArchiveNumberElements = [
   "<integer>9007199254740992<![CDATA[3]]></integer>",
   "<integer><![CDATA[9007199254740992]]>3</integer>",
   "<integer><![CDATA[9007199254740992&#51;]]></integer>",
-  "<integer>9007199254740992<?rea split?>3</integer>",
+  "<integer>9007199254740992<?r2rea split?>3</integer>",
   "<integer>9007199254740992<string>3</string></integer>",
   "<integer>9007199254740992x</integer>",
 ] as const;

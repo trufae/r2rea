@@ -457,9 +457,9 @@ it.skipIf(process.platform === "win32")(
       join(home, ".claude.json"),
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             command: process.execPath,
-            args: ["/opt/rea/scripts/rea.mjs", "mcp"],
+            args: ["/opt/r2rea/scripts/rea.mjs", "mcp"],
             env: { REA_AGENT_ENV_COMMAND: "" },
           },
         },
@@ -538,9 +538,9 @@ it.skipIf(process.platform === "win32")(
       join(home, ".claude.json"),
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             command: process.execPath,
-            args: ["/opt/rea/scripts/rea.mjs", "mcp"],
+            args: ["/opt/r2rea/scripts/rea.mjs", "mcp"],
             env: {
               REA_DOCKER_COMMAND: join(bin, "docker"),
               REA_AGENT_ENV_COMMAND: join(bin, "agent-env"),
@@ -581,13 +581,13 @@ it.skipIf(process.platform === "win32")(
     const file = join(project, "opencode.json");
     const row = {
       type: "local",
-      command: [process.execPath, "/opt/rea/scripts/rea.mjs", "mcp"],
+      command: [process.execPath, "/opt/r2rea/scripts/rea.mjs", "mcp"],
       environment: {
         REA_AGENT_ENV_COMMAND: runner,
         REA_DOCKER_COMMAND: docker,
       },
     };
-    await writeFile(file, JSON.stringify({ mcp: { servers: { rea: row } } }));
+    await writeFile(file, JSON.stringify({ mcp: { servers: { r2rea: row } } }));
     const cwd = vi.spyOn(process, "cwd").mockReturnValue(project);
     const probe = vi.fn(async (path: string) => {
       const stdout = path === runner ? "agent-env 0.9.1485" : root;
@@ -614,7 +614,7 @@ it.skipIf(process.platform === "win32")(
       await rm(file);
       await writeFile(
         join(user, "opencode.json"),
-        JSON.stringify({ mcp: { servers: { rea: row } } }),
+        JSON.stringify({ mcp: { servers: { r2rea: row } } }),
       );
       probe.mockClear();
       await host.desktopBuildFacts?.(["opencode"]);
@@ -638,9 +638,9 @@ it.skipIf(process.platform === "win32")(
       join(home, ".claude.json"),
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             command: process.execPath,
-            args: ["/opt/rea/scripts/rea.mjs", "mcp"],
+            args: ["/opt/r2rea/scripts/rea.mjs", "mcp"],
             env: {
               REA_AGENT_ENV_COMMAND: "/private/old-agent-env",
               REA_DOCKER_COMMAND: "/private/docker",
@@ -712,9 +712,9 @@ it.skipIf(process.platform === "win32")(
         join(home, ".claude.json"),
         JSON.stringify({
           mcpServers: {
-            rea: {
+            r2rea: {
               command: process.execPath,
-              args: ["/opt/rea/scripts/rea.mjs", "mcp"],
+              args: ["/opt/r2rea/scripts/rea.mjs", "mcp"],
               env: {
                 REA_DOCKER_COMMAND: docker,
                 REA_BUILD_COMPUTER_REA_ARCHIVE: archive,
@@ -776,9 +776,9 @@ it.skipIf(process.platform === "win32")(
       join(home, ".claude.json"),
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             command: process.execPath,
-            args: ["/opt/rea/scripts/rea.mjs", "mcp"],
+            args: ["/opt/r2rea/scripts/rea.mjs", "mcp"],
             env: { REA_AGENT_ENV_COMMAND: "/private/value/agent-env" },
           },
         },
@@ -832,7 +832,7 @@ it.skipIf(process.platform === "win32")(
     await writeFile(join(packed, "rea-prod", "scripts", "rea.mjs"), "");
     await writeFile(
       join(packed, "rea-prod/package.json"),
-      JSON.stringify({ name: "rea-agents", version: "6.7.0" }),
+      JSON.stringify({ name: "r2rea", version: "6.7.0" }),
     );
     const archive = join(root, "rea-prod.tar.xz");
     await execute("tar", ["-cJf", archive, "-C", packed, "rea-prod"]);

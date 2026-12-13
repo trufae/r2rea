@@ -59,7 +59,7 @@ it.each(["tables", "inline table"] as const)(
     const configured = await readFile(configPath, "utf8");
     expect(parseToml(configured, { integersAsBigInt: true })).toMatchObject({
       mcp_servers: {
-        rea: {
+        r2rea: {
           ...codexToolPolicy,
           startup_timeout_ms: 75500n,
           ...(layout === "inline table"
@@ -117,7 +117,7 @@ it.each([
     const configPath = join(home, ".codex/config.toml");
     await mkdir(dirname(configPath));
     const original = [
-      "[mcp_servers.rea]",
+      "[mcp_servers.r2rea]",
       'command = "npx"',
       `args = ["-y", "${PRODUCT_IDENTITY.registrationPackageSpecifier}", "mcp"]`,
       "startup_timeout_sec = 30",
@@ -170,7 +170,7 @@ it.each([{ tools: ["binary_session"] }, { tools: ["*"] }, { tools: [] }])(
     const command = currentClientRegistrationCommand();
     const original = JSON.stringify({
       mcpServers: {
-        rea: {
+        r2rea: {
           command: command[0],
           args: command.slice(1),
           type: "stdio",
@@ -200,7 +200,7 @@ it.each([{ tools: ["binary_session"] }, { tools: ["*"] }, { tools: [] }])(
     ).toMatchObject({ status: "configured" });
     expect(JSON.parse(await readFile(configPath, "utf8"))).toMatchObject({
       mcpServers: {
-        rea: {
+        r2rea: {
           type: "stdio",
           tools,
           future_policy: { requireReview: true },

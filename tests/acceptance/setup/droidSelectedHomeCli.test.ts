@@ -48,7 +48,7 @@ cliTest(
     expect(JSON.parse(configured)).toEqual({
       mcpServers: {
         peer: { command: "peer" },
-        rea: {
+        r2rea: {
           command: launcherCommand,
           args: launcherArgs,
           env: {

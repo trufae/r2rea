@@ -212,7 +212,7 @@ cliTest(
     const remediation = (refused.json as { remediation?: { action?: string } })
       .remediation?.action;
     expect(remediation).toContain("--max-file-bytes");
-    expect(remediation).toContain("rea inspect-v8-code-cache");
+    expect(remediation).toContain("r2rea inspect-v8-code-cache");
 
     const admitted = await cli.run({
       arguments: [

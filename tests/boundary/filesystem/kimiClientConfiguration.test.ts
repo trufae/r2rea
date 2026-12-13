@@ -100,9 +100,9 @@ describe("Kimi Code registration lifecycle", () => {
       client.configPath,
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             command: "npx",
-            args: ["-y", "rea-agents@6.6.0", "mcp"],
+            args: ["-y", "r2rea@6.6.0", "mcp"],
             enabledTools,
           },
         },
@@ -112,7 +112,7 @@ describe("Kimi Code registration lifecycle", () => {
       (await configureClientConfiguration(client, {}, command)).status,
     ).toBe("configured");
     expect(
-      JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.rea,
+      JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.r2rea,
     ).toEqual({
       ...expectedRegistration(command),
       enabledTools,
@@ -126,8 +126,8 @@ describe("Kimi Code registration lifecycle", () => {
     const { home, client } = await kimiClient();
     const original = JSON.stringify({
       mcpServers: {
-        rea: {
-          ...expectedRegistration(["npx", "-y", "rea-agents@6.6.0", "mcp"]),
+        r2rea: {
+          ...expectedRegistration(["npx", "-y", "r2rea@6.6.0", "mcp"]),
           startupTimeoutMs: 90_000,
           toolTimeoutMs: 300_000,
         },
@@ -142,7 +142,7 @@ describe("Kimi Code registration lifecycle", () => {
       backupPath: `${client.configPath}.rea.backup`,
     });
     expect(
-      JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.rea,
+      JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.r2rea,
     ).toEqual({
       ...expectedRegistration(command),
       startupTimeoutMs: 90_000,
@@ -173,7 +173,7 @@ describe("Kimi Code registration lifecycle", () => {
       ),
     ).toMatchObject({ status: "configured" });
     expect(
-      JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.rea
+      JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.r2rea
         .toolTimeoutMs,
     ).toBe(2_147_603_647);
   });
@@ -198,7 +198,7 @@ describe("Kimi Code registration lifecycle", () => {
       customSetting: { enabled: true },
       mcpServers: {
         other: { command: "other-server", startupTimeoutMs: 5000 },
-        rea: expectedRegistration(command),
+        r2rea: expectedRegistration(command),
       },
     });
     expect(text).not.toContain('"type"');
@@ -234,9 +234,9 @@ describe("Kimi Code input-schema profile selection", () => {
     const { client } = await kimiClient();
     const stored = JSON.stringify({
       mcpServers: {
-        rea: {
+        r2rea: {
           command: "npx",
-          args: ["-y", "rea-agents@6.6.0", "mcp"],
+          args: ["-y", "r2rea@6.6.0", "mcp"],
           env: { REA_MCP_INPUT_SCHEMA_PROFILE: "full" },
         },
       },
@@ -263,7 +263,7 @@ describe("Kimi Code input-schema profile selection", () => {
       ).status,
     ).toBe("configured");
     expect(
-      JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.rea,
+      JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.r2rea,
     ).toEqual(expectedRegistration(command, "compact"));
     expect(await readKimiStatus(home)).toMatchObject({
       state: "aligned",
@@ -279,9 +279,9 @@ describe("Kimi Code input-schema profile selection", () => {
         client.configPath,
         JSON.stringify({
           mcpServers: {
-            rea: {
+            r2rea: {
               command: "npx",
-              args: ["-y", "rea-agents@6.6.0", "mcp"],
+              args: ["-y", "r2rea@6.6.0", "mcp"],
               env: { REA_MCP_INPUT_SCHEMA_PROFILE: storedProfile },
             },
           },
@@ -298,7 +298,7 @@ describe("Kimi Code input-schema profile selection", () => {
         ).status,
       ).toBe("configured");
       expect(
-        JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.rea,
+        JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.r2rea,
       ).toEqual(expectedRegistration(command, overrideProfile));
     },
   );
@@ -309,7 +309,7 @@ describe("Kimi Code input-schema profile selection", () => {
       client.configPath,
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             command: command[0],
             args: command.slice(1),
             startupTimeoutMs: MCP_STARTUP_POLICY.clientStartupTimeoutMs,
@@ -327,7 +327,7 @@ describe("Kimi Code input-schema profile selection", () => {
       status: "unchanged",
     });
     expect(
-      JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.rea,
+      JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.r2rea,
     ).toEqual(expectedRegistration(command));
   });
 });
@@ -367,7 +367,7 @@ describe("Kimi Code package launchers", () => {
         (await configureClientConfiguration(client, {}, launcher)).status,
       ).toBe("configured");
       expect(
-        JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.rea,
+        JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.r2rea,
       ).toEqual(expectedRegistration(launcher));
       expect(
         (
@@ -395,7 +395,7 @@ describe("Kimi Code transport validation", () => {
         (await configureClientConfiguration(client, {}, command)).status,
       ).toBe("configured");
       expect(
-        JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.rea,
+        JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.r2rea,
       ).toEqual(expectedRegistration(command));
       expect(await configureClientConfiguration(client, {}, command)).toEqual({
         status: "unchanged",
@@ -430,7 +430,7 @@ describe("Kimi Code transport validation", () => {
       client.configPath,
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             transport: "stdio",
             ...expectedRegistration(command),
           },
@@ -450,7 +450,7 @@ describe("Kimi Code transport validation", () => {
       status: "unchanged",
     });
     expect(
-      JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.rea
+      JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.r2rea
         .transport,
     ).toBe("stdio");
     expect(await readKimiStatus(home)).toMatchObject({
@@ -467,7 +467,7 @@ describe("Kimi Code transport validation", () => {
         client.configPath,
         JSON.stringify({
           mcpServers: {
-            rea: {
+            r2rea: {
               transport,
               ...expectedRegistration(command),
             },
@@ -500,7 +500,7 @@ describe("Kimi Code timeout alignment", () => {
     };
     await writeFile(
       client.configPath,
-      JSON.stringify({ mcpServers: { rea: registration } }),
+      JSON.stringify({ mcpServers: { r2rea: registration } }),
     );
     expect(await readKimiStatus(home)).toMatchObject({ state });
   });
@@ -528,7 +528,7 @@ describe("Kimi Code timeout alignment", () => {
       client.configPath,
       JSON.stringify({
         mcpServers: {
-          rea: {
+          r2rea: {
             ...expectedRegistration(command),
             command: "another-package",
             args: ["mcp"],

@@ -30,12 +30,12 @@ const uninstallProject = (
 
 const projectRegistration = {
   command: "npx",
-  args: ["-y", "rea-agents", "mcp"],
+  args: ["-y", "r2rea", "mcp"],
 };
 const piRegistration = { ...projectRegistration, enabled: false };
 const openCodeRegistration = {
   type: "local",
-  command: ["npx", "-y", "rea-agents", "mcp"],
+  command: ["npx", "-y", "r2rea", "mcp"],
 };
 const openCodePeer = { type: "local", command: ["unrelated", "mcp"] };
 const openCodeRemote = { type: "remote", url: "https://example.invalid/mcp" };
@@ -53,7 +53,7 @@ for (const distinctAlias of [false, true]) {
       const path = join(project, "opencode.json");
       const alias = join(project, "opencode.jsonc");
       const original = await put(path, {
-        mcp: { servers: { rea: openCodeRegistration, peer: openCodePeer } },
+        mcp: { servers: { r2rea: openCodeRegistration, peer: openCodePeer } },
       });
       if (distinctAlias) await symlink(path, alias);
       const environment = await registrationEnvironment(join(root, "home"));
@@ -118,17 +118,17 @@ cliTest(
       mcp: { servers: { ancestor: openCodePeer } },
     });
     const piOriginal = await put(piPath, {
-      mcpServers: { rea: piRegistration, peer: { command: "unrelated" } },
+      mcpServers: { r2rea: piRegistration, peer: { command: "unrelated" } },
     });
     const openCodeOriginal = await put(openCodePath, {
-      mcp: { servers: { rea: openCodeRegistration, peer: openCodePeer } },
+      mcp: { servers: { r2rea: openCodeRegistration, peer: openCodePeer } },
     });
     const sharedPeer = { command: "unrelated" };
     const sharedOriginal = await put(sharedPath, {
-      mcpServers: { rea: projectRegistration, peer: sharedPeer },
+      mcpServers: { r2rea: projectRegistration, peer: sharedPeer },
     });
     const mastraOriginal = await put(mastraPath, {
-      mcpServers: { rea: projectRegistration },
+      mcpServers: { r2rea: projectRegistration },
     });
     const run = (cwd: string, ...arguments_: string[]) =>
       cli.run({
@@ -215,13 +215,13 @@ for (const { kind, retained } of [
       const environment = await registrationEnvironment(home);
       await put(join(home, ".pi", "agent", "trust.json"), { [project]: true });
       const lowerOriginal = await put(lower, {
-        mcp: { servers: { rea: openCodeRegistration, peer: openCodePeer } },
+        mcp: { servers: { r2rea: openCodeRegistration, peer: openCodePeer } },
       });
       const higherOriginal = await put(higher, {
-        mcp: { servers: { rea: retained } },
+        mcp: { servers: { r2rea: retained } },
       });
       const piOriginal = await put(pi, {
-        mcpServers: { rea: piRegistration, peer: { command: "unrelated" } },
+        mcpServers: { r2rea: piRegistration, peer: { command: "unrelated" } },
       });
 
       const result = await uninstallProject(cli, project, environment, root);
@@ -256,7 +256,7 @@ cliTest(
     const userOriginal = await put(piUser, "{ malformed");
     const blockerOriginal = await put(blocker, "ordinary file");
     const original = await put(openCode, {
-      mcp: { servers: { rea: openCodeRegistration, peer: openCodePeer } },
+      mcp: { servers: { r2rea: openCodeRegistration, peer: openCodePeer } },
     });
 
     const result = await uninstallProject(cli, project, environment, root);
@@ -315,11 +315,11 @@ for (const [scenario, trusted, fallback, status = "failed"] of [
               piUser,
               typeof fallback === "string"
                 ? fallback
-                : { mcpServers: { rea: fallback } },
+                : { mcpServers: { r2rea: fallback } },
             );
       const piPath = join(project, ".pi", "mcp.json");
       const original = await put(piPath, {
-        mcpServers: { rea: piRegistration },
+        mcpServers: { r2rea: piRegistration },
       });
 
       const result = await uninstallProject(cli, project, environment, root);
@@ -359,7 +359,7 @@ for (const scope of ["outside", "user"] as const) {
           : join(home, ".config", "opencode", "opencode.json");
       const environment = await registrationEnvironment(home);
       const original = await put(external, {
-        mcp: { servers: { rea: openCodeRegistration } },
+        mcp: { servers: { r2rea: openCodeRegistration } },
       });
       await mkdir(project);
       const link = join(project, "opencode.json");
@@ -412,7 +412,7 @@ for (const aliasedClient of ["opencode", "pi"] as const) {
       const original = await put(
         alias,
         aliasedClient === "pi"
-          ? { mcpServers: { rea: { command: "unrelated" } } }
+          ? { mcpServers: { r2rea: { command: "unrelated" } } }
           : { mcp: { servers: { peer: openCodePeer } } },
       );
       const run = () => uninstallProject(cli, project, environment, root);
@@ -425,8 +425,8 @@ for (const aliasedClient of ["opencode", "pi"] as const) {
       const selectedOriginal = await put(
         selected,
         aliasedClient === "pi"
-          ? { mcp: { servers: { rea: openCodeRegistration } } }
-          : { mcpServers: { rea: piRegistration } },
+          ? { mcp: { servers: { r2rea: openCodeRegistration } } }
+          : { mcpServers: { r2rea: piRegistration } },
       );
       const removed = await run();
       expect(removed.exitCode, removed.stdout).toBe(0);
@@ -462,7 +462,7 @@ cliTest(
     const original = await put(configuration, {
       mcp: {
         servers: {
-          rea: {
+          r2rea: {
             ...openCodeRegistration,
             environment: { REA_GHIDRA_STARTUP_TIMEOUT_MS: "bad" },
           },
@@ -524,16 +524,16 @@ for (const { label, entry, permitsRemoval } of [
       const firstPath = join(selected, "opencode.json");
       const secondPath = join(selected, "opencode.jsonc");
       const first = await put(firstPath, {
-        mcp: { servers: { rea: openCodeRegistration, first: openCodePeer } },
+        mcp: { servers: { r2rea: openCodeRegistration, first: openCodePeer } },
       });
       const second = await put(secondPath, {
-        mcp: { servers: { rea: openCodeRegistration, second: openCodePeer } },
+        mcp: { servers: { r2rea: openCodeRegistration, second: openCodePeer } },
       });
       const lowerPath = join(root, "opencode.json");
       const lower =
         entry === undefined
           ? undefined
-          : await put(lowerPath, { mcp: { servers: { rea: entry } } });
+          : await put(lowerPath, { mcp: { servers: { r2rea: entry } } });
       const run = () => uninstallProject(cli, selected, environment, root);
 
       const result = await run();
@@ -608,7 +608,7 @@ cliTest(
     const childPath = join(project, ".agents", "mcp_config.json");
     const childOriginal = await put(childPath, {
       mcpServers: {
-        rea: projectRegistration,
+        r2rea: projectRegistration,
         peer,
       },
     });
@@ -639,7 +639,7 @@ cliTest(
 );
 
 cliTest(
-  "project uninstall removes the rea row from the selected Amp workspace settings",
+  "project uninstall removes the r2rea row from the selected Amp workspace settings",
   async ({ cli }) => {
     const root = await createTestTempDirectory("rea-amp-project-uninstall-");
     const home = join(root, "home");
@@ -649,7 +649,7 @@ cliTest(
     const peer = { command: "unrelated", args: ["mcp"] };
     const original = await put(workspace, {
       "amp.mcpServers": {
-        rea: projectRegistration,
+        r2rea: projectRegistration,
         peer,
       },
     });
@@ -684,10 +684,10 @@ cliTest(
     const sharedPath = join(project, ".devin", "mcp_config.json");
     const localPath = join(project, ".devin", "mcp_config.local.json");
     const shared = await put(sharedPath, {
-      mcpServers: { rea: projectRegistration, peer },
+      mcpServers: { r2rea: projectRegistration, peer },
     });
     const local = await put(localPath, {
-      mcpServers: { rea: projectRegistration },
+      mcpServers: { r2rea: projectRegistration },
     });
     const environment = await registrationEnvironment(join(root, "home"));
     const result = await uninstallProject(cli, project, environment, root);

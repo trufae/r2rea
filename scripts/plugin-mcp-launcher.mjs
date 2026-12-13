@@ -11,17 +11,14 @@ try {
     extra.length !== 0 ||
     !/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/u.test(version ?? "")
   )
-    throw new Error("requires one exact rea-agents@VERSION pin");
+    throw new Error("requires one exact r2rea@VERSION pin");
 
   const bundledPackage = JSON.parse(
     await readFile(new URL("../package.json", import.meta.url), "utf8"),
   );
-  if (
-    bundledPackage.name !== "rea-agents" ||
-    bundledPackage.version !== version
-  )
+  if (bundledPackage.name !== "r2rea" || bundledPackage.version !== version)
     throw new Error(
-      "version pin does not match its installed rea-agents package; reinstall the plugin",
+      "version pin does not match its installed r2rea package; reinstall the plugin",
     );
 
   await access(new URL("../dist/mcp/main.js", import.meta.url)).catch(
@@ -34,7 +31,7 @@ try {
     },
   );
 } catch (cause) {
-  process.stderr.write(`REA plugin ${cause.message}.\n`);
+  process.stderr.write(`r2rea plugin ${cause.message}.\n`);
   process.exitCode = 1;
 }
 

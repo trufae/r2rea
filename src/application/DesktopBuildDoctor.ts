@@ -72,8 +72,8 @@ export const selectedDesktopBuildChecks = async (
 
 const setupCommand = (clients: readonly string[]): string =>
   clients.length === 1
-    ? `rea setup --client ${clients[0]} --desktop-build`
-    : "rea setup --client <client> --desktop-build";
+    ? `r2rea setup --client ${clients[0]} --desktop-build`
+    : "r2rea setup --client <client> --desktop-build";
 
 /** The desktop build checks, required first and informational last. */
 export const desktopBuildChecks = (
@@ -151,7 +151,7 @@ const daemonCheck = (daemon: DesktopBuildFacts["daemon"]): DoctorCheck =>
       ? {
           classification: "runtime_failure",
           remediation:
-            "Start Docker (sudo systemctl start docker), then rerun rea doctor --provider desktop_build.",
+            "Start Docker (sudo systemctl start docker), then rerun r2rea doctor --provider desktop_build.",
         }
       : {
           classification: "config_drift",
@@ -165,7 +165,7 @@ const diskCheck = (disk: DesktopBuildFacts["disk"]): DoctorCheck => {
   return "error" in disk
     ? result("disk", false, `${disk.path}: ${disk.error}`, {
         classification: "unknown",
-        remediation: `Check that ${disk.path} is readable, then rerun rea doctor --provider desktop_build.`,
+        remediation: `Check that ${disk.path} is readable, then rerun r2rea doctor --provider desktop_build.`,
       })
     : result(
         "disk",
@@ -216,7 +216,7 @@ const agentEnvCheck = (facts: DesktopBuildFacts): DoctorCheck => {
         classification: rows.some(({ status }) => status === "unknown")
           ? "unknown"
           : "missing_dependency",
-        remediation: `${AGENTENV_INSTALL_COMMAND}, or rea setup --desktop-build --install-agentenv.`,
+        remediation: `${AGENTENV_INSTALL_COMMAND}, or r2rea setup --desktop-build --install-agentenv.`,
         details: {
           expected_version: DESKTOP_EXPORT_FRAMEWORK_VERSION,
           clients: rows,
@@ -237,7 +237,7 @@ const agentEnvCheck = (facts: DesktopBuildFacts): DoctorCheck => {
         ? `Set REA_AGENT_ENV_COMMAND to the absolute path of agent-env, or unset it to use agent-env on PATH. To install it: ${AGENTENV_INSTALL_COMMAND}`
         : toolSetupRemediation(
             "agentenv",
-            `${AGENTENV_INSTALL_COMMAND}, or rea setup --desktop-build --install-agentenv.`,
+            `${AGENTENV_INSTALL_COMMAND}, or r2rea setup --desktop-build --install-agentenv.`,
           ),
     details: { expected_version: DESKTOP_EXPORT_FRAMEWORK_VERSION },
   });
@@ -366,7 +366,7 @@ const skillCheck = (skill: DesktopBuildContext["skill"]): DoctorCheck =>
     {
       classification: skill.state === "unknown" ? "unknown" : "config_drift",
       remediation:
-        skill.remediation ?? "Run rea setup --skill to update the REA skill.",
+        skill.remediation ?? "Run r2rea setup --skill to update the REA skill.",
     },
   );
 

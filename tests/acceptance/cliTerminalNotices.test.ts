@@ -32,7 +32,7 @@ workspaceCliTest.skipIf(process.platform === "win32")(
       return result.stdout;
     };
     const entropy = ["inspect-byte-entropy", workspace.path("sample.bin")];
-    const notice = "Update available for rea-agents:";
+    const notice = "Update available for r2rea:";
     expect(await run(entropy)).toContain(notice);
     expect(await run([...entropy, "--full-output"])).toContain(notice);
     for (const flags of [[], ["--full-output"], ["--token-limit", "10"]]) {
@@ -84,7 +84,7 @@ workspaceCliTest.skipIf(process.platform === "win32")(
       npm_config_user_agent: "npm/11.16.0 node/v24.22.1 darwin arm64",
     });
     expect(npx).toContain(upgrade("npx"));
-    expect(npx).not.toContain("rea --update");
+    expect(npx).not.toContain("r2rea --update");
     expect(
       await run({
         npm_command: "exec",
@@ -92,7 +92,7 @@ workspaceCliTest.skipIf(process.platform === "win32")(
       }),
     ).toContain(upgrade("bunx"));
     const installed = await run({});
-    expect(installed).toContain("rea --update");
+    expect(installed).toContain("r2rea --update");
     expect(installed).not.toContain("@latest setup");
   },
 );

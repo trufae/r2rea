@@ -2,7 +2,7 @@ import type { execFileOutput } from "../process/ExecFileOutput.js";
 import type { ArtifactResourceScope } from "../resources/index.js";
 
 /**
- * The desktop build host contract: what doctor and `rea setup --desktop-build`
+ * The desktop build host contract: what doctor and `r2rea setup --desktop-build`
  * read from, and ask of, the host that runs Docker, uv and agentenv. The
  * desktop provider implements it; application workflows consume it.
  */
@@ -130,7 +130,7 @@ export interface DesktopBuildSetupFacts {
   readonly recorded: Readonly<Record<string, readonly string[]>>;
 }
 
-/** Effects `rea setup --desktop-build` needs from its host. */
+/** Effects `r2rea setup --desktop-build` needs from its host. */
 export interface DesktopBuildSetupHost {
   facts(clientIds: readonly string[]): Promise<DesktopBuildSetupFacts>;
   /** Pack this REA as the build-computer runtime; the reason when it failed. */

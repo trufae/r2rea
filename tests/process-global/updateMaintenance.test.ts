@@ -90,7 +90,7 @@ const writeSkill = async (content: string): Promise<string> => {
 };
 
 const staleCodex =
-  '[mcp_servers.rea]\ncommand = "npx"\nargs = ["-y", "rea-agents@0.1.0", "mcp"]\n';
+  '[mcp_servers.r2rea]\ncommand = "npx"\nargs = ["-y", "r2rea@0.1.0", "mcp"]\n';
 const action = {
   id: "configure_client:codex",
   kind: "configure_client",
@@ -100,7 +100,7 @@ const action = {
   external: false,
   operation: "update",
   backupPath: "/test/.codex/config.toml.rea.backup",
-  commands: ["rea mcp"],
+  commands: ["r2rea mcp"],
 };
 
 describe("caller-selected maintenance platform", () => {
@@ -121,7 +121,7 @@ describe("caller-selected maintenance platform", () => {
       path,
       JSON.stringify({
         mcpServers: {
-          rea: { command: process.execPath, args: [entryPoint, "mcp"] },
+          r2rea: { command: process.execPath, args: [entryPoint, "mcp"] },
         },
       }),
     );
@@ -144,7 +144,7 @@ describe("OMP integration maintenance", () => {
     const entry = { type: "stdio", command: entryPoint, args: ["mcp"] };
     await writeClient(
       "omp",
-      JSON.stringify({ mcpServers: { rea: { ...entry, enabled: false } } }),
+      JSON.stringify({ mcpServers: { r2rea: { ...entry, enabled: false } } }),
     );
     await expect(
       existingMaintenanceScope(home, entryPoint, process.env, isolated()),
@@ -152,8 +152,8 @@ describe("OMP integration maintenance", () => {
     await writeClient(
       "omp",
       JSON.stringify({
-        mcpServers: { rea: { ...entry, enabled: false } },
-        enabledServers: ["rea"],
+        mcpServers: { r2rea: { ...entry, enabled: false } },
+        enabledServers: ["r2rea"],
       }),
     );
     await expect(
@@ -164,16 +164,16 @@ describe("OMP integration maintenance", () => {
   it("preserves Grok Build disabled_mcp_servers during maintenance planning", async () => {
     // Strict identity: a user-disabled integration must never be selected
     // for maintenance, even with a healthy owned entry underneath.
-    const registration = `[mcp_servers.rea]\ncommand = ${JSON.stringify(process.execPath)}\nargs = [${JSON.stringify(entryPoint)}, "mcp"]\nstartup_timeout_sec = 30\n`;
+    const registration = `[mcp_servers.r2rea]\ncommand = ${JSON.stringify(process.execPath)}\nargs = [${JSON.stringify(entryPoint)}, "mcp"]\nstartup_timeout_sec = 30\n`;
     const configPath = await writeClient(
       "grok_build",
-      `disabled_mcp_servers = ["rea", "other"]\n${registration}`,
+      `disabled_mcp_servers = ["r2rea", "other"]\n${registration}`,
     );
     await expect(
       existingMaintenanceScope(home, entryPoint, process.env, isolated()),
     ).resolves.toMatchObject({ clients: [] });
     expect(await readFile(configPath, "utf8")).toContain(
-      'disabled_mcp_servers = ["rea", "other"]',
+      'disabled_mcp_servers = ["r2rea", "other"]',
     );
     await writeFile(
       configPath,
@@ -192,7 +192,10 @@ describe("maintenance activation and layered configuration", () => {
       "cursor",
       JSON.stringify({
         mcpServers: {
-          rea: { command: join(home, "removed-release", "rea"), args: ["mcp"] },
+          r2rea: {
+            command: join(home, "removed-release", "r2rea"),
+            args: ["mcp"],
+          },
         },
       }),
     );
@@ -238,7 +241,11 @@ describe("maintenance activation and layered configuration", () => {
     const originalLower = JSON.stringify({
       mcp: {
         servers: {
-          rea: { type: "local", command: [entryPoint, "mcp"], disabled: true },
+          r2rea: {
+            type: "local",
+            command: [entryPoint, "mcp"],
+            disabled: true,
+          },
         },
       },
     });
@@ -257,7 +264,7 @@ describe("maintenance activation and layered configuration", () => {
       JSON.stringify({
         mcp: {
           servers: {
-            rea: { command: entryPoint, args: ["mcp"], enable: false },
+            r2rea: { command: entryPoint, args: ["mcp"], enable: false },
           },
         },
       }),
@@ -276,7 +283,7 @@ describe("maintenance activation and layered configuration", () => {
     await writeFile(
       fallbackPath,
       JSON.stringify({
-        mcpServers: { rea: { command: entryPoint, args: ["mcp"] } },
+        mcpServers: { r2rea: { command: entryPoint, args: ["mcp"] } },
       }),
     );
 
@@ -293,7 +300,7 @@ describe("maintenance activation and layered configuration", () => {
     await writeFile(
       join(directory, "opencode.json"),
       JSON.stringify({
-        mcp: { rea: { type: "local", command: [entryPoint, "mcp"] } },
+        mcp: { r2rea: { type: "local", command: [entryPoint, "mcp"] } },
       }),
     );
     await writeClient("opencode", JSON.stringify({ theme: "user-selected" }));
@@ -303,7 +310,7 @@ describe("maintenance activation and layered configuration", () => {
   });
 });
 
-it("selects user registrations for maintenance even when project files override or define rea", async () => {
+it("selects user registrations for maintenance even when project files override or define r2rea", async () => {
   const projectDir = await createTestTempDirectory("rea-update-project-cwd-");
   vi.spyOn(process, "cwd").mockReturnValue(projectDir);
 
@@ -311,7 +318,7 @@ it("selects user registrations for maintenance even when project files override 
     "pi",
     JSON.stringify({
       mcpServers: {
-        rea: { command: "npx", args: ["-y", "rea-agents@0.1.0", "mcp"] },
+        r2rea: { command: "npx", args: ["-y", "r2rea@0.1.0", "mcp"] },
       },
     }),
   );
@@ -320,9 +327,9 @@ it("selects user registrations for maintenance even when project files override 
     JSON.stringify({
       mcp: {
         servers: {
-          rea: {
+          r2rea: {
             type: "local",
-            command: ["npx", "-y", "rea-agents@0.1.0", "mcp"],
+            command: ["npx", "-y", "r2rea@0.1.0", "mcp"],
             enabled: true,
           },
         },
@@ -334,11 +341,11 @@ it("selects user registrations for maintenance even when project files override 
   await mkdir(projectPiDir, { recursive: true });
   await writeFile(
     join(projectPiDir, "mcp.json"),
-    JSON.stringify({ mcpServers: { rea: { enabled: true } } }),
+    JSON.stringify({ mcpServers: { r2rea: { enabled: true } } }),
   );
   await writeFile(
     join(projectDir, "opencode.json"),
-    JSON.stringify({ mcp: { servers: { rea: { disabled: true } } } }),
+    JSON.stringify({ mcp: { servers: { r2rea: { disabled: true } } } }),
   );
 
   const scope = await existingMaintenanceScope(
@@ -402,16 +409,18 @@ describe("registration ownership in maintenance", () => {
     await writeClient("claude_code", '{"mcpServers":{}}');
     await writeClient(
       "cursor",
-      '{"mcpServers":{"rea":{"command":"foreign-server","args":[]}}}',
+      '{"mcpServers":{"r2rea":{"command":"foreign-server","args":[]}}}',
     );
     await writeClient(
       "opencode",
-      '{"mcp":{"rea":{"type":"local","command":["npx","-y","rea-agents@0.1.0","mcp"],"enabled":false}}}',
+      '{"mcp":{"r2rea":{"type":"local","command":["npx","-y","r2rea@0.1.0","mcp"],"enabled":false}}}',
     );
     await writeClient(
       "vscode",
       JSON.stringify({
-        servers: { rea: { type: "stdio", command: entryPoint, args: ["mcp"] } },
+        servers: {
+          r2rea: { type: "stdio", command: entryPoint, args: ["mcp"] },
+        },
       }),
     );
     expect(
@@ -583,7 +592,7 @@ describe("shared registration maintenance", () => {
       JSON.stringify({
         mcpServers: {
           other: { command: "other-server" },
-          rea: { command: entryPoint, args: ["mcp"] },
+          r2rea: { command: entryPoint, args: ["mcp"] },
         },
       }),
     );
@@ -610,7 +619,7 @@ describe("shared registration maintenance", () => {
       "freebuff",
       JSON.stringify({
         mcpServers: {
-          rea: { command: "npx", args: ["-y", "rea-agents@0.1.0", "mcp"] },
+          r2rea: { command: "npx", args: ["-y", "r2rea@0.1.0", "mcp"] },
         },
       }),
     );
@@ -624,7 +633,7 @@ describe("shared registration maintenance", () => {
     await writeClient(
       "freebuff",
       JSON.stringify({
-        mcpServers: { rea: { command: "foreign-server", args: [] } },
+        mcpServers: { r2rea: { command: "foreign-server", args: [] } },
       }),
     );
     await expect(
@@ -644,7 +653,7 @@ describe("shared registration maintenance", () => {
       "freebuff",
       JSON.stringify({
         mcpServers: {
-          rea: { command: entryPoint, args: ["mcp"], enable: false },
+          r2rea: { command: entryPoint, args: ["mcp"], enable: false },
         },
       }),
     );
@@ -664,10 +673,10 @@ describe("updated executable maintenance planning", () => {
   it("accepts an older updater's VS Code client ID without migrating its registration", async () => {
     const original = JSON.stringify({
       servers: {
-        rea: {
+        r2rea: {
           type: "stdio",
           command: "npx",
-          args: ["-y", "rea-agents@0.1.0", "mcp"],
+          args: ["-y", "r2rea@0.1.0", "mcp"],
         },
       },
     });
@@ -800,7 +809,7 @@ describe("update subprocess boundaries", () => {
       });
   });
 
-  it("verifies the requested package entry rather than PATH's rea", async () => {
+  it("verifies the requested package entry rather than PATH's r2rea", async () => {
     const packageRoot = join(home, "package");
     const script = join(packageRoot, "scripts", "rea.mjs");
     await mkdir(dirname(script), { recursive: true });
@@ -832,7 +841,7 @@ const createBunUpdateFixture = async (
   await mkdir(join(packageRoot, "scripts"), { recursive: true });
   await writeFile(
     join(globalDirectory, "package.json"),
-    '{"dependencies":{"rea-agents":"3.2.1"}}\n',
+    '{"dependencies":{"r2rea":"3.2.1"}}\n',
   );
   await writeFile(versionPath, "3.2.1");
   await writeFile(
@@ -1061,7 +1070,7 @@ describe("Bun global installation update", () => {
           currentVersion: "3.2.1",
           latestVersion: null,
           reason: "version-check",
-          remediation: `REA updates for Bun global installations require Bun 1.2.17 or later; bun --version returned ${JSON.stringify(bunVersion)}. Upgrade Bun manually, then rerun rea update.`,
+          remediation: `REA updates for Bun global installations require Bun 1.2.17 or later; bun --version returned ${JSON.stringify(bunVersion)}. Upgrade Bun manually, then rerun r2rea update.`,
         });
         expect(invocations).toEqual([versionInvocation]);
         expect(await readFile(versionPath, "utf8")).toBe("3.2.1");

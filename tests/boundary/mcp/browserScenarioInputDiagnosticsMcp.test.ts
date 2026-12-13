@@ -156,7 +156,7 @@ cliTest(
           category: "invalid_input",
           retryable: false,
           remediation: {
-            action: expect.stringContaining("rea capture-browser-scenario"),
+            action: expect.stringContaining("r2rea capture-browser-scenario"),
           },
           recovery: {
             kind: "inspect_input_contract",

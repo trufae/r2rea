@@ -29,7 +29,7 @@ import {
 } from "./ClientDeadlines.js";
 import type { McpToolTimeoutInputs } from "../config/mcpStartupPolicy.js";
 
-export const DSH_ENTRY_ID = "rea-mcp";
+export const DSH_ENTRY_ID = "r2rea-mcp";
 export const DSH_CLIENT_PACKAGE = "@deepseek-ai/dsh-mcp-client";
 const LAUNCHER_KEYS = new Set(["serverName", "transport", "command", "args"]);
 const PATCH_ROUTING_KEYS = new Set(["id", "name", "insert"]);
@@ -581,7 +581,7 @@ export const parseDshCordisDocument = (
   const source = new DshCordisDocument(text);
   return {
     document: { cordis: source },
-    servers: source.config === undefined ? {} : { rea: source.config },
+    servers: source.config === undefined ? {} : { r2rea: source.config },
     serversPath: [],
     dialect: "dsh",
     environmentKey: "env",
@@ -609,9 +609,9 @@ export const dshClientRegistrationEntry = (
   command: readonly string[],
   environment: Readonly<Record<string, string>> = {},
 ): Record<string, unknown> => {
-  const [executable = "rea", ...args] = command;
+  const [executable = "r2rea", ...args] = command;
   return {
-    serverName: "rea",
+    serverName: "r2rea",
     transport: "stdio",
     command: executable,
     args,

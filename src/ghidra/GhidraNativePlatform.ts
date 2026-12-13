@@ -122,7 +122,7 @@ export const assessNativeDecompiler = (
 
 /** The published installation guide; the npm package does not ship `docs/`. */
 const INSTALLATION_GUIDE =
-  "https://github.com/morluto/rea/blob/main/docs/getting-started/installation.md";
+  "https://github.com/trufae/r2rea/blob/main/docs/getting-started/installation.md";
 
 /**
  * Where to get a decompiler that official release archives omit. Ghidra's

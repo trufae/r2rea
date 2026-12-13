@@ -23,7 +23,7 @@ const httpCommand = (args: readonly string[]) => {
 const parseMcpHttpArguments = (args: readonly string[]) =>
   validateMcpHttpCommand(httpCommand(args));
 
-describe("rea mcp --http arguments", () => {
+describe("r2rea mcp --http arguments", () => {
   it("accepts --http with optional host and port in either flag spelling", () => {
     expect(parseMcpHttpArguments(["--http"])).toEqual({ ok: true });
     expect(
@@ -61,7 +61,7 @@ describe("rea mcp --http arguments", () => {
 
   it("renders help from the option schema without Incur global options", () => {
     const help = renderMcpHttpHelp();
-    expect(help).toContain("rea mcp --http");
+    expect(help).toContain("r2rea mcp --http");
     expect(help).toContain("--host");
     expect(help).toContain("--port");
     expect(help).toContain("MCP_PORT");

@@ -48,7 +48,7 @@ export const exportEnvironmentBundleInputSchema = z.strictObject({
   package_tarball: absoluteLocalPathStringSchema
     .optional()
     .describe(
-      "Absolute path of a packed rea-agents tarball the bundle installs instead of the registry package of this version.",
+      "Absolute path of a packed r2rea tarball the bundle installs instead of the registry package of this version.",
     ),
   dry_run: z
     .boolean()

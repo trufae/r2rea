@@ -35,7 +35,7 @@ const PRECEDING_BUILTIN_FLAGS: ReadonlySet<string> = new Set([
   "--mcp",
 ]);
 
-/** Whether this invocation targets `rea mcp add` rather than global discovery. */
+/** Whether this invocation targets `r2rea mcp add` rather than global discovery. */
 export const isMcpRegistrationCommand = (
   global: CliGlobalArguments,
 ): boolean => {

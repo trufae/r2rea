@@ -47,7 +47,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 it("normalizes DSH expression identity on Windows and accepts a literal alias override", () => {
   const document = new DshCordisDocument(`- insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         env:
@@ -243,7 +243,7 @@ describe("DeepSeek Harness Cordis patch registration", () => {
 });
 
 const staleRegistrationYaml = (extraFields = "") => `- insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         serverName: rea
@@ -344,7 +344,7 @@ describe("DeepSeek Harness registration identity", () => {
       {
         insert: [
           {
-            id: "rea-mcp",
+            id: "r2rea-mcp",
             name: "@deepseek-ai/dsh-mcp-client",
             config: {
               serverName: "rea",
@@ -430,7 +430,7 @@ describe("DeepSeek Harness repair boundaries", () => {
     ]);
   });
 
-  it.each(["{ id: rea-mcp }", "7", "false", "''", "[null]"])(
+  it.each(["{ id: r2rea-mcp }", "7", "false", "''", "[null]"])(
     "blocks a non-list literal insert value %s before setup edits the file",
     async (insert) => {
       const { client } = await harnessClient();
@@ -529,7 +529,7 @@ it("preserves alias-site comments when removing a nested DSH row", async () => {
           name: "@deepseek-ai/cordis-plugin-group"
           group: true
           config: &rows
-            - id: rea-mcp
+            - id: r2rea-mcp
               name: "@deepseek-ai/dsh-mcp-client"
             - id: caller-peer
               name: caller-plugin
@@ -554,7 +554,7 @@ it("preserves alias-site comments when removing a nested DSH row", async () => {
   const expectedPeer = { id: "caller-peer", name: "caller-plugin" };
   expect(rows.find(({ id }) => id === "holder")?.config).toMatchObject({
     group: {
-      config: [expect.objectContaining({ id: "rea-mcp" }), expectedPeer],
+      config: [expect.objectContaining({ id: "r2rea-mcp" }), expectedPeer],
     },
   });
   for (const id of ["tools", "second-tools"])
@@ -584,7 +584,7 @@ describe("DeepSeek Harness expression-backed structure", () => {
     name: "@deepseek-ai/cordis-plugin-group"
     group: !!js callerGroupEnabled
     config:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
 `,
       "invalid",
@@ -733,7 +733,7 @@ describe("DeepSeek Harness tool call timeout repair", () => {
     await writeFile(
       client.configPath,
       `- insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         serverName: rea
@@ -859,14 +859,14 @@ describe("DeepSeek Harness canonical row repair", () => {
     await writeFile(
       client.configPath,
       `- insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         serverName: rea
         transport: stdio
         command: first-launcher
         args: [mcp]
-- id: rea-mcp
+- id: r2rea-mcp
   config:
     serverName: rea
     transport: stdio
@@ -881,7 +881,7 @@ describe("DeepSeek Harness canonical row repair", () => {
     expect(text).toContain("!!js process.cwd()");
     expect(text).not.toContain("stale-launcher");
     expect(text).not.toContain("first-launcher");
-    expect(text).not.toMatch(/^- id: rea-mcp$/mu);
+    expect(text).not.toMatch(/^- id: r2rea-mcp$/mu);
     const patches = parseYaml(text, { logLevel: "error" }) as {
       insert?: { config?: { cwd?: unknown } }[];
     }[];
@@ -971,7 +971,7 @@ describe("DeepSeek Harness document edges", () => {
     const text = await readFile(client.configPath, "utf8");
     expect(text).toContain("# harness notes");
     expect(text).toContain("# keep me");
-    expect(text).toContain("id: rea-mcp");
+    expect(text).toContain("id: r2rea-mcp");
     expect(text).not.toMatch(/^null$/mu);
 
     expect((await configureDsh(client)).status).toBe("unchanged");
@@ -981,7 +981,7 @@ describe("DeepSeek Harness document edges", () => {
     const removed = await readFile(client.configPath, "utf8");
     expect(removed).toContain("# harness notes");
     expect(removed).toContain("# keep me");
-    expect(removed).not.toContain("rea-mcp");
+    expect(removed).not.toContain("r2rea-mcp");
     expect(removed).not.toMatch(/^null$/mu);
   });
 });
@@ -1004,7 +1004,7 @@ describe("DeepSeek Harness entry ownership", () => {
       name: other
       config:
         command: keep-me
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         serverName: rea
@@ -1019,7 +1019,7 @@ describe("DeepSeek Harness entry ownership", () => {
     );
     const removed = await readFile(client.configPath, "utf8");
     expect(removed).toContain("other-tool");
-    expect(removed).not.toContain("rea-mcp");
+    expect(removed).not.toContain("r2rea-mcp");
     expect(removed).not.toContain("stale-launcher");
 
     await writeFile(
@@ -1027,7 +1027,7 @@ describe("DeepSeek Harness entry ownership", () => {
       `- id: other-tool
   config:
     command: keep-me
-- id: rea-mcp
+- id: r2rea-mcp
   name: "@deepseek-ai/dsh-mcp-client"
   config: {}
 `,
@@ -1037,7 +1037,7 @@ describe("DeepSeek Harness entry ownership", () => {
     );
     const direct = await readFile(client.configPath, "utf8");
     expect(direct).toContain("other-tool");
-    expect(direct).not.toContain("rea-mcp");
+    expect(direct).not.toContain("r2rea-mcp");
   });
 
   it("treats an expression disabled state as stale and clears it", async () => {
@@ -1045,7 +1045,7 @@ describe("DeepSeek Harness entry ownership", () => {
     await writeFile(
       client.configPath,
       `- insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       disabled: !!js process.env.DISABLE_REA === "1"
       config:
@@ -1186,7 +1186,7 @@ describe("DeepSeek Harness alias collapse", () => {
 - *other
 - &row
   insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         serverName: rea
@@ -1204,7 +1204,7 @@ describe("DeepSeek Harness alias collapse", () => {
     expect(text).not.toContain("stale-launcher");
     const patches = parseYaml(text) as { insert?: { id?: string }[] }[];
     const reaRows = patches.flatMap(({ insert }) =>
-      (insert ?? []).filter((entry) => entry.id === "rea-mcp"),
+      (insert ?? []).filter((entry) => entry.id === "r2rea-mcp"),
     );
     expect(reaRows).toHaveLength(1);
     expect((await configureDsh(client)).status).toBe("unchanged");
@@ -1216,7 +1216,7 @@ describe("DeepSeek Harness alias collapse", () => {
       client.configPath,
       `- insert:
     - &entry
-      id: rea-mcp
+      id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         serverName: rea
@@ -1233,7 +1233,7 @@ describe("DeepSeek Harness alias collapse", () => {
     const patches = parseYaml(text) as { insert?: { id?: string }[] }[];
     expect(
       patches.flatMap(({ insert }) =>
-        (insert ?? []).filter((entry) => entry.id === "rea-mcp"),
+        (insert ?? []).filter((entry) => entry.id === "r2rea-mcp"),
       ),
     ).toHaveLength(1);
     expect((await configureDsh(client)).status).toBe("unchanged");
@@ -1252,7 +1252,7 @@ describe("DeepSeek Harness alias targets", () => {
   command: stale-launcher
   args: [mcp]
 - insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config: *cfg
 `,
@@ -1282,7 +1282,7 @@ describe("DeepSeek Harness alias identity", () => {
     name: other
     config:
       command: keep-me
-  - id: rea-mcp
+  - id: r2rea-mcp
     name: "@deepseek-ai/dsh-mcp-client"
     config:
       serverName: rea
@@ -1304,7 +1304,7 @@ describe("DeepSeek Harness alias identity", () => {
     expect(inserted.filter((entry) => entry.id === "other-tool")).toHaveLength(
       1,
     );
-    expect(inserted.filter((entry) => entry.id === "rea-mcp")).toEqual([
+    expect(inserted.filter((entry) => entry.id === "r2rea-mcp")).toEqual([
       expect.objectContaining({
         config: expect.objectContaining({ command: command[0] }),
       }),
@@ -1319,7 +1319,7 @@ describe("DeepSeek Harness alias identity", () => {
       `- insert: []
   callerExpression: &expr !!js process.env.TOKEN
 - insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         serverName: rea
@@ -1344,7 +1344,7 @@ describe("DeepSeek Harness alias identity", () => {
     await writeFile(
       client.configPath,
       `- insert: []
-  holder: &entryId rea-mcp
+  holder: &entryId r2rea-mcp
 - insert:
     - id: *entryId
       name: "@deepseek-ai/dsh-mcp-client"
@@ -1362,7 +1362,7 @@ describe("DeepSeek Harness alias identity", () => {
     }[];
     expect(
       patches.flatMap((patch) =>
-        (patch.insert ?? []).filter((entry) => entry.id === "rea-mcp"),
+        (patch.insert ?? []).filter((entry) => entry.id === "r2rea-mcp"),
       ),
     ).toHaveLength(1);
     expect((await systemUninstallHost(home).removeClient(client)).status).toBe(
@@ -1380,7 +1380,7 @@ describe("DeepSeek Harness alias cleanup", () => {
       `- &reaEnv
   TOKEN: !!js process.env.TOKEN
 - insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         serverName: rea
@@ -1405,7 +1405,7 @@ describe("DeepSeek Harness alias cleanup", () => {
       `- insert: []
   callerExpression: &expr !!js process.env.GHIDRA_INSTALL_DIR
 - insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         serverName: rea
@@ -1436,7 +1436,7 @@ describe("DeepSeek Harness alias cleanup", () => {
     await writeFile(
       client.configPath,
       `- insert: &rows
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         serverName: rea
@@ -1451,7 +1451,7 @@ describe("DeepSeek Harness alias cleanup", () => {
       "removed",
     );
     const text = await readFile(client.configPath, "utf8");
-    expect(text).not.toContain("rea-mcp");
+    expect(text).not.toContain("r2rea-mcp");
     expect(text).not.toContain("*rows");
   });
 });
@@ -1462,7 +1462,7 @@ describe("DeepSeek Harness root aliases", () => {
     await writeFile(
       client.configPath,
       `- insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         serverName: rea
@@ -1472,7 +1472,7 @@ describe("DeepSeek Harness root aliases", () => {
         env:
           GHIDRA_INSTALL_DIR: /absolute/ghidra
 - &patch
-  id: rea-mcp
+  id: r2rea-mcp
   config:
     serverName: rea
     transport: stdio
@@ -1480,7 +1480,7 @@ describe("DeepSeek Harness root aliases", () => {
     args: [mcp]
     env:
       GHIDRA_INSTALL_DIR: !!js process.env.GHIDRA_INSTALL_DIR
-- id: rea-mcp
+- id: r2rea-mcp
   config:
     serverName: rea
     transport: stdio
@@ -1523,7 +1523,7 @@ describe("DeepSeek Harness root aliases", () => {
       client.configPath,
       `- &row
   insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         serverName: rea
@@ -1538,7 +1538,7 @@ describe("DeepSeek Harness root aliases", () => {
       "removed",
     );
     const text = await readFile(client.configPath, "utf8");
-    expect(text).not.toContain("rea-mcp");
+    expect(text).not.toContain("r2rea-mcp");
     expect(text).not.toContain("*row");
   });
 
@@ -1547,7 +1547,7 @@ describe("DeepSeek Harness root aliases", () => {
     await writeFile(
       client.configPath,
       `- &entry
-  id: rea-mcp
+  id: r2rea-mcp
   name: "@deepseek-ai/dsh-mcp-client"
   config:
     serverName: rea
@@ -1593,7 +1593,7 @@ describe("DeepSeek Harness inert anchors", () => {
         name: other
         config:
           command: keep-me
-      - id: rea-mcp
+      - id: r2rea-mcp
         name: "@deepseek-ai/dsh-mcp-client"
         config:
           serverName: rea
@@ -1609,7 +1609,7 @@ describe("DeepSeek Harness inert anchors", () => {
     expect(inserted.filter((entry) => entry.id === "other-tool")).toHaveLength(
       1,
     );
-    expect(inserted.filter((entry) => entry.id === "rea-mcp")).toEqual([
+    expect(inserted.filter((entry) => entry.id === "r2rea-mcp")).toEqual([
       expect.objectContaining({
         config: expect.objectContaining({ command: command[0] }),
       }),
@@ -1627,7 +1627,7 @@ describe("DeepSeek Harness inert anchors", () => {
         name: other
         config:
           command: keep-me
-      - id: rea-mcp
+      - id: r2rea-mcp
         name: "@deepseek-ai/dsh-mcp-client"
         config:
           serverName: rea
@@ -1647,7 +1647,9 @@ describe("DeepSeek Harness inert anchors", () => {
     expect(inserted.filter((entry) => entry.id === "other-tool")).toHaveLength(
       1,
     );
-    expect(inserted.filter((entry) => entry.id === "rea-mcp")).toHaveLength(0);
+    expect(inserted.filter((entry) => entry.id === "r2rea-mcp")).toHaveLength(
+      0,
+    );
   });
 });
 
@@ -1657,7 +1659,7 @@ describe("DeepSeek Harness alias anchors", () => {
     async (operation) => {
       const { home, client } = await harnessClient();
       const initial = `- insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         command: &oldLauncher stale-launcher
@@ -1704,7 +1706,7 @@ describe("DeepSeek Harness alias anchors", () => {
     const { client } = await harnessClient();
     await writeFile(
       client.configPath,
-      `- id: &entryId rea-mcp
+      `- id: &entryId r2rea-mcp
   config:
     serverName: rea
     transport: stdio
@@ -1725,7 +1727,7 @@ describe("DeepSeek Harness alias anchors", () => {
     const text = await readFile(client.configPath, "utf8");
     expect(text).not.toContain("*entryId");
     expect(
-      loadedInserts(text).filter((entry) => entry.id === "rea-mcp"),
+      loadedInserts(text).filter((entry) => entry.id === "r2rea-mcp"),
     ).toHaveLength(1);
     expect((await configureDsh(client)).status).toBe("unchanged");
   });
@@ -1733,7 +1735,7 @@ describe("DeepSeek Harness alias anchors", () => {
   it("drops a replayed root alias after its insert alias is emptied", async () => {
     const { home, client } = await harnessClient();
     const initial = `- holder: &rows
-  - id: rea-mcp
+  - id: r2rea-mcp
     name: "@deepseek-ai/dsh-mcp-client"
     config:
       serverName: rea
@@ -1770,7 +1772,7 @@ const cordisPatches = (text: string) =>
   }) as { insert?: { id?: string; config?: Record<string, unknown> }[] }[];
 
 const canonicalEntry = () => ({
-  id: "rea-mcp",
+  id: "r2rea-mcp",
   name: "@deepseek-ai/dsh-mcp-client",
   config: {
     serverName: "rea",
@@ -1913,7 +1915,7 @@ describe("DeepSeek Harness source ownership", () => {
       - id: other-tool
         name: other
         config: {command: keep-me}
-      - id: rea-mcp
+      - id: r2rea-mcp
         name: '@deepseek-ai/dsh-mcp-client'
         config: {serverName: rea, transport: stdio, command: stale, args: [mcp]}
 - *op
@@ -1930,7 +1932,7 @@ describe("DeepSeek Harness source ownership", () => {
       expect(entries.filter(({ id }) => id === "other-tool")).toEqual([
         { id: "other-tool", name: "other", config: { command: "keep-me" } },
       ]);
-      expect(entries.filter(({ id }) => id === "rea-mcp")).toHaveLength(
+      expect(entries.filter(({ id }) => id === "r2rea-mcp")).toHaveLength(
         operation === "setup" ? 1 : 0,
       );
       expect(await readFile(`${client.configPath}.rea.backup`, "utf8")).toBe(
@@ -1953,8 +1955,8 @@ describe("DeepSeek Harness source ownership", () => {
 `;
       const initial =
         shape === "inline"
-          ? `- insert:\n    - id: rea-mcp\n      name: '@deepseek-ai/dsh-mcp-client'\n      config:\n        ${config.replaceAll("\n", "\n  ").trimEnd()}\n`
-          : `- holder: &cfg\n      ${config}- insert:\n    - id: rea-mcp\n      name: '@deepseek-ai/dsh-mcp-client'\n      config: *cfg\n`;
+          ? `- insert:\n    - id: r2rea-mcp\n      name: '@deepseek-ai/dsh-mcp-client'\n      config:\n        ${config.replaceAll("\n", "\n  ").trimEnd()}\n`
+          : `- holder: &cfg\n      ${config}- insert:\n    - id: r2rea-mcp\n      name: '@deepseek-ai/dsh-mcp-client'\n      config: *cfg\n`;
       await writeFile(client.configPath, initial);
       expect(
         (
@@ -1968,7 +1970,7 @@ describe("DeepSeek Harness source ownership", () => {
       const text = await readFile(client.configPath, "utf8");
       const row = cordisPatches(text)
         .flatMap((op) => op.insert ?? [])
-        .find(({ id }) => id === "rea-mcp");
+        .find(({ id }) => id === "r2rea-mcp");
       expect(row?.config?.env).toEqual({
         A: "literal-override",
         B: { __jsExpr: "process.env.TOKEN" },
@@ -1989,7 +1991,7 @@ describe("DeepSeek Harness source ownership", () => {
   it("keeps expression aliases used by unrelated rows when removing their source entry", async () => {
     const { home, client } = await harnessClient();
     const initial = `- insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: '@deepseek-ai/dsh-mcp-client'
       config:
         command: stale
@@ -2024,7 +2026,7 @@ describe("DeepSeek Harness registration applicability", () => {
     - id: other
       name: caller-plugin
       config: {1: one, true: yes}
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: '@deepseek-ai/dsh-mcp-client'
       config: {command: stale, extra: {2: two}}
 `;
@@ -2051,7 +2053,7 @@ describe("DeepSeek Harness registration applicability", () => {
         ],
       },
       {
-        id: "rea-mcp",
+        id: "r2rea-mcp",
         name: entry.name,
         config: { ...entry.config, env: { FROM_SKIPPED_PATCH: "discard-me" } },
       },
@@ -2122,9 +2124,9 @@ describe("DeepSeek Harness registration applicability", () => {
       "- holder: &a [value, value]",
       "- holder: &b [*a, *a, *a, *a, *a, *a, *a, *a, *a, *a]",
       "- holder: &c [*b, *b, *b, *b, *b, *b, *b, *b, *b, *b]",
-      "- insert: [{id: rea-mcp, config: {extra: *c}}]",
+      "- insert: [{id: r2rea-mcp, config: {extra: *c}}]",
     ].join("\n"),
-    "- insert: [{id: rea-mcp, name: '@deepseek-ai/dsh-mcp-client', config: !!js process.env.CONFIG}]\n",
+    "- insert: [{id: r2rea-mcp, name: '@deepseek-ai/dsh-mcp-client', config: !!js process.env.CONFIG}]\n",
   ])("refuses unsafe YAML without mutation: %s", async (initial) => {
     const { client } = await harnessClient();
     await writeFile(client.configPath, initial);
@@ -2140,9 +2142,9 @@ describe("DeepSeek Harness registration applicability", () => {
 
 describe("DeepSeek Harness ownership and editability", () => {
   it.each([
-    `- insert: [{id: !!js '"rea-mcp"', name: caller-plugin}]\n`,
-    `- id: !!js '"rea-mcp"'\n  config: {command: caller-launcher}\n`,
-    `- holder: &id !!js '"rea-mcp"'\n- insert: [{id: *id}]\n`,
+    `- insert: [{id: !!js '"r2rea-mcp"', name: caller-plugin}]\n`,
+    `- id: !!js '"r2rea-mcp"'\n  config: {command: caller-launcher}\n`,
+    `- holder: &id !!js '"r2rea-mcp"'\n- insert: [{id: *id}]\n`,
   ])("retains registrations with unknown ID ownership: %s", async (initial) => {
     const { home, client } = await harnessClient();
     await writeFile(client.configPath, initial);
@@ -2178,7 +2180,7 @@ describe("DeepSeek Harness ownership and editability", () => {
         stringifyYaml([
           { insert: [canonicalEntry()] },
           {
-            id: "rea-mcp",
+            id: "r2rea-mcp",
             name: "@deepseek-ai/dsh-mcp-client",
             config: { command: "patched-launcher" },
           },
@@ -2219,7 +2221,7 @@ describe("DeepSeek Harness aliased mapping keys", () => {
 - holder: &envKey env
 - ? *insertKey
   : - ? *idKey
-      : rea-mcp
+      : r2rea-mcp
       name: '@deepseek-ai/dsh-mcp-client'
       ? *configKey
       : command: stale
@@ -2240,7 +2242,7 @@ describe("DeepSeek Harness aliased mapping keys", () => {
       expect(entries.filter(({ id }) => id === "other")).toEqual([
         { id: "other", name: "caller-plugin" },
       ]);
-      const owned = entries.filter(({ id }) => id === "rea-mcp");
+      const owned = entries.filter(({ id }) => id === "r2rea-mcp");
       expect(owned).toHaveLength(operation === "setup" ? 1 : 0);
       if (operation === "setup") {
         expect(owned[0]?.config).toMatchObject({ env: { TOKEN: "keep-me" } });
@@ -2259,7 +2261,7 @@ describe("DeepSeek Harness ordered selector applicability", () => {
     "discards selector uncertainty %s",
     async (position) => {
       const { home, client } = await harnessClient();
-      const selector = `- id: rea-mcp
+      const selector = `- id: r2rea-mcp
   name: !!js '"@deepseek-ai/dsh-mcp-client"'
   config: {command: ignored-launcher, env: {IGNORED: discarded}}
 `;
@@ -2280,7 +2282,7 @@ describe("DeepSeek Harness ordered selector applicability", () => {
       expect(
         cordisPatches(text)
           .flatMap((patch) => patch.insert ?? [])
-          .filter(({ id }) => id === "rea-mcp"),
+          .filter(({ id }) => id === "r2rea-mcp"),
       ).toEqual([canonicalEntry()]);
       if (position === "before insertion") expect(text).toBe(initial);
       expect(
@@ -2428,7 +2430,7 @@ describe("DeepSeek Harness uninstall of a shared operation", () => {
   config:
     sandbox: strict
   insert:
-    - id: rea-mcp
+    - id: r2rea-mcp
       name: "${entry.name}"
       config:
         serverName: rea
@@ -2468,7 +2470,7 @@ describe("DeepSeek Harness uninstall of a shared operation", () => {
     // keep rule only on an operation without a selector.
     const { home, client } = await harnessClient();
     const entry = canonicalEntry();
-    const row = (launcher: string) => `    - id: rea-mcp
+    const row = (launcher: string) => `    - id: r2rea-mcp
       name: "${entry.name}"
       config:
         serverName: rea
@@ -2501,7 +2503,7 @@ ${row("second-launcher")}`,
     await writeDshYamlRows(client.configPath, [
       { insert: [{ id: "user-a", name: "plugin-a" }] },
       {
-        id: "rea-mcp",
+        id: "r2rea-mcp",
         config: { serverName: "rea" },
         insert: [canonicalEntry()],
       },

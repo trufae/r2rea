@@ -51,7 +51,7 @@ const MODES = [
   },
 ] as const;
 
-describe("rea environment-serve shutdown", () => {
+describe("r2rea environment-serve shutdown", () => {
   // On Windows, Node's child.kill() terminates the child outright for SIGTERM and SIGINT alike,
   // so no signal handler runs and there is no graceful shutdown to observe.
   for (const { mode, fixture, flags, environment, tools, state } of MODES)

@@ -165,7 +165,7 @@ describe("lazy CLI execution", () => {
         error: { code: "MCP_MODE_REMOVED" },
         meta: {
           command: "doctor",
-          cta: { commands: [{ command: "rea mcp" }] },
+          cta: { commands: [{ command: "r2rea mcp" }] },
         },
       });
       expect(retired.stderr).not.toContain(COMPLETE_CLI_IMPORT);
@@ -263,7 +263,7 @@ interface LazyDiscoveryCase {
 }
 
 const assertScopedHelp = (stdout: string): void => {
-  expect(stdout).toContain("Usage: rea list-cutter-sessions");
+  expect(stdout).toContain("Usage: r2rea list-cutter-sessions");
   expect(stdout).not.toContain("\nCommands:\n");
 };
 
@@ -303,7 +303,7 @@ const KNOWN_COMMAND_DISCOVERY_CASES: readonly LazyDiscoveryCase[] = [
     assertOutput: (stdout) => {
       const rows = llmsCommandRows(stdout);
       expect(rows).toHaveLength(1);
-      expect(rows[0]).toContain("`rea list-cutter-sessions`");
+      expect(rows[0]).toContain("`r2rea list-cutter-sessions`");
     },
   },
   {
@@ -313,7 +313,7 @@ const KNOWN_COMMAND_DISCOVERY_CASES: readonly LazyDiscoveryCase[] = [
       const headings = stdout
         .split("\n")
         .filter((line) => line.startsWith("# rea "));
-      expect(headings).toEqual(["# rea list-cutter-sessions"]);
+      expect(headings).toEqual(["# r2rea list-cutter-sessions"]);
     },
   },
 ];
@@ -340,7 +340,7 @@ const COMPLETE_CLI_DISCOVERY_CASES: readonly LazyDiscoveryCase[] = [
     label: "builtin completions --help",
     arguments: ["completions", "--help"],
     assertOutput: (stdout) => {
-      expect(stdout).toContain("Usage: rea completions");
+      expect(stdout).toContain("Usage: r2rea completions");
     },
   },
 ];

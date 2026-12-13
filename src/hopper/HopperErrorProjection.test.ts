@@ -247,7 +247,7 @@ describe("analysis error projection: Hopper startup failures", () => {
     const projected = projectAnalysisError(new HopperProcessError(72));
     expect(projected.message).toContain("retained authenticated package");
     expect(projected.message).toContain("Unset or update HOPPER_LAUNCHER_PATH");
-    expect(projected.message).toContain("rea setup --yes --install-hopper");
+    expect(projected.message).toContain("r2rea setup --yes --install-hopper");
   });
 
   it("does not attribute an absent post-authentication dialog to publisher verification", () => {

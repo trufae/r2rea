@@ -266,7 +266,7 @@ it("merges queued setup requests through absolute and relative paths to the same
       "configured",
     ]);
     expect(JSON.parse(await readFile(path, "utf8"))).toMatchObject({
-      mcpServers: { rea: { env: { FIRST: "1", SECOND: "2" } } },
+      mcpServers: { r2rea: { env: { FIRST: "1", SECOND: "2" } } },
     });
   } finally {
     process.chdir(callerDirectory);
@@ -328,7 +328,7 @@ it.skipIf(process.platform === "win32")(
           "configured",
         ]);
         expect(JSON.parse(await readFile(realPath, "utf8"))).toMatchObject({
-          mcpServers: { rea: { env: { FIRST: "1", SECOND: "2" } } },
+          mcpServers: { r2rea: { env: { FIRST: "1", SECOND: "2" } } },
         });
         expect(await readFile(aliasPath, "utf8")).toBe(
           await readFile(realPath, "utf8"),
@@ -390,11 +390,11 @@ it("releases a failed setup transaction so a queued request can configure the fi
       },
     });
     expect(queued.status).toBe("configured");
-    expect(JSON.parse(await readFile(path, "utf8")).mcpServers.rea.env).toEqual(
-      {
-        SECOND: "2",
-      },
-    );
+    expect(
+      JSON.parse(await readFile(path, "utf8")).mcpServers.r2rea.env,
+    ).toEqual({
+      SECOND: "2",
+    });
     expect(await readdir(root)).toEqual(["config.json"]);
     expect(await configureClientConfiguration(client)).toEqual({
       status: "unchanged",

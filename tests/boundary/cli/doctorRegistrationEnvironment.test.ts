@@ -122,10 +122,10 @@ cliTest.skipIf(!["darwin", "linux"].includes(process.platform))(
       z
         .object({
           mcpServers: z.object({
-            rea: z.object({ env: z.record(z.string(), z.string()) }),
+            r2rea: z.object({ env: z.record(z.string(), z.string()) }),
           }),
         })
-        .parse(JSON.parse(await readFile(configPath, "utf8"))).mcpServers.rea
+        .parse(JSON.parse(await readFile(configPath, "utf8"))).mcpServers.r2rea
         .env;
 
     // Setup ran where the provider settings were not visible.
@@ -174,7 +174,7 @@ cliTest.skipIf(!["darwin", "linux"].includes(process.platform))(
             providers: ["ghidra"],
           },
           remediation: expect.stringContaining(
-            "rea setup --client claude_code --skill=false --dry-run",
+            "r2rea setup --client claude_code --skill=false --dry-run",
           ),
         }),
       );

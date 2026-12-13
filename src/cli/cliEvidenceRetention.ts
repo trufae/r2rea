@@ -351,7 +351,7 @@ export const retainCliEvidence = async <Committed>(input: {
 };
 
 /**
- * A read through `rea inspect-analysis-view` uses a retained record, so it
+ * A read through `r2rea inspect-analysis-view` uses a retained record, so it
  * renews the record's age as a repeat run does. Only a record file in this
  * invocation's cache directory is touched; anything else is left alone.
  */

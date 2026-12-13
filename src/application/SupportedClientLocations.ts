@@ -1155,7 +1155,7 @@ export type ClientDefinitionInput = Omit<
 const kiloTableContext = (context: ClientPathContext): KiloLocationContext => ({
   root: context,
   path: (path) => {
-    // Normalized as rea mcp add normalizes it, so joined layer paths compare.
+    // Normalized as r2rea mcp add normalizes it, so joined layer paths compare.
     const dependence = clientPathDependence(path, context.platform);
     if (dependence === undefined)
       return absoluteCallerPath(path, { platform: context.platform });

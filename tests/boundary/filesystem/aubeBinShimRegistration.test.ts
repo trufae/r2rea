@@ -11,7 +11,7 @@ import {
 } from "../../../src/application/ClientRegistrationIdentity.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 
-// The bin shim aube (mise's npm backend) wrote for rea-agents 6.7.0.
+// The bin shim aube (mise's npm backend) wrote for r2rea 6.7.0.
 const aubeShim = (target: string): string => `#!/bin/sh
 # aube-bin-shim v2 target=${target}
 link="$0"
@@ -34,11 +34,11 @@ fi
 `;
 
 const storeTarget = (version: string): string =>
-  `../.mise/rea-agents@${version}/node_modules/rea-agents/scripts/rea.mjs`;
+  `../.mise/r2rea@${version}/node_modules/r2rea/scripts/rea.mjs`;
 
 /**
  * Lay out a mise install the way mise does: each version in its own directory
- * under `installs/rea`, and `latest` a symlink to the newest. Returns the
+ * under `installs/r2rea`, and `latest` a symlink to the newest. Returns the
  * entrypoint and shim as REA sees them when launched through `latest`.
  */
 const installWithMise = async (
@@ -55,20 +55,20 @@ const installWithMise = async (
   );
   await mkdir(bin, { recursive: true });
   await symlink(process.execPath, join(bin, "node"));
-  await writeFile(join(bin, "rea"), aubeShim(shimTarget), { mode: 0o755 });
+  await writeFile(join(bin, "r2rea"), aubeShim(shimTarget), { mode: 0o755 });
   await rm(join(installs, "latest"), { force: true });
   await symlink(`./${version}`, join(installs, "latest"));
   const latestBin = join(installs, "latest", "node_modules", ".bin");
   return {
     entrypoint: join(latestBin, storeTarget(version)),
-    shim: join(latestBin, "rea"),
+    shim: join(latestBin, "r2rea"),
   };
 };
 
 const createMiseFixture = async (prefix: string) => {
   const home = await createTestTempDirectory(prefix);
   const installed = await installWithMise(
-    join(home, "installs", "rea"),
+    join(home, "installs", "r2rea"),
     "6.7.0",
   );
   return { home, ...installed };
@@ -144,7 +144,7 @@ const registerWithClaudeCode = async (
     join(home, ".claude.json"),
     JSON.stringify({
       mcpServers: {
-        rea: { command: command[0], args: command.slice(1) },
+        r2rea: { command: command[0], args: command.slice(1) },
       },
     }),
   );
@@ -165,7 +165,7 @@ it.skipIf(process.platform === "win32")(
   "registers the aube bin shim, which stays aligned across a mise upgrade",
   async () => {
     const home = await createTestTempDirectory("rea-aube-registration-");
-    const installs = join(home, "installs", "rea");
+    const installs = join(home, "installs", "r2rea");
     const before = await installWithMise(installs, "6.7.0");
 
     const command = registerCommand(before.entrypoint);
@@ -213,7 +213,7 @@ it.skipIf(process.platform === "win32")(
       writeFile(
         configPath,
         JSON.stringify({
-          mcp: { servers: { rea: { type: "local", command } } },
+          mcp: { servers: { r2rea: { type: "local", command } } },
         }),
       );
     const readProject = async () =>
@@ -226,7 +226,7 @@ it.skipIf(process.platform === "win32")(
       ).find(({ client }) => client === "opencode");
     const cwd = vi.spyOn(process, "cwd").mockReturnValue(project);
     try {
-      await registerProject(["npx", "-y", "rea-agents@1.0.0", "mcp"]);
+      await registerProject(["npx", "-y", "r2rea@1.0.0", "mcp"]);
       expect(await readProject()).toMatchObject({
         state: "stale",
         scope: "project",
@@ -254,7 +254,7 @@ it.skipIf(process.platform === "win32")(
   async () => {
     const { home, entrypoint, shim } =
       await createMiseFixture("rea-aube-link-");
-    const link = join(home, "bin", "rea");
+    const link = join(home, "bin", "r2rea");
     await mkdir(dirname(link), { recursive: true });
     await symlink(shim, link);
 
@@ -269,7 +269,7 @@ it.skipIf(process.platform === "win32")(
   async () => {
     const home = await createTestTempDirectory("rea-aube-foreign-shim-");
     const { entrypoint, shim } = await installWithMise(
-      join(home, "installs", "rea"),
+      join(home, "installs", "r2rea"),
       "6.7.0",
       "../.mise/other@1.0.0/node_modules/other/bin.js",
     );
@@ -368,12 +368,12 @@ it.skipIf(process.platform === "win32").each([
     const current =
       target === "this installation's script"
         ? entrypoint
-        : (await installWithMise(join(home, "other", "rea"), "6.8.0"))
+        : (await installWithMise(join(home, "other", "r2rea"), "6.8.0"))
             .entrypoint;
     if (target === "an installed REA package")
       await writeFile(
         join(dirname(dirname(entrypoint)), "package.json"),
-        JSON.stringify({ name: "rea-agents", bin: { rea: "scripts/rea.mjs" } }),
+        JSON.stringify({ name: "r2rea", bin: { r2rea: "scripts/rea.mjs" } }),
       );
     await rm(join(dirname(shim), "node"));
     const runtime = join(home, "old-node", "node");
@@ -416,7 +416,7 @@ it.skipIf(process.platform === "win32")(
     const aliasParent = join(home, "alias");
     await mkdir(aliasParent);
     await symlink(dirname(shim), join(aliasParent, ".bin"), "dir");
-    const alias = join(aliasParent, ".bin", "rea");
+    const alias = join(aliasParent, ".bin", "r2rea");
     expect(classifyClientRegistrationCommand([alias, "mcp"], entrypoint)).toBe(
       "unknown",
     );
@@ -613,12 +613,12 @@ it.skipIf(process.platform === "win32")(
     const nativeBin = join(nativeBase, ".bin");
     await mkdir(join(nativeBase, "sub"), { recursive: true });
     await mkdir(nativeBin);
-    await writeFile(join(nativeBin, "rea"), aubeShim(storeTarget("6.7.0")), {
+    await writeFile(join(nativeBin, "r2rea"), aubeShim(storeTarget("6.7.0")), {
       mode: 0o755,
     });
     await symlink(join(nativeBase, "sub"), join(lexicalBin, "..", "helper"));
     await rm(shim);
-    await symlink("../helper/../.bin/rea", shim);
+    await symlink("../helper/../.bin/r2rea", shim);
     const direct = [shim, "mcp"];
     // The Node script argument resolves lexically to the installed script.
     // The shell's earlier -x test resolves its own Node path natively.

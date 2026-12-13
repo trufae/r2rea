@@ -77,7 +77,7 @@ export async function verifyInteractiveSetup(options) {
     !output.includes("No changes were made.")
   )
     throw new Error(
-      `packaged rea-agents setup did not cancel with a restored terminal and exit 0: ${output}`,
+      `packaged r2rea setup did not cancel with a restored terminal and exit 0: ${output}`,
     );
   await assertVerifierFilesUnchanged(
     commands,

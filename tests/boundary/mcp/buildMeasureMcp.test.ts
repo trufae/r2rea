@@ -153,7 +153,7 @@ it("measures a task in fresh computers: 1 of 3 asks for 2 more, 2 of 5 keeps it,
     usd: 5.5,
     failures_per_check: { year: 2, kept: 1 },
     task_sha256: digest,
-    versions: { rea: expect.any(String) },
+    versions: { r2rea: expect.any(String) },
   });
   const readme = await readFile(join(bundle, "README.md"), "utf8");
   expect(readme.startsWith(README)).toBe(true);

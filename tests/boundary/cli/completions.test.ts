@@ -335,7 +335,7 @@ it("serves the Bash script through both public generation routes", async () => {
     "--help",
   ]);
   expect(help.exitCode).toBe(0);
-  expect(help.stdout).toContain("Usage: rea completions");
+  expect(help.stdout).toContain("Usage: r2rea completions");
   expect(help.stdout).not.toContain('export COMPLETE="bash"');
 });
 
@@ -392,7 +392,7 @@ workspaceCliTest.skipIf(process.platform !== "darwin")(
 rea() { "$REA_TEST_NODE" "$REA_TEST_DISPATCHER" "$@"; }
 autoload -Uz compinit
 compinit -i -D
-eval "$(rea completions zsh)" || exit
+eval "$(r2rea completions zsh)" || exit
 print -r -- "association=\${+_comps[rea]}"
 `,
       ],
@@ -415,36 +415,36 @@ workspaceCliTest.skipIf(process.platform === "win32")(
         "-c",
         `
 rea() { "$REA_TEST_NODE" "$REA_TEST_DISPATCHER" "$@"; }
-eval "$(rea completions bash)" || exit
-COMP_WORDS=(rea mcp "")
+eval "$(r2rea completions bash)" || exit
+COMP_WORDS=(r2rea mcp "")
 COMP_CWORD=2
 _incur_complete_rea || exit
 printf 'mcp=%s\\n' "\${COMPREPLY[*]}"
-COMP_WORDS=(rea instructions --format "")
+COMP_WORDS=(r2rea instructions --format "")
 COMP_CWORD=3
 _incur_complete_rea || exit
 printf 'format=%s\\n' "\${COMPREPLY[*]}"
-COMP_LINE='rea instructions --format=j'
+COMP_LINE='r2rea instructions --format=j'
 COMP_POINT=\${#COMP_LINE}
-COMP_WORDS=(rea instructions --format = j)
+COMP_WORDS=(r2rea instructions --format = j)
 COMP_CWORD=4
 _incur_complete_rea rea j = || exit
 printf 'inline=%s\\n' "\${COMPREPLY[*]}"
-COMP_LINE='rea instructions --format='
+COMP_LINE='r2rea instructions --format='
 COMP_POINT=\${#COMP_LINE}
-COMP_WORDS=(rea instructions --format =)
+COMP_WORDS=(r2rea instructions --format =)
 COMP_CWORD=3
 _incur_complete_rea rea '' --format || exit
 printf 'empty-inline=%s\\n' "\${COMPREPLY[*]}"
-COMP_LINE='rea instructions --format = j'
+COMP_LINE='r2rea instructions --format = j'
 COMP_POINT=\${#COMP_LINE}
-COMP_WORDS=(rea instructions --format = j)
+COMP_WORDS=(r2rea instructions --format = j)
 COMP_CWORD=4
 _incur_complete_rea rea j = || exit
 printf 'separate-equals=%s\\n' "\${COMPREPLY[*]}"
-COMP_LINE='rea mcp doctor --'
+COMP_LINE='r2rea mcp doctor --'
 COMP_POINT=\${#COMP_LINE}
-COMP_WORDS=(rea mcp doctor --)
+COMP_WORDS=(r2rea mcp doctor --)
 COMP_CWORD=3
 _incur_complete_rea || exit
 printf 'doctor=%s\\n' "\${COMPREPLY[*]}"

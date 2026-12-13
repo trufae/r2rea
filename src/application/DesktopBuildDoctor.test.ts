@@ -59,7 +59,7 @@ const failed = async (
   return check as DoctorCheck & { readonly remediation: string };
 };
 
-describe("rea doctor --provider desktop_build", () => {
+describe("r2rea doctor --provider desktop_build", () => {
   it("requires the build checks in order and reports the rest", async () => {
     const report = await diagnose(buildHost());
 
@@ -214,7 +214,7 @@ describe("desktop build tool checks", () => {
       "desktop_build-archive",
     );
     expect(check.classification).toBe("config_drift");
-    expect(check.remediation).toContain("rea setup");
+    expect(check.remediation).toContain("r2rea setup");
     expect(check.remediation).toContain("--desktop-build");
   });
 
@@ -370,7 +370,7 @@ describe("desktop build registration settings", () => {
       ],
     });
     expect(check.remediation).toContain(
-      "rea setup --client claude_code --desktop-build",
+      "r2rea setup --client claude_code --desktop-build",
     );
   });
 
@@ -405,7 +405,7 @@ describe("desktop build registration settings", () => {
       "desktop_build-skill",
     );
     expect(check.classification).toBe("config_drift");
-    expect(check.remediation).toContain("rea setup");
+    expect(check.remediation).toContain("r2rea setup");
   });
 });
 

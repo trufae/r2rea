@@ -21,7 +21,7 @@ const pluginFixture = async (runtime: string) => {
   await copyFile(launcher, entry);
   await writeFile(
     join(root, "package.json"),
-    JSON.stringify({ name: "rea-agents", version: "6.8.0", type: "module" }),
+    JSON.stringify({ name: "r2rea", version: "6.8.0", type: "module" }),
   );
   await writeFile(join(root, "dist/mcp/main.js"), "");
   await writeFile(join(root, "scripts/rea.mjs"), runtime);
@@ -93,7 +93,7 @@ it.each([["latest"], ["6.8.0&echo wrong"], ["6.8.0", "extra"], []])(
     expect(await closed).toEqual({
       code: 1,
       stdout: "",
-      stderr: "REA plugin requires one exact rea-agents@VERSION pin.\n",
+      stderr: "REA plugin requires one exact r2rea@VERSION pin.\n",
     });
   },
 );
@@ -108,7 +108,7 @@ it("rejects a mismatched runtime instead of downloading another package", async 
     code: 1,
     stdout: "",
     stderr:
-      "REA plugin version pin does not match its installed rea-agents package; reinstall the plugin.\n",
+      "REA plugin version pin does not match its installed r2rea package; reinstall the plugin.\n",
   });
 });
 
@@ -180,7 +180,7 @@ processTest(
       '["-l","a b"]',
     ]);
     expect(result.exitCode, result.stderr).toBe(0);
-    const { env } = JSON.parse(result.stdout).mcpServers.rea;
+    const { env } = JSON.parse(result.stdout).mcpServers.r2rea;
     expect(env.HOPPER_TARGET_KIND).toBe("database");
     expect(JSON.parse(env.HOPPER_LOADER_ARGS_JSON)).toEqual(["-l", "a b"]);
   },

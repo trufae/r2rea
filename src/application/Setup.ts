@@ -714,11 +714,11 @@ const finalSetupRemediation = (
   offerHopperInstall: boolean,
 ): string | undefined => {
   if (platform === "darwin" && installedHopper)
-    return "Open Hopper, choose its demo mode or activate a license, then rerun rea doctor --json.";
+    return "Open Hopper, choose its demo mode or activate a license, then rerun r2rea doctor --json.";
   if (healthy) return undefined;
   return offerHopperInstall
     ? "Hopper is optional for non-Hopper providers. Rerun with --yes --install-hopper for deep native analysis."
-    : "Run rea doctor and apply each reported remediation.";
+    : "Run r2rea doctor and apply each reported remediation.";
 };
 
 const isSetupDecisionCancelled = (

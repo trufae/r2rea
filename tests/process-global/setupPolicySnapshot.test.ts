@@ -63,7 +63,10 @@ it.each(["inspect", "configure"] as const)(
         platform: process.platform,
       },
     };
-    await writeFile(configPath, JSON.stringify({ mcp: { excluded: ["rea"] } }));
+    await writeFile(
+      configPath,
+      JSON.stringify({ mcp: { excluded: ["r2rea"] } }),
+    );
     const repaired = '{"caller_setting":true}\n';
     refresh.afterDiscovery = () => writeFile(configPath, repaired);
     if (operation === "inspect") {
@@ -77,7 +80,7 @@ it.each(["inspect", "configure"] as const)(
       ).toMatchObject({ status: "configured" });
       expect(JSON.parse(await readFile(configPath, "utf8"))).toMatchObject({
         caller_setting: true,
-        mcpServers: { rea: ownedPackageRegistration },
+        mcpServers: { r2rea: ownedPackageRegistration },
       });
       expect(await readFile(`${configPath}.rea.backup`, "utf8")).toBe(repaired);
     }
@@ -96,18 +99,18 @@ it("rechecks registration ownership after preflight before creating any backup",
   };
   await writeFile(
     configPath,
-    `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}}}`,
+    `{"mcpServers":{"r2rea":${JSON.stringify(ownedPackageRegistration)}}}`,
   );
   expect(
     await inspectClientConfiguration(client, {}, [
       "npx",
       "-y",
-      "rea-agents@6.8.0",
+      "r2rea@6.8.0",
       "mcp",
     ]),
   ).toMatchObject({ status: "update" });
   const replacement =
-    '{"mcpServers":{"rea":{"command":"other","args":["mcp"]}}}';
+    '{"mcpServers":{"r2rea":{"command":"other","args":["mcp"]}}}';
   // Change after layered discovery, so only the transaction's physical snapshot sees it.
   refresh.afterDiscovery = () => writeFile(configPath, replacement);
   expect(
@@ -129,7 +132,7 @@ it("blocks an inherited foreign row before planning creation of a missing write 
   const configPath = join(home, "opencode.json");
   await writeFile(
     lower,
-    '{"mcp":{"rea":{"type":"local","command":["other"]}}}',
+    '{"mcp":{"r2rea":{"type":"local","command":["other"]}}}',
   );
   const client: SetupClient = {
     name: "opencode",
@@ -169,10 +172,10 @@ it.each([
     await writeFile(
       lower,
       JSON.stringify({
-        mcp: { rea: { type: "local", command: ownedPackageCommand } },
+        mcp: { r2rea: { type: "local", command: ownedPackageCommand } },
       }),
     );
-    const original = '{"mcp":{"rea":{"environment":{"CUSTOM":"keep"}}}}';
+    const original = '{"mcp":{"r2rea":{"environment":{"CUSTOM":"keep"}}}}';
     await writeFile(configPath, original);
     expect(
       await inspectClientConfiguration(client, {}, ownedPackageCommand),
@@ -181,7 +184,7 @@ it.each([
     await writeFile(
       lower,
       JSON.stringify({
-        mcp: { rea: { type: "local", command } },
+        mcp: { r2rea: { type: "local", command } },
       }),
     );
     const result = await configureClientConfiguration(

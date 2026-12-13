@@ -774,7 +774,7 @@ export interface ClientRefreshRefusal {
  * that would override the refreshed entry), or `unknown` alignment when the
  * inline layer differs only in settings setup discovers from the installed
  * providers. Maintenance has only the explicitly selected settings and does
- * not run that discovery, so such a client needs `rea setup`. One refused
+ * not run that discovery, so such a client needs `r2rea setup`. One refused
  * client blocks the whole setup plan, so maintenance asks before selecting a
  * client. Registration ownership is not checked here; the caller has already
  * established it. A supplied scope retains the owner of a file whose cleanup

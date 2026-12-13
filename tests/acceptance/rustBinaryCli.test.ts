@@ -687,7 +687,7 @@ cliTest(
     const cliRecovery = (result.json as { remediation?: { action?: string } })
       .remediation?.action;
     expect(cliRecovery).toContain("--max-wasm-sections");
-    expect(cliRecovery).toContain("rea inspect-rust-binary");
+    expect(cliRecovery).toContain("r2rea inspect-rust-binary");
     const admitted = await cli.run({
       arguments: [
         "inspect-rust-binary",

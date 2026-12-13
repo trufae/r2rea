@@ -89,7 +89,7 @@ describe("LM Studio home resolution", () => {
 
 describe("LM Studio registration lifecycle", () => {
   it.each(["default", "pointer", "cache"] as const)(
-    "registers rea with the default input profile in the %s home",
+    "registers r2rea with the default input profile in the %s home",
     async (layout) => {
       const { home, directory, client } = await installedHome(layout);
       const pointer = join(home, ".lmstudio-home-pointer");
@@ -102,7 +102,7 @@ describe("LM Studio registration lifecycle", () => {
       ).toBe("configured");
       expect(
         JSON.parse(await readFile(join(directory, "mcp.json"), "utf8")),
-      ).toEqual({ mcpServers: { rea: expectedRegistration() } });
+      ).toEqual({ mcpServers: { r2rea: expectedRegistration() } });
       expect(await doctorState(home)).toMatchObject({
         state: "aligned",
         command,
@@ -115,7 +115,7 @@ describe("LM Studio registration lifecycle", () => {
     },
   );
 
-  it("preserves sibling servers, backs up, is idempotent, and uninstalls only rea", async () => {
+  it("preserves sibling servers, backs up, is idempotent, and uninstalls only r2rea", async () => {
     const { home, client } = await installedHome("default");
     const original = `{
   "mcpServers": {
@@ -133,7 +133,7 @@ describe("LM Studio registration lifecycle", () => {
     expect(JSON.parse(text)).toEqual({
       mcpServers: {
         other: { command: "other-server", args: ["--stdio"], cwd: "/srv" },
-        rea: expectedRegistration(),
+        r2rea: expectedRegistration(),
       },
     });
     expect(text).not.toContain('"type"');
@@ -162,7 +162,7 @@ describe("LM Studio registration lifecycle", () => {
     await writeFile(
       client.configPath,
       JSON.stringify({
-        mcpServers: { rea: { command: command[0], args: command.slice(1) } },
+        mcpServers: { r2rea: { command: command[0], args: command.slice(1) } },
       }),
     );
     expect(await doctorState(home)).toMatchObject({ state: "aligned" });
@@ -177,7 +177,7 @@ describe("LM Studio registration lifecycle", () => {
       ).status,
     ).toBe("configured");
     expect(
-      JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.rea,
+      JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.r2rea,
     ).toEqual(expectedRegistration("compact"));
     expect(await configureClientConfiguration(client, {}, command)).toEqual({
       status: "unchanged",

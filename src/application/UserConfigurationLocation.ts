@@ -31,7 +31,7 @@ const selectedConfigHome = (
 
 const configFileAt = (root: string, platform: NodeJS.Platform): string =>
   appendCallerPath(
-    appendCallerPath(root, "rea", platform),
+    appendCallerPath(root, "r2rea", platform),
     USER_CONFIG_FILE_NAME,
     platform,
   );

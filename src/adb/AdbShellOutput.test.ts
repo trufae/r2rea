@@ -85,7 +85,7 @@ describe("parseDumpsysPackageOutput", () => {
   });
 
   // Package Manager prints an absent String field as the text "null"; a
-  // missing or empty declaration means the same absence (morluto/rea#3943).
+  // missing or empty declaration means the same absence (trufae/r2rea#3943).
   it.each([
     ["the literal null sentinel", "installerPackageName=null"],
     ["an empty value", "installerPackageName="],
@@ -354,7 +354,7 @@ describe("parseWmDensityOutput", () => {
   });
 
   // Older builds print the physical density as a bare number
-  // (morluto/rea#3942); it must not be lost as an unread declaration.
+  // (trufae/r2rea#3942); it must not be lost as an unread declaration.
   it("reads a bare numeric density as the physical density", () => {
     expect(parseWmDensityOutput("420\n")).toEqual(expectedDensity(420, null));
     expect(parseWmDensityOutput("420\r\n")).toEqual(expectedDensity(420, null));

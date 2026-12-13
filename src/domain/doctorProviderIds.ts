@@ -12,14 +12,14 @@ export const DOCTOR_PROVIDER_IDS = [
   DESKTOP_BUILD_PROVIDER_ID,
 ] as const;
 
-/** A provider id `rea doctor --provider` accepts. */
+/** A provider id `r2rea doctor --provider` accepts. */
 export type DoctorProviderId = (typeof DOCTOR_PROVIDER_IDS)[number];
 
 const DOCTOR_PROVIDER_ID_SET: ReadonlySet<string> = new Set(
   DOCTOR_PROVIDER_IDS,
 );
 
-/** Whether `rea doctor --provider` can check this provider's readiness. */
+/** Whether `r2rea doctor --provider` can check this provider's readiness. */
 export const isDoctorProviderId = (
   providerId: string,
 ): providerId is DoctorProviderId => DOCTOR_PROVIDER_ID_SET.has(providerId);

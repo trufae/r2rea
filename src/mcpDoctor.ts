@@ -54,7 +54,7 @@ import { errorMessage } from "./kernel/errorMessage.js";
 const OUTPUT_FORMATS = CLI_DOCUMENT_OUTPUT_FORMATS;
 type OutputFormat = (typeof OUTPUT_FORMATS)[number];
 
-const MCP_DOCTOR_COMMAND = "rea mcp doctor";
+const MCP_DOCTOR_COMMAND = "r2rea mcp doctor";
 const MCP_DOCTOR_DESCRIPTION = "Validate MCP adapter startup and tool listing";
 const MCP_DOCTOR_SCOPE =
   "Checks this REA adapter using the current runtime; does not verify a client's registered command or launch environment.";
@@ -365,7 +365,7 @@ const inspectProductionMcpSession = async (
 };
 
 /**
- * Dispatcher entry for `rea mcp doctor`, kept separate from Incur MCP setup.
+ * Dispatcher entry for `r2rea mcp doctor`, kept separate from Incur MCP setup.
  * @public
  */
 export const runProductionMcpDoctorCli = async (
