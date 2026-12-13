@@ -6,6 +6,7 @@ import {
 import { inspectRadare2Instruction } from "./Radare2Instruction.js";
 import {
   readRadare2Mapping,
+  resolveRadare2FileOffset,
   inspectRadare2Image,
 } from "./Radare2FileMapping.js";
 import type { AnalysisError } from "../domain/analysisErrorBase.js";
@@ -302,7 +303,24 @@ export class Radare2NativeQuery {
       operation === "xrefs" || operation === "address_name"
         ? parameters.address
         : parameters.procedure;
-    const numeric = canonicalAddress(selector);
+    let numeric = canonicalAddress(selector);
+    if (
+      operation === "procedure_pseudo_code" &&
+      typeof selector === "string" &&
+      selector.startsWith("file-offset:")
+    ) {
+      const offset = canonicalAddress(selector.slice("file-offset:".length));
+      if (!offset)
+        return err(
+          new AnalysisInputError(operation, {
+            userMessage:
+              "Use a hexadecimal file offset such as file-offset:0x78.",
+          }),
+        );
+      const entry = await resolveRadare2FileOffset(this, BigInt(offset));
+      if (!entry.ok) return entry;
+      numeric = entry.value;
+    }
     const matches = rows.filter((row) =>
       numeric ? row.address === numeric : row.value === selector,
     );

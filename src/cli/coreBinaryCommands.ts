@@ -251,7 +251,7 @@ const registerDecompileCommand = (
           kind: "native",
           alternative: {
             name: "file-offset",
-            description: `Source-file byte offset for providers that can map it to an analysis address. ${decompileSelectorGuidance}`,
+            description: `Hexadecimal file offset that maps to a single function entry. ${decompileSelectorGuidance}`,
             schema: z.string().regex(/^0x[0-9a-fA-F]+$/u),
             selects: (offset) => `file-offset:${offset}`,
           },

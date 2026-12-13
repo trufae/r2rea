@@ -324,7 +324,7 @@ export const OFFICIAL_TOOL_CONTRACTS = [
   official(
     "procedure_pseudo_code",
     providerUiNetworkEvidenceEffects,
-    "Decompile a procedure by symbol or address. The pseudocode is an interpretation of compiled instructions.",
+    "Decompile a procedure by symbol, entry address or uniquely mapped file offset (file-offset:0x78). The pseudocode is an interpretation of compiled instructions.",
     z.object({
       procedure,
       document,

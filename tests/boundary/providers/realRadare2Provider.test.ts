@@ -227,6 +227,22 @@ describe.skipIf(version === null)(
           expect(result.value.analysisProfile?.digest).toBe(
             functions.value.analysisProfile?.digest,
           );
+          if (operation === "procedure_pseudo_code") {
+            const fromFile = await session.execute(operation, {
+              procedure: "file-offset:0x78",
+            });
+            if (!fromFile.ok) throw fromFile.error;
+            expect(fromFile.value.result).toEqual(result.value.result);
+            for (const procedure of [
+              "file-offset:0x79",
+              "file-offset:0x0",
+              "file-offset:bad",
+            ]) {
+              expect((await session.execute(operation, { procedure })).ok).toBe(
+                false,
+              );
+            }
+          }
           if (operation === "read_function_instructions")
             expect(result.value.result).toMatchObject({
               instructions: [expect.stringContaining("ret")],

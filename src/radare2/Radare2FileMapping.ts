@@ -105,6 +105,39 @@ export const inspectRadare2Image = async (query: Query) => {
   );
 };
 
+/** File bytes may be mapped more than once or hidden by a virtual overlay.
+ * Require one candidate and the same unambiguous mapping in both directions. */
+export const resolveRadare2FileOffset = async (
+  query: Query,
+  offset: bigint,
+) => {
+  const operation = "procedure_pseudo_code";
+  const image = await readRadare2Image(query);
+  if (!image.ok) return image;
+  const {
+    core: { fd, size },
+    maps,
+  } = image.value;
+  const matches = maps.filter((map) => {
+    const relative = offset - BigInt(map.delta);
+    return (
+      map.fd === fd && relative >= 0n && relative <= BigInt(map.to - map.from)
+    );
+  });
+  const match = matches.length === 1 ? matches[0] : undefined;
+  if (!match || offset >= BigInt(size))
+    return err(
+      new AnalysisInputError(operation, {
+        userMessage:
+          "The file offset has no unique address in the selected image. Use a function entry address from list_procedures.",
+      }),
+    );
+  const at =
+    "0x" + (BigInt(match.from) + offset - BigInt(match.delta)).toString(16);
+  const mapped = mappedOffset(maps, fd, size, at, 1, operation);
+  return mapped.ok ? ok(at) : mapped;
+};
+
 /** Match only a unique, file-backed map. radare2 pads unmapped reads,
  * so determine coverage before requesting any bytes. */
 export const readRadare2Mapping = async (
