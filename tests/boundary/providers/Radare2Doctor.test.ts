@@ -31,7 +31,7 @@ describe("inspectRadare2Provider", () => {
         runVersion: async () => ({ ok: true, stdout: versionOutput }),
         runInventory: async (command) => {
           expect(command).toBe("/selected/r2");
-          return '[{"name":"r2flutter"},{"name":"core_hbc"},{"name":"hexpat"}]\n{"bin":[{"name":"r2unity"},{"name":"hbc.bin"}]}\n[{"name":"frida"}]\n';
+          return '[{"name":"r2flutter"},{"name":"core_hbc"},{"name":"hexpat"}]\n{"bin":[{"name":"r2unity"},{"name":"hbc.bin"},{"name":"gguf"},{"name":"lua"}]}\n[{"name":"frida"}]\n[{"name":"squashfs"}]\n{"decompilers":["pdc","pd:h"]}\n';
         },
       },
     );
@@ -49,9 +49,40 @@ describe("inspectRadare2Provider", () => {
       { name: "r2garlic", status: "not listed" },
       { name: "r2decomp", status: "not listed" },
       { name: "r2zword", status: "not listed" },
+      { name: "pdq", status: "not listed" },
+      { name: "r2revng", status: "not listed" },
+      { name: "gguf", status: "loaded", bin: true },
+      { name: "qjs", status: "not listed" },
+      { name: "r2-lua53", status: "not listed" },
       { name: "r2frida", status: "loaded", io: true },
+      { name: "io-ewf", status: "not listed" },
+      { name: "fs-squash", status: "not listed" },
+      { name: "squashfs", status: "loaded", fs: true },
     ]);
+    expect(inspection.checks[0]?.details?.decompilers).toEqual(["pdc", "pd:h"]);
   });
+
+  it.each(["", "bad fs list\nunknown command", '{"decompilers":["pdc"]}'])(
+    "preserves plugin facts from older engines with incomplete optional listings (%s)",
+    async (suffix) => {
+      const result = await inspectRadare2Provider(
+        { REA_R2_COMMAND: "/selected/r2" },
+        {
+          platform: "linux",
+          runVersion: async () => ({ ok: true, stdout: versionOutput }),
+          runInventory: async () =>
+            '[]\n{"bin":[]}\n[{"name":"ewf"}]\n' + suffix,
+        },
+      );
+      expect(result.checks[0]?.details).toMatchObject({
+        plugins: expect.arrayContaining([
+          expect.objectContaining({ name: "io-ewf", status: "loaded" }),
+          expect.objectContaining({ name: "fs-squash", status: "unknown" }),
+        ]),
+        decompilers: suffix.startsWith("{") ? ["pdc"] : null,
+      });
+    },
+  );
 
   it.each(["broken", "[]\n{}", '[]\n{"bin":[null]}'])(
     "leaves an unreadable optional inventory unknown (%s)",

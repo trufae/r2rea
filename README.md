@@ -68,7 +68,7 @@ Use `r2rea execute-radare2-command FILE 'COMMAND'` or ask your agent to run
 
 | Target | Plugin | First command |
 | --- | --- | --- |
-| Flutter / Dart AOT in `libapp.so` or `App.framework/App` | [r2flutter](https://github.com/trufae/r2flutter) | `r2flutter -jH` reads the snapshot header and version information. |
+| Flutter / Dart AOT in `libapp.so` or `App.framework/App` | [r2flutter](https://github.com/radareorg/r2flutter) | `r2flutter -jH` reads the snapshot header and version information. |
 | React Native bundle or `.hbc` file | [r2hermes](https://github.com/radareorg/r2hermes) | `iIj` identifies the format. If it reports Hermes bytecode, `pd:hf` lists functions. A bundle can also contain plain JavaScript. |
 | Unity IL2CPP `global-metadata.dat` | [r2unity](https://github.com/radareorg/r2unity) | `r2unity-ij` reports the metadata version and counts. Use `r2unity-cj` for classes or `r2unity-Sj` for assemblies. |
 | Files with a known binary layout | [r2hexpat](https://github.com/radareorg/r2hexpat) | `hexpatj /path/to/format.hexpat` reads the fields described by a trusted ImHex pattern. |
@@ -93,9 +93,19 @@ installed packages. The two lists can differ from what the running radare2
 loads. For example, doctor checks for the r2frida I/O plugin without opening a
 process. R2REA’s file commands take local files and do not attach to apps.
 
-Other useful packages to explore include `r2svd` for peripheral descriptions,
-`r2crash` for crash logs and `io-ewf` for EWF disk images. R2REA does not
-install these packages or verify that they work with your build.
+| File or question | What to check |
+| --- | --- |
+| GGUF model metadata | Look for the `gguf` loader. Try `iIj` for identification and `iSj` for sections. |
+| QuickJS or Lua 5.3 bytecode | Check for `qjs` or `r2-lua53`. Use `iIj` to see which loader recognized the file. |
+| SquashFS | Check for the built-in `squashfs` or the separate `fs-squash` plugin. |
+| EWF disk images | Doctor checks for the `io-ewf` I/O plugin. The file commands accept local paths only. |
+| Other pseudocode views | `pdq` uses ESIL. `r2revng` provides `pd:r` and also needs a working rev.ng installation. |
+
+Use `r2pm -d PACKAGE` to read package notes. For example, `r2svd` reads
+peripheral descriptions and `r2crash` parses crash logs. Doctor checks plugin
+registrations without installing packages or testing external dependencies.
+Its JSON includes the decompiler commands reported by `LDj` when available.
+Some versions omit registered plugins from that list.
 
 ## Testing
 

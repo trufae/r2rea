@@ -5,7 +5,9 @@ import { execFileOutput } from "../process/ExecFileOutput.js";
 const modules = z.array(z.object({ name: z.string().min(1) }));
 const inventory = z.tuple([modules, z.object({ bin: modules }), modules]);
 
-// The three inventories have distinct namespaces. A loader alone does not
+const decompilers = z.object({ decompilers: z.array(z.string().min(1)) });
+
+// The inventories have distinct namespaces. A loader alone does not
 // establish that the corresponding core commands are installed.
 const plugins = [
   ["r2hexpat", "hexpat", null, "ImHex patterns"],
@@ -15,7 +17,30 @@ const plugins = [
   ["r2garlic", "r2garlic", "dex", "Android DEX / Dalvik"],
   ["r2decomp", "decomp", null, "x86-64 / ARM64 pseudocode"],
   ["r2zword", "r2zword", null, "Native pseudocode"],
+  ["pdq", "pdq", null, "ESIL pseudocode"],
+  ["r2revng", "revng", null, "rev.ng pseudocode"],
 ] as const;
+
+const filePlugins = [
+  ["gguf", "gguf", "GGUF model metadata"],
+  ["qjs", "qjs", "QuickJS bytecode"],
+  ["r2-lua53", "lua53", "Lua 5.3 bytecode"],
+] as const;
+const ioPlugins = [
+  ["r2frida", "frida", "Live process I/O (inventory only)"],
+  ["io-ewf", "ewf", "EWF disk images (inventory only)"],
+] as const;
+
+// Older engines may omit an optional listing or print usage text. Keep
+// observations from the other registries when that happens.
+function optionalListing(line?: string): unknown {
+  if (line === undefined) return null;
+  try {
+    return JSON.parse(line);
+  } catch {
+    return null;
+  }
+}
 
 export const readRadare2Inventory = async (
   executable: string,
@@ -24,7 +49,21 @@ export const readRadare2Inventory = async (
 ): Promise<string> => {
   const { stdout } = await execFileOutput(
     executable,
-    ["-N", "-q", "-c", "Lcj", "-c", "iLj", "-c", "oLj", "-"],
+    [
+      "-N",
+      "-q",
+      "-c",
+      "Lcj",
+      "-c",
+      "iLj",
+      "-c",
+      "oLj",
+      "-c",
+      "Lmj",
+      "-c",
+      "LDj",
+      "-",
+    ],
     {
       env: { ...environment },
       timeout: 10_000,
@@ -49,7 +88,12 @@ export const inspectRadare2Plugins = async (
   try {
     const lines = (await read()).trim().split(/\r?\n/u);
     const [core, { bin }, io] = inventory.parse(
-      lines.map((line): unknown => JSON.parse(line)),
+      lines.slice(0, 3).map((line): unknown => JSON.parse(line)),
+    );
+    const fourth = optionalListing(lines[3]);
+    const filesystems = modules.safeParse(fourth);
+    const commands = decompilers.safeParse(
+      lines.length === 4 ? fourth : optionalListing(lines[4]),
     );
     const corePlugins = plugins.map(([name, command, loader, target]) => {
       const coreLoaded = core.some((item) => item.name === command);
@@ -63,22 +107,48 @@ export const inspectRadare2Plugins = async (
             : "not listed";
       return { name, target, status, core: coreLoaded, bin: binLoaded };
     });
-    const frida = io.some((item) => item.name === "frida");
     const entries = [
       ...corePlugins,
-      {
-        name: "r2frida",
-        target: "Live process I/O (inventory only)",
-        status: frida ? "loaded" : "not listed",
-        io: frida,
-      },
+      ...filePlugins.map(([name, loader, target]) => {
+        const loaded = bin.some((item) => item.name === loader);
+        return {
+          name,
+          target,
+          status: loaded ? "loaded" : "not listed",
+          bin: loaded,
+        };
+      }),
+      ...ioPlugins.map(([name, plugin, target]) => {
+        const loaded = io.some((item) => item.name === plugin);
+        return {
+          name,
+          target,
+          status: loaded ? "loaded" : "not listed",
+          io: loaded,
+        };
+      }),
+      ...(["squash", "squashfs"] as const).map((plugin) => {
+        const loaded = filesystems.success
+          ? filesystems.data.some((item) => item.name === plugin)
+          : null;
+        return {
+          name: plugin === "squash" ? "fs-squash" : "squashfs",
+          target: "SquashFS filesystems",
+          status:
+            loaded === null ? "unknown" : loaded ? "loaded" : "not listed",
+          fs: loaded,
+        };
+      }),
     ];
     return {
       ...advisory,
       detail:
         "Optional plugins — " +
         entries.map(({ name, status }) => name + " " + status).join(", "),
-      details: { plugins: entries },
+      details: {
+        plugins: entries,
+        decompilers: commands.success ? commands.data.decompilers : null,
+      },
     };
   } catch {
     // A failed optional query says nothing about either plugin absence or
@@ -87,7 +157,7 @@ export const inspectRadare2Plugins = async (
       ...advisory,
       detail:
         "Optional plugin support is unknown. radare2 did not return a readable plugin list.",
-      details: { plugins: null },
+      details: { plugins: null, decompilers: null },
     };
   }
 };
