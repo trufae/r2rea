@@ -23,7 +23,7 @@ Use `inspect_il2cpp_metadata` or r2unity's `r2unity-ij` on
 `global-metadata.dat`. Use `r2unity-cj` for classes or `r2unity-Sj` for
 assemblies. Distinguish assets, managed assemblies and IL2CPP metadata.
 
-## Custom layouts with ImHex patterns
+## Custom layouts with r2hexpat patterns
 
 r2hexpat's `hexpatj /path/to/format.hexpat` needs a
 compatible, trusted pattern selected by the user. Record patterns and

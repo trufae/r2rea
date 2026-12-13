@@ -15,5 +15,5 @@ a package description. Ask before changing installed software.
 - An installed I/O plugin such as r2frida does not authorize or establish a
   session. The file analysis workflow uses local paths only.
 
-For platform formats and ImHex patterns, read
+For platform formats and r2hexpat patterns, read
 [Files and plugins](native-and-artifacts.md).

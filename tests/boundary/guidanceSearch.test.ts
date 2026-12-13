@@ -9,7 +9,7 @@ it.each([
   ["Flutter Dart", "r2flutter -jH"],
   ["Hermes bytecode", "pd:hf"],
   ["Unity", "r2unity-ij"],
-  ["ImHex", "hexpatj"],
+  ["r2hexpat", "hexpatj"],
   ["r2frida", "I/O plugin"],
 ])("finds the installed plugin guide for %s", async (query, expected) => {
   const resources = new ArtifactResourceScope();
