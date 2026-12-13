@@ -9,7 +9,7 @@ import {
   providerSnapshot,
 } from "./reverseEngineeringCompositionFixtures.js";
 
-const registerOwnedRizinCommandOutcomeTests = (options: {
+const registerOwnedRadare2CommandOutcomeTests = (options: {
   readonly sweepTokenOwnedProcesses: boolean;
 }): void => {
   it.each([
@@ -60,21 +60,21 @@ const registerOwnedRizinCommandOutcomeTests = (options: {
       const runOwned = vi.fn(async () => snapshot);
       const service = new TestReverseEngineeringService({
         runOwned,
-        environment: { REA_RIZIN_COMMAND: "rizin-test" },
+        environment: { REA_R2_COMMAND: "radare2-test" },
       });
 
       try {
-        const result = await service.executeRizinCommand({
+        const result = await service.executeRadare2Command({
           path,
           command: "iI",
         });
         expect(runOwned).toHaveBeenCalledOnce();
         expect(runOwned).toHaveBeenCalledWith(
           expect.objectContaining({
-            command: "rizin-test",
+            command: "radare2-test",
             arguments: expect.arrayContaining(["-q", "-c", "iI"]),
             expectedCommand: null,
-            env: expect.objectContaining({ REA_RIZIN_COMMAND: "rizin-test" }),
+            env: expect.objectContaining({ REA_R2_COMMAND: "radare2-test" }),
             hostEnvironment: {},
             ...(options.sweepTokenOwnedProcesses
               ? { sweepTokenOwnedProcesses: true }
@@ -102,7 +102,7 @@ const registerOwnedRizinCommandOutcomeTests = (options: {
         if (!result.ok) throw new Error("Expected provider Evidence");
         expect(result.value.parameters).toMatchObject({
           command: "iI",
-          provider_executable: "rizin-test",
+          provider_executable: "radare2-test",
           command_arguments: expect.arrayContaining(["-q", "-c", "iI"]),
         });
         expect(result.value.locations).toContainEqual({
@@ -116,7 +116,7 @@ const registerOwnedRizinCommandOutcomeTests = (options: {
   );
 };
 
-const registerOwnedRizinCommandFailureTests = (): void => {
+const registerOwnedRadare2CommandFailureTests = (): void => {
   it.each([
     ["cancelled", "AnalysisCancelledError", "ABORT_ERR"],
     ["timeout", "AnalysisTimeoutError", "ETIMEDOUT"],
@@ -148,7 +148,7 @@ const registerOwnedRizinCommandFailureTests = (): void => {
       });
 
       try {
-        const result = await service.executeRizinCommand({
+        const result = await service.executeRadare2Command({
           path,
           command: "iI",
         });
@@ -199,9 +199,9 @@ const registerOwnedRizinCommandFailureTests = (): void => {
   );
 };
 
-export const registerOwnedRizinCommandEvidenceTests = (options: {
+export const registerOwnedRadare2CommandEvidenceTests = (options: {
   readonly sweepTokenOwnedProcesses: boolean;
 }): void => {
-  registerOwnedRizinCommandOutcomeTests(options);
-  registerOwnedRizinCommandFailureTests();
+  registerOwnedRadare2CommandOutcomeTests(options);
+  registerOwnedRadare2CommandFailureTests();
 };

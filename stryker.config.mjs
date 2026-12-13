@@ -38,7 +38,7 @@ export default {
       {
         kind: "method",
         owner: "ReverseEngineeringService",
-        name: "executeRizinCommand",
+        name: "executeRadare2Command",
       },
       {
         kind: "method",
@@ -113,7 +113,7 @@ export default {
     ...mutationRanges("src/server/serviceToolBindings.ts", [
       {
         kind: "declaration",
-        name: "prepareRizinCommand",
+        name: "prepareRadare2Command",
       },
     ]),
     ...mutationRanges("src/gdb/GdbSessionManager.ts", [

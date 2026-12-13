@@ -5,7 +5,7 @@ import { expect } from "vitest";
 
 import { analysisErrorProjectionSchema } from "../../../src/domain/analysisErrorProjectionSchema.js";
 import { REVERSE_ENGINEERING_TOOL_CONTRACTS } from "../../../src/contracts/reverseEngineeringToolContracts.js";
-import { rizinInputSchema } from "../../../src/domain/reverseEngineering.js";
+import { radare2InputSchema } from "../../../src/domain/reverseEngineering.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { cliTest } from "../../support/cli/cliFixture.js";
 
@@ -55,10 +55,10 @@ cliTest(
 );
 
 cliTest(
-  "passes Rizin decoder and map flags before the artifact",
+  "passes Radare2 decoder and map flags before the artifact",
   async ({ cli }) => {
-    const root = await createTestTempDirectory("rea-rizin-load-flags-");
-    const provider = join(root, "argv-rizin");
+    const root = await createTestTempDirectory("rea-radare2-load-flags-");
+    const provider = join(root, "argv-radare2");
     const artifact = join(root, "flash.bin");
     await writeFile(artifact, "flash");
     await writeFile(
@@ -68,7 +68,7 @@ cliTest(
     await chmod(provider, 0o755);
     const result = await cli.run({
       arguments: [
-        "execute-rizin-command",
+        "execute-radare2-command",
         artifact,
         "oml",
         "--asm-arch",
@@ -83,20 +83,22 @@ cliTest(
         "json",
       ],
       cwd: root,
-      environment: { REA_RIZIN_COMMAND: provider },
+      environment: { REA_R2_COMMAND: provider },
     });
     expect(result.exitCode, result.stderr).toBe(0);
-    const rizinContract = REVERSE_ENGINEERING_TOOL_CONTRACTS.find(
-      (contract) => contract.name === "execute_rizin_command",
+    const radare2Contract = REVERSE_ENGINEERING_TOOL_CONTRACTS.find(
+      (contract) => contract.name === "execute_radare2_command",
     );
-    if (rizinContract === undefined)
-      throw new Error("execute_rizin_command contract is missing");
-    const evidence = rizinContract.outputSchema.parse(result.json);
+    if (radare2Contract === undefined)
+      throw new Error("execute_radare2_command contract is missing");
+    const evidence = radare2Contract.outputSchema.parse(result.json);
     const argv = [
       "-N",
       "-q",
       "-e",
       "scr.color=0",
+      "-e",
+      "scr.utf8=0",
       "-a",
       "riscv",
       "-b",
@@ -122,12 +124,12 @@ cliTest(
 );
 
 cliTest(
-  "reports the rejected Rizin command before inspecting the target",
+  "reports the rejected Radare2 command before inspecting the target",
   async ({ cli }) => {
-    const root = await createTestTempDirectory("rea-rizin-invalid-command-");
+    const root = await createTestTempDirectory("rea-radare2-invalid-command-");
     const result = await cli.run({
       arguments: [
-        "execute-rizin-command",
+        "execute-radare2-command",
         join(root, "unopened.bin"),
         "iI\nq",
         "--format",
@@ -147,14 +149,14 @@ cliTest(
 );
 
 cliTest(
-  "rejects a Rizin width that no arch plugin declares",
+  "rejects a Radare2 width that no arch plugin declares",
   async ({ cli }) => {
-    const root = await createTestTempDirectory("rea-rizin-invalid-bits-");
+    const root = await createTestTempDirectory("rea-radare2-invalid-bits-");
     const artifact = join(root, "flash.bin");
     await writeFile(artifact, "flash");
     const result = await cli.run({
       arguments: [
-        "execute-rizin-command",
+        "execute-radare2-command",
         artifact,
         "e asm.bits",
         "--asm-arch",
@@ -165,10 +167,10 @@ cliTest(
         "json",
       ],
       cwd: root,
-      environment: { REA_RIZIN_COMMAND: join(root, "no-rizin") },
+      environment: { REA_R2_COMMAND: join(root, "no-radare2") },
     });
-    // Rizin would apply 17 on ARM and decode as ARM32. REA rejects it before
-    // it looks for Rizin.
+    // Radare2 would apply 17 on ARM and decode as ARM32. REA rejects it before
+    // it looks for Radare2.
     expect(result.exitCode).toBe(1);
     expect(result.json).toMatchObject({
       code: "VALIDATION_ERROR",
@@ -180,7 +182,7 @@ cliTest(
       result.json as { fieldErrors: readonly { message: string }[] }
     ).fieldErrors;
     expect(fieldError!.message.match(/\d+/gu)?.map(Number)).toEqual([
-      ...rizinInputSchema.shape.asm_bits.unwrap().values,
+      ...radare2InputSchema.shape.asm_bits.unwrap().values,
     ]);
   },
 );

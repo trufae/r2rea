@@ -14,7 +14,7 @@ type DecimalWrapper =
       readonly kind: "optional" | "exactOptional" | "nullable" | "readonly";
     };
 
-/** A number field, or a set of non-negative integer literals such as Rizin's widths. */
+/** A number field, or a set of non-negative integer literals such as radare2's widths. */
 type NumericCore = z.ZodNumber | z.ZodLiteral<number>;
 
 export const isNumericCore = (field: z.ZodType): field is NumericCore =>

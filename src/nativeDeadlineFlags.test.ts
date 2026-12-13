@@ -15,7 +15,7 @@ const help = async (command: string): Promise<string> => {
   return text;
 };
 
-it("advertises the native deadline flags separately from objdump and rizin", async () => {
+it("advertises the native deadline flags separately from objdump and radare2", async () => {
   expect(await help("inspect-macho")).toContain("--native-command-timeout-ms");
   expect(await help("observe-native-ui")).toContain("--native-ui-deadline-ms");
   expect(await help("inspect-binary-layout")).toContain(

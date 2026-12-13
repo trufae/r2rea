@@ -1050,7 +1050,7 @@ it("keeps independent native sessions discoverable without an unrelated binary t
     "rizin_debug_session_status",
     "close_rizin_debug_session",
     "inspect_with_objdump",
-    "execute_rizin_command",
+    "execute_radare2_command",
   ]) {
     expect(
       entries.find((entry) => entry.name === name),
@@ -1082,7 +1082,7 @@ it("reports standalone reverse-engineering tools unavailable when launch failure
     remediation: repair,
   });
   expect(
-    entries.find((entry) => entry.name === "execute_rizin_command"),
+    entries.find((entry) => entry.name === "execute_radare2_command"),
   ).toMatchObject({
     available: true,
     reason: "available",

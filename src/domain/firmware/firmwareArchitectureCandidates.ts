@@ -144,10 +144,10 @@ export const rawBinarySuggestionSchema = z.strictObject({
       entry_point_required: z.boolean(),
     })
     .nullable(),
-  rizin_decoder_hint: z
+  radare2_decoder_hint: z
     .strictObject({
       asm_arch: z.string().min(1),
-      asm_bits: z.union([z.literal(16), z.literal(32), z.literal(64)]),
+      asm_bits: z.literal([8, 16, 32, 64]),
     })
     .nullable(),
   note: z.string(),
@@ -306,7 +306,7 @@ export type FirmwareArchitectureCandidates = z.infer<
   typeof firmwareArchitectureCandidatesSchema
 >;
 
-const RIZIN_ARCH_BY_FAMILY: Partial<Record<FirmwareCpuFamily, string>> = {
+const RADARE2_ARCH_BY_FAMILY: Partial<Record<FirmwareCpuFamily, string>> = {
   x86: "x86",
   x86_64: "x86",
   arm: "arm",
@@ -350,14 +350,14 @@ const buildThumbRawBinarySuggestion = (
         ...(vtor !== base ? { vector_table_address: vtor } : {}),
         entry_point_required: false,
       },
-      rizin_decoder_hint: { asm_arch: "arm", asm_bits: 16 },
+      radare2_decoder_hint: { asm_arch: "arm", asm_bits: 16 },
       note: "The vector table establishes base_address and Reset, not the specific ARM M profile; choose architecture_variant explicitly ('armv6-m', 'armv7-m', 'armv7e-m', 'armv8-m.base', 'armv8-m.main', or 'armv8.1-m.main') alongside base_address when calling open_binary, and omit entry_point to derive Reset from the vector table.",
     };
   }
   return {
     admitted_today: false,
     open_binary_arguments: null,
-    rizin_decoder_hint: { asm_arch: "arm", asm_bits: 16 },
+    radare2_decoder_hint: { asm_arch: "arm", asm_bits: 16 },
     note:
       byteOrder === "big"
         ? "Big-endian ARM is not admitted by raw-binary."
@@ -408,13 +408,13 @@ export const elfCpuDecoderWordSize = (
   return elfClass;
 };
 
-const computeRizinHint = (
+const computeRadare2Hint = (
   cpuFamily: FirmwareCpuFamily,
   wordSize: FirmwareWordSize,
-): RawBinarySuggestion["rizin_decoder_hint"] => {
-  const arch = RIZIN_ARCH_BY_FAMILY[cpuFamily];
+): RawBinarySuggestion["radare2_decoder_hint"] => {
+  const arch = RADARE2_ARCH_BY_FAMILY[cpuFamily];
   if (arch === undefined) return null;
-  if (cpuFamily === "6502") return { asm_arch: arch, asm_bits: 16 };
+  if (cpuFamily === "6502") return { asm_arch: arch, asm_bits: 8 };
   if (SIXTY_FOUR_BIT_FAMILIES.has(cpuFamily)) {
     return { asm_arch: arch, asm_bits: 64 };
   }
@@ -441,16 +441,16 @@ export const buildRawBinarySuggestion = (options: {
       return {
         admitted_today: false,
         open_binary_arguments: null,
-        rizin_decoder_hint: null,
+        radare2_decoder_hint: null,
         note:
           byteOrder === "big"
             ? "Big-endian ARM is not admitted by raw-binary."
-            : "Container headers for 32-bit ARM do not distinguish 32-bit ARM-state from 16-bit Thumb-state code; inspect ELF entry-point Thumb bits, a Cortex-M vector table, or instruction signatures before selecting ARM-state vs. M-profile Thumb raw-binary options or Rizin asm.bits (16 vs. 32).",
+            : "Container headers for 32-bit ARM do not distinguish 32-bit ARM-state from 16-bit Thumb-state code; inspect ELF entry-point Thumb bits, a Cortex-M vector table, or instruction signatures before selecting ARM-state vs. M-profile Thumb raw-binary options or Radare2 asm.bits (16 vs. 32).",
       };
     }
   }
-  const rizinHint =
-    isaMode === "unknown" ? null : computeRizinHint(cpuFamily, wordSize);
+  const radare2Hint =
+    isaMode === "unknown" ? null : computeRadare2Hint(cpuFamily, wordSize);
 
   if (isLeAdmittedFamily(cpuFamily) && byteOrder !== "big") {
     const isLittle = byteOrder === "little";
@@ -463,7 +463,7 @@ export const buildRawBinarySuggestion = (options: {
             entry_point_required: true,
           }
         : null,
-      rizin_decoder_hint: rizinHint,
+      radare2_decoder_hint: radare2Hint,
       note: isLittle
         ? `open_binary admits raw-binary ${cpuFamily} (little-endian) when caller supplies entry_point.`
         : `open_binary admits little-endian ${cpuFamily} only; byte order is currently unknown and must be confirmed before opening as raw-binary.`,
@@ -481,7 +481,7 @@ export const buildRawBinarySuggestion = (options: {
             entry_point_required: true,
           }
         : null,
-      rizin_decoder_hint: rizinHint,
+      radare2_decoder_hint: radare2Hint,
       note: isBig
         ? "open_binary admits big-endian raw-binary m68k when caller supplies an even entry_point."
         : "open_binary admits big-endian m68k only; confirm byte order and an even entry_point.",
@@ -491,7 +491,7 @@ export const buildRawBinarySuggestion = (options: {
   return {
     admitted_today: false,
     open_binary_arguments: null,
-    rizin_decoder_hint: rizinHint,
-    note: `open_binary format=raw-binary does not currently admit headerless ${cpuFamily}${byteOrder === "big" ? " (big-endian)" : ""} blobs; extract an ELF if present or use execute_rizin_command with explicit decoder flags.`,
+    radare2_decoder_hint: radare2Hint,
+    note: `open_binary format=raw-binary does not currently admit headerless ${cpuFamily}${byteOrder === "big" ? " (big-endian)" : ""} blobs; extract an ELF if present or use execute_radare2_command with explicit decoder flags.`,
   };
 };

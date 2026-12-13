@@ -5,7 +5,7 @@ import type { Stats } from "node:fs";
 
 import { expect, it, vi } from "vitest";
 import { registerSharedReverseEngineeringEdgeCaseTests } from "../support/reverseEngineeringCompositionEdgeCases.js";
-import { registerOwnedRizinCommandEvidenceTests } from "../support/ownedRizinCommandEvidenceTests.js";
+import { registerOwnedRadare2CommandEvidenceTests } from "../support/ownedRadare2CommandEvidenceTests.js";
 import {
   createArtifact,
   ownedFailure,
@@ -40,9 +40,9 @@ import { waitFor } from "../support/testWait.js";
 import { withVerifierCleanup } from "../../scripts/lib/verifier-cleanup.mjs";
 
 registerSharedReverseEngineeringEdgeCaseTests();
-registerOwnedRizinCommandEvidenceTests({ sweepTokenOwnedProcesses: true });
+registerOwnedRadare2CommandEvidenceTests({ sweepTokenOwnedProcesses: true });
 
-it.each(["objdump", "rizin"] as const)(
+it.each(["objdump", "radare2"] as const)(
   "retains %s output-limit Evidence when owned cleanup remains incomplete",
   async (provider) => {
     const { directory, path } = await createArtifact();
@@ -67,7 +67,7 @@ it.each(["objdump", "rizin"] as const)(
       const result =
         provider === "objdump"
           ? await service.inspectWithObjdump({ path, operation: "symbols" })
-          : await service.executeRizinCommand({ path, command: "iI" });
+          : await service.executeRadare2Command({ path, command: "iI" });
       expect(result).toMatchObject({
         ok: false,
         error: {
@@ -328,17 +328,17 @@ it("cancels a hash before it opens the file when the signal aborts during stat",
   }
 });
 
-it("rejects malformed Rizin requests before touching the provider", async () => {
+it("rejects malformed Radare2 requests before touching the provider", async () => {
   const runOwned = vi.fn(async () => ownedOutput());
   const service = new ReverseEngineeringService({ runOwned });
 
-  const result = await service.executeRizinCommand({ path: "sample.bin" });
+  const result = await service.executeRadare2Command({ path: "sample.bin" });
 
   expect(result).toMatchObject({
     ok: false,
     error: {
       _tag: "AnalysisInputError",
-      operation: "execute_rizin_command",
+      operation: "execute_radare2_command",
       issues: [
         { path: ["command"], reason: "missing_argument", expected: "string" },
       ],
@@ -354,7 +354,7 @@ it("rejects new operations after service shutdown begins", async () => {
 
   try {
     await service.close();
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -385,10 +385,10 @@ it("rejects work after reaching the concurrent provider-operation limit", async 
   });
 
   const admitted = Array.from({ length: 8 }, () =>
-    service.executeRizinCommand({ path, command: "iI" }),
+    service.executeRadare2Command({ path, command: "iI" }),
   );
   await withVerifierCleanup(async () => {
-    const rejection = service.executeRizinCommand({ path, command: "iI" });
+    const rejection = service.executeRadare2Command({ path, command: "iI" });
     await awaitAcknowledgement(
       rejection,
       Promise.all(admitted),
@@ -474,7 +474,7 @@ it("drains an active provider operation before service shutdown resolves", async
     },
   });
 
-  const operation = service.executeRizinCommand({ path, command: "iI" });
+  const operation = service.executeRadare2Command({ path, command: "iI" });
   let closing: Promise<void> | undefined;
   await withVerifierCleanup(async () => {
     await awaitAcknowledgement(started, operation, "provider command");
@@ -658,7 +658,7 @@ it("preserves raw retained byte counts when output text replaces invalid UTF-8",
   });
 
   try {
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     expect(result).toMatchObject({
       ok: false,
       error: {
@@ -679,9 +679,9 @@ it("preserves raw retained byte counts when output text replaces invalid UTF-8",
 it("preserves the provider remediation when owned process preparation fails", async () => {
   const { directory, path } = await createArtifact();
   const remediation = new AnalysisCapabilityUnavailableError(
-    "rizin",
-    "execute_rizin_command",
-    "Rizin needs permission to inspect this process",
+    "radare2",
+    "execute_radare2_command",
+    "Radare2 needs permission to inspect this process",
     { userMessage: "Grant process inspection permission, then retry." },
   );
   const service = new ReverseEngineeringService({
@@ -697,12 +697,12 @@ it("preserves the provider remediation when owned process preparation fails", as
   });
 
   try {
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     expect(result).toMatchObject({
       ok: false,
       error: {
         _tag: "AnalysisCapabilityUnavailableError",
-        providerId: "rizin",
+        providerId: "radare2",
         reason: remediation.reason,
         userMessage: remediation.userMessage,
       },
@@ -736,10 +736,13 @@ it.each([
     const service = new ReverseEngineeringService({ runOwned });
 
     try {
-      const first = await service.executeRizinCommand({ path, command: "iI" });
+      const first = await service.executeRadare2Command({
+        path,
+        command: "iI",
+      });
       expect(first.ok).toBe(false);
 
-      const blocked = await service.executeRizinCommand({
+      const blocked = await service.executeRadare2Command({
         path,
         command: "iI",
       });
@@ -785,9 +788,9 @@ it("releases a retained provider owner after cleanup succeeds", async () => {
   const service = new ReverseEngineeringService({ runOwned });
 
   try {
-    const first = await service.executeRizinCommand({ path, command: "iI" });
+    const first = await service.executeRadare2Command({ path, command: "iI" });
     expect(first.ok).toBe(false);
-    const recovered = await service.executeRizinCommand({
+    const recovered = await service.executeRadare2Command({
       path,
       command: "iI",
     });
@@ -1067,8 +1070,8 @@ it("retains an objdump command's unverified process owner until a later inspecti
 it("retains a capability failure when its injected owned runner also reports incomplete cleanup", async () => {
   const { directory, path } = await createArtifact();
   const capability = new AnalysisCapabilityUnavailableError(
-    "rizin",
-    "execute_rizin_command",
+    "radare2",
+    "execute_radare2_command",
     "Ownership inspection is unavailable.",
     { diagnostics: { source: "owned-runner" } },
   );
@@ -1092,16 +1095,17 @@ it("retains a capability failure when its injected owned runner also reports inc
   const service = new ReverseEngineeringService({ runOwned });
 
   try {
-    const first = await service.executeRizinCommand({ path, command: "iI" });
+    const first = await service.executeRadare2Command({ path, command: "iI" });
     if (first.ok) throw new Error("Expected the capability failure");
     expect(first.error._tag).toBe("AnalysisCapabilityUnavailableError");
     expect(first.error).toBeInstanceOf(AnalysisCapabilityUnavailableError);
     // The selected executable, as the command port resolves it here.
-    const selected = createReverseEngineeringCommandPort(process.env).rizin({
+    const selected = createReverseEngineeringCommandPort(process.env).radare2({
       path,
       command: "iI",
     });
-    if (!selected.ok) throw new Error("Expected the configured Rizin command");
+    if (!selected.ok)
+      throw new Error("Expected the configured Radare2 command");
     expect(first.error.diagnostics).toEqual({
       source: "owned-runner",
       provider_executable: selected.value.executable,
@@ -1116,7 +1120,7 @@ it("retains a capability failure when its injected owned runner also reports inc
       resources: ["run-id", "pid:42"],
     });
 
-    const recovered = await service.executeRizinCommand({
+    const recovered = await service.executeRadare2Command({
       path,
       command: "iI",
     });
@@ -1152,7 +1156,7 @@ it("preserves a provider timeout when cancellation arrives during the final dige
   });
 
   try {
-    const result = await service.executeRizinCommand(
+    const result = await service.executeRadare2Command(
       { path, command: "iI" },
       { signal: controller.signal },
     );
@@ -1195,12 +1199,12 @@ it("classifies E2BIG as a provider command resource constraint", async () => {
   });
 
   try {
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (result.ok) throw new Error("Expected an argument-list constraint");
     expect(result.error).toBeInstanceOf(AnalysisResourceConstraintError);
     expect(result.error).toMatchObject({
       resource: "transport",
-      operation: "execute_rizin_command",
+      operation: "execute_radare2_command",
       reportedLimits: {
         spawn_error: "E2BIG",
         argument_bytes: expect.any(Number),
@@ -1208,7 +1212,10 @@ it("classifies E2BIG as a provider command resource constraint", async () => {
       retryable: false,
     });
     expect(result.error.cleanupIncomplete).toBe(false);
-    const retried = await service.executeRizinCommand({ path, command: "iI" });
+    const retried = await service.executeRadare2Command({
+      path,
+      command: "iI",
+    });
     expect(retried.ok).toBe(true);
     expect(runOwned).toHaveBeenCalledTimes(2);
   } finally {
@@ -1232,7 +1239,7 @@ it("preserves completed command Evidence while its post-run digest awaits cleanu
   });
 
   try {
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     expect(result).toMatchObject({
       ok: false,
       error: {
@@ -1258,7 +1265,7 @@ it("preserves completed command Evidence while its post-run digest awaits cleanu
   }
 });
 
-it.each(["objdump", "rizin"] as const)(
+it.each(["objdump", "radare2"] as const)(
   "keeps a %s post-run digest deadline and its recovery beside complete output",
   async (provider) => {
     const { directory, path } = await createArtifact();
@@ -1283,7 +1290,7 @@ it.each(["objdump", "rizin"] as const)(
               operation: "file_headers",
               command_timeout_ms: 1_500,
             })
-          : await service.executeRizinCommand({
+          : await service.executeRadare2Command({
               path,
               command: "iI",
               command_timeout_ms: 1_500,
@@ -1334,7 +1341,7 @@ it("records an explicit loss marker when provider bytes are invalid UTF-8", asyn
   });
 
   try {
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.value).toMatchObject({
@@ -1405,7 +1412,10 @@ it.each([
     });
 
     try {
-      const result = await service.executeRizinCommand({ path, command: "iI" });
+      const result = await service.executeRadare2Command({
+        path,
+        command: "iI",
+      });
       expect(result.ok).toBe(true);
       if (result.ok)
         expect(result.value.limitations).toContainEqual(
@@ -1422,7 +1432,7 @@ it.each([
   },
 );
 
-it.each(["objdump", "rizin"] as const)(
+it.each(["objdump", "radare2"] as const)(
   "preserves successful %s output-loss facts independently of process completion",
   async (provider) => {
     const { directory, path } = await createArtifact();
@@ -1433,7 +1443,7 @@ it.each(["objdump", "rizin"] as const)(
       const result =
         provider === "objdump"
           ? await service.inspectWithObjdump({ path, operation: "symbols" })
-          : await service.executeRizinCommand({ path, command: "iI" });
+          : await service.executeRadare2Command({ path, command: "iI" });
       if (!result.ok) throw result.error;
       expect(result.value.normalized_result).toMatchObject({
         exit_code: 0,
@@ -1481,7 +1491,7 @@ it.each(["during", "after"] as const)(
     });
 
     try {
-      const result = await service.executeRizinCommand(
+      const result = await service.executeRadare2Command(
         { path, command: "iI" },
         { signal: controller.signal },
       );

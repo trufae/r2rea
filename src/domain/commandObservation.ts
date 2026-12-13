@@ -27,7 +27,7 @@ export const commandRefusalSchema = z
     line: z.string().describe("The provider's refusal line from stderr."),
   })
   .describe(
-    "The provider refused the command after starting it; statements after the refused one did not run.",
+    "The provider refused the command after starting it; inspect diagnostics before relying on output from other statements.",
   );
 export type CommandRefusal = z.infer<typeof commandRefusalSchema>;
 

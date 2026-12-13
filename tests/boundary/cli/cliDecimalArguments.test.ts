@@ -80,7 +80,7 @@ const REQUIRED_NUMERIC_FIELDS = [
   "inspect-web-page options.observationMs",
   "observe-web-execution options.observationMs",
   "extract-firmware options.maxDepth",
-  "execute-rizin-command options.asmBits",
+  "execute-radare2-command options.asmBits",
   "trace-web-source-location args.line",
   "cutter-command args.expectedGeneration",
   "observe-native-ui options.maxNodes",

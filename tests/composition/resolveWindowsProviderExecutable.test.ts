@@ -3,7 +3,7 @@ import { win32 } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { err, ok } from "../../src/domain/result.js";
-import { RIZIN_PROVIDER_IDENTITY } from "../../src/rizin/RizinProviderIdentity.js";
+import { RADARE2_PROVIDER_IDENTITY } from "../../src/radare2/Radare2Command.js";
 import { resolveWindowsProviderExecutable } from "../../src/process/resolveWindowsProviderExecutable.js";
 import { createReverseEngineeringCommandPort } from "../../src/composition/reverseEngineering.js";
 
@@ -45,10 +45,10 @@ describe("resolveWindowsProviderExecutable", () => {
   });
 
   it("resolves relative PATH hits to absolute drive paths", () => {
-    const expected = "D:\\analysis\\bin\\rizin.EXE";
+    const expected = "D:\\analysis\\bin\\radare2.EXE";
     expect(
       resolveWindowsProviderExecutable(
-        "rizin",
+        "radare2",
         { PATH: ".\\bin", PATHEXT: ".EXE" },
         windowsLookup("D:\\analysis", [expected]),
       ),
@@ -56,13 +56,13 @@ describe("resolveWindowsProviderExecutable", () => {
   });
 
   it("skips script extensions and preserves a caller-selected absolute path", () => {
-    const expected = "C:\\tools\\rizin.EXE";
-    const selected = "C:\\tools\\rizin.exe";
+    const expected = "C:\\tools\\radare2.EXE";
+    const selected = "C:\\tools\\radare2.exe";
     expect(
       resolveWindowsProviderExecutable(
-        "rizin",
+        "radare2",
         { PATH: "C:\\tools", PATHEXT: ".CMD;.BAT;.EXE;.COM" },
-        windowsLookup("C:\\work", ["C:\\tools\\rizin.CMD", expected]),
+        windowsLookup("C:\\work", ["C:\\tools\\radare2.CMD", expected]),
       ),
     ).toEqual(ok(expected));
     expect(
@@ -106,14 +106,14 @@ describe("resolveWindowsProviderExecutable", () => {
 
   it("reports a bare command missing from PATH as unavailable before launch", () => {
     const commands = createReverseEngineeringCommandPort(
-      { PATH: "", REA_RIZIN_COMMAND: "rea-missing-rizin" },
+      { PATH: "", REA_R2_COMMAND: "rea-missing-radare2" },
       "win32",
     );
-    expect(commands.rizin({ path: "artifact", command: "i" })).toMatchObject({
+    expect(commands.radare2({ path: "artifact", command: "i" })).toMatchObject({
       ok: false,
       error: {
-        identity: { id: RIZIN_PROVIDER_IDENTITY.id },
-        command: "rea-missing-rizin",
+        identity: { id: RADARE2_PROVIDER_IDENTITY.id },
+        command: "rea-missing-radare2",
         reason: { kind: "not_found" },
       },
     });

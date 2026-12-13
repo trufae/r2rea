@@ -6,7 +6,6 @@ import type {
   ProviderVersionProbe,
   Radare2Input,
   Radiff2Input,
-  RizinInput,
 } from "../../domain/reverseEngineering.js";
 
 /** How a caller repairs a configured provider command; named by the provider. */
@@ -60,7 +59,6 @@ export type ReverseEngineeringCommandSelection = Result<
 /** Provider-specific command construction stays outside the application layer. */
 export interface ReverseEngineeringCommandPort {
   objdump(input: ObjdumpSelection): ReverseEngineeringCommandSelection;
-  rizin(input: RizinInput): ReverseEngineeringCommandSelection;
   radare2(input: Radare2Input): ReverseEngineeringCommandSelection;
   radiff2(input: Radiff2Input): ReverseEngineeringCommandSelection;
 }

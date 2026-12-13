@@ -175,7 +175,7 @@ function expectKnownAuthorityHints(tools: readonly ToolSchemas[]): void {
       readOnlyHint: false,
       destructiveHint: false,
     },
-    execute_rizin_command: {
+    execute_radare2_command: {
       readOnlyHint: false,
       destructiveHint: true,
       idempotentHint: false,

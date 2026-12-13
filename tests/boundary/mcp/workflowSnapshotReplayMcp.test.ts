@@ -64,24 +64,24 @@ describe("MCP external command snapshot retirement", () => {
       if (targetPath === undefined)
         throw new Error("Expected one workflow target");
       const fixtureDirectory = dirname(snapshotPath);
-      const startedPath = join(fixtureDirectory, "rizin-started");
-      const releasePath = join(fixtureDirectory, "rizin-release");
-      const providerPath = join(fixtureDirectory, "rizin-fixture.mjs");
+      const startedPath = join(fixtureDirectory, "radare2-started");
+      const releasePath = join(fixtureDirectory, "radare2-release");
+      const providerPath = join(fixtureDirectory, "radare2-fixture.mjs");
       await writeFile(
         providerPath,
-        `#!${process.execPath}\nimport { existsSync, writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(startedPath)}, "started");\nwhile (!existsSync(${JSON.stringify(releasePath)})) await new Promise((resolve) => setTimeout(resolve, 5));\nprocess.stdout.write("Rizin fixture output\\n");\n`,
+        `#!${process.execPath}\nimport { existsSync, writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(startedPath)}, "started");\nwhile (!existsSync(${JSON.stringify(releasePath)})) await new Promise((resolve) => setTimeout(resolve, 5));\nprocess.stdout.write("Radare2 fixture output\\n");\n`,
       );
       await chmod(providerPath, 0o755);
       const session = createWorkflowSession(makeProvider([], []));
       const { mcp } = await connectWorkflowMcp(
         session,
         "admitted-reverse-engineering",
-        { REA_RIZIN_COMMAND: providerPath },
+        { REA_R2_COMMAND: providerPath },
       );
       await openWorkflowTarget(mcp, targetPath);
 
       const analysisRequest = mcp.callTool({
-        name: "execute_rizin_command",
+        name: "execute_radare2_command",
         arguments: { path: targetPath, command: "iI" },
       });
       let closeSettled = false;
@@ -124,9 +124,9 @@ describe("MCP external command snapshot retirement", () => {
       }
       const analyzed = await analysisRequest;
       expect(analyzed.isError, JSON.stringify(analyzed.content)).not.toBe(true);
-      const evidence = toolContract("execute_rizin_command").outputSchema.parse(
-        analyzed.structuredContent,
-      );
+      const evidence = toolContract(
+        "execute_radare2_command",
+      ).outputSchema.parse(analyzed.structuredContent);
       const closed = await closeRequest;
       expect(closed.isError).toBe(true);
       // Retirement removes the engine binding and its invalidation marker.
@@ -165,7 +165,7 @@ describe("MCP external command snapshot retirement", () => {
       expect(snapshot.value.evidence_bundle.records).toContainEqual(
         expect.objectContaining({
           evidence_id: evidence.evidence_id,
-          operation: "execute_rizin_command",
+          operation: "execute_radare2_command",
           subject: expect.objectContaining({ local_path: targetPath }),
         }),
       );

@@ -38,7 +38,7 @@ it.each([false, true])(
         throw preparation;
       },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (result.ok) throw new Error("Expected inspection failure");
     const primary = primaryAnalysisError(result.error);
     expect(primary).toBeInstanceOf(ProviderAdapterError);
@@ -79,7 +79,7 @@ it.each(["cancelled", "timeout"] as const)(
         );
       },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (result.ok) throw new Error("Expected inspection cancellation");
     const primary = primaryAnalysisError(result.error);
     expect(primary._tag).toBe(

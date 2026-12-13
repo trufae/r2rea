@@ -85,8 +85,8 @@ Each candidate includes `raw_binary_support`:
   ARM profile and load addresses unresolved);
 - `open_binary_arguments`: suggested arguments when admitted, without applying
   them automatically;
-- `rizin_decoder_hint`: `asm_arch` and `asm_bits` for one-shot
-  `execute_rizin_command` inspection when `raw-binary` does not admit the target
+- `radare2_decoder_hint`: `asm_arch` and `asm_bits` for one-shot
+  `execute_radare2_command` inspection when `raw-binary` does not admit the target
   and the candidate's decoder bit width is known.
 
 ## Budgets and recovery

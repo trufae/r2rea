@@ -273,7 +273,7 @@ child output. Child output remains in the capture Evidence on stdout.
 ```
 
 `executable` is resolved through the scenario's `PATH` with the lookup that
-`execute_rizin_command` uses (see
+`execute_radare2_command` uses (see
 [reverse-engineering-tools.md](../../reverse-engineering-tools.md)). Capture
 verifies the file it launches, so it needs the resolved path. Where the lookup
 stops because a native search can stop there, as at a stale network file

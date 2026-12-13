@@ -1,4 +1,3 @@
-import pino from "pino";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
 import { rm, symlink, writeFile } from "node:fs/promises";
@@ -33,7 +32,7 @@ import {
   registerReverseEngineeringTools,
 } from "../../support/reverseEngineeringMcpHarness.js";
 
-const createTimedOutRizinService = (): ReverseEngineeringService =>
+const createTimedOutRadare2Service = (): ReverseEngineeringService =>
   new ReverseEngineeringService({
     runOwned: async () => {
       throw ownedFailure(
@@ -90,12 +89,12 @@ mcpTest(
 
 it("records partial Evidence and references it in the original MCP error", async () => {
   const { server, handler } = createReverseEngineeringMcpHarness();
-  const service = createTimedOutRizinService();
+  const service = createTimedOutRadare2Service();
   const recordEvidence = vi.fn(() => ok("added" as const));
   registerReverseEngineeringTools(server, service, {
     recordEvidence,
   });
-  const invoke = handler("execute_rizin_command");
+  const invoke = handler("execute_radare2_command");
 
   const response = (await invokeWithLiveSignal(invoke, {
     path: "package.json",
@@ -119,13 +118,13 @@ it("records partial Evidence and references it in the original MCP error", async
   });
 });
 
-it("admits Rizin mutation before dispatch", async () => {
+it("admits Radare2 mutation before dispatch", async () => {
   const { server, handler } = createReverseEngineeringMcpHarness();
   const events: string[] = [];
   const service = new ReverseEngineeringService({
     runOwned: async () => {
       events.push("dispatch");
-      return ownedOutput("rizin output");
+      return ownedOutput("radare2 output");
     },
   });
   registerReverseEngineeringTools(server, service, {
@@ -136,7 +135,7 @@ it("admits Rizin mutation before dispatch", async () => {
       },
     },
   });
-  const invoke = handler("execute_rizin_command");
+  const invoke = handler("execute_radare2_command");
 
   await invoke(
     { path: "package.json", command: "iI" },
@@ -146,19 +145,19 @@ it("admits Rizin mutation before dispatch", async () => {
   expect(events).toEqual(["admit", "dispatch"]);
 });
 
-it("refuses a Rizin command before admission while inspection cleanup still fails", async () => {
+it("refuses a Radare2 command before admission while inspection cleanup still fails", async () => {
   const { server, handler } = createReverseEngineeringMcpHarness();
-  const cleanup = new AnalysisInputError("execute_rizin_command");
-  const executeRizinCommandValidated = vi.fn();
+  const cleanup = new AnalysisInputError("execute_radare2_command");
+  const executeRadare2CommandValidated = vi.fn();
   const service = {
     retryCleanup: async () => err(cleanup),
-    executeRizinCommandValidated,
+    executeRadare2CommandValidated,
   } as unknown as ReverseEngineeringService;
   const withAdmittedExternalMutation = vi.fn();
   registerReverseEngineeringTools(server, service, {
     session: { withAdmittedExternalMutation },
   });
-  const invoke = handler("execute_rizin_command");
+  const invoke = handler("execute_radare2_command");
 
   const response = (await invokeWithLiveSignal(invoke, {
     path: "package.json",
@@ -167,21 +166,21 @@ it("refuses a Rizin command before admission while inspection cleanup still fail
 
   expect(response.isError).toBe(true);
   expect(withAdmittedExternalMutation).not.toHaveBeenCalled();
-  expect(executeRizinCommandValidated).not.toHaveBeenCalled();
+  expect(executeRadare2CommandValidated).not.toHaveBeenCalled();
 });
 
-it("refuses malformed Rizin input before admission", async () => {
+it("refuses malformed Radare2 input before admission", async () => {
   const { server, handler } = createReverseEngineeringMcpHarness();
-  const executeRizinCommandValidated = vi.fn();
+  const executeRadare2CommandValidated = vi.fn();
   const service = {
     retryCleanup: async () => ok(null),
-    executeRizinCommandValidated,
+    executeRadare2CommandValidated,
   } as unknown as ReverseEngineeringService;
   const withAdmittedExternalMutation = vi.fn();
   registerReverseEngineeringTools(server, service, {
     session: { withAdmittedExternalMutation },
   });
-  const invoke = handler("execute_rizin_command");
+  const invoke = handler("execute_radare2_command");
 
   const response = (await invokeWithLiveSignal(invoke, {
     path: "package.json",
@@ -195,15 +194,15 @@ it("refuses malformed Rizin input before admission", async () => {
       ],
     },
   });
-  expect(executeRizinCommandValidated).not.toHaveBeenCalled();
+  expect(executeRadare2CommandValidated).not.toHaveBeenCalled();
   expect(withAdmittedExternalMutation).not.toHaveBeenCalled();
 });
 
-it("delivers failed Rizin execution after external admission", async () => {
+it("delivers failed Radare2 execution after external admission", async () => {
   const { server, handler } = createReverseEngineeringMcpHarness();
   const service = new ReverseEngineeringService({
     runOwned: async () => {
-      throw new Error("Rizin command failed");
+      throw new Error("Radare2 command failed");
     },
   });
   registerReverseEngineeringTools(server, service, {
@@ -212,7 +211,7 @@ it("delivers failed Rizin execution after external admission", async () => {
         ok(await operation()),
     },
   });
-  const invoke = handler("execute_rizin_command");
+  const invoke = handler("execute_radare2_command");
 
   const response = (await invokeWithLiveSignal(invoke, {
     path: "package.json",
@@ -222,16 +221,16 @@ it("delivers failed Rizin execution after external admission", async () => {
   expect(response.isError).toBe(true);
 });
 
-it("preserves the Rizin operation error when analysis retirement also fails", async () => {
+it("preserves the Radare2 operation error when analysis retirement also fails", async () => {
   const { server, handler } = createReverseEngineeringMcpHarness();
   const reason = { stage: "operation-input" };
-  const primary = new AnalysisInputError("execute_rizin_command", {
+  const primary = new AnalysisInputError("execute_radare2_command", {
     cause: reason,
   });
   const retirement = new AnalysisInputError("rebind");
   const service = {
     retryCleanup: async () => ok(null),
-    executeRizinCommandValidated: async () => err(primary),
+    executeRadare2CommandValidated: async () => err(primary),
   } as unknown as ReverseEngineeringService;
   const observedOperationResult = vi.fn();
   registerReverseEngineeringTools(server, service, {
@@ -248,7 +247,7 @@ it("preserves the Rizin operation error when analysis retirement also fails", as
       },
     },
   });
-  const invoke = handler("execute_rizin_command");
+  const invoke = handler("execute_radare2_command");
 
   const response = (await invoke(
     { path: "package.json", command: "iI" },
@@ -289,7 +288,7 @@ it.each(["success", "timeout"])(
     const { server, handler } = createReverseEngineeringMcpHarness();
     const service = new ReverseEngineeringService({
       runOwned: async () => {
-        await writeFile(alias, "changed by Rizin");
+        await writeFile(alias, "changed by Radare2");
         if (outcome === "timeout")
           throw ownedFailure(
             "timeout",
@@ -305,7 +304,7 @@ it.each(["success", "timeout"])(
       recordEvidence,
       session,
     });
-    const invoke = handler("execute_rizin_command");
+    const invoke = handler("execute_radare2_command");
 
     const response = (await invoke(
       { path: alias, command: "wx 00 @ 0" },
@@ -349,14 +348,14 @@ it.each(["success", "timeout"])(
 
 it("preserves a partial MCP error without claiming failed Evidence retention", async () => {
   const { server, handler } = createReverseEngineeringMcpHarness();
-  const service = createTimedOutRizinService();
+  const service = createTimedOutRadare2Service();
   const recordEvidence = vi.fn((_evidence: unknown) =>
     err(new EvidenceIntegrityError("retention failed")),
   );
   registerReverseEngineeringTools(server, service, {
     recordEvidence,
   });
-  const invoke = handler("execute_rizin_command");
+  const invoke = handler("execute_radare2_command");
 
   const response = (await invokeWithLiveSignal(invoke, {
     path: "package.json",
@@ -375,7 +374,7 @@ it("preserves a partial MCP error without claiming failed Evidence retention", a
     partial_observation: {
       kind: "inline-evidence",
       retention: "unknown",
-      evidence: { operation: "execute_rizin_command" },
+      evidence: { operation: "execute_radare2_command" },
     },
   });
   expect(
@@ -388,11 +387,10 @@ it("delivers pathless objdump capability Evidence and input errors through its n
   const service = new ReverseEngineeringService({
     runOwned: async () => ownedOutput("objdump output"),
   });
-  const delivery = createToolResultDelivery(2 * 1024 * 1024);
   registerReverseEngineeringTools(server, service);
   const context = { mcpReq: { signal: new AbortController().signal } };
   const objdump = handler("inspect_with_objdump");
-  const rizin = handler("execute_rizin_command");
+  const radare2 = handler("execute_radare2_command");
 
   const success = (await objdump(
     { path: "package.json", operation: "file_headers" },
@@ -407,7 +405,7 @@ it("delivers pathless objdump capability Evidence and input errors through its n
   const objdumpFailure = (await objdump({}, context)) as {
     readonly isError?: boolean;
   };
-  const failure = (await rizin({}, context)) as {
+  const failure = (await radare2({}, context)) as {
     readonly isError?: boolean;
     readonly structuredContent?: {
       readonly error?: { readonly code?: string };
@@ -420,7 +418,7 @@ it("delivers pathless objdump capability Evidence and input errors through its n
     { path: "package.json", operation: "file_headers" },
     cancelledContext,
   )) as { readonly isError?: boolean };
-  const cancelledRizin = (await rizin(
+  const cancelledRadare2 = (await radare2(
     { path: "package.json", command: "iI" },
     cancelledContext,
   )) as { readonly isError?: boolean };
@@ -430,25 +428,25 @@ it("delivers pathless objdump capability Evidence and input errors through its n
   expect(objdumpFailure.isError).toBe(true);
   expect(failure.isError).toBe(true);
   expect(cancelledObjdump.isError).toBe(true);
-  expect(cancelledRizin.isError).toBe(true);
+  expect(cancelledRadare2.isError).toBe(true);
 });
 
 it("does not treat a malformed partial observation as retained Evidence", async () => {
   const { server, handler } = createReverseEngineeringMcpHarness();
   const invalidError = Object.assign(
-    new AnalysisInputError("execute_rizin_command"),
+    new AnalysisInputError("execute_radare2_command"),
     { partialObservation: { evidence_id: 42 } },
   );
   const service = {
     inspectWithObjdump: async () => err(invalidError),
     retryCleanup: async () => ok(null),
-    executeRizinCommandValidated: async () => err(invalidError),
+    executeRadare2CommandValidated: async () => err(invalidError),
   } as unknown as ReverseEngineeringService;
   const recordEvidence = vi.fn(() => ok("added" as const));
   registerReverseEngineeringTools(server, service, {
     recordEvidence,
   });
-  const invoke = handler("execute_rizin_command");
+  const invoke = handler("execute_radare2_command");
 
   const response = (await invoke(
     { path: "package.json", command: "iI" },
@@ -502,7 +500,7 @@ it("returns admission failures without invoking a reverse-engineering provider",
   const inspectWithObjdump = vi.fn();
   const service = {
     inspectWithObjdump,
-    executeRizinCommandValidated: vi.fn(),
+    executeRadare2CommandValidated: vi.fn(),
   } as unknown as ReverseEngineeringService;
   const admission: WithAdmittedAnalysis = async () =>
     err(new AnalysisInputError("inspect_with_objdump"));

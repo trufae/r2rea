@@ -140,26 +140,26 @@ it.each(["EAGAIN", "EMFILE", "ENFILE", "ENOMEM"] as const)(
 );
 
 it.each(["EAGAIN", "EMFILE", "ENFILE", "ENOMEM"] as const)(
-  "treats rizin host capacity spawn failure %s as retryable resource constraint without recording launch failure",
+  "treats radare2 host capacity spawn failure %s as retryable resource constraint without recording launch failure",
   async (code) => {
     const { directory, path } = await createArtifact();
-    const command = resolve(directory, "configured-rizin");
+    const command = resolve(directory, "configured-radare2");
     // The owned supervisor rethrows the launcher's spawn error unchanged.
     const hostFailure = spawnFailure(code, command);
     const service = new TestReverseEngineeringService({
-      environment: { REA_RIZIN_COMMAND: command },
+      environment: { REA_R2_COMMAND: command },
       runOwned: async () => {
         throw hostFailure;
       },
     });
     try {
-      const result = await service.executeRizinCommand({
+      const result = await service.executeRadare2Command({
         path,
         command: "iI",
       });
       if (result.ok)
         throw new Error(
-          "Expected rizin host capacity resource constraint failure",
+          "Expected radare2 host capacity resource constraint failure",
         );
       const projected = projectAnalysisError(result.error);
       expect(projected).toMatchObject({
@@ -178,7 +178,7 @@ it.each(["EAGAIN", "EMFILE", "ENFILE", "ENOMEM"] as const)(
           },
         },
         remediation: {
-          action: expect.stringContaining("REA_RIZIN_COMMAND"),
+          action: expect.stringContaining("REA_R2_COMMAND"),
         },
       });
       expect(projected.message).toContain(code);
@@ -372,9 +372,9 @@ it("preserves Darwin process ownership inspection preparation error without blam
   }
 });
 
-it("preserves Darwin process ownership inspection error with cleanup state without blaming rizin command", async () => {
+it("preserves Darwin process ownership inspection error with cleanup state without blaming radare2 command", async () => {
   const { directory, path } = await createArtifact();
-  const command = resolve(directory, "configured-rizin");
+  const command = resolve(directory, "configured-radare2");
   const cleanupError = new AnalysisCapabilityUnavailableError(
     "process-ownership",
     "close_binary",
@@ -389,10 +389,10 @@ it("preserves Darwin process ownership inspection error with cleanup state witho
     .spyOn(systemProcessOwnershipHost, "prepare")
     .mockRejectedValue(darwinError);
   const service = new TestReverseEngineeringService({
-    environment: { REA_RIZIN_COMMAND: command },
+    environment: { REA_R2_COMMAND: command },
   });
   try {
-    const result = await service.executeRizinCommand({
+    const result = await service.executeRadare2Command({
       path,
       command: "iI",
     });
@@ -406,7 +406,7 @@ it("preserves Darwin process ownership inspection error with cleanup state witho
       expect(projected.remediation.action).toContain(
         DARWIN_PROCESS_OWNERSHIP_REMEDIATION,
       );
-      expect(projected.remediation.action).toContain("REA_RIZIN_COMMAND");
+      expect(projected.remediation.action).toContain("REA_R2_COMMAND");
       expect(result.error.cleanupIncomplete).toBe(true);
       expect(result.error.cleanup).toEqual(cleanupError.cleanup);
     }
@@ -733,9 +733,9 @@ it.each(["identity_snapshot_unavailable", "baseline_unavailable"] as const)(
   },
 );
 
-it("preserves host process ownership admission failure in baseline capture without blaming rizin command", async () => {
+it("preserves host process ownership admission failure in baseline capture without blaming radare2 command", async () => {
   const { directory, path } = await createArtifact();
-  const command = resolve(directory, "configured-rizin");
+  const command = resolve(directory, "configured-radare2");
   const captureSpy = vi
     .spyOn(systemProcessOwnershipHost, "captureBaseline")
     .mockRejectedValue(
@@ -744,10 +744,10 @@ it("preserves host process ownership admission failure in baseline capture witho
       }),
     );
   const service = new TestReverseEngineeringService({
-    environment: { REA_RIZIN_COMMAND: command },
+    environment: { REA_R2_COMMAND: command },
   });
   try {
-    const result = await service.executeRizinCommand({
+    const result = await service.executeRadare2Command({
       path,
       command: "iI",
     });
@@ -770,7 +770,7 @@ it("preserves host process ownership admission failure in baseline capture witho
           process.platform,
         ),
       );
-      expect(projected.remediation.action).toContain("REA_RIZIN_COMMAND");
+      expect(projected.remediation.action).toContain("REA_R2_COMMAND");
     }
     expect(service.observedLaunchFailures()).toEqual({});
   } finally {
@@ -1196,14 +1196,14 @@ it("ignores older launch failure when newer successful launch completes first an
   }
 });
 
-it("preserves provider-launch ENOENT for a real execute_rizin_command target and records launch failure", async () => {
+it("preserves provider-launch ENOENT for a real execute_radare2_command target and records launch failure", async () => {
   const { directory, path } = await createArtifact();
-  const command = resolve(directory, "missing-rizin");
+  const command = resolve(directory, "missing-radare2");
   const service = new TestReverseEngineeringService({
-    environment: { REA_RIZIN_COMMAND: command },
+    environment: { REA_R2_COMMAND: command },
   });
   try {
-    const result = await service.executeRizinCommand({
+    const result = await service.executeRadare2Command({
       path,
       command: "iI",
     });
@@ -1212,19 +1212,19 @@ it("preserves provider-launch ENOENT for a real execute_rizin_command target and
       const projected = projectAnalysisError(result.error);
       expect(projected.code).toBe("capability_unavailable");
       expect(projected.details).toMatchObject({
-        provider_id: "rizin",
+        provider_id: "radare2",
         diagnostics: {
           boundary: "provider-launch",
           command,
           system_code: "ENOENT",
         },
       });
-      expect(projected.remediation.action).toContain("REA_RIZIN_COMMAND");
+      expect(projected.remediation.action).toContain("REA_R2_COMMAND");
     }
     expect(service.observedLaunchFailures()).toMatchObject({
-      execute_rizin_command: {
+      execute_radare2_command: {
         reason: expect.stringContaining(command),
-        remediation: expect.stringContaining("REA_RIZIN_COMMAND"),
+        remediation: expect.stringContaining("REA_R2_COMMAND"),
       },
     });
   } finally {
@@ -1312,7 +1312,7 @@ const fakeWindowsAuthority = (
 it("keeps Windows process_spawn host-control rejections out of command-launch state while recording CreateProcessW executable failures", async () => {
   const { directory, path } = await createArtifact();
   const command = "C:\\tools\\llvm-objdump.exe";
-  const rizinCommand = "C:\\tools\\rizin.exe";
+  const radare2Command = "C:\\tools\\radare2.exe";
   let spawnFailure: Error = Object.assign(
     new Error(
       `Caller CPU affinity cannot bound an owned process in another processor group [${command}] (Win32 87): The parameter is incorrect.`,
@@ -1329,7 +1329,7 @@ it("keeps Windows process_spawn host-control rejections out of command-launch st
   const service = new TestReverseEngineeringService({
     environment: {
       REA_OBJDUMP_COMMAND: command,
-      REA_RIZIN_COMMAND: rizinCommand,
+      REA_R2_COMMAND: radare2Command,
     },
     runOwned: async (spawn) => {
       new WindowsOwnedProcess(
@@ -1373,22 +1373,22 @@ it("keeps Windows process_spawn host-control rejections out of command-launch st
 
     spawnFailure = Object.assign(
       new Error(
-        `Suspended process has no owned Job Object membership [${rizinCommand}] (Win32 5): Access is denied.`,
+        `Suspended process has no owned Job Object membership [${radare2Command}] (Win32 5): Access is denied.`,
       ),
       {
         code: "EACCES",
         constraint: "Suspended process has no owned Job Object membership",
-        requestedPath: rizinCommand,
+        requestedPath: radare2Command,
         win32Code: 5,
       },
     );
-    const rizinControlResult = await service.executeRizinCommand({
+    const radare2ControlResult = await service.executeRadare2Command({
       path,
       command: "iI",
     });
-    expect(rizinControlResult.ok).toBe(false);
-    if (!rizinControlResult.ok) {
-      const projected = projectAnalysisError(rizinControlResult.error);
+    expect(radare2ControlResult.ok).toBe(false);
+    if (!radare2ControlResult.ok) {
+      const projected = projectAnalysisError(radare2ControlResult.error);
       expect(projected).toMatchObject({
         code: "capability_unavailable",
         retryable: true,
@@ -1402,10 +1402,8 @@ it("keeps Windows process_spawn host-control rejections out of command-launch st
           },
         },
       });
-      expect(projected.remediation.action).toContain("REA_RIZIN_COMMAND");
-      expect(projected.remediation.action).not.toContain(
-        "Set REA_RIZIN_COMMAND",
-      );
+      expect(projected.remediation.action).toContain("REA_R2_COMMAND");
+      expect(projected.remediation.action).not.toContain("Set REA_R2_COMMAND");
     }
     expect(service.observedLaunchFailures()).toEqual({});
 

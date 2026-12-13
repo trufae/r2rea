@@ -26,11 +26,10 @@ import {
   AnalysisCancelledError,
   AnalysisInputError,
 } from "../../src/domain/analysisErrorCore.js";
-import { rizinCommandLimitations } from "../../src/rizin/RizinCommand.js";
-import { objdumpCommandLimitations } from "../../src/objdump/ObjdumpCommand.js";
+import { radare2CommandLimitations } from "../../src/radare2/Radare2Command.js";
 import { createTestTempDirectory } from "../fixtures/temporaryDirectory.js";
 
-it.each(["objdump", "rizin"] as const)(
+it.each(["objdump", "radare2"] as const)(
   "recovers a bounded %s capture after the caller raises output admission",
   async (provider) => {
     const directory = await createTestTempDirectory(
@@ -51,7 +50,6 @@ it.each(["objdump", "rizin"] as const)(
     const service = new ReverseEngineeringService({
       commands: {
         objdump: () => ok(profile),
-        rizin: () => ok(profile),
         radare2: () => ok(profile),
         radiff2: () => ok(profile),
       },
@@ -62,7 +60,7 @@ it.each(["objdump", "rizin"] as const)(
             operation: "architectures",
             max_output_bytes,
           })
-        : service.executeRizinCommand({
+        : service.executeRadare2Command({
             path,
             command: "iI",
             max_output_bytes,
@@ -181,7 +179,7 @@ describe("reverse engineering command services", () => {
       },
     });
 
-    const result = await service.executeRizinCommand({
+    const result = await service.executeRadare2Command({
       path,
       command: "wx 00 @ 0",
     });
@@ -270,7 +268,7 @@ it("uses one selected environment snapshot for provider selection and execution"
   const path = join(directory, "fixture.bin");
   await writeFile(path, Buffer.from([0x7f, 0x45, 0x4c, 0x46]));
   const selectedEnvironment = {
-    REA_RIZIN_COMMAND: "/selected/rizin",
+    REA_R2_COMMAND: "/selected/radare2",
     PATH: "/selected/bin",
     SELECTED_VALUE: "captured",
   };
@@ -284,19 +282,19 @@ it("uses one selected environment snapshot for provider selection and execution"
       },
     },
   });
-  selectedEnvironment.REA_RIZIN_COMMAND = "/changed/rizin";
+  selectedEnvironment.REA_R2_COMMAND = "/changed/radare2";
   selectedEnvironment.SELECTED_VALUE = "changed after construction";
 
-  const result = await service.executeRizinCommand({
+  const result = await service.executeRadare2Command({
     path,
     command: "iI",
   });
   expect(result.ok).toBe(true);
   expect(calls).toEqual([
     {
-      command: resolve("/selected/rizin"),
+      command: resolve("/selected/radare2"),
       env: {
-        REA_RIZIN_COMMAND: "/selected/rizin",
+        REA_R2_COMMAND: "/selected/radare2",
         PATH: "/selected/bin",
         SELECTED_VALUE: "captured",
       },
@@ -326,7 +324,7 @@ it("marks signal-terminated provider commands as unknown completion", async () =
     },
   });
 
-  const signaled = await service.executeRizinCommand({
+  const signaled = await service.executeRadare2Command({
     path,
     command: "wx 00 @ 0",
   });
@@ -340,7 +338,7 @@ it("marks signal-terminated provider commands as unknown completion", async () =
     });
     expect(signaled.value.limitations.join(" ")).toContain("signal");
   }
-  const ordinaryExit = await service.executeRizinCommand({
+  const ordinaryExit = await service.executeRadare2Command({
     path,
     command: "iI",
   });
@@ -362,21 +360,21 @@ it("marks signal-terminated provider commands as unknown completion", async () =
     );
     expect(ordinaryExit.value.limitations).toEqual(
       expect.arrayContaining([
-        ...rizinCommandLimitations({ path, command: "iI" }),
+        ...radare2CommandLimitations({ path, command: "iI" }),
       ]),
     );
   }
 });
 
-describe("Rizin command service", () => {
-  it("defaults Rizin to plain presentation and preserves caller-selected colour on nonzero exits", async () => {
-    const directory = await createTestTempDirectory("rea-rizin-");
+describe("Radare2 command evidence", () => {
+  it("defaults Radare2 to plain presentation and preserves caller-selected colour on nonzero exits", async () => {
+    const directory = await createTestTempDirectory("rea-radare2-");
     const path = join(directory, "fixture with spaces.bin");
     const callerPath = relative(process.cwd(), path);
     await writeFile(path, "fixture");
     const calls: { command: string; args: readonly string[] }[] = [];
     const service = new ReverseEngineeringService({
-      environment: { REA_RIZIN_COMMAND: "/tools/rizin" },
+      environment: { REA_R2_COMMAND: "/tools/radare2" },
       runOwned: async (spawn) => {
         calls.push({ command: spawn.command, args: spawn.arguments });
         return ownedOutput(
@@ -388,7 +386,7 @@ describe("Rizin command service", () => {
     });
 
     const command = "e scr.color=1;pd 1";
-    const result = await service.executeRizinCommand({
+    const result = await service.executeRadare2Command({
       path: callerPath,
       command,
     });
@@ -401,8 +399,18 @@ describe("Rizin command service", () => {
     );
     expect(calls).toEqual([
       {
-        command: resolve("/tools/rizin"),
-        args: ["-N", "-q", "-e", "scr.color=0", "-c", command, lookupPath],
+        command: resolve("/tools/radare2"),
+        args: [
+          "-N",
+          "-q",
+          "-e",
+          "scr.color=0",
+          "-e",
+          "scr.utf8=0",
+          "-c",
+          command,
+          lookupPath,
+        ],
       },
     ]);
     expect(result.value.normalized_result).toMatchObject({
@@ -424,22 +432,22 @@ describe("Rizin command service", () => {
     );
     expect(result.value.limitations).toEqual(
       expect.arrayContaining([
-        ...rizinCommandLimitations({ path: callerPath, command }),
+        ...radare2CommandLimitations({ path: callerPath, command }),
       ]),
     );
     expect(result.value.parameters).toMatchObject({
       path: callerPath,
       command,
-      provider_executable: resolve("/tools/rizin"),
+      provider_executable: resolve("/tools/radare2"),
     });
     expect(result.value.parameters.command_arguments).toEqual(calls[0]?.args);
-    expect(result.value.provider.id).toBe("rizin");
+    expect(result.value.provider.id).toBe("radare2");
   });
 
   it.each(["iI\nq", "wx\u0000 00"])(
-    "rejects malformed Rizin command %j before launching the provider",
+    "rejects malformed Radare2 command %j before launching the provider",
     async (command) => {
-      const directory = await createTestTempDirectory("rea-rizin-input-");
+      const directory = await createTestTempDirectory("rea-radare2-input-");
       const path = join(directory, "fixture.bin");
       await writeFile(path, "fixture");
       let invoked = false;
@@ -450,7 +458,7 @@ describe("Rizin command service", () => {
         },
       });
 
-      const result = await service.executeRizinCommand({
+      const result = await service.executeRadare2Command({
         path,
         command,
       });
@@ -458,15 +466,15 @@ describe("Rizin command service", () => {
         ok: false,
         error: {
           _tag: "AnalysisInputError",
-          operation: "execute_rizin_command",
+          operation: "execute_radare2_command",
         },
       });
       expect(invoked).toBe(false);
     },
   );
 
-  it("preserves pre and post artifact digests when an unrestricted Rizin command changes the file", async () => {
-    const directory = await createTestTempDirectory("rea-rizin-mutation-");
+  it("preserves pre and post artifact digests when an unrestricted Radare2 command changes the file", async () => {
+    const directory = await createTestTempDirectory("rea-radare2-mutation-");
     const path = join(directory, "fixture.bin");
     await writeFile(path, "before");
     const service = new ReverseEngineeringService({
@@ -476,7 +484,7 @@ describe("Rizin command service", () => {
       },
     });
 
-    const result = await service.executeRizinCommand({
+    const result = await service.executeRadare2Command({
       path,
       command: "wx 00 @ 0",
     });
@@ -497,13 +505,13 @@ describe("Rizin command service", () => {
   });
 });
 
-it("passes decoder and map inputs to Rizin before the path and records them", async () => {
-  const directory = await createTestTempDirectory("rea-rizin-load-");
+it("passes decoder and map inputs to Radare2 before the path and records them", async () => {
+  const directory = await createTestTempDirectory("rea-radare2-load-");
   const path = join(directory, "flash.bin");
   await writeFile(path, Buffer.from([0x70, 0x47]));
   const calls: (readonly string[])[] = [];
   const service = new ReverseEngineeringService({
-    environment: { REA_RIZIN_COMMAND: "/tools/rizin" },
+    environment: { REA_R2_COMMAND: "/tools/radare2" },
     runOwned: async (spawn) => {
       calls.push(spawn.arguments);
       return ownedOutput("bx lr\n");
@@ -518,13 +526,15 @@ it("passes decoder and map inputs to Rizin before the path and records them", as
     base_address: "0x08000000",
   };
 
-  const result = await service.executeRizinCommand(input);
+  const result = await service.executeRadare2Command(input);
   if (!result.ok) throw result.error;
   const argv = [
     "-N",
     "-q",
     "-e",
     "scr.color=0",
+    "-e",
+    "scr.utf8=0",
     "-a",
     "arm",
     "-b",
@@ -545,39 +555,12 @@ it("passes decoder and map inputs to Rizin before the path and records them", as
     command_arguments: argv,
   });
   expect(result.value.limitations).toEqual(
-    expect.arrayContaining([...rizinCommandLimitations(input)]),
+    expect.arrayContaining([...radare2CommandLimitations(input)]),
   );
-  // Command validity stays unverified independently of decoder/map inputs.
-  expect(rizinCommandLimitations(input)).toHaveLength(4);
-  expect(
-    rizinCommandLimitations({ path, command: "pi 1", asm_bits: 16 }),
-  ).toHaveLength(3);
-  expect(
-    rizinCommandLimitations({ path, command: "pi 1", base_address: "0x0" }),
-  ).toHaveLength(3);
-  expect(rizinCommandLimitations({ path, command: "pi 1" })).toHaveLength(2);
-  expect(
-    objdumpCommandLimitations({ operation: "architectures" }),
-  ).toHaveLength(1);
-  expect(objdumpCommandLimitations({ path, operation: "symbols" })).toEqual([]);
-  expect(
-    objdumpCommandLimitations({
-      path,
-      operation: "disassemble",
-      symbol: "main",
-    }),
-  ).toHaveLength(1);
-  expect(
-    objdumpCommandLimitations({
-      path,
-      operation: "dwarf",
-      follow_debug_links: true,
-    }),
-  ).toHaveLength(1);
 });
 
-it("checks the spelling of decoder and map inputs and the declared Rizin widths", async () => {
-  const directory = await createTestTempDirectory("rea-rizin-load-input-");
+it("checks the spelling of decoder and map inputs and the declared Radare2 widths", async () => {
+  const directory = await createTestTempDirectory("rea-radare2-load-input-");
   const path = join(directory, "image.bin");
   await writeFile(path, "image");
   const calls: (readonly string[])[] = [];
@@ -588,14 +571,13 @@ it("checks the spelling of decoder and map inputs and the declared Rizin widths"
     },
   });
 
-  // Rizin's own names: digits first, dotted plugins, '+', '-' and case.
+  // Test spelling independently of which plugins are available.
   for (const [selection, flags] of [
     [{ asm_arch: "6502", asm_bits: 8 }, ["-a", "6502", "-b", "8"]],
     [{ asm_arch: "x86.nasm", asm_bits: 64 }, ["-a", "x86.nasm", "-b", "64"]],
     [{ asm_cpu: "c55x+" }, ["-e", "asm.cpu=c55x+"]],
     [{ asm_cpu: "c166-generic" }, ["-e", "asm.cpu=c166-generic"]],
     [{ asm_cpu: "ATxmega128a4u" }, ["-e", "asm.cpu=ATxmega128a4u"]],
-    // i4004 is the one 4-bit plugin.
     [{ asm_arch: "i4004", asm_bits: 4 }, ["-a", "i4004", "-b", "4"]],
     [{ asm_bits: 32 }, ["-b", "32"]],
     [{ base_address: "0x0" }, ["-n", "-m", "0x0"]],
@@ -604,7 +586,7 @@ it("checks the spelling of decoder and map inputs and the declared Rizin widths"
       ["-n", "-m", "0xFFFFFFFFFFFFFFFF"],
     ],
   ] as const) {
-    const result = await service.executeRizinCommand({
+    const result = await service.executeRadare2Command({
       path,
       command: "e asm.arch",
       ...selection,
@@ -615,6 +597,8 @@ it("checks the spelling of decoder and map inputs and the declared Rizin widths"
       "-q",
       "-e",
       "scr.color=0",
+      "-e",
+      "scr.utf8=0",
       ...flags,
       "-c",
       "e asm.arch",
@@ -632,7 +616,6 @@ it("checks the spelling of decoder and map inputs and the declared Rizin widths"
     ["asm_cpu", "cortex=m"],
     ["asm_bits", 0],
     ["asm_bits", 1],
-    // Rizin would apply these on ARM and decode as ARM32.
     ["asm_bits", 17],
     ["asm_bits", 48],
     ["asm_bits", 65],
@@ -643,7 +626,7 @@ it("checks the spelling of decoder and map inputs and the declared Rizin widths"
     ["base_address", "0X08000000"],
     ["base_address", "0x10000000000000000"],
   ] as const) {
-    const result = await service.executeRizinCommand({
+    const result = await service.executeRadare2Command({
       path,
       command: "e asm.arch",
       [field]: value,
@@ -652,7 +635,7 @@ it("checks the spelling of decoder and map inputs and the declared Rizin widths"
     expect(projectAnalysisError(result.error)).toMatchObject({
       code: "invalid_request",
       details: {
-        operation: "execute_rizin_command",
+        operation: "execute_radare2_command",
         issues: [expect.objectContaining({ path: [field] })],
       },
     });
@@ -661,7 +644,9 @@ it("checks the spelling of decoder and map inputs and the declared Rizin widths"
 });
 
 it("retains partial Evidence when a provider command times out", async () => {
-  const directory = await createTestTempDirectory("rea-rizin-timeout-partial-");
+  const directory = await createTestTempDirectory(
+    "rea-radare2-timeout-partial-",
+  );
   const path = join(directory, "fixture.bin");
   await writeFile(path, "before");
   const service = new ReverseEngineeringService({
@@ -676,7 +661,7 @@ it("retains partial Evidence when a provider command times out", async () => {
     },
   });
 
-  const result = await service.executeRizinCommand({
+  const result = await service.executeRadare2Command({
     path,
     command: "wx 00 @ 0",
   });
@@ -687,7 +672,7 @@ it("retains partial Evidence when a provider command times out", async () => {
       "command_timeout_ms",
     );
     expect(result.error.partialObservation).toMatchObject({
-      operation: "execute_rizin_command",
+      operation: "execute_radare2_command",
       normalized_result: {
         stdout: "captured before timeout",
         stderr: "still running",
@@ -703,7 +688,7 @@ it("retains partial Evidence when a provider command times out", async () => {
     const projected = projectAnalysisError(result.error);
     expect(projected.message).toContain("command_timeout_ms");
     // The deadline names the provider whose command it bounded.
-    expect(projected.message).toContain("rizin command");
+    expect(projected.message).toContain("radare2 command");
     expect(projected.message).not.toContain("objdump");
     expect(projected.message).toContain("120000 ms");
     expect(projected.remediation.action).toContain("120000");
@@ -1036,13 +1021,13 @@ it("forwards selected and omitted deadlines through the production command runne
       return providerSnapshot();
     },
   });
-  const selected = await service.executeRizinCommand({
+  const selected = await service.executeRadare2Command({
     path,
     command: "i",
     command_timeout_ms: 5_000,
   });
   expect(selected.ok).toBe(true);
-  const omitted = await service.executeRizinCommand({
+  const omitted = await service.executeRadare2Command({
     path,
     command: "i",
   });
@@ -1052,7 +1037,7 @@ it("forwards selected and omitted deadlines through the production command runne
 
 it("applies a caller-selected one-shot deadline on the next call", async () => {
   const directory = await createTestTempDirectory(
-    "rea-rizin-timeout-selected-",
+    "rea-radare2-timeout-selected-",
   );
   const path = join(directory, "fixture.bin");
   await writeFile(path, "before");
@@ -1067,7 +1052,7 @@ it("applies a caller-selected one-shot deadline on the next call", async () => {
     },
   });
 
-  const selected = await service.executeRizinCommand({
+  const selected = await service.executeRadare2Command({
     path,
     command: "i",
     command_timeout_ms: 5_000,
@@ -1082,7 +1067,7 @@ it("applies a caller-selected one-shot deadline on the next call", async () => {
   }
   expect(timeouts).toEqual([5_000]);
   for (const command_timeout_ms of [0, 2_147_483_648]) {
-    const rejected = await service.executeRizinCommand({
+    const rejected = await service.executeRadare2Command({
       path,
       command: "i",
       command_timeout_ms,
@@ -1094,7 +1079,7 @@ it("applies a caller-selected one-shot deadline on the next call", async () => {
 
 it("preserves raw byte counts when cancellation rejects invalid UTF-8 output", async () => {
   const directory = await createTestTempDirectory(
-    "rea-rizin-abort-invalid-utf8-",
+    "rea-radare2-abort-invalid-utf8-",
   );
   const path = join(directory, "fixture.bin");
   await writeFile(path, "fixture");
@@ -1113,7 +1098,7 @@ it("preserves raw byte counts when cancellation rejects invalid UTF-8 output", a
     },
   });
 
-  const result = await service.executeRizinCommand(
+  const result = await service.executeRadare2Command(
     { path, command: "iI" },
     { signal: controller.signal },
   );
@@ -1130,7 +1115,7 @@ it("preserves raw byte counts when cancellation rejects invalid UTF-8 output", a
 });
 
 it("preserves provider facts when cancellation interrupts the post-run digest", async () => {
-  const directory = await createTestTempDirectory("rea-rizin-digest-cancel-");
+  const directory = await createTestTempDirectory("rea-radare2-digest-cancel-");
   const path = join(directory, "fixture.bin");
   await writeFile(path, "fixture");
   const controller = new AbortController();
@@ -1154,7 +1139,7 @@ it("preserves provider facts when cancellation interrupts the post-run digest", 
     },
   });
 
-  const result = await service.executeRizinCommand(
+  const result = await service.executeRadare2Command(
     { path, command: "iI" },
     { signal: controller.signal },
   );

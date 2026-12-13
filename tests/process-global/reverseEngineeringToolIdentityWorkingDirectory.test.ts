@@ -5,13 +5,13 @@ import { expect, it, vi } from "vitest";
 import { lookupExecutable } from "../../src/process/ExecutableLookup.js";
 import { TestReverseEngineeringService } from "../support/reverseEngineeringService.js";
 import {
-  rizinExecutableFixture,
+  radare2ExecutableFixture,
   versionProbeCount,
   versionProbeRunner,
-} from "../support/rizinToolIdentity.js";
+} from "../support/radare2ToolIdentity.js";
 
 // The selected executable is a POSIX mode-0755 file; Windows resolves
-// REA_RIZIN_COMMAND separately and is not covered here.
+// REA_R2_COMMAND separately and is not covered here.
 const posix = it.skipIf(process.platform === "win32");
 
 /** As when the server's working directory has been removed. */
@@ -23,17 +23,20 @@ const unreadableWorkingDirectory = () =>
 posix(
   "identifies and runs an absolute command and target without reading the working directory",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
-    const run = versionProbeRunner(() => "rizin 0.9.1 @ linux-x86-64");
+    const { executable, path } = await radare2ExecutableFixture();
+    const run = versionProbeRunner(() => "radare2 0.9.1 @ linux-x86-64");
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
       // A relative PATH entry is not searched for an explicit command.
-      environment: { REA_RIZIN_COMMAND: executable, PATH: "bin" },
+      environment: { REA_R2_COMMAND: executable, PATH: "bin" },
     });
     const cwd = unreadableWorkingDirectory();
     try {
-      const result = await service.executeRizinCommand({ path, command: "iI" });
+      const result = await service.executeRadare2Command({
+        path,
+        command: "iI",
+      });
       if (!result.ok) throw result.error;
       expect(result.value.provider.version).toBe("0.9.1");
       expect(result.value.parameters).toMatchObject({
@@ -50,7 +53,7 @@ posix(
 posix(
   "keeps why the lookup needed the working directory when the launch by name fails",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const reachable = relative(process.cwd(), dirname(executable));
     const run = vi.fn(async (): Promise<never> => {
       throw Object.assign(new Error("spawn ENOENT"), { code: "ENOENT" });
@@ -58,14 +61,17 @@ posix(
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: "rizin", PATH: reachable },
+      environment: { REA_R2_COMMAND: "radare2", PATH: reachable },
     });
     const cwd = unreadableWorkingDirectory();
     try {
-      const result = await service.executeRizinCommand({ path, command: "iI" });
+      const result = await service.executeRadare2Command({
+        path,
+        command: "iI",
+      });
       if (result.ok) throw new Error("Expected the launch to fail");
       expect(result.error.diagnostics).toMatchObject({
-        provider_executable: "rizin",
+        provider_executable: "radare2",
         executable_lookup_outcome: "no-working-directory",
         executable_lookup_code: "ENOENT",
       });
@@ -81,13 +87,13 @@ posix.each([
 ] as const)(
   "identifies a PATH match %s a relative entry whose working directory cannot be read",
   async (_order, relativeFirst) => {
-    const { executable, path } = await rizinExecutableFixture();
-    const run = versionProbeRunner(() => "rizin 0.9.1 @ linux-x86-64");
+    const { executable, path } = await radare2ExecutableFixture();
+    const run = versionProbeRunner(() => "radare2 0.9.1 @ linux-x86-64");
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
       environment: {
-        REA_RIZIN_COMMAND: "rizin",
+        REA_R2_COMMAND: "radare2",
         PATH: relativeFirst
           ? `.${delimiter}${dirname(executable)}`
           : `${dirname(executable)}${delimiter}.`,
@@ -95,7 +101,10 @@ posix.each([
     });
     const cwd = unreadableWorkingDirectory();
     try {
-      const result = await service.executeRizinCommand({ path, command: "iI" });
+      const result = await service.executeRadare2Command({
+        path,
+        command: "iI",
+      });
       if (!result.ok) throw result.error;
       expect(result.value.provider.version).toBe("0.9.1");
       expect(result.value.parameters).toMatchObject({
@@ -113,28 +122,31 @@ posix.each([
 posix(
   "runs the command by name, unidentified, when a relative PATH entry before the match still reaches an executable",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
-    const earlier = await rizinExecutableFixture();
-    const run = versionProbeRunner(() => "rizin 0.9.1 @ linux-x86-64");
+    const { executable, path } = await radare2ExecutableFixture();
+    const earlier = await radare2ExecutableFixture();
+    const run = versionProbeRunner(() => "radare2 0.9.1 @ linux-x86-64");
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
       environment: {
-        REA_RIZIN_COMMAND: "rizin",
+        REA_R2_COMMAND: "radare2",
         // Relative to the working directory, as `../bin` is.
         PATH: `${relative(process.cwd(), dirname(earlier.executable))}${delimiter}${dirname(executable)}`,
       },
     });
     const cwd = unreadableWorkingDirectory();
     try {
-      const result = await service.executeRizinCommand({ path, command: "iI" });
+      const result = await service.executeRadare2Command({
+        path,
+        command: "iI",
+      });
       if (!result.ok) throw result.error;
       expect(result.value.parameters.provider_identity).toBe("assumed");
       expect(result.value.parameters).not.toHaveProperty(
         "provider_executable_path",
       );
       // The later match is not selected: the launch by name follows PATH.
-      expect(run.mock.calls.map(([command]) => command)).toEqual(["rizin"]);
+      expect(run.mock.calls.map(([command]) => command)).toEqual(["radare2"]);
       expect(versionProbeCount(run)).toBe(0);
     } finally {
       cwd.mockRestore();
@@ -143,13 +155,13 @@ posix(
 );
 
 posix.each([
-  ["a relative command", { REA_RIZIN_COMMAND: "bin/rizin" }],
-  ["a relative PATH entry", { REA_RIZIN_COMMAND: "rizin", PATH: "bin" }],
+  ["a relative command", { REA_R2_COMMAND: "bin/radare2" }],
+  ["a relative PATH entry", { REA_R2_COMMAND: "radare2", PATH: "bin" }],
 ] as const)(
   "returns a result when %s needs a working directory that cannot be read",
   async (_case, environment) => {
-    const { path } = await rizinExecutableFixture();
-    const run = versionProbeRunner(() => "rizin 0.9.1 @ linux-x86-64");
+    const { path } = await radare2ExecutableFixture();
+    const run = versionProbeRunner(() => "radare2 0.9.1 @ linux-x86-64");
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
@@ -157,11 +169,14 @@ posix.each([
     });
     const cwd = unreadableWorkingDirectory();
     try {
-      const result = await service.executeRizinCommand({ path, command: "iI" });
+      const result = await service.executeRadare2Command({
+        path,
+        command: "iI",
+      });
       if (!result.ok) throw result.error;
       expect(result.value.provider).toEqual({
-        id: "rizin",
-        name: "Rizin",
+        id: "radare2",
+        name: "Radare2",
         version: null,
       });
       expect(result.value.parameters.provider_identity).toBe("assumed");

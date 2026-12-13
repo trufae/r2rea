@@ -128,7 +128,6 @@ export const TOOL_EXAMPLE_OVERRIDES: Readonly<
     path: "/tmp/program",
     operation: "disassemble",
   },
-  execute_rizin_command: { path: "/tmp/program", command: "iI" },
   execute_radare2_command: { path: "/tmp/program", command: "ij" },
   compare_with_radiff2: {
     path_a: "/tmp/program-a",

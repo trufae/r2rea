@@ -2,7 +2,6 @@ import { z } from "zod";
 import { localPathStringSchema } from "../domain/localPath.js";
 import type { Logger } from "pino";
 import { OBJDUMP_PROVIDER_IDENTITY } from "../objdump/ObjdumpProviderIdentity.js";
-import { RIZIN_PROVIDER_IDENTITY } from "../rizin/RizinProviderIdentity.js";
 import { RADARE2_PROVIDER_IDENTITY } from "../radare2/Radare2Command.js";
 import { RADIFF2_PROVIDER_IDENTITY } from "../radare2/Radiff2Command.js";
 
@@ -57,7 +56,6 @@ import { isRecord } from "../kernel/isRecord.js";
 
 const operationProviderIds = {
   inspect_with_objdump: OBJDUMP_PROVIDER_IDENTITY.id,
-  execute_rizin_command: RIZIN_PROVIDER_IDENTITY.id,
   execute_radare2_command: RADARE2_PROVIDER_IDENTITY.id,
   compare_with_radiff2: RADIFF2_PROVIDER_IDENTITY.id,
 } as const;
@@ -68,7 +66,6 @@ const executeWithCleanup = async (
   execute: () => Promise<Result<Evidence, AnalysisError>>,
   operation:
     | "inspect_with_objdump"
-    | "execute_rizin_command"
     | "execute_radare2_command"
     | "compare_with_radiff2",
 ) =>
@@ -224,28 +221,6 @@ export const registerReverseEngineeringCommands = (
       evidenceDelivery: true,
     },
     inspectWithObjdump,
-  );
-  registerContractCommand(
-    cli,
-    logger,
-    contractNamed(REVERSE_ENGINEERING_TOOL_CONTRACTS, "execute_rizin_command"),
-    {
-      description: "Execute one Rizin command against a local artifact",
-      positionals: ["path", "command"],
-      fields: {
-        path: { description: "Path to the local artifact to analyze." },
-        command: { description: "One caller-selected Rizin command." },
-      },
-    },
-    async (input, { signal }) =>
-      projectCliAnalysisResult(
-        await executeWithCleanup(
-          service,
-          signal,
-          () => service.executeRizinCommand(input, { signal }),
-          "execute_rizin_command",
-        ),
-      ),
   );
   registerContractCommand(
     cli,

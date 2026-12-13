@@ -132,7 +132,7 @@ describe("scanFirmwareArchitectureCandidates", () => {
       raw_binary_support: {
         admitted_today: false,
         open_binary_arguments: null,
-        rizin_decoder_hint: { asm_arch: "mips", asm_bits: 32 },
+        radare2_decoder_hint: { asm_arch: "mips", asm_bits: 32 },
       },
     });
   });
@@ -206,7 +206,7 @@ describe("scanFirmwareArchitectureCandidates", () => {
       detector: "embedded-elf-census",
       raw_binary_support: {
         admitted_today: true,
-        rizin_decoder_hint: { asm_arch: "x86", asm_bits: 64 },
+        radare2_decoder_hint: { asm_arch: "x86", asm_bits: 64 },
       },
     });
     expect(x32Report.candidates[0]?.rationale).toContain("ELFCLASS32");
@@ -416,7 +416,7 @@ describe("scanFirmwareArchitectureCandidates instruction census and controls", (
       byte_order: "big",
       raw_binary_support: {
         admitted_today: false,
-        rizin_decoder_hint: null,
+        radare2_decoder_hint: null,
       },
     });
 
@@ -437,7 +437,7 @@ describe("scanFirmwareArchitectureCandidates instruction census and controls", (
       cpu_family: "powerpc",
       word_size: "unknown",
       byte_order: "big",
-      raw_binary_support: { rizin_decoder_hint: null },
+      raw_binary_support: { radare2_decoder_hint: null },
     });
   });
 
@@ -551,7 +551,7 @@ describe("scanFirmwareArchitectureCandidates instruction census and controls", (
       raw_binary_support: {
         admitted_today: false,
         open_binary_arguments: null,
-        rizin_decoder_hint: { asm_arch: "arm", asm_bits: 16 },
+        radare2_decoder_hint: { asm_arch: "arm", asm_bits: 16 },
       },
     });
   });
@@ -582,7 +582,7 @@ describe("scanFirmwareArchitectureCandidates instruction census and controls", (
       raw_binary_support: {
         admitted_today: false,
         open_binary_arguments: null,
-        rizin_decoder_hint: null,
+        radare2_decoder_hint: null,
       },
     });
 
@@ -597,7 +597,7 @@ describe("scanFirmwareArchitectureCandidates instruction census and controls", (
       word_size: 64,
       detector: "embedded-elf-census",
       raw_binary_support: {
-        rizin_decoder_hint: { asm_arch: "riscv", asm_bits: 64 },
+        radare2_decoder_hint: { asm_arch: "riscv", asm_bits: 64 },
       },
     });
   });
@@ -793,7 +793,7 @@ describe("scanFirmwareArchitectureCandidates bounded window and sampling invaria
       detector: "uimage-header",
       raw_binary_support: {
         admitted_today: false,
-        rizin_decoder_hint: null,
+        radare2_decoder_hint: null,
       },
     });
 
@@ -823,7 +823,7 @@ describe("scanFirmwareArchitectureCandidates bounded window and sampling invaria
       byte_order: "big",
       detector: "embedded-elf-census",
       raw_binary_support: {
-        rizin_decoder_hint: { asm_arch: "mips", asm_bits: 64 },
+        radare2_decoder_hint: { asm_arch: "mips", asm_bits: 64 },
       },
     });
 
@@ -865,7 +865,7 @@ describe("scanFirmwareArchitectureCandidates bounded window and sampling invaria
     expect(badMipsReport.candidates[0]).toMatchObject({
       cpu_family: "mips",
       word_size: "unknown",
-      raw_binary_support: { rizin_decoder_hint: null },
+      raw_binary_support: { radare2_decoder_hint: null },
     });
   });
 
@@ -893,7 +893,7 @@ describe("scanFirmwareArchitectureCandidates bounded window and sampling invaria
       detector: "instruction-signature-census",
       raw_binary_support: {
         admitted_today: false,
-        rizin_decoder_hint: null,
+        radare2_decoder_hint: null,
       },
     });
     const mipsLeReport = await scanFixture(
@@ -906,7 +906,7 @@ describe("scanFirmwareArchitectureCandidates bounded window and sampling invaria
       cpu_family: "mips",
       word_size: "unknown",
       byte_order: "little",
-      raw_binary_support: { rizin_decoder_hint: null },
+      raw_binary_support: { radare2_decoder_hint: null },
     });
 
     // 2. Little-endian EM_ARM ELF headers and arm uImage headers do not distinguish ARM-state vs Thumb-state.
@@ -929,7 +929,7 @@ describe("scanFirmwareArchitectureCandidates bounded window and sampling invaria
       raw_binary_support: {
         admitted_today: false,
         open_binary_arguments: null,
-        rizin_decoder_hint: null,
+        radare2_decoder_hint: null,
       },
     });
 
@@ -952,7 +952,7 @@ describe("scanFirmwareArchitectureCandidates bounded window and sampling invaria
       raw_binary_support: {
         admitted_today: false,
         open_binary_arguments: null,
-        rizin_decoder_hint: null,
+        radare2_decoder_hint: null,
       },
     });
 
@@ -980,7 +980,7 @@ describe("scanFirmwareArchitectureCandidates bounded window and sampling invaria
           architecture: "arm",
           entry_point_required: true,
         },
-        rizin_decoder_hint: { asm_arch: "arm", asm_bits: 32 },
+        radare2_decoder_hint: { asm_arch: "arm", asm_bits: 32 },
       },
     });
 
@@ -1006,7 +1006,7 @@ describe("scanFirmwareArchitectureCandidates bounded window and sampling invaria
       word_size: 32,
       raw_binary_support: {
         admitted_today: false,
-        rizin_decoder_hint: null,
+        radare2_decoder_hint: null,
       },
     });
     const mipsStd32r2 = buildMinimalElfHeader({
@@ -1027,4 +1027,14 @@ describe("scanFirmwareArchitectureCandidates bounded window and sampling invaria
     );
     expect(mixedMips16Report.elf_census.consensus).toBe("mixed");
   });
+});
+
+it("suggests the radare2 6502 decoder width independently of address size", () => {
+  expect(
+    buildRawBinarySuggestion({
+      cpuFamily: "6502",
+      byteOrder: "little",
+      wordSize: 16,
+    }).radare2_decoder_hint,
+  ).toEqual({ asm_arch: "6502", asm_bits: 8 });
 });

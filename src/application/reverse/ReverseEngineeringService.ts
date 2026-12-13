@@ -57,10 +57,8 @@ import {
   type ProviderToolIdentification,
   radare2InputSchema,
   radiff2InputSchema,
-  rizinInputSchema,
   type Radare2Input,
   type Radiff2Input,
-  type RizinInput,
 } from "../../domain/reverseEngineering.js";
 import type {
   ReverseEngineeringCommandPort,
@@ -117,7 +115,6 @@ import { RetryableClose } from "../../kernel/RetryableClose.js";
 
 export type ReverseEngineeringOperation =
   | "inspect_with_objdump"
-  | "execute_rizin_command"
   | "execute_radare2_command"
   | "compare_with_radiff2";
 
@@ -202,23 +199,6 @@ export type ReverseEngineeringServiceRuntimeOptions = Omit<
   ReverseEngineeringServiceOptions,
   "commands" | "environment"
 >;
-
-/** Resolve one command for shared execution and adapter admission decisions. */
-export const resolveRizinCommandRequest = (
-  input: unknown,
-): Result<RizinInput, AnalysisInputError> => {
-  const parsed = rizinInputSchema.safeParse(input);
-  return parsed.success
-    ? ok(parsed.data)
-    : err(
-        analysisInputErrorFromIssues(
-          "execute_rizin_command",
-          parsed.error.issues,
-          input,
-          { cause: parsed.error },
-        ),
-      );
-};
 
 /** Resolve one command for shared execution and adapter admission decisions. */
 export const resolveRadare2CommandRequest = (
@@ -563,37 +543,6 @@ export class ReverseEngineeringService {
     return service.summarizeRetainedAnalysis(observed.value, retention);
   }
 
-  executeRizinCommand(
-    rawInput: unknown,
-    options: { readonly signal?: AbortSignal } = {},
-  ): Promise<Result<Evidence, AnalysisError>> {
-    const parsed = resolveRizinCommandRequest(rawInput);
-    return parsed.ok
-      ? this.executeRizinCommandValidated(parsed.value, options)
-      : Promise.resolve(parsed);
-  }
-
-  /** Execute owner-validated input after the adapter has admitted its target. */
-  executeRizinCommandValidated(
-    request: RizinInput,
-    options: { readonly signal?: AbortSignal } = {},
-  ): Promise<Result<Evidence, AnalysisError>> {
-    const {
-      command_timeout_ms: commandTimeoutMs,
-      max_output_bytes: maxOutputBytes,
-      ...input
-    } = request;
-    return this.#observe({
-      operation: "execute_rizin_command",
-      selection: this.#commands.rizin(input),
-      path: input.path,
-      parameters: request,
-      signal: options.signal,
-      timeoutMs: commandTimeoutMs ?? DEFAULT_REVERSE_COMMAND_TIMEOUT_MS,
-      outputBudgetBytes: maxOutputBytes ?? DEFAULT_REVERSE_COMMAND_OUTPUT_BYTES,
-    });
-  }
-
   executeRadare2Command(
     rawInput: unknown,
     options: { readonly signal?: AbortSignal } = {},
@@ -708,7 +657,7 @@ export class ReverseEngineeringService {
             },
             {
               retryable: true,
-              remediationAction: `Wait for active objdump or rizin work to finish, then retry, or lower max_output_bytes to fit the ${String(MAX_ACTIVE_CAPTURE_BYTES)}-byte aggregate capture admission. This live capacity has no runtime override; command_timeout_ms does not raise it. No restart is required.`,
+              remediationAction: `Wait for active objdump or radare2 work to finish, then retry, or lower max_output_bytes to fit the ${String(MAX_ACTIVE_CAPTURE_BYTES)}-byte aggregate capture admission. This live capacity has no runtime override; command_timeout_ms does not raise it. No restart is required.`,
             },
           ),
         ),

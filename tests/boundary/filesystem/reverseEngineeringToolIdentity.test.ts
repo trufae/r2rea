@@ -25,7 +25,7 @@ import { projectAnalysisError } from "../../../src/domain/analysisErrorProjectio
 import { AnalysisCleanupRelease } from "../../../src/domain/analysisCleanupRelease.js";
 import { DarwinProcessOwnershipInspectionError } from "../../../src/process/DarwinProcessRunTokenReader.js";
 import { lookupExecutable } from "../../../src/process/ExecutableLookup.js";
-import { RIZIN_VERSION_PROBE } from "../../../src/rizin/RizinCommand.js";
+import { RADARE2_VERSION_PROBE } from "../../../src/radare2/Radare2Command.js";
 import { OwnedCommandFailure } from "../../../src/process/OwnedCommand.js";
 import type { ProviderProcessSupervisor } from "../../../src/process/ProviderProcess.js";
 import { awaitAcknowledgement } from "../../fixtures/lifecycleAcknowledgement.js";
@@ -33,13 +33,12 @@ import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { spawnFailure } from "../../support/process/spawnFailure.js";
 import {
   type FakeCommandOptions,
-  rizinExecutableFixture,
+  radare2ExecutableFixture,
   versionProbeCount,
   versionProbeRunner,
-} from "../../support/rizinToolIdentity.js";
+} from "../../support/radare2ToolIdentity.js";
 import { providerSnapshot } from "../../support/reverseEngineeringCompositionFixtures.js";
 import { TestReverseEngineeringService } from "../../support/reverseEngineeringService.js";
-import { createReverseEngineeringCommandPort } from "../../../src/composition/reverseEngineering.js";
 
 /** Wait for launched work, failing instead of hanging past a bounded deadline. */
 const within = async <Value>(
@@ -72,7 +71,7 @@ const gate = () => {
 };
 
 // The selected executable is a POSIX mode-0755 file; Windows resolves
-// REA_RIZIN_COMMAND separately and is not covered here.
+// REA_R2_COMMAND separately and is not covered here.
 const posix = it.skipIf(process.platform === "win32");
 
 const sha256Of = async (file: string): Promise<string> =>
@@ -83,29 +82,29 @@ const sha256Of = async (file: string): Promise<string> =>
 posix(
   "records the version from the banner and probes the path it hashed before every command",
   async () => {
-    const { executable, path, digest } = await rizinExecutableFixture();
-    // Homebrew's Rizin 0.9.1 printed this banner, package suffix included.
-    const banner = "rizin 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)";
+    const { executable, path, digest } = await radare2ExecutableFixture();
+    // A package version can differ from the engine release.
+    const banner = "radare2 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)";
     const run = versionProbeRunner(() => `${banner}\ncommit: abc`);
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: "rizin", PATH: dirname(executable) },
+      environment: { REA_R2_COMMAND: "radare2", PATH: dirname(executable) },
     });
     for (const command of ["iI", "iS"]) {
-      const result = await service.executeRizinCommand({
+      const result = await service.executeRadare2Command({
         path,
         command,
         command_timeout_ms: 4_321,
       });
       if (!result.ok) throw result.error;
       expect(result.value.provider).toEqual({
-        id: "rizin",
-        name: "Rizin",
+        id: "radare2",
+        name: "Radare2",
         version: "0.9.1",
       });
       expect(result.value.parameters).toMatchObject({
-        provider_executable: "rizin",
+        provider_executable: "radare2",
         provider_executable_path: executable,
         provider_executable_sha256: await digest(),
         provider_version_banner: banner,
@@ -131,7 +130,10 @@ posix(
     ]);
 
     await writeFile(executable, "#!/bin/sh\nexit 1\n");
-    const changed = await service.executeRizinCommand({ path, command: "iI" });
+    const changed = await service.executeRadare2Command({
+      path,
+      command: "iI",
+    });
     if (!changed.ok) throw changed.error;
     expect(changed.value.parameters.provider_executable_sha256).toBe(
       await digest(),
@@ -141,9 +143,9 @@ posix(
 );
 
 posix(
-  "gives a fake runner's results to its commands when an executable rizin is first on PATH",
+  "gives a fake runner's results to its commands when an executable radare2 is first on PATH",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const results = ["first result", "second result"];
     const run = vi.fn(
       async (
@@ -152,7 +154,7 @@ posix(
         _options?: FakeCommandOptions,
       ) => ({ stdout: results.shift() ?? "unexpected call", stderr: "" }),
     );
-    // As on a developer machine with Rizin installed; no lookup is injected.
+    // As on a developer machine with Radare2 installed; no lookup is injected.
     const service = new TestReverseEngineeringService({
       run,
       environment: {
@@ -163,7 +165,7 @@ posix(
       ["iI", "first result"],
       ["iS", "second result"],
     ] as const) {
-      const result = await service.executeRizinCommand({ path, command });
+      const result = await service.executeRadare2Command({ path, command });
       if (!result.ok) throw result.error;
       expect(result.value.normalized_result).toMatchObject({ stdout });
       expect(result.value.parameters).not.toHaveProperty(
@@ -173,8 +175,8 @@ posix(
     expect(
       run.mock.calls.map(([command, args]) => [command, args.at(-2)]),
     ).toEqual([
-      ["rizin", "iI"],
-      ["rizin", "iS"],
+      ["radare2", "iI"],
+      ["radare2", "iS"],
     ]);
     // The service accepts a runner only together with its lookup.
     expectTypeOf<{
@@ -185,67 +187,66 @@ posix(
 
 posix.each([
   [
-    // radare2 6.1.8's real first line; later lines are not read.
-    "radare2 6.1.8 +0 abi:110 @ darwin-arm_64\nbirth: git.6.1.8 2026-06-23__11:48:36\ncommit: 6.1.8",
-    "radare2 6.1.8 +0 abi:110 @ darwin-arm_64",
-    { id: "rizin", name: "radare2", version: "6.1.8" },
+    "radare2 6.2.7 +40837 abi:208 @ darwin-arm_64",
+    "radare2 6.2.7 +40837 abi:208 @ darwin-arm_64",
+    { id: "radare2", name: "Radare2", version: "6.2.7" },
     "banner",
-    "not Rizin",
+    "comes from its -v banner",
   ],
   [
-    // Rizin 0.9.1's real banner from Homebrew.
-    "rizin 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)",
-    "rizin 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)",
-    { id: "rizin", name: "Rizin", version: "0.9.1" },
+    // A version with a package suffix.
+    "radare2 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)",
+    "radare2 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)",
+    { id: "radare2", name: "Radare2", version: "0.9.1" },
     "banner",
     "comes from its -v banner",
   ],
   [
     "Warning: 123 plugins could not be loaded",
     "Warning: 123 plugins could not be loaded",
-    { id: "rizin", name: "Rizin", version: null },
+    { id: "radare2", name: "Radare2", version: null },
     "assumed",
-    RIZIN_VERSION_PROBE.assumedIdentity,
+    RADARE2_VERSION_PROBE.assumedIdentity,
   ],
   [
-    "Processing 3 plugins\nrizin 0.9.1 @ linux-x86-64",
+    "Processing 3 plugins\nradare2 0.9.1 @ linux-x86-64",
     "Processing 3 plugins",
-    { id: "rizin", name: "Rizin", version: null },
+    { id: "radare2", name: "Radare2", version: null },
     "assumed",
-    RIZIN_VERSION_PROBE.assumedIdentity,
+    RADARE2_VERSION_PROBE.assumedIdentity,
   ],
   [
-    "rizin 0.9.1",
-    "rizin 0.9.1",
-    { id: "rizin", name: "Rizin", version: null },
+    "radare2 0.9.1",
+    "radare2 0.9.1",
+    { id: "radare2", name: "Radare2", version: null },
     "assumed",
-    RIZIN_VERSION_PROBE.assumedIdentity,
+    RADARE2_VERSION_PROBE.assumedIdentity,
   ],
   [
     "Usage: tool [options]",
     "Usage: tool [options]",
-    { id: "rizin", name: "Rizin", version: null },
+    { id: "radare2", name: "Radare2", version: null },
     "assumed",
-    RIZIN_VERSION_PROBE.assumedIdentity,
+    RADARE2_VERSION_PROBE.assumedIdentity,
   ],
   [
-    "\nrizin 0.9.1 @ linux-x86-64",
+    "\nradare2 0.9.1 @ linux-x86-64",
     "",
-    { id: "rizin", name: "Rizin", version: null },
+    { id: "radare2", name: "Radare2", version: null },
     "assumed",
-    RIZIN_VERSION_PROBE.assumedIdentity,
+    RADARE2_VERSION_PROBE.assumedIdentity,
   ],
 ])(
   "runs the command for -v output %j and records what it identified",
   async (stdout, banner, provider, identity, limitation) => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const run = versionProbeRunner(() => stdout);
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (!result.ok) throw result.error;
     expect(result.value.provider).toEqual(provider);
     expect(result.value.parameters).toMatchObject({
@@ -264,7 +265,7 @@ posix.each([
 posix(
   "keeps a failed probe's exit and output and still runs the command",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const run = vi.fn(
       async (
         _command: string,
@@ -284,14 +285,14 @@ posix(
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
     for (const command of ["iI", "iS"]) {
-      const result = await service.executeRizinCommand({ path, command });
+      const result = await service.executeRadare2Command({ path, command });
       if (!result.ok) throw result.error;
       expect(result.value.provider).toEqual({
-        id: "rizin",
-        name: "Rizin",
+        id: "radare2",
+        name: "Radare2",
         version: null,
       });
       expect(result.value.parameters).toMatchObject({
@@ -320,7 +321,7 @@ posix(
 posix(
   "runs each caller's probe under its own deadline and cancellation",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const firstStarted = gate();
     const secondStarted = gate();
     const release = gate();
@@ -341,24 +342,24 @@ posix(
         });
         if ((await Promise.race([release.opened, aborted])) === "aborted")
           throw Object.assign(new Error("aborted"), { code: "ABORT_ERR" });
-        return { stdout: "rizin 0.9.1 @ linux-x86-64", stderr: "" };
+        return { stdout: "radare2 0.9.1 @ linux-x86-64", stderr: "" };
       },
     );
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
     const leaving = new AbortController();
     const pending: Promise<unknown>[] = [];
     try {
-      const first = service.executeRizinCommand(
+      const first = service.executeRadare2Command(
         { path, command: "iI", command_timeout_ms: 1_234 },
         { signal: leaving.signal },
       );
       pending.push(first);
       await awaitAcknowledgement(firstStarted.opened, first, "first probe");
-      const second = service.executeRizinCommand({
+      const second = service.executeRadare2Command({
         path,
         command: "iS",
         command_timeout_ms: 5_678,
@@ -391,27 +392,35 @@ posix(
 posix(
   "reads the working directory only when the PATH search reaches a relative entry, and then checks that entry as written",
   async () => {
-    const { executable } = await rizinExecutableFixture();
+    const { executable } = await radare2ExecutableFixture();
     const directory = dirname(executable);
     const workingDirectory = vi.fn((): string => {
       throw Object.assign(new Error("uv_cwd"), { code: "ENOENT" });
     });
     await expect(
-      lookupExecutable("rizin", workingDirectory, `${directory}${delimiter}.`),
+      lookupExecutable(
+        "radare2",
+        workingDirectory,
+        `${directory}${delimiter}.`,
+      ),
     ).resolves.toEqual({ status: "found", path: executable });
     expect(workingDirectory).not.toHaveBeenCalled();
-    // No rizin under the process's working directory: the search continues.
+    // No radare2 under the process's working directory: the search continues.
     await expect(
-      lookupExecutable("rizin", workingDirectory, `.${delimiter}${directory}`),
+      lookupExecutable(
+        "radare2",
+        workingDirectory,
+        `.${delimiter}${directory}`,
+      ),
     ).resolves.toEqual({ status: "found", path: executable });
     expect(workingDirectory).toHaveBeenCalledOnce();
     // An executable that a relative entry still reaches is what a launch by
     // name runs, so the lookup stops there rather than select a later match.
-    const earlier = await rizinExecutableFixture();
+    const earlier = await radare2ExecutableFixture();
     const reachable = relative(process.cwd(), dirname(earlier.executable));
     await expect(
       lookupExecutable(
-        "rizin",
+        "radare2",
         workingDirectory,
         `${reachable}${delimiter}${directory}`,
       ),
@@ -422,45 +431,49 @@ posix(
 posix(
   "ends the PATH search where a spawned search ends, at a symlink loop or an I/O error, but not at a non-executable file",
   async () => {
-    const { executable } = await rizinExecutableFixture();
+    const { executable } = await radare2ExecutableFixture();
     const directory = dirname(executable);
-    const looped = dirname((await rizinExecutableFixture()).executable);
-    await rm(join(looped, "rizin"));
-    await symlink("rizin", join(looped, "rizin"));
-    const unexecutable = dirname((await rizinExecutableFixture()).executable);
-    await chmod(join(unexecutable, "rizin"), 0o644);
+    const looped = dirname((await radare2ExecutableFixture()).executable);
+    await rm(join(looped, "radare2"));
+    await symlink("radare2", join(looped, "radare2"));
+    const unexecutable = dirname((await radare2ExecutableFixture()).executable);
+    await chmod(join(unexecutable, "radare2"), 0o644);
     const cwd = () => process.cwd();
     // A launch by name fails with ELOOP here, so the later match must not run.
     const stopped = await lookupExecutable(
-      "rizin",
+      "radare2",
       cwd,
       `${looped}${delimiter}${directory}`,
     );
     expect(stopped).toEqual({
       status: "missing",
-      checked: [`${join(looped, "rizin")} (ELOOP)`],
-      stoppedAt: { candidate: join(looped, "rizin"), code: "ELOOP" },
+      checked: [`${join(looped, "radare2")} (ELOOP)`],
+      stoppedAt: { candidate: join(looped, "radare2"), code: "ELOOP" },
     });
     await expect(
-      lookupExecutable("rizin", cwd, `${unexecutable}${delimiter}${directory}`),
+      lookupExecutable(
+        "radare2",
+        cwd,
+        `${unexecutable}${delimiter}${directory}`,
+      ),
     ).resolves.toEqual({ status: "found", path: executable });
     // Without a later match, the first file it moved past is where a launch
     // by name is denied.
-    await expect(lookupExecutable("rizin", cwd, unexecutable)).resolves.toEqual(
-      {
-        status: "missing",
-        checked: [`${join(unexecutable, "rizin")} (EACCES)`],
-        deniedAt: {
-          candidate: join(unexecutable, "rizin"),
-          reason: "permission",
-        },
+    await expect(
+      lookupExecutable("radare2", cwd, unexecutable),
+    ).resolves.toEqual({
+      status: "missing",
+      checked: [`${join(unexecutable, "radare2")} (EACCES)`],
+      deniedAt: {
+        candidate: join(unexecutable, "radare2"),
+        reason: "permission",
       },
-    );
+    });
     // The execute check stops the same way, as at an I/O error on a mount.
-    const failing = join(unexecutable, "rizin");
+    const failing = join(unexecutable, "radare2");
     await expect(
       lookupExecutable(
-        "rizin",
+        "radare2",
         cwd,
         `${unexecutable}${delimiter}${directory}`,
         {
@@ -480,7 +493,7 @@ posix(
     // a launch by name lets the host's search decide.
     await expect(
       lookupExecutable(
-        "rizin",
+        "radare2",
         cwd,
         `${unexecutable}${delimiter}${directory}`,
         {
@@ -504,7 +517,7 @@ posix(
 posix(
   "skips a PATH entry too long for a spawned search's path buffer, but stops at an over-long component",
   async () => {
-    const { executable } = await rizinExecutableFixture();
+    const { executable } = await radare2ExecutableFixture();
     const directory = dirname(executable);
     const cwd = () => process.cwd();
     // Longer than PATH_MAX on Linux (4,096 bytes) and macOS (1,024 bytes),
@@ -513,15 +526,15 @@ posix(
     const skipped =
       process.platform === "linux" || process.platform === "darwin";
     await expect(
-      lookupExecutable("rizin", cwd, `${longEntry}${delimiter}${directory}`),
+      lookupExecutable("radare2", cwd, `${longEntry}${delimiter}${directory}`),
     ).resolves.toEqual(
       skipped
         ? { status: "found", path: executable }
         : {
             status: "missing",
-            checked: [`${longEntry}/rizin (ENAMETOOLONG)`],
+            checked: [`${longEntry}/radare2 (ENAMETOOLONG)`],
             stoppedAt: {
-              candidate: `${longEntry}/rizin`,
+              candidate: `${longEntry}/radare2`,
               code: "ENAMETOOLONG",
             },
           },
@@ -530,15 +543,15 @@ posix(
     const longComponent = `/${"a".repeat(300)}`;
     await expect(
       lookupExecutable(
-        "rizin",
+        "radare2",
         cwd,
         `${longComponent}${delimiter}${directory}`,
       ),
     ).resolves.toEqual({
       status: "missing",
-      checked: [`${longComponent}/rizin (ENAMETOOLONG)`],
+      checked: [`${longComponent}/radare2 (ENAMETOOLONG)`],
       stoppedAt: {
-        candidate: `${longComponent}/rizin`,
+        candidate: `${longComponent}/radare2`,
         code: "ENAMETOOLONG",
       },
     });
@@ -548,11 +561,11 @@ posix(
 posix.each(["cancellation", "deadline"] as const)(
   "stops a stalled executable lookup on its %s without running anything",
   async (interruption) => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const lookupStarted = gate();
     const release = gate();
     let stalled: Promise<unknown> | undefined;
-    const run = versionProbeRunner(() => "rizin 0.9.1 @ linux-x86-64");
+    const run = versionProbeRunner(() => "radare2 0.9.1 @ linux-x86-64");
     const service = new TestReverseEngineeringService({
       run,
       // The lookup stalls on the executable, as on an unresponsive PATH mount.
@@ -567,12 +580,12 @@ posix.each(["cancellation", "deadline"] as const)(
             return check;
           },
         }),
-      environment: { REA_RIZIN_COMMAND: "rizin", PATH: dirname(executable) },
+      environment: { REA_R2_COMMAND: "radare2", PATH: dirname(executable) },
     });
     const caller = new AbortController();
     const pending: Promise<unknown>[] = [];
     try {
-      const call = service.executeRizinCommand(
+      const call = service.executeRadare2Command(
         {
           path,
           command: "iI",
@@ -600,7 +613,7 @@ posix.each(["cancellation", "deadline"] as const)(
       expect(result.error.diagnostics).toEqual({
         phase: "executable_lookup",
         executable_lookup_candidate: executable,
-        provider_executable: "rizin",
+        provider_executable: "radare2",
         artifact_path: path,
         artifact_sha256: await sha256Of(path),
       });
@@ -623,7 +636,7 @@ posix.each([
 ] as const)(
   "runs the command as selected when the file the lookup found does not start with %s, because %s, as a spawned search would",
   async (code, _cause, interpreterMode) => {
-    const directory = await createTestTempDirectory("rea-rizin-unstarted-");
+    const directory = await createTestTempDirectory("rea-radare2-unstarted-");
     const broken = join(directory, "broken");
     const working = join(directory, "working");
     await mkdir(broken);
@@ -633,40 +646,40 @@ posix.each([
     const interpreter = join(directory, "rea-sh");
     if (interpreterMode !== undefined)
       await writeFile(interpreter, "#!/bin/sh\n", { mode: interpreterMode });
-    await writeFile(join(broken, "rizin"), `#!${interpreter}\n`, {
+    await writeFile(join(broken, "radare2"), `#!${interpreter}\n`, {
       mode: 0o755,
     });
     await writeFile(
-      join(working, "rizin"),
-      '#!/bin/sh\nif [ "$1" = -v ]; then echo "rizin 0.9.1 @ test-host"; else echo "working rizin"; fi\n',
+      join(working, "radare2"),
+      '#!/bin/sh\nif [ "$1" = -v ]; then echo "radare2 0.9.1 @ test-host"; else echo "working radare2"; fi\n',
       { mode: 0o755 },
     );
     const path = join(directory, "sample.bin");
     await writeFile(path, "sample");
     const service = new TestReverseEngineeringService({
       environment: {
-        REA_RIZIN_COMMAND: "rizin",
+        REA_R2_COMMAND: "radare2",
         PATH: [broken, working].join(delimiter),
       },
     });
     try {
-      const result = await service.executeRizinCommand({
+      const result = await service.executeRadare2Command({
         path,
         command: "iI",
       });
       if (!result.ok) throw result.error;
       expect(result.value.normalized_result).toMatchObject({
-        stdout: "working rizin\n",
+        stdout: "working radare2\n",
       });
       // REA did not identify the file the host chose.
       expect(result.value.provider.version).toBeNull();
       expect(result.value.parameters).toMatchObject({
-        provider_executable: "rizin",
+        provider_executable: "radare2",
         provider_identity: "assumed",
-        executable_lookup_candidate: join(broken, "rizin"),
+        executable_lookup_candidate: join(broken, "radare2"),
         executable_lookup_code: code,
         executable_lookup_candidate_sha256: await sha256Of(
-          join(broken, "rizin"),
+          join(broken, "radare2"),
         ),
       });
       expect(result.value.parameters).not.toHaveProperty(
@@ -676,7 +689,7 @@ posix.each([
       expect(
         result.value.limitations.some(
           (limitation) =>
-            limitation.includes(join(broken, "rizin")) &&
+            limitation.includes(join(broken, "radare2")) &&
             limitation.includes(code),
         ),
       ).toBe(true);
@@ -689,32 +702,32 @@ posix.each([
 posix(
   "keeps where a stopped PATH search stopped when the command runs by name",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
-    const looped = dirname((await rizinExecutableFixture()).executable);
-    await rm(join(looped, "rizin"));
-    await symlink("rizin", join(looped, "rizin"));
-    const run = versionProbeRunner(() => "rizin 0.9.1 @ linux-x86-64");
+    const { executable, path } = await radare2ExecutableFixture();
+    const looped = dirname((await radare2ExecutableFixture()).executable);
+    await rm(join(looped, "radare2"));
+    await symlink("radare2", join(looped, "radare2"));
+    const run = versionProbeRunner(() => "radare2 0.9.1 @ linux-x86-64");
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
       environment: {
-        REA_RIZIN_COMMAND: "rizin",
+        REA_R2_COMMAND: "radare2",
         PATH: `${looped}${delimiter}${dirname(executable)}`,
       },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (!result.ok) throw result.error;
     // Nothing was probed; the host's search decides what runs by name.
-    expect(run.mock.calls.map(([command]) => command)).toEqual(["rizin"]);
+    expect(run.mock.calls.map(([command]) => command)).toEqual(["radare2"]);
     expect(result.value.provider.version).toBeNull();
     expect(result.value.parameters).toMatchObject({
-      executable_lookup_candidate: join(looped, "rizin"),
+      executable_lookup_candidate: join(looped, "radare2"),
       executable_lookup_code: "ELOOP",
     });
     expect(
       result.value.limitations.some(
         (limitation) =>
-          limitation.includes(join(looped, "rizin")) &&
+          limitation.includes(join(looped, "radare2")) &&
           limitation.includes("ELOOP"),
       ),
     ).toBe(true);
@@ -738,7 +751,7 @@ posix.each([
 ] as const)(
   "keeps the PATH candidate a launch by name is denied when the search finds only %s",
   async (_case, reason, deny) => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     await deny(executable);
     // Every native search moves past the candidate, then fails with EACCES.
     const run = vi.fn(
@@ -753,13 +766,13 @@ posix.each([
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: "rizin", PATH: dirname(executable) },
+      environment: { REA_R2_COMMAND: "radare2", PATH: dirname(executable) },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (result.ok) throw new Error("Expected the launch to fail");
-    expect(run.mock.calls.map(([command]) => command)).toEqual(["rizin"]);
+    expect(run.mock.calls.map(([command]) => command)).toEqual(["radare2"]);
     expect(result.error.diagnostics).toMatchObject({
-      provider_executable: "rizin",
+      provider_executable: "radare2",
       executable_lookup_denied_candidate: executable,
       executable_lookup_denied_reason: reason,
     });
@@ -773,7 +786,7 @@ posix.each([
 posix.each(["ESTALE", "ENODEV"] as const)(
   "runs the command by name when the file the lookup found does not start with %s, where native searches differ",
   async (code) => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const run = vi.fn(
       async (
         _command: string,
@@ -788,15 +801,15 @@ posix.each(["ESTALE", "ENODEV"] as const)(
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: "rizin", PATH: dirname(executable) },
+      environment: { REA_R2_COMMAND: "radare2", PATH: dirname(executable) },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (!result.ok) throw result.error;
     // The probe ran the file the lookup found; the command ran by name, so
     // the host's search decides what answers.
     expect(run.mock.calls.map(([command]) => command)).toEqual([
       executable,
-      "rizin",
+      "radare2",
     ]);
     expect(result.value.provider.version).toBeNull();
     // A limitation names the skipped file and its launch error.
@@ -812,7 +825,7 @@ posix.each(["ESTALE", "ENODEV"] as const)(
 posix(
   "keeps the file the lookup found as a candidate when the command by name cannot launch either",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     // The found script does not start, and neither does the launch by name.
     const run = vi.fn(
       async (
@@ -826,16 +839,16 @@ posix(
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: "rizin", PATH: dirname(executable) },
+      environment: { REA_R2_COMMAND: "radare2", PATH: dirname(executable) },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (result.ok) throw new Error("Expected the launch to fail");
     expect(run.mock.calls.map(([command]) => command)).toEqual([
       executable,
-      "rizin",
+      "radare2",
     ]);
     expect(result.error.diagnostics).toMatchObject({
-      provider_executable: "rizin",
+      provider_executable: "radare2",
       executable_lookup_candidate: executable,
       executable_lookup_code: "ENOENT",
       executable_lookup_candidate_sha256: await sha256Of(executable),
@@ -850,7 +863,7 @@ posix(
 posix.each(["ENOENT", "EACCES"] as const)(
   "keeps the resolved path and digest of a relative selection that does not start with %s",
   async (code) => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     // The selected script does not start, as when its interpreter is missing
     // or not executable; an explicit selection has no later candidate.
     const run = vi.fn(
@@ -871,12 +884,12 @@ posix.each(["ENOENT", "EACCES"] as const)(
           searchPath,
           bounds,
         ),
-      environment: { REA_RIZIN_COMMAND: "./rizin" },
+      environment: { REA_R2_COMMAND: "./radare2" },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (result.ok) throw new Error("Expected the launch to fail");
     expect(result.error.diagnostics).toMatchObject({
-      provider_executable: "./rizin",
+      provider_executable: "./radare2",
       provider_executable_path: executable,
       provider_executable_sha256: await sha256Of(executable),
       provider_identity: "assumed",
@@ -896,7 +909,7 @@ posix.each([
 ] as const)(
   "keeps the resolved path of a relative selection that %s when its launch fails",
   async (_description, refusal) => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     if (refusal === "mode") await chmod(executable, 0o644);
     const run = vi.fn(
       async (
@@ -927,12 +940,12 @@ posix.each([
             return stat(target);
           },
         }),
-      environment: { REA_RIZIN_COMMAND: "./rizin" },
+      environment: { REA_R2_COMMAND: "./radare2" },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (result.ok) throw new Error("Expected the launch to fail");
     expect(result.error.diagnostics).toMatchObject({
-      provider_executable: "./rizin",
+      provider_executable: "./radare2",
       provider_executable_path: executable,
       provider_identity: "assumed",
     });
@@ -941,7 +954,7 @@ posix.each([
     // lookup did not accept launches as spelled, which a relative path can
     // where its absolute spelling is too long.
     expect(run.mock.calls[0]?.[0]).toBe(
-      refusal === "stat" ? executable : "./rizin",
+      refusal === "stat" ? executable : "./radare2",
     );
   },
 );
@@ -949,7 +962,7 @@ posix.each([
 posix(
   "returns the caller's cancellation from the probe without starting the command",
   async () => {
-    const { executable, path, digest } = await rizinExecutableFixture();
+    const { executable, path, digest } = await radare2ExecutableFixture();
     const caller = new AbortController();
     const reason = { caller: "stop during version probe" };
     const run = vi.fn(
@@ -966,9 +979,9 @@ posix(
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const result = await service.executeRizinCommand(
+    const result = await service.executeRadare2Command(
       { path, command: "iI" },
       { signal: caller.signal },
     );
@@ -990,7 +1003,7 @@ posix(
 posix(
   "retains a probe whose cleanup is incomplete until its owner stops",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     let stopped = false;
     const owner = {
       stop: async () =>
@@ -1018,9 +1031,9 @@ posix(
     const service = new TestReverseEngineeringService({
       runOwned,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const failed = await service.executeRizinCommand({ path, command: "iI" });
+    const failed = await service.executeRadare2Command({ path, command: "iI" });
     expect(failed).toMatchObject({
       ok: false,
       error: {
@@ -1030,7 +1043,10 @@ posix(
     });
     expect(runOwned).toHaveBeenCalledOnce();
 
-    const blocked = await service.executeRizinCommand({ path, command: "iI" });
+    const blocked = await service.executeRadare2Command({
+      path,
+      command: "iI",
+    });
     expect(blocked.ok).toBe(false);
     expect(runOwned).toHaveBeenCalledOnce();
 
@@ -1077,7 +1093,7 @@ const retainedPreparationFailure = () => {
 posix(
   "ends the call and retries the helper's cleanup when probe preparation retains it",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const { close, failure } = retainedPreparationFailure();
     const runOwned = vi.fn(async () => {
       throw failure;
@@ -1085,9 +1101,9 @@ posix(
     const service = new TestReverseEngineeringService({
       runOwned,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const failed = await service.executeRizinCommand({ path, command: "iI" });
+    const failed = await service.executeRadare2Command({ path, command: "iI" });
     if (failed.ok) throw new Error("Expected preparation failure");
     // The probe's preparation failure is the primary; its retained helper
     // cleanup joins the service's inspection scope.
@@ -1112,7 +1128,7 @@ posix(
 posix.each(["EAGAIN", "EMFILE", "ENFILE", "ENOMEM"] as const)(
   "keeps host capacity during probe preparation (%s) a retryable resource constraint",
   async (code) => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     // The helper compiler could not start: the shared launch owner, not the
     // ownership repair, classifies that failure, as for the command.
     const service = new TestReverseEngineeringService({
@@ -1122,9 +1138,9 @@ posix.each(["EAGAIN", "EMFILE", "ENFILE", "ENOMEM"] as const)(
         });
       },
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const failed = await service.executeRizinCommand({ path, command: "iI" });
+    const failed = await service.executeRadare2Command({ path, command: "iI" });
     if (failed.ok) throw new Error("Expected a capacity failure");
     expect(projectAnalysisError(failed.error)).toMatchObject({
       code: "resource_constraint",
@@ -1140,7 +1156,7 @@ posix.each(["EAGAIN", "EMFILE", "ENFILE", "ENOMEM"] as const)(
 posix(
   "keeps an interrupted preparation's output and helper cleanup",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const { close, failure } = retainedPreparationFailure();
     const service = new TestReverseEngineeringService({
       runOwned: async () => {
@@ -1153,9 +1169,9 @@ posix(
         );
       },
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const failed = await service.executeRizinCommand({ path, command: "iI" });
+    const failed = await service.executeRadare2Command({ path, command: "iI" });
     if (failed.ok) throw new Error("Expected preparation timeout");
     expect(primaryAnalysisError(failed.error)).toMatchObject({
       _tag: "AnalysisTimeoutError",
@@ -1172,7 +1188,7 @@ posix(
 posix(
   "reports a failed preparation's compiler output when no cleanup remains",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const runOwned = vi.fn(async () => {
       throw new DarwinProcessOwnershipInspectionError("helper build failed", {
         capturedOutput: COMPILER_OUTPUT,
@@ -1181,10 +1197,10 @@ posix(
     const service = new TestReverseEngineeringService({
       runOwned,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
     expect(
-      await service.executeRizinCommand({ path, command: "iI" }),
+      await service.executeRadare2Command({ path, command: "iI" }),
     ).toMatchObject({
       ok: false,
       error: {
@@ -1198,7 +1214,7 @@ posix(
 posix(
   "keeps a probe's timeout as the failure when its cleanup is also incomplete",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     let stopped = false;
     const owner = {
       stop: async () =>
@@ -1228,9 +1244,9 @@ posix(
     const service = new TestReverseEngineeringService({
       runOwned,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const failed = await service.executeRizinCommand({ path, command: "iI" });
+    const failed = await service.executeRadare2Command({ path, command: "iI" });
     expect(failed).toMatchObject({
       ok: false,
       error: {
@@ -1251,7 +1267,7 @@ posix(
 posix(
   "reports no exit status in a probe's captured output when that output was not fully collected",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     let stopped = false;
     const owner = {
       stop: async () =>
@@ -1279,9 +1295,9 @@ posix(
     const service = new TestReverseEngineeringService({
       runOwned,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (result.ok) throw new Error("Expected the probe's cleanup to end it");
     expect(result.error._tag).toBe("AnalysisOutputError");
     expect(result.error.capturedOutput).toMatchObject({ exit_code: null });
@@ -1293,15 +1309,15 @@ posix(
 posix.each(["deadline", "cancellation"] as const)(
   "ends the call without running anything when hashing the executable meets its %s, keeping the path found",
   async (interruption) => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const digestStarted = gate();
     const release = gate();
     let stalled: Promise<unknown> | undefined;
-    const run = versionProbeRunner(() => "rizin 0.9.1 @ linux-x86-64");
+    const run = versionProbeRunner(() => "radare2 0.9.1 @ linux-x86-64");
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: "rizin", PATH: dirname(executable) },
+      environment: { REA_R2_COMMAND: "radare2", PATH: dirname(executable) },
       // Only the executable's digest stalls, past the call's deadline.
       stat: (target) => {
         if (target !== executable) return stat(target);
@@ -1314,7 +1330,7 @@ posix.each(["deadline", "cancellation"] as const)(
     const caller = new AbortController();
     const pending: Promise<unknown>[] = [];
     try {
-      const call = service.executeRizinCommand(
+      const call = service.executeRadare2Command(
         {
           path,
           command: "iI",
@@ -1341,7 +1357,7 @@ posix.each(["deadline", "cancellation"] as const)(
       expect(result.error.diagnostics).toEqual({
         phase: "executable_digest",
         provider_executable_path: executable,
-        provider_executable: "rizin",
+        provider_executable: "radare2",
         artifact_path: path,
         artifact_sha256: await sha256Of(path),
       });
@@ -1360,12 +1376,12 @@ posix.each(["deadline", "cancellation"] as const)(
 posix(
   "runs the path it found, without searching PATH again, when the executable cannot be read for hashing",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
-    const run = versionProbeRunner(() => "rizin 0.9.1 @ linux-x86-64");
+    const { executable, path } = await radare2ExecutableFixture();
+    const run = versionProbeRunner(() => "radare2 0.9.1 @ linux-x86-64");
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: "rizin", PATH: dirname(executable) },
+      environment: { REA_R2_COMMAND: "radare2", PATH: dirname(executable) },
       // As for an executable that can be run but not read (mode 0111).
       digest: async (target, ...rest) =>
         target === executable
@@ -1374,7 +1390,7 @@ posix(
             )
           : digestFile(target, ...rest),
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (!result.ok) throw result.error;
     expect(run.mock.calls.map(([command]) => command)).toEqual([executable]);
     expect(result.value.provider.version).toBeNull();
@@ -1396,21 +1412,23 @@ posix(
 );
 
 posix.each([
-  ["ASCII", "x", 2_021],
-  ["astral", "\u{1F600}", 505],
+  ["ASCII", "x"],
+  ["astral", "\u{1F600}"],
 ] as const)(
   "keeps at most 2,048 UTF-8 bytes of a banner of %s characters, cut between code points, and identifies nothing from it",
-  async (_kind, filler, kept) => {
-    const { executable, path } = await rizinExecutableFixture();
-    // 27 bytes; with it, 2,021 ASCII characters or 505 four-byte ones fit.
-    const prefix = "rizin 0.9.1 @ linux-x86-64 ";
+  async (_kind, filler) => {
+    const { executable, path } = await radare2ExecutableFixture();
+    const prefix = "radare2 6.2.7 +0 abi:208 @ linux-x86-64 ";
+    const kept = Math.floor(
+      (2048 - Buffer.byteLength(prefix)) / Buffer.byteLength(filler),
+    );
     const run = versionProbeRunner(() => prefix + filler.repeat(5_000));
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (!result.ok) throw result.error;
     expect(result.value.provider.version).toBeNull();
     expect(result.value.parameters).toMatchObject({
@@ -1425,7 +1443,7 @@ posix.each([
 posix(
   "probes within the call's output allowance and identifies nothing from output that allowance cut",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     // A banner that would identify the tool, cut by the call's allowance.
     const run = vi.fn(
       async (
@@ -1435,7 +1453,7 @@ posix(
       ) =>
         args[0] === "-v"
           ? {
-              stdout: "rizin 0.9.1 @ linux-x86-64",
+              stdout: "radare2 0.9.1 @ linux-x86-64",
               stderr: "",
               outputTruncated: true,
             }
@@ -1444,9 +1462,9 @@ posix(
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const result = await service.executeRizinCommand({
+    const result = await service.executeRadare2Command({
       path,
       command: "iI",
       max_output_bytes: 26,
@@ -1470,15 +1488,15 @@ posix.each([
 ] as const)(
   "bounds a banner's leading whitespace %s as printed before identifying the tool",
   async (_case, padding, truncated) => {
-    const { executable, path } = await rizinExecutableFixture();
-    const line = `${padding}rizin 0.9.1 @ linux-x86-64  `;
+    const { executable, path } = await radare2ExecutableFixture();
+    const line = `${padding}radare2 0.9.1 @ linux-x86-64  `;
     const run = versionProbeRunner(() => `${line}\n`);
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (!result.ok) throw result.error;
     expect(result.value.provider.version).toBe(truncated ? null : "0.9.1");
     expect(result.value.parameters).toMatchObject({
@@ -1492,7 +1510,7 @@ posix.each([
 posix(
   "cuts a failed probe's diagnostic streams within 2,048 UTF-8 bytes, between code points",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const astral = "\u{1F600}";
     const run = vi.fn(
       async (
@@ -1513,9 +1531,9 @@ posix(
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (!result.ok) throw result.error;
     // 512 four-byte characters fill the budget; after "a", only 511 fit.
     expect(result.value.parameters.provider_version_probe).toMatchObject({
@@ -1528,7 +1546,7 @@ posix(
 posix(
   "leaves the version unknown when the banner is not valid UTF-8",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const run = vi.fn(
       async (
         _command: string,
@@ -1537,7 +1555,7 @@ posix(
       ) =>
         args[0] === "-v"
           ? {
-              stdout: "rizin 0.9.� @ linux-x86-64",
+              stdout: "radare2 0.9.� @ linux-x86-64",
               stderr: "warning �",
               stdoutInvalidUtf8: true,
               stderrInvalidUtf8: true,
@@ -1547,13 +1565,13 @@ posix(
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (!result.ok) throw result.error;
     expect(result.value.provider).toEqual({
-      id: "rizin",
-      name: "Rizin",
+      id: "radare2",
+      name: "Radare2",
       version: null,
     });
     expect(result.value.parameters).not.toHaveProperty(
@@ -1578,7 +1596,7 @@ posix(
 posix(
   "leaves the version unknown when only the probe's stderr is not valid UTF-8",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const run = vi.fn(
       async (
         _command: string,
@@ -1587,7 +1605,7 @@ posix(
       ) =>
         args[0] === "-v"
           ? {
-              stdout: "rizin 0.9.1 @ linux-x86-64",
+              stdout: "radare2 0.9.1 @ linux-x86-64",
               stderr: "warning \ufffd",
               stderrInvalidUtf8: true,
             }
@@ -1596,9 +1614,9 @@ posix(
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (!result.ok) throw result.error;
     expect(result.value.provider.version).toBeNull();
     expect(result.value.parameters).not.toHaveProperty(
@@ -1606,7 +1624,7 @@ posix(
     );
     expect(result.value.parameters.provider_version_probe).toMatchObject({
       exit_code: 0,
-      stdout: "rizin 0.9.1 @ linux-x86-64",
+      stdout: "radare2 0.9.1 @ linux-x86-64",
       stderr: "warning \ufffd",
       stdout_invalid_utf8: false,
       stderr_invalid_utf8: true,
@@ -1617,10 +1635,10 @@ posix(
 posix(
   "reports no exit status for a probe whose output was not fully collected",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const bannerOutput = {
       stdout: {
-        text: "rizin 0.9.1 @ linux-x86-64",
+        text: "radare2 0.9.1 @ linux-x86-64",
         bytes: 26,
         observedBytes: 26,
       },
@@ -1641,9 +1659,9 @@ posix(
     const service = new TestReverseEngineeringService({
       runOwned,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const first = await service.executeRizinCommand({ path, command: "iI" });
+    const first = await service.executeRadare2Command({ path, command: "iI" });
     if (!first.ok) throw first.error;
     expect(first.value.provider.version).toBeNull();
     expect(first.value.parameters.provider_version_probe).toMatchObject({
@@ -1659,10 +1677,10 @@ posix.each([
 ] as const)(
   "flags output that is not valid UTF-8 in a %s probe's diagnostics",
   async (outcome, invalid) => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const output = {
       stdout: {
-        text: "rizin \uFFFD",
+        text: "radare2 \uFFFD",
         bytes: 7,
         observedBytes: 7,
         ...(invalid.stdout ? { invalidUtf8: true as const } : {}),
@@ -1689,9 +1707,9 @@ posix.each([
     const service = new TestReverseEngineeringService({
       runOwned,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (!result.ok) throw result.error;
     expect(result.value.provider.version).toBeNull();
     expect(result.value.parameters.provider_version_probe).toMatchObject({
@@ -1707,7 +1725,7 @@ posix.each([
 posix.each(["cancelled", "cleanup-incomplete"] as const)(
   "keeps invalid UTF-8 flags in a %s probe's captured output",
   async (outcome) => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const caller = new AbortController();
     let stopped = false;
     const owner = {
@@ -1720,7 +1738,7 @@ posix.each(["cancelled", "cleanup-incomplete"] as const)(
       exitCode: null,
       signal: "SIGTERM",
       stdout: {
-        text: "rizin �",
+        text: "radare2 �",
         bytes: 7,
         observedBytes: 7,
         invalidUtf8: true,
@@ -1759,9 +1777,9 @@ posix.each(["cancelled", "cleanup-incomplete"] as const)(
     const service = new TestReverseEngineeringService({
       runOwned,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const result = await service.executeRizinCommand(
+    const result = await service.executeRadare2Command(
       { path, command: "iI" },
       { signal: caller.signal },
     );
@@ -1783,11 +1801,11 @@ posix.each(["cancelled", "cleanup-incomplete"] as const)(
 posix(
   "identifies the tool a launcher runs on each call, though the launcher's digest stays the same",
   async () => {
-    const { executable, path, digest } = await rizinExecutableFixture();
+    const { executable, path, digest } = await radare2ExecutableFixture();
     // A version-manager shim: the same file delegates to whichever tool is selected.
     const banners = [
-      "rizin 0.9.1 @ linux-x86-64",
-      "rizin 0.8.1 @ linux-x86-64",
+      "radare2 0.9.1 @ linux-x86-64",
+      "radare2 0.8.1 @ linux-x86-64",
     ];
     const run = versionProbeRunner(
       () => banners[versionProbeCount(run) - 1] ?? "unexpected probe",
@@ -1795,12 +1813,12 @@ posix(
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
     const versions: (string | null)[] = [];
     const digests: unknown[] = [];
     for (const command of ["iI", "iS"]) {
-      const result = await service.executeRizinCommand({ path, command });
+      const result = await service.executeRadare2Command({ path, command });
       if (!result.ok) throw result.error;
       versions.push(result.value.provider.version);
       digests.push(result.value.parameters.provider_executable_sha256);
@@ -1813,20 +1831,20 @@ posix(
 posix.each([
   [
     "an empty first line",
-    "\nrizin 0.9.1 @ linux-x86-64\n",
+    "\nradare2 0.9.1 @ linux-x86-64\n",
     "warning: the banner moved to the second line\n",
     "",
   ],
   [
     "a Usage: banner",
-    "Usage: rizin [-ACdfLMnNqStuvwzX]\n -v  show version information\n",
+    "Usage: radare2 [-ACdfLMnNqStuvwzX]\n -v  show version information\n",
     "",
-    "Usage: rizin [-ACdfLMnNqStuvwzX]",
+    "Usage: radare2 [-ACdfLMnNqStuvwzX]",
   ],
 ] as const)(
   "keeps the probe's diagnostics beside %s that identifies no tool",
   async (_case, stdout, stderr, banner) => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     const run = vi.fn(
       async (
         _command: string,
@@ -1840,9 +1858,9 @@ posix.each([
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (!result.ok) throw result.error;
     expect(result.value.provider.version).toBeNull();
     expect(result.value.parameters).toMatchObject({
@@ -1861,20 +1879,20 @@ posix.each([
 posix(
   "reports no version from a banner cut inside its version token",
   async () => {
-    const { executable, path } = await rizinExecutableFixture();
+    const { executable, path } = await radare2ExecutableFixture();
     // The version token runs past the 2,048-byte cut.
-    const line = `rizin ${"1".repeat(3_000)} @ linux-x86-64`;
+    const line = `radare2 ${"1".repeat(3_000)} @ linux-x86-64`;
     const run = versionProbeRunner(() => line);
     const service = new TestReverseEngineeringService({
       run,
       lookup: lookupExecutable,
-      environment: { REA_RIZIN_COMMAND: executable },
+      environment: { REA_R2_COMMAND: executable },
     });
-    const result = await service.executeRizinCommand({ path, command: "iI" });
+    const result = await service.executeRadare2Command({ path, command: "iI" });
     if (!result.ok) throw result.error;
     expect(result.value.provider).toEqual({
-      id: "rizin",
-      name: "Rizin",
+      id: "radare2",
+      name: "Radare2",
       version: null,
     });
     expect(result.value.parameters).toMatchObject({

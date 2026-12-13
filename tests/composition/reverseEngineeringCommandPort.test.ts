@@ -9,7 +9,6 @@ import { createTestTempDirectory } from "../fixtures/temporaryDirectory.js";
 import { ReverseEngineeringService } from "../../src/application/reverse/ReverseEngineeringService.js";
 import { findsNoExecutable } from "../support/reverseEngineeringService.js";
 import { analysisErrorProjectionSchema } from "../../src/domain/analysisErrorProjectionSchema.js";
-import { REVERSE_ENGINEERING_TOOL_CONTRACTS } from "../../src/contracts/reverseEngineeringToolContracts.js";
 import { projectAnalysisError } from "../../src/domain/analysisErrorProjection.js";
 import { ok } from "../../src/domain/result.js";
 import { createReverseEngineeringCommandPort } from "../../src/composition/reverseEngineering.js";
@@ -41,13 +40,6 @@ it("uses provider profiles supplied through the application port", async () => {
             version: null,
           },
           environmentOverrides: { INJECTED_PROFILE: "yes" },
-        }),
-      rizin: () =>
-        ok({
-          executable: "injected-rizin",
-          arguments: ["--injected", path],
-          repair: fixtureCommandRepair,
-          identity: { id: "test.rizin", name: "Injected Rizin", version: null },
         }),
       radare2: () =>
         ok({
@@ -112,13 +104,6 @@ it("does not reintroduce ambient variables absent from the captured provider env
           },
           environmentOverrides: { PROFILE_VALUE: "explicit" },
         }),
-      rizin: () =>
-        ok({
-          executable: "captured-rizin",
-          arguments: [path],
-          repair: fixtureCommandRepair,
-          identity: { id: "test.rizin", name: "Captured Rizin", version: null },
-        }),
       radare2: () =>
         ok({
           executable: "captured-radare2",
@@ -175,13 +160,6 @@ it("projects missing and non-file objdump targets with actionable path reasons",
             name: "Test objdump",
             version: null,
           },
-        }),
-      rizin: ({ path }) =>
-        ok({
-          executable: "unused-rizin",
-          arguments: [path],
-          repair: fixtureCommandRepair,
-          identity: { id: "test.rizin", name: "Test Rizin", version: null },
         }),
       radare2: ({ path }) =>
         ok({
@@ -265,13 +243,6 @@ it("keeps target preflight I/O failures out of invalid-input classification", as
             name: "Test objdump",
             version: null,
           },
-        }),
-      rizin: () =>
-        ok({
-          executable: "unused-rizin",
-          arguments: [path],
-          repair: fixtureCommandRepair,
-          identity: { id: "test.rizin", name: "Test Rizin", version: null },
         }),
       radare2: () =>
         ok({
@@ -381,14 +352,14 @@ it.each([
     reason: { lookup_failure: "not_found" },
   },
   {
-    operation: "execute_rizin_command",
+    operation: "execute_radare2_command",
     environment: { PATH: "C:\\tools", PATHEXT: ".EXE;C:\\bad" },
     run: (service: ReverseEngineeringService, signal?: AbortSignal) =>
-      service.executeRizinCommand(
+      service.executeRadare2Command(
         { path: "artifact", command: "i" },
         signal === undefined ? {} : { signal },
       ),
-    command: "rizin",
+    command: "radare2",
   },
   {
     operation: "execute_radare2_command",
@@ -465,7 +436,6 @@ it("reports a launch refusal with the repair the command port names", async () =
   const service = new ReverseEngineeringService({
     commands: {
       objdump: () => ok(profile),
-      rizin: () => ok(profile),
       radare2: () => ok(profile),
       radiff2: () => ok(profile),
     },
@@ -540,17 +510,6 @@ it("keeps the radare2 profile free of environment overrides", () => {
   );
   const profile = port.radare2({ path: "a", command: "ij" });
   expect(profile.ok && profile.value.environmentOverrides).toBeUndefined();
-});
-
-it("exposes execute_radare2_command with the same authority as the rizin tool", () => {
-  const contract = (name: string) =>
-    REVERSE_ENGINEERING_TOOL_CONTRACTS.find(
-      (candidate) => candidate.name === name,
-    );
-  expect(contract("execute_radare2_command")).toBeDefined();
-  expect(contract("execute_radare2_command")?.effects).toEqual(
-    contract("execute_rizin_command")?.effects,
-  );
 });
 
 it("builds the radiff2 provider profile for function and byte diffs", () => {

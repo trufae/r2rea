@@ -10,9 +10,9 @@ import type { FakeCommandOptions } from "./reverseEngineeringService.js";
 export type { FakeCommandOptions };
 
 /** A selected executable on disk; the injected runner never executes it. */
-export const rizinExecutableFixture = async () => {
-  const directory = await createTestTempDirectory("rea-rizin-identity-");
-  const executable = join(directory, "rizin");
+export const radare2ExecutableFixture = async () => {
+  const directory = await createTestTempDirectory("rea-radare2-identity-");
+  const executable = join(directory, "radare2");
   const path = join(directory, "sample.bin");
   await writeFile(executable, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
   await writeFile(path, "sample");

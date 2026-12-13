@@ -930,12 +930,11 @@ describe("analysis error projection: unclassified failures", () => {
   it.each([
     ["hopper", true],
     ["ghidra", true],
-    ["ida", true],
     ["jadx", true],
     ["kuna", true],
     ["firmware", false],
     ["native-macos", false],
-    ["rizin", false],
+    ["radare2", true],
     ["rea-cdp-browser", false],
     ["rea", false],
   ] as const)(
@@ -1153,7 +1152,7 @@ describe("analysis error projection: evidence files", () => {
 
 it("retains the primary failure and both cleanup reports after a secondary failure", () => {
   const callerReason = { caller: "stop" };
-  const primary = new AnalysisCancelledError("execute_rizin_command", {
+  const primary = new AnalysisCancelledError("execute_radare2_command", {
     cause: callerReason,
     capturedOutput: {
       stdout: "partial",
@@ -1213,7 +1212,7 @@ it("retains the primary failure and both cleanup reports after a secondary failu
 });
 
 it("retains secondary failures when the primary error has no cause", () => {
-  const primary = new AnalysisCancelledError("execute_rizin_command");
+  const primary = new AnalysisCancelledError("execute_radare2_command");
   const secondary = new AnalysisOutputError("open_binary", "cannot rebind");
 
   primary.retainSecondaryFailure(secondary, {});

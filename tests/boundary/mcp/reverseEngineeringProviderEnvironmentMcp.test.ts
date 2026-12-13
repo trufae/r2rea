@@ -20,12 +20,12 @@ const analysis = {
 };
 
 /** A fake tool on PATH that answers REA's -v probe with `banner`. */
-const writeRizin = async (
+const writeRadare2 = async (
   directory: string,
   output: string,
   banner: string,
 ): Promise<void> => {
-  const executable = join(directory, "rizin");
+  const executable = join(directory, "radare2");
   await writeFile(
     executable,
     `#!/bin/sh\nif [ "$1" = "-v" ]; then printf '%s\\n' '${banner}'; exit 0; fi\nprintf '%s\\n' '${output}'\n`,
@@ -45,15 +45,15 @@ it("uses the server-selected environment unless a provider environment overrides
   const artifactPath = join(directory, "sample.bin");
   await Promise.all([mkdir(selectedPath), mkdir(overridePath)]);
   await Promise.all([
-    writeRizin(
+    writeRadare2(
       selectedPath,
       "selected environment",
-      "rizin 0.9.1 @ linux-x86-64",
+      "radare2 0.9.1 @ linux-x86-64",
     ),
-    writeRizin(
+    writeRadare2(
       overridePath,
       "provider override",
-      "radare2 6.1.8 +0 abi:110 @ darwin-arm_64",
+      "other 6.1.8 +0 abi:110 @ darwin-arm_64",
     ),
     writeFile(artifactPath, "fixture"),
   ]);
@@ -62,17 +62,17 @@ it("uses the server-selected environment unless a provider environment overrides
     {
       environment: selectedPath,
       expected: "selected environment",
-      tool: { name: "Rizin", version: "0.9.1" },
-      banner: "rizin 0.9.1 @ linux-x86-64",
-      executable: join(selectedPath, "rizin"),
+      tool: { name: "Radare2", version: "0.9.1" },
+      banner: "radare2 0.9.1 @ linux-x86-64",
+      executable: join(selectedPath, "radare2"),
     },
     {
       environment: selectedPath,
       provider: overridePath,
       expected: "provider override",
-      tool: { name: "radare2", version: "6.1.8" },
-      banner: "radare2 6.1.8 +0 abi:110 @ darwin-arm_64",
-      executable: join(overridePath, "rizin"),
+      tool: { name: "other", version: "6.1.8" },
+      banner: "other 6.1.8 +0 abi:110 @ darwin-arm_64",
+      executable: join(overridePath, "radare2"),
     },
   ]) {
     const server = createServer(
@@ -99,30 +99,30 @@ it("uses the server-selected environment unless a provider environment overrides
       await server.connect(serverTransport);
       await client.connect(clientTransport);
       const result = await client.callTool({
-        name: "execute_rizin_command",
+        name: "execute_radare2_command",
         arguments: { path: artifactPath, command: "iI" },
       });
       expect(result.isError).not.toBe(true);
       expect(result.structuredContent).toMatchObject({
         normalized_result: { stdout: `${scenario.expected}\n` },
-        provider: { id: "rizin", ...scenario.tool },
+        provider: { id: "radare2", ...scenario.tool },
         parameters: {
-          provider_executable: "rizin",
+          provider_executable: "radare2",
           provider_executable_path: scenario.executable,
           provider_executable_sha256: await sha256(scenario.executable),
           provider_version_banner: scenario.banner,
         },
       });
-      const notRizin = expect.arrayContaining([
-        expect.stringContaining("REA_RIZIN_COMMAND selected radare2 6.1.8"),
+      const notRadare2 = expect.arrayContaining([
+        expect.stringContaining("REA_R2_COMMAND selected other 6.1.8"),
       ]);
-      if (scenario.tool.name === "Rizin")
+      if (scenario.tool.name === "Radare2")
         expect(result.structuredContent).not.toMatchObject({
-          limitations: notRizin,
+          limitations: notRadare2,
         });
       else
         expect(result.structuredContent).toMatchObject({
-          limitations: notRizin,
+          limitations: notRadare2,
         });
     } finally {
       await Promise.all([client.close(), server.close()]);
@@ -132,7 +132,7 @@ it("uses the server-selected environment unless a provider environment overrides
 
 it("keeps the probe's identification when the command then fails to start", async () => {
   const directory = await createTestTempDirectory("rea-reverse-launch-");
-  const executable = join(directory, "rizin");
+  const executable = join(directory, "radare2");
   const artifactPath = join(directory, "sample.bin");
   await writeFile(artifactPath, "fixture");
   const artifactDigest = await sha256(artifactPath);
@@ -155,10 +155,10 @@ it("keeps the probe's identification when the command then fails to start", asyn
         // single-argument limit: the host refuses the launch with E2BIG.
         command: "x".repeat(2 * 1024 * 1024),
         probe: "",
-        banner: "rizin 0.9.1 @ linux-x86-64",
+        banner: "radare2 0.9.1 @ linux-x86-64",
         code: "resource_constraint",
         diagnostics: {
-          provider: { id: "rizin", name: "Rizin", version: "0.9.1" },
+          provider: { id: "radare2", name: "Radare2", version: "0.9.1" },
           provider_identity: "banner",
         },
       },
@@ -175,7 +175,7 @@ it("keeps the probe's identification when the command then fails to start", asyn
           boundary: "provider-launch",
           command: executable,
           system_code: "ENOENT",
-          provider: { id: "rizin", name: "Rizin", version: null },
+          provider: { id: "radare2", name: "Radare2", version: null },
           provider_identity: "assumed",
           provider_version_probe: {
             exit_code: 0,
@@ -192,7 +192,7 @@ it("keeps the probe's identification when the command then fails to start", asyn
       const digest = await sha256(executable);
       const { error } = parseMcpToolError(
         await client.callTool({
-          name: "execute_rizin_command",
+          name: "execute_radare2_command",
           arguments: { path: artifactPath, command: scenario.command },
         }),
       );
@@ -201,7 +201,7 @@ it("keeps the probe's identification when the command then fails to start", asyn
         details: {
           diagnostics: {
             ...scenario.diagnostics,
-            provider_executable: "rizin",
+            provider_executable: "radare2",
             artifact_path: artifactPath,
             artifact_sha256: artifactDigest,
             provider_executable_path: executable,

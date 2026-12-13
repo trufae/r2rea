@@ -442,10 +442,8 @@ export const ENTRY_FILES = Object.freeze(
         "ReferenceSourceReaderTypes.ts",
       ],
       rizin: [
-        "RizinCommand.ts",
         "RizinDebugSessionManager.ts",
         "RizinDebuggerProviderIdentity.ts",
-        "RizinProviderIdentity.ts",
       ],
       rust: ["RustBinaryProvider.ts", "RustBinaryProviderIdentity.ts"],
       signals: ["SigrokProviderIdentity.ts", "SigrokRecordingProvider.ts"],

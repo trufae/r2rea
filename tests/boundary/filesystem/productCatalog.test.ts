@@ -25,7 +25,7 @@ import {
   GHIDRA_OPERATIONS,
 } from "../../../src/ghidra/GhidraProviderMetadata.js";
 import { OBJDUMP_PROVIDER_IDENTITY } from "../../../src/objdump/ObjdumpProviderIdentity.js";
-import { RIZIN_PROVIDER_IDENTITY } from "../../../src/rizin/RizinProviderIdentity.js";
+import { RADARE2_PROVIDER_IDENTITY } from "../../../src/radare2/Radare2Command.js";
 import { GDB_PROVIDER_IDENTITY } from "../../../src/gdb/GdbProviderIdentity.js";
 import { PWNTOOLS_PROVIDER_IDENTITY } from "../../../src/native/pwntools/PwntoolsProviderIdentity.js";
 import {
@@ -76,7 +76,7 @@ describe("canonical product catalog", () => {
       expect.arrayContaining(
         [
           OBJDUMP_PROVIDER_IDENTITY,
-          RIZIN_PROVIDER_IDENTITY,
+          RADARE2_PROVIDER_IDENTITY,
           GDB_PROVIDER_IDENTITY,
         ].map(({ id }) => id),
       ),

@@ -44,7 +44,6 @@ it.each([false, true])(
     const service = new ReverseEngineeringService({
       commands: {
         objdump: () => ok(profile),
-        rizin: () => ok(profile),
         radare2: () => ok(profile),
         radiff2: () => ok(profile),
       },
@@ -88,7 +87,6 @@ it("keeps the owned producer cancellation reason authoritative", async () => {
   const service = new ReverseEngineeringService({
     commands: {
       objdump: () => ok(profile),
-      rizin: () => ok(profile),
       radare2: () => ok(profile),
       radiff2: () => ok(profile),
     },

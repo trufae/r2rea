@@ -1366,7 +1366,7 @@ with the same tools in `details.alternatives` and a remediation stating each
 one's scope. Without a qualifying alternative, both keep their generic advice.
 
 Standalone command operations (such as `inspect_with_objdump` and
-`execute_rizin_command`) similarly reflect observed executable launch failures:
+`execute_radare2_command`) similarly reflect observed executable launch failures:
 an unprobed executable is reported available; once a launch failure is observed,
 discovery reports the operation unavailable with the executable remediation
 until a request for it dispatched later succeeds. Direct retry remains available

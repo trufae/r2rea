@@ -162,7 +162,7 @@ const registerSharedReverseEngineeringEdgeCasesPart2 = (): void => {
     });
 
     try {
-      const result = await service.executeRizinCommand({
+      const result = await service.executeRadare2Command({
         path,
         command: "wx 00",
       });
@@ -182,7 +182,7 @@ const registerSharedReverseEngineeringEdgeCasesPart2 = (): void => {
         },
       });
       expect(stop).toHaveBeenCalledTimes(1);
-      const blocked = await service.executeRizinCommand({
+      const blocked = await service.executeRadare2Command({
         path,
         command: "iI",
       });
@@ -478,7 +478,7 @@ const registerSharedReverseEngineeringEdgeCasesPart6 = (): void => {
     const service = new ReverseEngineeringService({ runOwned });
 
     try {
-      const operation = service.executeRizinCommand({ path, command: "iI" });
+      const operation = service.executeRadare2Command({ path, command: "iI" });
       await started;
       let closeSettled = false;
       const closing = service.close().finally(() => {
@@ -499,7 +499,7 @@ const registerSharedReverseEngineeringEdgeCasesPart6 = (): void => {
       });
       expect(stop).toHaveBeenCalledTimes(1);
       await expect(
-        service.executeRizinCommand({ path, command: "iI" }),
+        service.executeRadare2Command({ path, command: "iI" }),
       ).resolves.toMatchObject({
         ok: false,
         error: { _tag: "AnalysisOutputError" },
@@ -525,12 +525,15 @@ const registerSharedReverseEngineeringEdgeCasesPart7 = (): void => {
     });
 
     try {
-      const result = await service.executeRizinCommand({ path, command: "iI" });
+      const result = await service.executeRadare2Command({
+        path,
+        command: "iI",
+      });
       expect(result).toMatchObject({
         ok: false,
         error: {
           _tag: "AnalysisCapabilityUnavailableError",
-          providerId: "rizin",
+          providerId: "radare2",
         },
       });
     } finally {
@@ -566,9 +569,9 @@ const registerSharedReverseEngineeringEdgeCasesPart8 = (): void => {
     );
     const service = new ReverseEngineeringService({ runOwned });
 
-    let running: ReturnType<typeof service.executeRizinCommand> | undefined;
+    let running: ReturnType<typeof service.executeRadare2Command> | undefined;
     try {
-      running = service.executeRizinCommand(
+      running = service.executeRadare2Command(
         { path, command: "iI" },
         { signal: controller.signal },
       );
@@ -598,7 +601,7 @@ const registerSharedReverseEngineeringEdgeCasesPart8 = (): void => {
     });
 
     try {
-      const result = await service.executeRizinCommand(
+      const result = await service.executeRadare2Command(
         { path, command: "iI" },
         { signal: controller.signal },
       );
@@ -626,12 +629,15 @@ const registerSharedReverseEngineeringEdgeCasesPart8 = (): void => {
     });
 
     try {
-      const result = await service.executeRizinCommand({ path, command: "iI" });
+      const result = await service.executeRadare2Command({
+        path,
+        command: "iI",
+      });
       expect(result).toMatchObject({
         ok: false,
         error: {
           _tag: "AnalysisCapabilityUnavailableError",
-          providerId: "rizin",
+          providerId: "radare2",
           partialObservation: undefined,
           reason: "Unable to run configured command (ERR_PROVIDER_LAUNCH)",
           cause: {
@@ -662,7 +668,10 @@ const registerSharedReverseEngineeringEdgeCasesPart8 = (): void => {
     });
 
     try {
-      const result = await service.executeRizinCommand({ path, command: "iI" });
+      const result = await service.executeRadare2Command({
+        path,
+        command: "iI",
+      });
       expect(result).toMatchObject({
         ok: true,
         value: {
@@ -697,7 +706,10 @@ const registerSharedReverseEngineeringEdgeCasesPart9 = (): void => {
     });
 
     try {
-      const result = await service.executeRizinCommand({ path, command: "iI" });
+      const result = await service.executeRadare2Command({
+        path,
+        command: "iI",
+      });
       expect(result).toMatchObject({
         ok: false,
         error: {

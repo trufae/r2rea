@@ -907,7 +907,7 @@ it.each([
   "tests/support/reverseEngineeringCompositionEdgeCases.ts",
   "tests/support/reverseEngineeringCompositionFixtures.ts",
   "tests/support/reverseEngineeringService.ts",
-  "tests/support/ownedRizinCommandEvidenceTests.ts",
+  "tests/support/ownedRadare2CommandEvidenceTests.ts",
   "tests/support/reverseDebuggerMcpTestHelpers.ts",
   "tests/boundary/cli/debuggerOneShotExit.test.ts",
   "tests/boundary/cli/gdbStartupCleanupCli.test.ts",

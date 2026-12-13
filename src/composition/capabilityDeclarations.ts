@@ -123,7 +123,6 @@ import {
 import { RADIFF2_PROVIDER_IDENTITY } from "../radare2/Radiff2Command.js";
 import { RADARE2_SESSION_PROVIDER_IDENTITY } from "../radare2/Radare2SessionManager.js";
 import { RIZIN_DEBUGGER_PROVIDER_IDENTITY } from "../rizin/RizinDebuggerProviderIdentity.js";
-import { RIZIN_PROVIDER_IDENTITY } from "../rizin/RizinProviderIdentity.js";
 import { RUST_BINARY_PROVIDER_IDENTITY } from "../rust/RustBinaryProviderIdentity.js";
 import { SIGROK_PROVIDER_IDENTITY } from "../signals/SigrokProviderIdentity.js";
 import { WABT_PROVIDER_IDENTITY } from "../wasm/WabtRelease.js";
@@ -610,7 +609,6 @@ export const CAPABILITY_DECLARATIONS = {
   reverseEngineering: {
     providers: [
       providerBinding(OBJDUMP_PROVIDER_IDENTITY, ["inspect_with_objdump"]),
-      providerBinding(RIZIN_PROVIDER_IDENTITY, ["execute_rizin_command"]),
       providerBinding(RADARE2_PROVIDER_IDENTITY, [
         "execute_radare2_command",
         ...RADARE2_OPERATIONS,

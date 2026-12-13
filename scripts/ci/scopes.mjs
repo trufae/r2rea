@@ -148,7 +148,6 @@ const PATH_SCOPES = {
     "tests/boundary/providers/gdbTestHelpers.ts",
     "tests/boundary/providers/RizinDebugSession*.test.ts",
     "tests/boundary/providers/RizinInferiorTty.test.ts",
-    "tests/boundary/providers/RizinDecoderInputs.test.ts",
     "tests/boundary/providers/RizinTestInferiorTty.ts",
     "tests/boundary/process/ownedDebuggerSession.test.ts",
     "tests/boundary/cli/debuggerOneShotExit.test.ts",
@@ -162,7 +161,7 @@ const PATH_SCOPES = {
     "tests/boundary/mcp/workflowSnapshotReplayMcp.test.ts",
     "tests/boundary/mcp/reverseEngineeringEnvironmentMcp.test.ts",
     "tests/support/reverseEngineering*.ts",
-    "tests/support/ownedRizinCommandEvidenceTests.ts",
+    "tests/support/ownedRadare2CommandEvidenceTests.ts",
     "tests/support/reverseDebuggerMcpTestHelpers.ts",
     "tests/support/requiredRizin.ts",
     "tests/processOwnershipRunner.ts",
@@ -837,7 +836,6 @@ const PATH_SCOPES = {
     ...RIZIN_SHARED_INPUTS,
     // The gates in real-rizin.yml and every file they import directly;
     // ciChangeScope.test.ts reads those imports and fails on one not listed.
-    "tests/boundary/providers/RizinDecoderInputs.test.ts",
     "tests/boundary/providers/RizinInferiorTty.test.ts",
     "tests/boundary/providers/RizinTestInferiorTty.ts",
     "tests/boundary/providers/RizinDebugSessionCoverage.fixtures.ts",

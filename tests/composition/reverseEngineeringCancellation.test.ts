@@ -61,7 +61,7 @@ const killProcessAndWait = async (
 };
 
 type CancellationResult = Awaited<
-  ReturnType<ReverseEngineeringService["executeRizinCommand"]>
+  ReturnType<ReverseEngineeringService["executeRadare2Command"]>
 >;
 
 interface CancellationProcessMarkers {
@@ -101,7 +101,7 @@ const waitForCancellationProcesses = async (
       return { providerPid, descendantPid };
     await new Promise((resolveDelay) => setTimeout(resolveDelay, 10));
   }
-  throw new Error("Rizin provider and descendant did not start in time.");
+  throw new Error("Radare2 provider and descendant did not start in time.");
 };
 
 const killCancellationProcesses = async (
@@ -116,7 +116,7 @@ const settleCancelledProvider = async (
 ): Promise<CancellationResult> => {
   const outcome = await settleWithin(pending, 7_000);
   if (outcome.status === "timeout")
-    throw new Error("Rizin cancellation did not settle before its deadline");
+    throw new Error("Radare2 cancellation did not settle before its deadline");
   if (outcome.status === "rejected") throw outcome.reason;
   return outcome.value;
 };
@@ -178,15 +178,17 @@ const cleanupCancellationScenario = async (options: {
 };
 
 it.skipIf(process.platform === "win32").each(["command", "version probe"])(
-  "waits for a Rizin process cancelled during its %s to exit before returning",
+  "waits for a Radare2 process cancelled during its %s to exit before returning",
   async (phase) => {
-    const directory = await createTestTempDirectory("rea-rizin-cancel-settle-");
+    const directory = await createTestTempDirectory(
+      "rea-radare2-cancel-settle-",
+    );
     const path = join(directory, "fixture.bin");
     const providerPidMarker = join(directory, "provider-pid");
     const descendantStartedMarker = join(directory, "descendant-started");
     const descendantPidMarker = join(directory, "descendant-pid");
     const invocations = join(directory, "invocations");
-    const provider = join(directory, "slow-rizin.mjs");
+    const provider = join(directory, "slow-radare2.mjs");
     const descendantScript = [
       "const fs = require('node:fs');",
       "process.on('SIGTERM', () => {});",
@@ -202,7 +204,7 @@ import { appendFileSync, writeFileSync } from "node:fs";
 const versionProbe = process.argv.includes("-v");
 appendFileSync(process.env.REA_TEST_INVOCATIONS, versionProbe ? "probe\\n" : "command\\n");
 if (versionProbe && process.env.REA_TEST_HANG !== "version probe") {
-  process.stdout.write("rizin 0.9.1 @ linux-x86-64\\n");
+  process.stdout.write("radare2 0.9.1 @ linux-x86-64\\n");
   process.exit(0);
 }
 writeFileSync(process.env.REA_TEST_PROVIDER_PID, String(process.pid));
@@ -216,7 +218,7 @@ setInterval(() => {}, 1000);
     const controller = new AbortController();
     const service = new ReverseEngineeringService({
       environment: {
-        REA_RIZIN_COMMAND: provider,
+        REA_R2_COMMAND: provider,
         REA_TEST_ARTIFACT: path,
         REA_TEST_HANG: phase,
         REA_TEST_INVOCATIONS: invocations,
@@ -226,10 +228,10 @@ setInterval(() => {}, 1000);
       },
     });
 
-    let pending: ReturnType<typeof service.executeRizinCommand> | undefined;
+    let pending: ReturnType<typeof service.executeRadare2Command> | undefined;
     let processIds: CancellationProcessIds | undefined;
     try {
-      pending = service.executeRizinCommand(
+      pending = service.executeRadare2Command(
         { path, command: "sleep" },
         { signal: controller.signal },
       );

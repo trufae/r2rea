@@ -52,7 +52,6 @@ import type { WebNetworkCaptureService } from "../application/WebNetworkCaptureS
 import type { FridaInstrumentationService } from "../application/frida/FridaInstrumentationService.js";
 import {
   resolveRadare2CommandRequest,
-  resolveRizinCommandRequest,
   type ReverseEngineeringService,
 } from "../application/reverse/ReverseEngineeringService.js";
 import type { ExternalMutationAdmission } from "./externalMutationAdmission.js";
@@ -149,12 +148,11 @@ export interface AnalysisSettingsToolOptions {
   readonly delivery: ToolResultDelivery;
 }
 
-/** One-shot objdump, Rizin, Radare2, and radiff2 commands and the session they may change. */
+/** One-shot objdump, Radare2, and radiff2 commands and the session they may change. */
 export interface ReverseEngineeringToolOptions {
   readonly service: Pick<
     ReverseEngineeringService,
     | "inspectWithObjdump"
-    | "executeRizinCommandValidated"
     | "executeRadare2CommandValidated"
     | "compareWithRadiff2"
     | "retryCleanup"
@@ -162,23 +160,6 @@ export interface ReverseEngineeringToolOptions {
   readonly session: ExternalMutationAdmission | undefined;
 }
 
-/**
- * Validate a Rizin request and settle earlier inspection cleanup before
- * external-mutation admission, so either refusal leaves the bound target open.
- */
-const prepareRizinCommand =
-  (service: ReverseEngineeringToolOptions["service"]) =>
-  async (input: unknown): Promise<Result<EvidenceCommand, AnalysisError>> => {
-    const request = resolveRizinCommandRequest(input);
-    if (!request.ok) return request;
-    const cleanup = await service.retryCleanup("execute_rizin_command");
-    if (!cleanup.ok) return cleanup;
-    return ok((signal) =>
-      service.executeRizinCommandValidated(request.value, { signal }),
-    );
-  };
-
-/** Validate a Radare2 request the same way a Rizin command is validated. */
 const prepareRadare2Command =
   (service: ReverseEngineeringToolOptions["service"]) =>
   async (input: unknown): Promise<Result<EvidenceCommand, AnalysisError>> => {
@@ -557,7 +538,7 @@ const SERVICE_TOOL_BINDINGS = {
   // under session admission.
   sessionRecords:
     bindSessionRecordTools satisfies Bind<SessionDerivedToolOptions>,
-  // objdump inspects under analysis admission. A Rizin command may change
+  // objdump inspects under analysis admission. A radare2 command may change
   // the bound artifact, so it runs under external-mutation admission once
   // its request is valid and earlier inspection cleanup has settled; a
   // refusal before then leaves the bound target open.
@@ -566,15 +547,6 @@ const SERVICE_TOOL_BINDINGS = {
       admission: "sdk",
       run: (input, options) =>
         service.inspectWithObjdump(input, options, retention),
-    },
-    execute_rizin_command: {
-      admission: "sdk",
-      session,
-      mutation: {
-        kind: "evidence",
-        retryCleanup: () => service.retryCleanup("execute_rizin_command"),
-        prepare: prepareRizinCommand(service),
-      },
     },
     execute_radare2_command: {
       admission: "sdk",

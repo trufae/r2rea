@@ -769,14 +769,14 @@ it("derives violations for root, nested and array path fields", async () => {
  * property found each; the value is one input runtime rejects and the served
  * schema accepts. Endpoint fields are #15319. Text fields that must contain a
  * non-space character serve only `minLength`; portable bundle and task names,
- * build state paths and the NUL-free Rizin command check their rule in a
+ * build state paths and the NUL-free Radare2 command check their rule in a
  * refinement.
  */
 const REFINEMENT_GAPS: Readonly<Record<string, string>> = {
   "check_build_task task.prompt": " ",
   "compare_web_captures normalization.rules.[].rule_id": " ",
   "correlate_static_and_runtime mappings.[].hypothesis.statement": " ",
-  "execute_rizin_command command": "\u0000",
+  "execute_radare2_command command": "\u0000",
   "export_environment_bundle name": "0",
   "measure_build_task task": "0",
   "start_build_capture state_paths.[]": "~5 ",

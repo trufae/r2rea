@@ -17,52 +17,11 @@ explicit real-provider verification gate. With `REA_REQUIRE_RIZIN=0.7.4`, the
 suite fails instead of skipping when the host is not Linux or the Rizin on
 `PATH` is missing or is not 0.7.4.
 
-The decoder and map inputs of `execute_rizin_command` have their own
-real-provider gate. Run
-`npm run test:focused -- tests/boundary/providers/RizinDecoderInputs.test.ts`.
-It calls the tool through MCP with the Rizin on `PATH` and checks the effect of
-`-a`, `-b`, `-e asm.cpu=` and `-n -m` on raw images with Rizin's own `e asm.*`
-and `omlj` output, and that `asm_cpu` changes how an M-profile instruction
-decodes. It also reads bytes below the base address, at it, at the end of the
-image and past it, and checks a call with only `base_address`. Two of the images are ones that Rizin's AVR and
-BIOS loaders claim without `-n`. It also selects an arch that no host uses by
-default, an arch plugin that Rizin does not have, and a bits value that the
-arch lacks. It checks that REA rejects a width that no plugin declares, such
-as 17, which Rizin would apply, and that Rizin applies the declared ARM widths
-as given. The test names the Rizin version it ran. It skips when no Rizin is
-on `PATH`; to check another build, put its directory first on `PATH`. Set
-`REA_REQUIRE_RIZIN` to a version, such as `0.9.1`, to make a missing Rizin, or a
-Rizin on `PATH` that reports another version, fail the suite instead of
-skipping it. It has passed with Rizin 0.9.1 (Homebrew, macOS arm64) and Rizin
-0.7.4 (official static build, Linux x86_64).
+Run `REA_R2_REQUIRED=1 npm test` to check the raw image mapping and
+decoder options against a local radare2 installation.
 
-`.github/workflows/real-rizin.yml` runs both gates on `ubuntu-24.04`
-(x86_64). It runs on manual dispatch, and CI calls it when the change plan
-selects the `rizin_provider` scope in `scripts/ci/scopes.mjs`: `src/rizin/**`,
-the Rizin contracts and CLI command, the workflow, these tests and every file
-they import directly, and `ownedDebuggerSession.ts`, which their helpers
-import. `tests/boundary/filesystem/ciChangeScope.test.ts` reads the gates that
-the workflow runs and fails when one of their imports does not select the
-scope. Its matrix installs the official static
-Linux x86_64 release of each version the docs make claims about, and sets
-`REA_REQUIRE_RIZIN` to that version. The decoder and map input gate runs on
-both legs; the inferior TTY gate runs on the 0.7.4 leg only. The job summary
-records the Rizin binary, its version banner and the archive hash. Each leg
-downloads its archive (more than 100 MB) on every run.
-
-| Rizin | Asset (format: `tar.xz`)            | Size (bytes) | Pinned SHA-256 source                          | Checked    |
-| ----- | ----------------------------------- | ------------ | ---------------------------------------------- | ---------- |
-| 0.9.1 | `rizin-v0.9.1-static-x86_64.tar.xz` | 137,626,404  | GitHub release asset digest                    | 2026-11-11 |
-| 0.7.4 | `rizin-v0.7.4-static-x86_64.tar.xz` | 109,416,864  | Contributor download (the asset has no digest) | 2026-11-11 |
-
-The assets come from
-`https://github.com/rizinorg/rizin/releases/download/v<version>/`. Rizin
-publishes no signature or checksum file for them, so the pinned hash shows only
-that the archive has not changed since it was checked; it does not prove that
-Rizin built it. The lane checks the hash before it extracts the archive. To add
-or update a version, record the asset size and GitHub digest from
-`gh api repos/rizinorg/rizin/releases/tags/v<version>`. If the asset has no
-digest, download it once, hash it, and record that here.
+The optional `real-rizin.yml` workflow only checks the inherited Linux
+debugger with Rizin 0.7.4. The one-shot command runs through radare2.
 
 Each real-toolchain command must require only the host tools needed to prove
 its stated claim. Use a host-native fixture for host/provider acceptance, and

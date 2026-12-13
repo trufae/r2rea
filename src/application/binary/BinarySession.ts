@@ -795,7 +795,7 @@ export class BinarySession
       value: Result<Value, AnalysisError>,
       error: AnalysisError,
     ) => AnalysisError,
-    operationName = "execute_rizin_command",
+    operationName = "execute_radare2_command",
     cleanupRecovery?: (
       failure: AnalysisError | undefined,
     ) => Promise<Result<null, AnalysisError>>,

@@ -7,25 +7,25 @@ import { advertiseToolInput } from "../../src/contracts/advertisedTool.js";
 import { COMPACT_INPUT_SCHEMA_PRESENTATION } from "../../src/contracts/mcpSchemaPresentation.js";
 import { REVERSE_ENGINEERING_TOOL_CONTRACTS } from "../../src/contracts/reverseEngineeringToolContracts.js";
 import { advertisedInputJsonSchema } from "../../src/contracts/toolSchemaMetadata.js";
-import { rizinCommandLimitations } from "../../src/rizin/RizinCommand.js";
+import { radare2CommandLimitations } from "../../src/radare2/Radare2Command.js";
 import { createTestTempDirectory } from "../fixtures/temporaryDirectory.js";
 import { connectLocalToolsMcp } from "../fixtures/localToolsMcp.js";
 import { cliTest } from "../support/cli/cliFixture.js";
 
 const outcomes = [
   {
-    command: "axffj",
+    command: "zzunknown",
     stdout: "",
-    stderr: "ERROR: Command 'axffj' does not exist.\n",
+    stderr: "ERROR: Invalid `z` subcommand, try `z?`\n",
     // The refusal line on stderr is classified; process facts stay as observed.
     completion: "rejected",
   },
   { command: "q", stdout: "", stderr: "", completion: "complete" },
   {
     command: "echo diagnostic",
-    stdout: "ERROR: Command 'axffj' does not exist.\n",
+    stdout: "ERROR: Invalid `z` subcommand, try `z?`\n",
     stderr: "WARNING: fixture warning\n",
-    // Refusal text on stdout is command output, not a Rizin diagnostic.
+    // Refusal text on stdout is command output, not a Radare2 diagnostic.
     completion: "complete",
   },
 ] as const;
@@ -33,12 +33,12 @@ const outcomes = [
 cliTest.skipIf(process.platform === "win32").for(outcomes)(
   "preserves process facts and exposes command-validity uncertainty: $command",
   async (outcome, { cli }) => {
-    const root = await createTestTempDirectory("rea-rizin-command-outcomes-");
-    const provider = join(root, "rizin-fixture");
+    const root = await createTestTempDirectory("rea-radare2-command-outcomes-");
+    const provider = join(root, "radare2-fixture");
     const artifact = join(root, "artifact.bin");
     const content = "caller-selected inert artifact";
     await writeFile(artifact, content);
-    // Real Node subprocesses simulate producer output; they are not Rizin.
+    // Real Node subprocesses simulate producer output; they are not Radare2.
     await writeFile(
       provider,
       `#!${process.execPath}\n` +
@@ -48,26 +48,31 @@ cliTest.skipIf(process.platform === "win32").for(outcomes)(
         "process.stdout.write(selected.stdout);process.stderr.write(selected.stderr);\n",
     );
     await chmod(provider, 0o755);
-    const environment = { REA_RIZIN_COMMAND: provider };
+    const environment = { REA_R2_COMMAND: provider };
     const response = await cli.run({
-      arguments: ["execute-rizin-command", artifact, outcome.command, "--json"],
+      arguments: [
+        "execute-radare2-command",
+        artifact,
+        outcome.command,
+        "--json",
+      ],
       environment,
     });
     expect(response.exitCode, `${response.stdout}\n${response.stderr}`).toBe(0);
     const { client, call } = await connectLocalToolsMcp(environment);
     const definition = (await client.listTools()).tools.find(
-      ({ name }) => name === "execute_rizin_command",
+      ({ name }) => name === "execute_radare2_command",
     );
-    const mcp = await call("execute_rizin_command", {
+    const mcp = await call("execute_radare2_command", {
       path: artifact,
       command: outcome.command,
     });
     expect(mcp.isError, JSON.stringify(mcp.content)).not.toBe(true);
     const contract = REVERSE_ENGINEERING_TOOL_CONTRACTS.find(
-      ({ name }) => name === "execute_rizin_command",
+      ({ name }) => name === "execute_radare2_command",
     );
-    if (!contract) throw new Error("Missing execute_rizin_command contract");
-    const limitations = rizinCommandLimitations({
+    if (!contract) throw new Error("Missing execute_radare2_command contract");
+    const limitations = radare2CommandLimitations({
       path: artifact,
       command: outcome.command,
     });

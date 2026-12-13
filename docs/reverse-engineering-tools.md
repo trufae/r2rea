@@ -45,7 +45,7 @@ rea inspect-with-objdump ./program dwarf --follow-debug-links
 
 Captured stdout and stderr share `max_output_bytes` (CLI: `--max-output-bytes`), default 16777216 bytes (16 MiB). Select an integer from 1 to 44651859 bytes. The maximum leaves room for worst-case JSON escaping of both Evidence output mirrors under Node's single-string ceiling. The selected budget applies on the next call without a restart; `output_budget_bytes` reports it and `output_budget_source` distinguishes a default from an explicit request. On exhaustion REA retains a prefix, requests provider termination, marks `output_truncated` with unknown completion, and records the budget as `output_limit`, a `max_output_bytes` parameter control (the CLI `--full-output` envelope names its option in `meta.cli_controls`). Narrow or page the native command, or raise the selected budget. Verify command effects and outstanding cleanup before deciding whether repeating it is safe. Client deadlines and receive buffers remain separate. Concurrent one-shot captures reserve their selected budgets within a 128 MiB aggregate admission and eight-operation capacity; wait for active work or select a smaller output budget when that capacity is occupied.
 
-`inspect_with_objdump`, `rea list-objdump-architectures`, one-shot `execute_rizin_command`, `execute_radare2_command`, and `compare_with_radiff2` accept `command_timeout_ms` (CLI: `--command-timeout-ms`). Omitted means 120000. The integer range is 1 to 2147483647. Target preflight shares one budget across stat and digest. The one-shot command receives that budget again. It applies on the next call; no restart is required. It does not raise the separately selected `max_output_bytes`, a Ghidra or Hopper startup deadline, or a debugger session deadline.
+`inspect_with_objdump`, `rea list-objdump-architectures`, one-shot `execute_radare2_command`, and `compare_with_radiff2` accept `command_timeout_ms` (CLI: `--command-timeout-ms`). Omitted means 120000. The integer range is 1 to 2147483647. Target preflight shares one budget across stat and digest. The one-shot command receives that budget again. It applies on the next call; no restart is required. It does not raise the separately selected `max_output_bytes`, a Ghidra or Hopper startup deadline, or a debugger session deadline.
 
 ## GDB
 
@@ -127,7 +127,7 @@ restart that server.
 These settings also apply to one-shot `rea debug-with-gdb` and
 `rea debug-with-rizin` commands. They do not change the fixed initial-prompt
 or owned-cleanup waits, Rizin's fixed frame and frame-count limits, or the
-limits of `inspect_with_objdump` and `execute_rizin_command`. GDB
+limits of `inspect_with_objdump` and `execute_radare2_command`. GDB
 initialization and normal-close detach MI requests use the configured command
 deadline, so a shorter selection can also time out those control commands.
 Startup/detach control replies have a separate 16 MiB allowance that a smaller command-output setting
@@ -139,253 +139,22 @@ debugger can detach or that cleanup will succeed; retain and inspect any
 rea debug-with-rizin --inferior-tty /dev/pts/7 ./program dr
 ```
 
-`execute_rizin_command` and `rea execute-rizin-command` run one selected command against a local artifact. The one-shot profile uses `-N -q -e scr.color=0 -c`, suppressing user settings and scripts while leaving plugins available. Native terminal presentation defaults to plain text; the caller can explicitly enable colour with `e scr.color=1` in the selected command. REA preserves raw output, including literal ANSI bytes, and does not claim that command-specific JSON has one universal schema. Commands and plugins run with the REA process user's security context and may access files, the network, or perform other actions.
-
-```sh
-rea execute-rizin-command ./program iI
-```
-
-Before a one-shot command, REA resolves the selected executable through `PATH`,
-hashes it, runs it with `-v` and reads the tool and version from its banner,
-the first line of that output, in the form Rizin and radare2 print:
-`<tool> <version>`, any build tokens, then `@ <os>-<arch>-<bits>` (for example
-`rizin 0.9.1 @ darwin-arm-64`). Any other first line identifies no tool. The command then runs the same path. Evidence
-records the tool and version as the provider name and version, and records the
-executable path, its SHA-256 and the banner in its parameters; a banner longer
-than 2,048 UTF-8 bytes is cut within that budget, between characters, and
-marked by `provider_version_banner_truncated`; a cut banner identifies no tool,
-since the cut could fall inside its version. The budget and the recorded banner
-cover the line as printed, surrounding whitespace included; only identification
-ignores that whitespace. These describe the file at that path when
-REA checked it; they cannot prove the exact bytes or version executed if the
-file changes before the launch, and Evidence that records them says so in a
-limitation.
-A different tool that accepts the same arguments, such as
-radare2, still runs: its Evidence names that tool and adds a limitation. A probe
-that fails, times out, prints output that is not valid UTF-8 or prints an
-unrecognized banner leaves the version unknown, and the command still runs.
-Evidence then keeps the provider name Rizin with `provider_identity: "assumed"`
-and a limitation saying the tool itself was not identified; an identified tool
-has `provider_identity: "banner"`. The probe runs before the command within
-the call's `max_output_bytes` allowance, and output that the allowance cuts
-identifies no tool. The
-probe's exit status and output, each stream cut to 2,048 UTF-8 bytes in the
-same way, are recorded in `provider_version_probe`,
-where `stdout_invalid_utf8` and `stderr_invalid_utf8` mark output that was not
-valid UTF-8 and so holds replacement characters, and `completion_status` is
-`unknown`, as for the command, when the probe's output was not fully collected
-or the probe was killed, signalled or left no exit code.
-Each call's lookup, hash and probe use that call's `command_timeout_ms` budget
-and cancellation; a lookup or hash that reaches the deadline ends the call
-without running the command. A hash that fails for another reason, for example
-on an executable that can be run but not read, leaves the version unknown
-without a probe; the command still runs the path the lookup found, which
-Evidence records without a SHA-256. REA probes before every command and reuses
-no reading: a launcher, such as a version-manager shim, keeps its path and SHA-256
-while the tool it runs changes, so only the call's own probe describes the tool
-that answers. Each call therefore launches the executable twice, the probe and
-then the command. If the command then fails to start, for example with `E2BIG`
-because its arguments exceed the host's launch limit, the call returns no
-Evidence; the error's `details.diagnostics` keep `provider`, the tool and
-version, the selected `provider_executable`, and the `provider_*` parameters
-above. A probe that is cancelled, or
-whose cleanup is incomplete, keeps the executable path and SHA-256 there; a hash
-that is cancelled or reaches the deadline keeps the executable path; and a lookup
-that is cancelled or reaches the deadline keeps the path it was checking, as
-`executable_lookup_candidate`. Every error from the lookup through the launch
-also keeps the selected `provider_executable` and, for a call with a target, its
-`artifact_path` and `artifact_sha256`.
-
-REA reports a version only for the file it runs. The lookup moves past what every native
-`PATH` search moves past: a missing file, a non-directory, a denied directory
-and a file without execute permission. When it finds no executable after
-moving past a denied directory or file, a launch by name fails with `EACCES`:
-a limitation names the first such file, and Evidence or the launch failure
-keeps it as `executable_lookup_denied_candidate`, where access must be granted.
-A candidate that is not a regular file, such as a directory, is denied the same
-way, since the host refuses to run it; `executable_lookup_denied_reason` is
-`permission` or `not-regular-file`.
-On Linux and macOS it also skips an
-entry too long for the native path buffer. At any other error, such as a
-symbolic link loop, a stale network file handle or an I/O error, at least one
-of the searches of glibc, musl, Android and libuv stops, so the lookup stops
-there. The
-command then runs by name, with the version unknown, and the host's own search
-decides what runs. A limitation names the file where the lookup stopped and its
-error, and Evidence or the launch failure keeps them as
-`executable_lookup_candidate` and `executable_lookup_code`. A found file that does not start with `ENOENT` or `EACCES`,
-as when a script's interpreter is missing or not executable, is one a native
-search moves past. At `ESTALE` or `ENODEV`, glibc's search moves past it and
-musl's stops, so the host decides. The command then also runs as selected,
-with the version unknown, and a limitation names that file. Evidence or the
-launch failure keeps it as `executable_lookup_candidate`, with its error as
-`executable_lookup_code` and its digest as `executable_lookup_candidate_sha256`,
-without claiming that it ran. An explicitly selected path has no
-later candidate, so the command runs that path, and Evidence or the launch
-failure keeps its path and SHA-256. When the host refuses to inspect an
-explicitly selected path (`EACCES` or `EPERM`), the command runs that path with
-the version unknown. When the lookup does not accept an explicitly selected
-path, for example because it lacks execute permission or its absolute spelling
-is too long, the command runs the selection as written. Either way, Evidence
-or the launch failure keeps the resolved path as `provider_executable_path`. A
-lookup or hash stops waiting, at the deadline or on cancellation, for a `stat`,
-an `access`, or a file's open, read or close that a stalled mount holds, but it
-cannot cancel that work. A hash completes only after its file closes, so a
-stalled close also reaches the deadline. Before the command, that deadline ends
-the call. The artifact's post-run hash instead keeps the command's Evidence:
-`artifact_sha256_after` is `null`, and a limitation names the deadline
-(`ETIMEDOUT`) and how to raise `command_timeout_ms`. The call then returns and gives back
-its place among the eight concurrent objdump and rizin operations. The work it
-stopped waiting for keeps running, and holds a thread of Node's file pool,
-until the mount answers. REA does not track or bound that work, and a later
-call on the same path starts its own. Closing the service does not wait for
-it. The process cannot exit until that work returns, even through
-`process.exit()`, because Node joins its pool threads at exit. A CLI command
-therefore prints its result and then stays alive until the mount answers.
-
-Rizin exits with status 0 even when its shell refuses a statement, so the exit code does not show whether the command ran. Rizin 0.6 through 0.9.1 log one of four stderr lines for such a refusal: `ERROR: Command '…' does not exist.`, ``ERROR: Wrong number of arguments passed to `…`…``, `ERROR: core: Error while executing command: …` (an invalid statement), or `ERROR: core: Error while parsing command: …`. Rizin then skips the refused statement and every later one in the command. When the completed process's stderr contains one of these lines, REA reports `completion_status: "rejected"`, a `refusal` record (`reason`: `unknown_command`, `wrong_argument_count`, `invalid_statement` or `parse_failure`; `command`: the command the line names, or null; `line`: the exact stderr line), and a limitation naming the refusal. stdout then holds only the output of earlier statements, so empty stdout is not an empty result. Other `ERROR:` lines, such as `ERROR: Cannot find function at …`, come from commands that ran; REA keeps them in stderr and reports `complete`. A command that lowers `log.level` or redirects stderr hides refusals from REA.
-
-Captured stdout and stderr use the same `max_output_bytes` (CLI: `--max-output-bytes`) admission and recovery described above, default 16 MiB. One-shot commands independently use `command_timeout_ms`. Raising output admission cannot recover an earlier capture; command effects and cleanup must be checked before another invocation. A typed failure's `captured_output` marks a stream that held invalid UTF-8 with `stdout_invalid_utf8` or `stderr_invalid_utf8`.
-
-### Decoder and map inputs
-
-Four optional inputs select how Rizin decodes the artifact and where it maps
-it. REA passes each one to Rizin before the artifact path:
-
-| Input          | CLI option       | Rizin argument | Example              |
-| -------------- | ---------------- | -------------- | -------------------- |
-| `asm_arch`     | `--asm-arch`     | `-a`           | `arm`, `x86`, `6502` |
-| `asm_bits`     | `--asm-bits`     | `-b`           | `16` for Thumb       |
-| `asm_cpu`      | `--asm-cpu`      | `-e asm.cpu=`  | `cortexm`            |
-| `base_address` | `--base-address` | `-n -m`        | `0x08000000`         |
-
-Rizin 0.9.1 refuses `-e asm.arch=` and `-e asm.bits=` at startup, and Rizin
-0.7.4 accepts them, so REA uses `-a` and `-b`, which both accept. Rizin applies
-`-e` settings after `-a` and `-b`, so `asm_cpu` applies to the selected arch.
-
-`base_address` is the address of file offset 0, as in REA's raw-binary inputs.
-REA passes it as `-m` together with `-n`, so Rizin maps the whole file there as
-a raw image and loads no format information, such as sections, symbols or an
-entry point, even from an ELF file. Without `-n`, a Rizin format loader can
-claim a raw image and give wrong reads with no error. In Rizin 0.9.1 the AVR
-loader turns `io.va` off, so every read at the mapped address returns `0xff`.
-In Rizin 0.7.4 and 0.9.1 the BIOS loader maps the file at another address.
-A loader can also claim a raw image that you open with only `asm_*` inputs, so
-pass `base_address`, `0x0` if the image has no known address. Evidence records
-each input and the complete argument list.
-
-With `-n`, Rizin has no headers to read, so arch, bits and byte order stay at
-its defaults unless the call selects them. A Thumb image opened with only
-`base_address` decodes as plausible AArch64 on an arm64 host. Pass `asm_arch`
-and `asm_bits` with `base_address`, and for a big-endian image start the command
-with `e cfg.bigendian=true`.
-
-REA checks the spelling of names and addresses, and the set of widths. Arch and
-CPU names contain letters, digits, `_`, `.`, `+` and `-`, and start with a
-letter or a digit. `asm_bits` is 4, 8, 16, 32 or 64. `base_address` is `0x`
-followed by 1 to 16 hexadecimal digits. Rizin owns the names, and its builds
-differ: for example, the Homebrew build of Rizin 0.9.1 has no `xtensa` or
-`riscv` plugin, while the official static Linux build of Rizin 0.7.4 has both.
-The commands `e asm.arch=?` and `e asm.cpu=?` list what the installed Rizin
-supports, `La` lists each arch plugin with its widths, and `e asm.bits=?` lists
-the widths of the selected arch. To use another build, set `REA_RIZIN_COMMAND`.
-
-In the Homebrew build of Rizin 0.9.1, each of the 63 arch plugins declares its
-widths from 4, 8, 16, 32 and 64. Only `i4004` declares 4, and Rizin selects it
-only with `asm_bits` 4. Rizin applies any `-b` value that shares a bit with a
-declared width. On ARM, Rizin 0.9.1 accepts 17 or 48, `e asm.bits` echoes the
-value, and Thumb code decodes as ARM32, with no message and exit status 0. The
-70 arch plugins of the official static Linux build of Rizin 0.7.4 also declare
-only these widths, and its source has the same check, but the 17 and 48 case
-was not run on 0.7.4. REA therefore accepts only the five widths.
-
-When Rizin cannot apply an arch or bits value, it uses another value and exits
-with status 0. For an arch plugin that it does not have, Rizin 0.9.1 keeps its
-default arch and reports the value on stderr. For one of the five widths that
-the selected plugin does not declare, such as 8 for `arm`, Rizin 0.9.1 keeps
-its default width and reports the value on stderr. In an earlier check, Rizin
-0.7.4 reported an unknown arch on stderr, but for `arm` it used 16 bits instead
-of 8 without a message. Both accept any `asm.cpu` value, and `e asm.cpu` then
-echoes it, so compare it with `e asm.cpu=?`, which lists the CPUs of the
-selected arch. The `e asm.*`
-commands show Rizin's settings, not how it decodes, so Evidence states that REA
-does not confirm the decoder that Rizin used. To check the settings and the
-map, start the command with
-`e asm.arch; e asm.bits; e asm.cpu; e cfg.bigendian; oml`, and to check the
-decoder, disassemble bytes whose decoding you know.
-
-This call reads a Cortex-M flash dump at its address, in Thumb state:
-
-```sh
-rea execute-rizin-command ./flash.bin "e asm.arch; e asm.bits; oml; pxw 8 @ 0x08000000" --asm-arch arm --asm-bits 16 --asm-cpu cortexm --base-address 0x08000000
-```
-
-Through MCP, the same call is:
-
-```json
-{
-  "path": "/firmware/flash.bin",
-  "command": "e asm.arch; e asm.bits; oml; pxw 8 @ 0x08000000",
-  "asm_arch": "arm",
-  "asm_bits": 16,
-  "asm_cpu": "cortexm",
-  "base_address": "0x08000000"
-}
-```
-
-`pxw 8` prints the initial stack pointer and the Reset vector. The Reset vector
-is a Thumb address with its low bit set. Disassemble the handler at the even
-address, for example `pd 16 @ 0x08000108` for a Reset vector of `0x08000109`.
-
-### Multi-segment ESP images
-
-An app or bootloader image of the ESP32 family (the ESP32, ESP32-S, ESP32-C,
-ESP32-H and ESP32-P series) starts with the magic byte `0xE9` and holds several
-segments. ESP8266 images use a different header, and this recipe does not
-cover them. Each segment loads at its own address, so one `base_address` cannot
-map the image. Instead, remove the default map and add one `om` map for each
-segment, in the same command:
-
-1. Find the load address and the length of each segment, and the file offset
-   of its data. The image header is 24 bytes. Each segment starts with an
-   8-byte header that holds the load address and the data length, both 32-bit
-   little-endian, and its data follows. So the data of the first segment
-   starts at file offset `0x20`, and each later segment header follows the
-   data of the segment before it. `esptool image-info` lists the same
-   segments; esptool v4 spells it `image_info --version 2`. Its `File offs`
-   column is the offset of the 8-byte segment header, so the data starts 8
-   bytes later. A padding segment carries no code or data, and you can skip
-   it.
-2. Start the command with `e io.va=true`. Reads use the maps only while
-   `io.va` is on, and a Rizin format loader can turn it off.
-3. Rizin opens the image as file descriptor 3, which `ol` shows. For each
-   segment, add this map, with `r-x` for code and `r--` for data:
-   `om 3 <load address> <length> <data offset> <permissions> <name>`. A map
-   cannot have more permissions than the opened file, which is read-only.
-4. Select the decoder with `asm_arch` and set `asm_bits` to 32. ESP32, ESP32-S2
-   and ESP32-S3 use Xtensa. The ESP32-C and ESP32-H series and ESP32-P4 use
-   RISC-V. Use the plugin name that `e asm.arch=?` lists for the installed
-   Rizin.
-
-For example, for an image with an IRAM segment of 8 bytes at `0x40080000` and
-a DRAM segment of 16 bytes at `0x3ffb0000`:
-
-```sh
-rea execute-rizin-command ./app.bin "e io.va=true; om-*; om 3 0x40080000 0x8 0x20 r-x iram0; om 3 0x3ffb0000 0x10 0x30 r-- dram0; oml; pd 4 @ 0x40080000" --asm-arch xtensa --asm-bits 32
-```
-
-`om-*` removes the maps that Rizin made when it opened the file, such as the
-default map of the whole file at address 0. The entry address is the 32-bit
-little-endian value at file offset 4.
-
 ## Radare2
 
-`execute_radare2_command` and `rea execute-radare2-command` run one selected Radare2 command against a local artifact. The one-shot profile uses `-N -q -c`, suppressing user rcfiles while leaving plugins available. Commands and plugins run with the REA process user's security context and may access files, the network, or perform other actions. REA preserves raw output and does not claim that command-specific JSON has one universal schema; JSON-producing commands (the `j` suffix) return whatever the installed Radare2 emits.
+`execute_radare2_command` and `r2rea execute-radare2-command` run one selected Radare2 command against a local artifact. The one-shot profile uses `-N -q -c`, suppressing user rcfiles while leaving plugins available. Commands and plugins run with the REA process user's security context and may access files, the network, or perform other actions. REA preserves raw output and does not claim that command-specific JSON has one universal schema; JSON-producing commands (the `j` suffix) return whatever the installed Radare2 emits.
 
-Radare2 is a separate engine from Rizin; the two have diverged since the 2020 fork, and command names or JSON fields are not interchangeable between them. Point `REA_R2_COMMAND` at the radare2 executable you supply (for example via Homebrew, a distribution package, or a source build); REA never installs it or manages its `r2pm` packages.
+Use `--asm-arch`, `--asm-bits` and `--asm-cpu` to request a decoder.
+Check the engine diagnostics to confirm the installed plugin supports it.
+Use `--base-address 0x2000` to map a raw image at that address.
+This skips format detection. Inspect the map with `omj`.
+
+R2REA records the selected executable's digest and first version line when
+available. A zero exit code alone does not establish that the command
+succeeded. An invalid subcommand diagnostic can produce a rejected result.
+Check stderr before interpreting an empty response.
 
 ```sh
-rea execute-radare2-command ./program ij
+r2rea execute-radare2-command ./program ij
 ```
 
 Captured stdout and stderr are retained up to a combined limit of 16 MiB by default; `max_output_bytes` selects another bound for the next call. `output_truncated` marks output beyond that limit. One-shot commands use the `command_timeout_ms` budget described above.

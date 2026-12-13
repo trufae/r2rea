@@ -41,13 +41,8 @@ jobs:
       fail-fast: false
       matrix:
         # Official static Linux x86_64 releases from github.com/rizinorg/rizin.
-        # Rizin publishes no signature or checksum file. 0.9.1's hash is the
-        # digest GitHub shows for the release asset; 0.7.4's asset has no
-        # digest, so its hash comes from a contributor's download (see
-        # docs/testing-lanes.md).
+        # The debugger test uses the Linux 0.7.4 build.
         include:
-          - version: "0.9.1"
-            sha256: 9102249a9f0b6319c5334a2e5cf8d9cc3f2035e1d3def027c41f6a90f647e8cf
           - version: "0.7.4"
             sha256: db51f7c2def9c5c09df4e4102e9e294a030c77bd92a319ced6ec216293064d63
     steps:
@@ -100,14 +95,7 @@ jobs:
             printf -- '- Banner: `%s`\n' "$banner"
             printf -- '- Archive SHA-256: `%s`\n' "$RIZIN_SHA256"
           } >> "$GITHUB_STEP_SUMMARY"
-      # REA_REQUIRE_RIZIN makes a missing Rizin, or another version first on
-      # PATH, fail these gates instead of skipping them.
-      - name: Run the decoder and map input gate
-        env:
-          REA_REQUIRE_RIZIN: ${{ matrix.version }}
-        run: npm run test:focused -- tests/boundary/providers/RizinDecoderInputs.test.ts
       - name: Run the Linux inferior TTY gate
-        if: matrix.version == '0.7.4'
         env:
           REA_REQUIRE_RIZIN: ${{ matrix.version }}
         run: npm run test:focused -- tests/boundary/providers/RizinInferiorTty.test.ts

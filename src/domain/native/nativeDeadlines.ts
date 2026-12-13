@@ -13,7 +13,7 @@ import {
 
 /**
  * Omitted `native_command_timeout_ms`. This is the macOS Xcode-tool wall
- * clock, not objdump/rizin `command_timeout_ms` (default 120000).
+ * clock, not objdump/radare2 `command_timeout_ms` (default 120000).
  */
 export const DEFAULT_NATIVE_COMMAND_TIMEOUT_MS = 60_000;
 
@@ -34,7 +34,7 @@ const deadlineField = (description: string) =>
 
 /** Per-call macOS native command deadline. Omitted means 60000 ms. */
 export const nativeCommandTimeoutField = deadlineField(
-  `Wall-clock budget in milliseconds for each macOS native command in this call (lipo, codesign, plutil, swift-demangle, and the other allowlisted Xcode tools). Omitted means 60000. Integer from 1 to ${String(MAX_NODE_TIMER_DELAY_MS)}. Applies on the next call. Does not raise the fixed 67108864-byte output allowance or the 65536-byte failure-diagnostic excerpt. Named native_command_timeout_ms rather than command_timeout_ms because command_timeout_ms is the separate one-shot objdump and rizin deadline (default 120000).`,
+  `Wall-clock budget in milliseconds for each macOS native command in this call (lipo, codesign, plutil, swift-demangle, and the other allowlisted Xcode tools). Omitted means 60000. Integer from 1 to ${String(MAX_NODE_TIMER_DELAY_MS)}. Applies on the next call. Does not raise the fixed 67108864-byte output allowance or the 65536-byte failure-diagnostic excerpt. Named native_command_timeout_ms rather than command_timeout_ms because command_timeout_ms is the separate one-shot objdump and radare2 deadline (default 120000).`,
 );
 
 /** Per-call native UI observation deadline. Omitted means 180000 ms. */

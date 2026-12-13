@@ -14,7 +14,6 @@
   "close_rizin_debug_session",
   "cutter_command",
   "execute_radare2_command",
-  "execute_rizin_command",
   "export_build_environment",
   "export_evidence_bundle",
   "gdb_console",

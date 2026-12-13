@@ -75,13 +75,6 @@ export const unusedReverseEngineeringCommands = (
       repair: fixtureCommandRepair,
       identity: { id: "test.objdump", name: "Test objdump", version: null },
     }),
-  rizin: () =>
-    ok({
-      executable: "unused-rizin",
-      arguments: [path],
-      repair: fixtureCommandRepair,
-      identity: { id: "test.rizin", name: "Test Rizin", version: null },
-    }),
   radare2: () =>
     ok({
       executable: "unused-radare2",

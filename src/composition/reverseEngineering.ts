@@ -18,8 +18,10 @@ import {
 import {
   radare2Command,
   radare2CommandLimitations,
+  radare2CommandRejection,
   RADARE2_COMMAND_REPAIR,
   RADARE2_PROVIDER_IDENTITY,
+  RADARE2_VERSION_PROBE,
 } from "../radare2/Radare2Command.js";
 import {
   radiff2Command,
@@ -27,17 +29,6 @@ import {
   RADIFF2_PROVIDER_IDENTITY,
 } from "../radare2/Radiff2Command.js";
 import { resolveWindowsProviderExecutable } from "../process/resolveWindowsProviderExecutable.js";
-import {
-  rizinCommand,
-  rizinCommandLimitations,
-  RIZIN_VERSION_PROBE,
-  rizinCommandRejection,
-} from "../rizin/RizinCommand.js";
-import {
-  RIZIN_COMMAND_REPAIR,
-  RIZIN_PROVIDER_IDENTITY,
-} from "../rizin/RizinProviderIdentity.js";
-
 export const createReverseEngineeringCommandPort = (
   environment: Readonly<NodeJS.ProcessEnv>,
   platform: NodeJS.Platform = HOST_PLATFORM.platform,
@@ -55,20 +46,6 @@ export const createReverseEngineeringCommandPort = (
         environmentOverrides: { DEBUGINFOD_URLS: "" },
       },
     ),
-  rizin: (input) =>
-    selectCommand(
-      environment.REA_RIZIN_COMMAND ?? "rizin",
-      environment,
-      platform,
-      {
-        arguments: rizinCommand(input),
-        limitations: rizinCommandLimitations(input),
-        rejection: rizinCommandRejection,
-        identity: RIZIN_PROVIDER_IDENTITY,
-        repair: RIZIN_COMMAND_REPAIR,
-        versionProbe: RIZIN_VERSION_PROBE,
-      },
-    ),
   radare2: (input) =>
     selectCommand(
       environment.REA_R2_COMMAND ?? "radare2",
@@ -78,6 +55,8 @@ export const createReverseEngineeringCommandPort = (
         arguments: radare2Command(input),
         limitations: radare2CommandLimitations(input),
         identity: RADARE2_PROVIDER_IDENTITY,
+        versionProbe: RADARE2_VERSION_PROBE,
+        rejection: radare2CommandRejection,
         repair: RADARE2_COMMAND_REPAIR,
       },
     ),
