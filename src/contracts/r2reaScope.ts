@@ -15,6 +15,7 @@ const tools: ReadonlySet<string> = new Set([
   "start_radare2_session",
   "radare2_command",
   "radare2_session_status",
+  "save_radare2_project",
   "close_radare2_session",
   "open_binary",
   "binary_session",

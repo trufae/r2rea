@@ -24,7 +24,12 @@ import { jsonValueResult } from "./jsonValueResult.js";
 export interface Radare2SessionToolOptions {
   readonly manager: Pick<
     Radare2SessionManager,
-    "start" | "execute" | "status" | "close" | "retryCleanupFailures"
+    | "start"
+    | "execute"
+    | "status"
+    | "close"
+    | "retryCleanupFailures"
+    | "saveProject"
   >;
   readonly session: ExternalMutationAdmission | undefined;
 }
@@ -52,7 +57,18 @@ export const bindRadare2Tools = ({
           return closed.ok ? ok(null) : closed;
         },
         run: async (input, signal) => {
-          const started = await manager.start({ path: input.path }, signal);
+          const started = await manager.start(
+            {
+              path: input.path,
+              ...(input.project_path === undefined
+                ? {}
+                : { projectPath: input.project_path }),
+              ...(input.command_timeout_ms === undefined
+                ? {}
+                : { projectTimeoutMs: input.command_timeout_ms }),
+            },
+            signal,
+          );
           if (!started.ok) return started;
           const observed: Array<{
             readonly argument: string;
@@ -137,6 +153,16 @@ export const bindRadare2Tools = ({
           return executed.ok ? ok(executed.value.evidence) : executed;
         },
       },
+    },
+    save_radare2_project: {
+      admission: "sdk",
+      value: (input, { signal }) =>
+        manager.saveProject(
+          input.session_id,
+          input.path,
+          signal,
+          input.command_timeout_ms,
+        ),
     },
     radare2_session_status: {
       admission: "sdk",

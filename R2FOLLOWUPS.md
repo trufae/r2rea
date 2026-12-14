@@ -712,3 +712,13 @@ directory listings, member reads and individual artifact extraction.
 The internal Unblob adapter remains outside the catalog while recursive
 export, nested member provenance and partial failure reporting still
 need comparison. A signature hit alone does not establish a valid archive.
+
+
+## Native project files
+
+The persistent radare2 session uses binary `.rprj` files through `prj save`
+and sandboxed `prj load`. A local MCP round trip verified the RPRJ header,
+flag and comment restoration, refusal of a malformed input, and preservation
+of an existing save destination. The selected artifact is supplied again
+when starting a session. Project loading follows the native radare2 format
+and the version installed by the caller.

@@ -1,8 +1,16 @@
+import { ProviderCleanupError } from "../domain/providerCleanupError.js";
+import { ArtifactResourceScope } from "../resources/index.js";
+import {
+  radare2ProjectCommand,
+  radare2ProjectCommandSucceeded,
+  saveRadare2Project,
+} from "./Radare2Project.js";
 import { randomUUID } from "node:crypto";
 import { isUtf8 } from "node:buffer";
 import {
   AnalysisCancelledError,
   AnalysisInputError,
+  AnalysisOutputError,
   AnalysisTimeoutError,
   AnalysisCapabilityUnavailableError,
   cancelledBy,
@@ -163,6 +171,7 @@ type StopOutcome =
   | { readonly status: "incomplete"; readonly reason: string };
 
 interface Radare2Session {
+  loadedProjectPath?: string | undefined;
   readonly id: string;
   readonly launched: SpawnedOwnedProviderProcess;
   readonly supervisor: ProviderProcessSupervisor;
@@ -259,6 +268,7 @@ interface Radare2SessionManagerOptions {
  */
 export class Radare2SessionManager {
   readonly #sessions = new Map<string, Radare2Session>();
+  readonly #projectFiles = new ArtifactResourceScope();
   #activeStarts = 0;
   #sessionReservations = 0;
   #closingAll = false;
@@ -321,11 +331,29 @@ export class Radare2SessionManager {
   }
 
   async start(
-    input: { readonly path: string },
+    input: {
+      readonly path: string;
+      readonly projectPath?: string;
+      readonly projectTimeoutMs?: number;
+    },
     signal?: AbortSignal,
   ): Promise<Result<{ readonly session_id: string }, AnalysisError>> {
     if (this.#closingAll)
       return err(new AnalysisInputError("start_radare2_session"));
+    let restore: string | undefined;
+    if (input.projectPath !== undefined) {
+      try {
+        restore = radare2ProjectCommand("load", input.projectPath);
+      } catch (cause) {
+        return err(
+          new AnalysisInputError("start_radare2_session", {
+            cause,
+            userMessage:
+              "Select a local project path that fits on one command line.",
+          }),
+        );
+      }
+    }
     const occupied = this.#sessions.size + this.#sessionReservations;
     if (occupied >= MAX_SESSIONS)
       return err(
@@ -349,7 +377,55 @@ export class Radare2SessionManager {
       this.#sessionReservations -= 1;
     };
     try {
-      return await this.#start(input, signal, releaseReservation);
+      const started = await this.#start(
+        { path: input.path, sandboxProject: restore !== undefined },
+        signal,
+        releaseReservation,
+      );
+      if (!started.ok || restore === undefined) return started;
+
+      const id = started.value.session_id;
+      const loaded = await this.execute(
+        id,
+        restore,
+        signal,
+        input.projectTimeoutMs === undefined
+          ? {}
+          : { commandTimeoutMs: input.projectTimeoutMs },
+      );
+      const session = this.#sessions.get(id);
+      if (
+        loaded.ok &&
+        radare2ProjectCommandSucceeded(loaded) &&
+        session !== undefined &&
+        !isAborted(signal)
+      ) {
+        session.loadedProjectPath = input.projectPath;
+        return started;
+      }
+      const failure = !loaded.ok
+        ? loaded.error
+        : isAborted(signal)
+          ? cancelledBy("start_radare2_session", signal)
+          : new AnalysisOutputError(
+              "start_radare2_session",
+              "Could not restore the selected radare2 project. Check the project and the installed prj command.",
+              { partialObservation: loaded.value.evidence },
+            );
+      if (session !== undefined) {
+        const stopped = await this.#stopAndRetire(session);
+        if (stopped.status === "incomplete") {
+          return err(
+            this.#retainCleanupFailure(
+              session,
+              "start_radare2_session",
+              stopped.reason,
+              { cause: failure },
+            ),
+          );
+        }
+      }
+      return err(failure);
     } finally {
       releaseReservation();
       this.#activeStarts -= 1;
@@ -359,7 +435,7 @@ export class Radare2SessionManager {
   }
 
   async #start(
-    input: { readonly path: string },
+    input: { readonly path: string; readonly sandboxProject?: boolean },
     signal: AbortSignal | undefined,
     releaseReservation: () => void,
   ): Promise<Result<{ readonly session_id: string }, AnalysisError>> {
@@ -388,6 +464,7 @@ export class Radare2SessionManager {
           "scr.color=0",
           "-e",
           "scr.utf8=0",
+          ...(input.sandboxProject ? ["-e", "prj.sandbox=true"] : []),
           "-0",
           resolvedPath,
         ],
@@ -954,6 +1031,7 @@ export class Radare2SessionManager {
         readonly state: "ready" | "closed";
         readonly caller_selected_path: string;
         readonly resolved_path: string;
+        readonly loaded_project_path?: string;
         readonly recent_output: readonly string[];
         readonly recent_stderr: string;
         readonly output_invalid_utf8: boolean;
@@ -975,11 +1053,48 @@ export class Radare2SessionManager {
           : "closed",
       caller_selected_path: session.callerSelectedPath,
       resolved_path: session.resolvedPath,
+      ...(session.loadedProjectPath === undefined
+        ? {}
+        : {
+            loaded_project_path: session.loadedProjectPath,
+          }),
       recent_output: [...session.history],
       recent_stderr: recentStderrText(session),
       output_invalid_utf8: session.invalidUtf8Observed,
       protocol_error: session.protocolError ?? null,
     };
+  }
+
+  async saveProject(
+    sessionId: string,
+    path: string,
+    signal?: AbortSignal,
+    commandTimeoutMs?: number,
+  ) {
+    if (this.#closingAll || this.status(sessionId)?.state !== "ready") {
+      return err(
+        new AnalysisInputError("save_radare2_project", {
+          userMessage:
+            "Select a ready radare2 session with radare2_session_status.",
+        }),
+      );
+    }
+    const cleanup = await this.retryCleanupFailures();
+    if (!cleanup.ok) return cleanup;
+    return this.#projectFiles.run(() =>
+      saveRadare2Project(
+        this.#projectFiles,
+        (command) =>
+          this.execute(
+            sessionId,
+            command,
+            signal,
+            commandTimeoutMs === undefined ? {} : { commandTimeoutMs },
+          ),
+        path,
+        signal,
+      ),
+    );
   }
 
   async close(
@@ -1017,7 +1132,19 @@ export class Radare2SessionManager {
             ),
         );
     }
-    return ok(null);
+    try {
+      await this.#projectFiles.retryCleanup();
+      return ok(null);
+    } catch (cause) {
+      return err(
+        new ProviderCleanupError(
+          "radare2",
+          this.#projectFiles.cleanupResources,
+          { reason: "Project staging cleanup failed." },
+          { operation: "save_radare2_project", cause },
+        ),
+      );
+    }
   }
 
   async closeAll(): Promise<void> {
@@ -1063,6 +1190,7 @@ export class Radare2SessionManager {
         failures,
         "Owned Radare2 sessions could not be stopped.",
       );
+    await this.#projectFiles.close();
   }
 
   #commandEvidence(
@@ -1082,6 +1210,11 @@ export class Radare2SessionManager {
           command,
           caller_selected_path: session.callerSelectedPath,
           resolved_path: session.resolvedPath,
+          ...(session.loadedProjectPath === undefined
+            ? {}
+            : {
+                loaded_project_path: session.loadedProjectPath,
+              }),
         },
         result: {
           completion_status: result.completion_status,

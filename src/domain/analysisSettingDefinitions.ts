@@ -266,7 +266,11 @@ export const ANALYSIS_SETTINGS = {
     minimum: MINIMUM_DEBUGGER_COMMAND_DEADLINE_MS,
     maximum: MAX_NODE_TIMER_DELAY_MS,
     provider: "radare2",
-    operations: ["start_radare2_session", "radare2_command"],
+    operations: [
+      "start_radare2_session",
+      "radare2_command",
+      "save_radare2_project",
+    ],
   },
   // Session default for omitted producer_limits.output_bytes. Producers whose
   // own default or maximum differs keep that default until this setting is

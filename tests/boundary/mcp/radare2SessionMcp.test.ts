@@ -1,4 +1,6 @@
-import { chmod, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { chmod, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
@@ -128,6 +130,9 @@ it("closes a started session that a cancelling admission never delivers", async 
       return ok({ closed: true as const });
     },
     retryCleanupFailures: async () => ok(null),
+    saveProject: async () => {
+      throw new Error("Unused project save");
+    },
   } satisfies Radare2SessionToolOptions["manager"];
   const admission: ExternalMutationAdmission = {
     withAdmittedExternalMutation: async <Value>(
@@ -189,3 +194,118 @@ it("closes a started session that a cancelling admission never delivers", async 
     await closeVerifierResources([() => client.close(), () => server.close()]);
   }
 });
+
+it("saves native analysis state and restores it in a fresh MCP session", async (ctx) => {
+  const radare2 = process.env.REA_R2_COMMAND ?? "radare2";
+  const probe = await promisify(execFile)(
+    radare2,
+    ["-N", "-q", "-e", "scr.color=0", "-c", "prj?", "--"],
+    { timeout: 5_000 },
+  ).catch(() => undefined);
+  if (!probe?.stdout.includes("prj save")) {
+    ctx.skip("radare2 binary project support is unavailable");
+    return;
+  }
+  const directory = await createTestTempDirectory("r2rea-native-project-");
+  const artifact = join(directory, "sample.bin");
+  const project = join(directory, "saved ${local} state.rprj");
+  const malformed = join(directory, "invalid.rprj");
+  await writeFile(artifact, Buffer.from("90c390c3", "hex"));
+  await writeFile(malformed, "invalid project");
+
+  const manager = new Radare2SessionManager();
+  const server = radare2McpServer("radare2-project", manager);
+  const client = new Client(
+    { name: "radare2-project", version: "1" },
+    { jsonSchemaValidator: createMcpSchemaValidation() },
+  );
+  const [clientTransport, serverTransport] =
+    InMemoryTransport.createLinkedPair();
+
+  try {
+    await server.connect(serverTransport);
+    await client.connect(clientTransport);
+    const start = async (args: Record<string, unknown>) => {
+      const result = await client.callTool({
+        name: "start_radare2_session",
+        arguments: { path: artifact, ...args },
+      });
+      expect(result.isError, JSON.stringify(result)).not.toBe(true);
+      return z
+        .object({ session_id: z.string().uuid() })
+        .parse(result.structuredContent).session_id;
+    };
+    const close = async (session_id: string) => {
+      const result = await client.callTool({
+        name: "close_radare2_session",
+        arguments: { session_id },
+      });
+      expect(result.isError, JSON.stringify(result)).not.toBe(true);
+    };
+    const first = await start({
+      initial_commands: [
+        "e asm.arch=x86",
+        "e asm.bits=64",
+        "af @ 0x1",
+        "afn saved_project_function 0x1",
+        "f saved_project_flag 1 0x1",
+        "CC saved project annotation @ 0x1",
+      ],
+    });
+    const save = () =>
+      client.callTool({
+        name: "save_radare2_project",
+        arguments: { session_id: first, path: project },
+      });
+    const saved = await save();
+    expect(saved.isError, JSON.stringify(saved)).not.toBe(true);
+    expect(saved.structuredContent).toMatchObject({
+      format: "rprj",
+      path: project,
+    });
+    const original = await readFile(project);
+    expect(original.subarray(0, 4).toString()).toBe("RPRJ");
+    expect((await save()).isError).toBe(true);
+    expect(await readFile(project)).toEqual(original);
+    expect(
+      (await readdir(directory)).filter((name) =>
+        name.startsWith(".r2rea-project-"),
+      ),
+    ).toEqual([]);
+    await close(first);
+
+    const bad = await client.callTool({
+      name: "start_radare2_session",
+      arguments: { path: artifact, project_path: malformed },
+    });
+    expect(bad.isError).toBe(true);
+
+    const restored = await start({ project_path: project });
+    const status = await client.callTool({
+      name: "radare2_session_status",
+      arguments: { session_id: restored },
+    });
+    expect(status.structuredContent).toMatchObject({
+      loaded_project_path: project,
+    });
+    const functions = await manager.execute(restored, "aflj");
+    expect(functions.ok && functions.value.result.output).toContain(
+      "saved_project_function",
+    );
+    const flags = await manager.execute(restored, "fj");
+    const comments = await manager.execute(restored, "CCj");
+    expect(flags.ok && flags.value.result.output).toContain(
+      "saved_project_flag",
+    );
+    expect(comments.ok && comments.value.result.output).toContain(
+      "saved project annotation",
+    );
+    await close(restored);
+  } finally {
+    await closeVerifierResources([
+      () => client.close(),
+      () => server.close(),
+      () => manager.closeAll(),
+    ]);
+  }
+}, 30_000);

@@ -83,11 +83,32 @@ The offset must map to exactly one function entry. For a single address,
 `inspect-native-instruction` and `resolve-native-call-targets` report what
 the decoder can establish statically.
 
-This fork supports a subset of upstream workflows. There is no attached
-GUI, editable analysis project, persistent annotation or type editing, or
-dedicated debugger interface. The full range of upstream search options
-is also unavailable. See [R2FOLLOWUPS.md](R2FOLLOWUPS.md) for engine fixes
-and the scope of local verification.
+See [R2FOLLOWUPS.md](R2FOLLOWUPS.md) for engine fixes and the scope of
+local verification.
+
+### Save and resume radare2 projects
+
+For an MCP session, call `start_radare2_session` with the binary path. Run
+your analysis with `radare2_command`, then call `save_radare2_project` with
+the session ID and a new filename such as `analysis.rprj`. You can close the
+session and resume later by starting a new one on the same binary with
+`project_path` set to the saved file. Once the project has loaded, any
+`initial_commands` run against the restored state.
+
+From the CLI, use the native project commands through
+`execute-radare2-command`. Pick a new project filename for `prj save`.
+
+```sh
+r2rea execute-radare2-command ./program 'aaa; prj save ./analysis.rprj'
+r2rea execute-radare2-command ./program 'e prj.sandbox=true; prj load ./analysis.rprj; aflj'
+```
+
+These workflows require a radare2 build with the `prj` command. The project
+records radare2 analysis state such as functions, flags, types, cross-references
+and comments. Keep the original binary and use the same loading options when
+resuming. R2REA loads the project onto the selected binary with radare2 project
+sandboxing. Use Evidence bundles separately to retain observations and
+provenance across investigations.
 
 ## File inspection and DWARF
 

@@ -1,3 +1,4 @@
+import { localPathStringSchema } from "../domain/localPath.js";
 import { radare2PluginGuidance } from "./radare2PluginGuidance.js";
 import { z } from "zod";
 
@@ -10,6 +11,9 @@ import { completeOrUnknownCoverageSchema } from "../domain/coverage.js";
 import { evidenceResultOf } from "./toolOutputSchemaPrimitives.js";
 import { toolContractMetadata, toolEffects } from "./toolEffects.js";
 
+const projectPath = localPathStringSchema.pipe(
+  z.string().regex(/^[^\r\n]+$/u, "Project path must fit on one command line"),
+);
 const sessionId = z.string().uuid();
 const commandTimeoutMs = timerDurationMsSchema
   .exactOptional()
@@ -42,9 +46,14 @@ export const RADARE2_SESSION_TOOL_CONTRACTS = [
     ),
     kind: "native-provider",
     description:
-      "Start a persistent Radare2 analysis session with `-N -q0` on one local artifact. Optional caller-selected `initial_commands` (at most 16, single-line, unrestricted like any session command) run once inside the same admission before the session is reported ready; if one fails, the session is closed and the start fails. REA runs no analysis automatically — running `aaa` is the caller's choice via `initial_commands` or a later command; analysis coverage is whatever commands ran. Commands and loaded plugins can execute foreign code, mutate files, access the network, and read files outside the selected artifact; identities and contents of those external inputs are not bound to Evidence. In a shared MCP server, starting this session retires any active binary-analysis session; after session effects have settled, call open_binary before further analysis. The session lives in this REA MCP process and is not tied to an inferior or TTY.",
+      "Start a persistent Radare2 analysis session with `-N -q0` on one local artifact. If project_path is set, restore the selected binary project onto the input artifact before running analysis commands. Optional caller-selected `initial_commands` (at most 16, single-line, unrestricted like any session command) run once inside the same admission before the session is reported ready; if one fails, the session is closed and the start fails. REA runs no analysis automatically — running `aaa` is the caller's choice via `initial_commands` or a later command; analysis coverage is whatever commands ran. Commands and loaded plugins can execute foreign code, mutate files, access the network, and read files outside the selected artifact; identities and contents of those external inputs are not bound to Evidence. In a shared MCP server, starting this session retires any active binary-analysis session; after session effects have settled, call open_binary before further analysis. The session lives in this REA MCP process and is not tied to an inferior or TTY.",
     inputSchema: z.strictObject({
       path: z.string().min(1),
+      project_path: projectPath
+        .optional()
+        .describe(
+          "Load this local binary .rprj file onto the selected original artifact before initial_commands run. The project is loaded with radare2 project sandboxing.",
+        ),
       command_timeout_ms: commandTimeoutMs,
       initial_commands: z
         .array(
@@ -103,6 +112,35 @@ export const RADARE2_SESSION_TOOL_CONTRACTS = [
     ],
   },
   {
+    name: "save_radare2_project",
+    ...toolContractMetadata(
+      "save_radare2_project",
+      toolEffects({ writesFilesystem: true, idempotent: false }),
+    ),
+    kind: "native-provider",
+    description:
+      "Save the current analysis from a ready radare2 session to a native binary .rprj project. The destination must be new. Start another session on the same artifact with project_path to restore the saved state.",
+    inputSchema: z.strictObject({
+      session_id: sessionId,
+      path: projectPath,
+      command_timeout_ms: commandTimeoutMs,
+    }),
+    outputSchema: z.strictObject({
+      path: z.string(),
+      resolved_path: z.string(),
+      format: z.literal("rprj"),
+    }),
+    examples: [
+      {
+        title: "Save a radare2 analysis project",
+        input: {
+          session_id: "00000000-4000-4000-8000-000000000001",
+          path: "/tmp/analysis.rprj",
+        },
+      },
+    ],
+  },
+  {
     name: "radare2_session_status",
     ...toolContractMetadata(
       "radare2_session_status",
@@ -117,6 +155,7 @@ export const RADARE2_SESSION_TOOL_CONTRACTS = [
       state: z.enum(["ready", "closed"]),
       caller_selected_path: z.string(),
       resolved_path: z.string(),
+      loaded_project_path: z.string().optional(),
       recent_output: z.array(z.string()),
       recent_stderr: z.string(),
       output_invalid_utf8: z.boolean(),
