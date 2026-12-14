@@ -709,7 +709,7 @@ images, type, method and member names, string literals, index ranges, header
 sections and SHA-256. With `--binary PATH` it also reads the matching
 `GameAssembly.dylib`, `GameAssembly.dll` or `libil2cpp.so` (never runs it) and
 links each method to its code address; `--generic-instances` adds generic
-method instances and `--ghidra-seeds PATH` then writes Ghidra function seeds. It does not decrypt metadata. MCP defaults to compact counts
+method instances. It does not decrypt metadata. MCP defaults to compact counts
 with retained Evidence; query indexed rows with filters, batch indices and
 selected fields. The CLI defaults to complete Evidence;
 `--detail summary --evidence_output FILE` exports the full result to a new file
@@ -1087,9 +1087,7 @@ not accepted by `doctor --provider`. See
 The session reports work still in progress through `analysis_activity`.
 A client timeout can end its wait while the provider continues analyzing.
 `cleanup_incomplete` identifies resources whose shutdown or removal could not
-be verified. See [MCP contracts](../reference/mcp-contracts.md) for session lifecycle and
-[Ghidra first-query deadlines](../reference/mcp-contracts.md#ghidra-first-query-deadlines-and-recovery)
-for import, client timeouts and recovery.
+be verified. See [MCP contracts](../reference/mcp-contracts.md) for session lifecycle and recovery.
 
 One-shot binary analysis validates the selected operation's input before creating
 a provider session, opening the target, or replaying a snapshot. Invalid selectors
@@ -1104,8 +1102,7 @@ follow the error's remediation. [Same-session cleanup retry](../reference/mcp-co
 reuse and `update_analysis_settings` apply to a live MCP connection.
 For one-shot commands, `details.limit` reports `scope: "rea-invocation"` and
 `applies_at: "next_invocation"`; set the named `environment` (or the per-call
-`parameter`) for a new invocation and rerun. For example, a Ghidra decompile
-deadline names `REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS`.
+`parameter`) for a new invocation and rerun.
 
 If one-shot analysis fails and closing its session also fails, the original
 error details remain inline and `details.cleanup_error` describes the later
@@ -1153,30 +1150,6 @@ related questions must still belong to the saved target. If those dependencies
 cannot be retained, the entire history is excluded instead of reverting the
 question to an earlier revision or disposition.
 
-```bash
-r2rea analyze /absolute/path/to/program --provider ghidra --snapshot /absolute/path/to/analysis/program.json
-# Repeat the same query to reuse its saved result.
-r2rea analyze /absolute/path/to/program --provider ghidra --snapshot /absolute/path/to/analysis/program.json
-```
-
-An exact CLI cache hit is normally read before starting a provider process.
-It returns the saved Evidence record itself, with the same `evidence_id` as the
-record in the snapshot's `evidence_bundle`.
-With Ghidra, every one-shot read-only query (for example `decompile`, `search`,
-`xrefs` and `procedure-references`) is retained for its
-single selected Program, even without an explicit document selector. Old
-snapshots that contain only the Evidence need one new query to add that replay
-entry. This does not retain every body from `decompile-all` or make a persistent
-session's implicit document replayable. `xrefs` with a symbol name resolves the
-name through the provider first, so pass the address to replay without starting
-it.
-
-A provider that declares its results live, such as radare2, is
-observed again on every call. With `--snapshot`, such a result carries the
-limitation `Not saved for snapshot replay: <provider> declares this result
-live ...`; the snapshot still records its Evidence.
-On Windows, Ghidra first admits the selected source through its native snapshot
-owner, so replay can start that provider.
 In MCP, `open_binary` accepts `snapshot_path` to import a snapshot atomically
 for its matching target; an MCP provider may still start before returning a
 cached result. `close_binary` accepts `snapshot_path` and optional
@@ -1248,8 +1221,7 @@ checks its binding to the target, provider and profile.
 ## Import, export and compare Evidence
 
 Evidence `provider` identifies the producer of the observation. Optional
-`provider_selection` records the captured selection of a fresh Hopper, Ghidra,
-or radare2 execution, including candidate availability, target support, and
+`provider_selection` records the captured selection of a fresh radare2 execution, including candidate availability, target support, and
 rejection codes. The execution must match the selected native provider and its
 known profile facts. Unknown version or profile facts remain unknown.
 

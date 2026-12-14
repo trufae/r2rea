@@ -16,9 +16,9 @@ dated December 14, 2026.
 The main differences are visible in day-to-day use.
 
 - **One native engine.** R2REA uses radare2 for native analysis and its
-  companion radiff2 for comparisons. It keeps local format readers and
-  evidence workflows. The CLI and MCP server no longer offer IDA, Ghidra,
-  Rizin, Cutter, Hopper or Kuna. There is no Binary Ninja integration.
+  companion tools rabin2 for file information and radiff2 for comparisons.
+  Local format readers and evidence workflows remain available. ADB and
+  Apktool are optional for Android device access and resource decoding.
 - **Less maintenance.** No mandatory Git hooks or exact Node.js version.
   Upstream automation is opt-in, and `npm test` runs a smaller radare2 suite.
   The package, executable, MCP registration, skill and configuration

@@ -45,31 +45,12 @@ security concern. Analysis engines themselves are executable software trusted
 with the host account's permissions; parsing an input in an external engine
 does not isolate that engine from the host.
 
-REA authenticates its managed Hopper and Ghidra bridges with per-session random
-capability tokens transferred through private session files, rather than
-process arguments or environment variables. POSIX uses current-user Unix
-sockets. Windows Ghidra uses authenticated loopback TCP and a private NTFS
-runtime whose DACL admits only the current user and SYSTEM. These controls
-protect the managed session boundary, not every external provider or debugger
-endpoint. See [Windows Ghidra transport and lifecycle](docs/providers/windows-ghidra-p0.md#private-runtime-transport-and-lifecycle).
-
-Provider ownership and mutation rules remain specific to each workflow:
-
-- Ghidra's working projects are temporary and owned by REA. Opt-in
-  [checkpoints](docs/getting-started/installation.md#automatically-checkpoint-an-owned-ghidra-program)
-  retain REA-owned Program state. A
-  [caller-selected existing project](docs/getting-started/installation.md#reuse-an-existing-ghidra-project)
-  is fingerprinted and copied into an owned runtime for read-only processing;
-  Ghidra does not open or save the original database through that workflow.
-- [IDA analysis](docs/providers/ida-provider.md) is read-only. An attached GUI
-  database is never saved or closed by REA; owned headless sessions have a
-  separate lifecycle.
 - Cleanup must stay within resources REA owns. Failed or unverified cleanup
   can retain a workspace or session for retry; closing a session
   does not imply that every investigation artifact has been erased.
 
 `rea setup` shows planned configuration and installation changes and requires
-approval before applying them. Ghidra, Java and IDA are user-managed. Approved
+approval before applying them. Radare2 is user-managed. Approved
 Linux Hopper installation authenticates the package's detached PGP signature
 against the pinned publisher identity and checks the signed launcher against
 the selected release's digest. The release feed's display version is separate
@@ -118,7 +99,7 @@ If you are unsure whether a boundary is affected, use the private channel below.
 ## Reporting a vulnerability
 
 Do not disclose vulnerabilities, proof-of-concept exploits, credentials,
-private binaries, Hopper documents, or private Ghidra projects in a public
+private binaries or analysis projects in a public
 issue.
 
 Use **Report a vulnerability** in the repository's **Security** tab as the preferred way to submit the report privately. If GitHub private reporting is unavailable to you, email [morluto@outlook.com](mailto:morluto@outlook.com). Do not open a public issue to request a private contact channel.
@@ -126,7 +107,7 @@ Use **Report a vulnerability** in the repository's **Security** tab as the prefe
 Include the affected REA version, operating system/distribution, selected
 provider and version, impact, reproduction conditions, and any suggested
 mitigation in the private report. Remove credentials, proprietary binaries,
-Hopper documents, Ghidra project contents, socket capability tokens, and
+analysis project contents, socket capability tokens, and
 unrelated local paths from logs or examples.
 
 The maintainer will acknowledge the report, assess its scope, and coordinate

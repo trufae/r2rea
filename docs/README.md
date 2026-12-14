@@ -206,11 +206,9 @@ or the connected MCP server's tool list for the current interface.
 - [Process capture](guides/runtime/process-capture.md)
 - [Frida instrumentation](guides/runtime/frida-instrumentation.md)
 
-## Upstream provider references
+## Native analysis references
 
-- [Headerless raw-binary analysis with Ghidra](providers/raw-binary.md)
-- [GameCube DOL analysis through Ghidra](ghidra-dol.md)
-- [PowerPC ELF analysis through Ghidra](ghidra-ppc.md)
+- [Raw images with radare2](providers/raw-binary.md)
 - [Reverse-engineering tool integrations](reverse-engineering-tools.md)
 
 ## Contracts and evidence

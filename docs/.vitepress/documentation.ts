@@ -541,12 +541,10 @@ export const documentationSections = [
     text: "Upstream provider references",
     items: [
       guideAtRoute(
-        "Headerless raw-binary analysis with Ghidra",
+        "Raw images with radare2",
         "/raw-binary",
         "providers/",
       ),
-      guideAtRoute("GameCube DOL analysis through Ghidra", "/ghidra-dol"),
-      guideAtRoute("PowerPC ELF analysis through Ghidra", "/ghidra-ppc"),
       guideAtRoute(
         "Reverse-engineering tool integrations",
         "/reverse-engineering-tools",

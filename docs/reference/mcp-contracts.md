@@ -11,8 +11,7 @@ Use this reference to call REA tools and interpret their replies on one MCP
 connection. Start with [tool results](#tool-results), [retained Evidence](#retained-application-evidence-inputs),
 and [session discovery](#identity-and-discovery). See [transports](#transports)
 for the opt-in HTTP listener, [cancellation](#progress-and-cancellation)
-for partial-result recovery and [first-query deadlines](#ghidra-first-query-deadlines-and-recovery)
-when a cold provider exceeds the client's wait.
+for partial-result recovery.
 The shared [caller-path](#caller-selected-paths) and
 [publication](#evidence-publication-and-source-recovery) fields also apply to CLI
 Evidence.
@@ -1547,7 +1546,7 @@ session. `open_binary` can switch back to executable analysis, and
 `close_binary` retires either session kind.
 
 Both open operations can retire the previous analysis provider. That cleanup
-can discard ephemeral Ghidra edits or save a configured checkpoint, so their
+can release unsaved session state, so their
 advertised effects include filesystem writes and possible data loss. The
 resource readers remain read-only within the selected bundle.
 
@@ -1931,56 +1930,6 @@ analysis of captured sources starts an owned worker and transfers source through
 private temporary files. Its network and session effects remain declared, and
 the worker does not execute the captured application code.
 
-## Static Ghidra bytes and source mappings
-
-`read_bytes` returns initialized analysis memory, including loader fixups, rather
-than live process memory. Check `returned_bytes` and `complete` before decoding:
-reads stop at unmapped or uninitialized bytes. Missing bytes are unknown; do not
-pad an incomplete read with zeros and treat the result as an observation.
-`length` is at most 2,605,056 bytes per call. MCP sends each byte as two hex
-characters in both `structuredContent` and the text block, so a full read fits
-the 10 MiB minimum MCP response with room for its Evidence envelope. Read a
-longer range as consecutive calls that start where the previous `returned_bytes`
-ended.
-
-`list_segments` reports memory-block initialization and address-space facts.
-`address_to_file_offset` maps one address through the provider's source-byte
-mapping. A successful start-address mapping does not establish that an entire
-range is contiguous in the original file, or that its bytes equal analysis
-memory after loader fixups. Uninitialized, missing, and ambiguous mappings fail
-explicitly; preserve the reported failure rather than guessing an offset.
-For Ghidra, such a well-formed address returns `invalid_request` whose message
-states the bridge's reason and whose remediation points to
-`inspect_native_load_image`. It carries no `inspect_input_contract` recovery.
-`details.issues[0].observed` keeps the caller's exact `address` and a
-`file_mapping` outcome: `unmapped` (outside every memory block),
-`uninitialized`, `absent` (no authoritative target-file source), `ambiguous`,
-or `unrepresentable` (beyond the exact JSON integer range). Initialization, not
-the loaded flag, decides whether source bytes can exist, so an initialized
-file-backed overlay still maps.
-
-`search_bytes` continuations reuse `cursor`. The bridge binds that cursor to
-the target, analysis profile (including a selected Ghidra project), pattern,
-mask, bounds, and document. A mismatch returns `invalid_request` attributed to
-`cursor`. The message names that binding and states that the one-way cursor
-does not identify which value differs. Select the original context or omit
-the cursor. The call still matches the input schema, so there is no
-`inspect_input_contract` recovery.
-`details.issues[0].observed.differing_component` is `unknown`, and `bound_to`
-lists the bound components.
-
-`search_instructions` continuations reuse `cursor` the same way. Its binding
-covers the target, analysis profile, query (`mnemonic`, `operand`, `scalar`,
-`scalar_mask`, `mode`, `case_sensitive`), scope (`procedure`, `start`, `end`),
-and document; `bound_to` lists `target`, `analysis_profile`, `query`, `scope`
-and `document`. Budget truncation is not an error.
-An empty query is refused as `invalid_request` before any provider call.
-
-For constructor-populated pointer or resource slots, a static zero is not proof
-of a later null value. Inspect the slot's `xrefs` and the writer's assembly or
-pseudocode, retaining uncertainty about execution order and runtime values.
-These operations inspect static evidence and do not execute the target.
-
 ## Editable analysis settings
 
 Agents can call `update_analysis_settings` to raise a curated admission,
@@ -1993,150 +1942,7 @@ precedence. Neither tool changes host deadlines or resolves retained cleanup.
 See [runtime settings and recovery](limits-and-recovery.md#runtime-settings-through-mcp)
 for inspection, reset and revision semantics and an ASAR retry example.
 
-Ghidra and Hopper startup updates apply to the next startup attempt without
-restarting REA. Ghidra decompile timeout updates apply on the existing Program.
 An operation already accepted retains its original budgets.
-
-## Ghidra first-query deadlines and recovery
-
-A successful MCP initialize handshake establishes the REA connection.
-`open_binary` then selects a target and provider binding; it does not establish
-that Ghidra has finished importing the target. The first Ghidra-backed query,
-such as `binary_overview`, starts the engine and waits for import, default
-auto-analysis, bridge connection, and health readiness before returning analysis.
-With `REA_GHIDRA_PROJECT_PATH`, shared CLI/MCP configuration instead selects an
-[existing project copy](../getting-started/installation.md#reuse-an-existing-ghidra-project), whose
-content fingerprint is committed into the profile. Import, auto-analysis and
-repair scripts are skipped; original analysis completeness/settings stay unknown,
-and bridge database edits are unavailable. The same startup/client deadlines
-still cover copy verification, engine launch and the authenticated handshake.
-
-These deadlines have different owners:
-
-| Deadline             | Owner and effect                                                                                                                                                                                                                                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MCP initialize       | The client bounds transport/REA connection startup, before any target query.                                                                                                                                                                                                                                        |
-| Hopper startup       | REA allows 120,000 ms by default; `REA_HOPPER_STARTUP_TIMEOUT_MS` accepts decimal integers from 1–2,147,483,647 ms. Invalid values fail configuration validation. Startup failure is reported by the first provider query.                                                                                          |
-| Ghidra startup       | REA allows 330,000 ms by default; `REA_GHIDRA_STARTUP_TIMEOUT_MS` accepts decimal integers from 1–2,147,483,647 ms. Invalid supplied values fail configuration validation. Startup failure is reported by the first provider query.                                                                                 |
-| Darwin swiftc helper | REA allows 120,000 ms by default for ownership-helper compilation; `REA_SWIFTC_COMPILE_TIMEOUT_MS` accepts decimal integers from 1–2,147,483,647 ms. Invalid values fail configuration validation. Set it in the environment that starts REA and restart REA; the next ownership-helper compile uses the new value. |
-| Individual tool call | The client bounds its wait, including cold engine startup. The pinned client SDK 2.3.1 defaults to 60,000 ms and can cancel earlier than REA's startup deadline.                                                                                                                                                    |
-
-For [Codex and Kimi registrations](../getting-started/client-configuration.md), setup supplies
-missing tool deadlines from the known provider allowance plus 120 seconds of
-operation headroom: 450 seconds with the default Ghidra allowance, or 2820
-seconds with `REA_GHIDRA_STARTUP_TIMEOUT_MS=2700000`. Positive caller-selected
-deadlines remain unchanged. Doctor reports an informational recommendation
-when a configured deadline is shorter than the known provider allowance.
-An explicit `REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS` is added to the Ghidra startup
-allowance as a single-decompile estimate. A multi-function call needs a client
-deadline covering every attempted decompile plus other work; the static
-registration value does not bound an arbitrary batch or `trace_native_values`
-traversal. Split batches, use `decompile_all` limit/resume, or reduce the trace
-`max_functions` to select work for the whole-call deadline. Existing caller
-deadlines remain unchanged.
-
-For an already connected client using the pinned SDK, request options are the
-**second** argument of `callTool`:
-
-```js
-const overview = await client.callTool(
-  { name: "binary_overview", arguments: {} },
-  {
-    timeout: 240000,
-    onprogress: ({ progress, total, message }) => {
-      console.error({ progress, total, message });
-    },
-  },
-);
-```
-
-The SDK's `onprogress` option supplies a progress token and handles matching
-notifications. A raw MCP client can instead send `_meta.progressToken` in the
-request and handle `notifications/progress`. Progress reports do not establish
-engine readiness or a percentage of Ghidra auto-analysis. A longer server
-startup allowance does not extend the client's deadline; progress also does not
-extend it unless the client explicitly implements that policy.
-
-While Ghidra startup is pending, REA sends a waiting notification every ten
-seconds when the request has a progress token. Its message gives elapsed waiting
-time; import, auto-analysis and bridge readiness may all still be pending.
-Waiting notifications stop when startup settles or the caller cancels. They do
-not measure engine work completed.
-
-The pinned SDK can reset the request's inactivity timeout on progress with
-`resetTimeoutOnProgress: true`. These options belong in the same second
-argument of `callTool`. Without that explicit client policy, the default
-60-second request deadline still expires despite waiting notifications.
-
-SDK 2.3.1 checks `maxTotalTimeout` when progress resets the timer; it does not
-schedule a separate absolute timer for that setting. A silent interval can
-therefore run beyond the declared total. For an absolute caller deadline,
-also pass `signal: AbortSignal.timeout(totalBudgetMs)`. If the caller already
-has a cancellation signal, preserve both with
-`AbortSignal.any([callerSignal, AbortSignal.timeout(totalBudgetMs)])`.
-`maxTotalTimeout` can still bound progress resets, and REA's provider startup
-deadline still applies. Choose the total budget for the expected workload;
-neither server configuration nor progress can override a remote caller's
-deadline.
-
-The 240-second setting is a measured example, not a universal timeout. Recorded
-on Ghidra 12.1.4 with native JDK 21 (no longer accepted); not yet re-run on
-12.2. A controlled Linux x64/WSL2 fixture took about 64 seconds for its first
-overview on a mounted NTFS installation, with two CPUs and a 512 MiB Java heap.
-Target size, storage, and analysis work can change that time.
-Configure the deadline in the caller's existing request settings; it is not a
-tool argument, setup grant, or server-side automatic extension. CLI analysis has
-no MCP client request deadline, but keeps the provider startup deadline and
-SIGINT cancellation.
-
-If the client timed out or cancelled during startup, the pending query may have
-been interrupted. Reissuing `open_binary` for the same active target can reuse
-the current client, so it is not a fresh-start recovery. On the same connection:
-
-1. Keep useful inline Evidence or use the retained investigation references;
-   export a bundle before ending the process to resume later. `binary_session` can show the selected binding and its
-   recorded state; target selection alone does not prove engine readiness.
-2. Call `close_binary` and check its result. It drains owned work, closes the
-   provider and engine replay state while preserving investigation Evidence and Unknown history. A `cleanup_incomplete` result
-   must be addressed according to its reported owned resources before retrying.
-3. Call `open_binary` with the same caller-selected path and
-   `provider_id: "ghidra"`, then retry the first query with an appropriate client
-   deadline. The connection and selected provider do not need to change.
-
-If REA's provider startup allowance also needs raising, set
-`ghidra.startup_timeout_ms` through `update_analysis_settings` before the next
-startup attempt. This needs no REA restart and does not change accepted work,
-clear cleanup blockers, or extend the client's deadline. Alternatively, change
-`REA_GHIDRA_STARTUP_TIMEOUT_MS` in REA's launch environment and restart the
-server, preserving Evidence and closing as above. Close/reopen on the same
-connection cannot apply a changed launch environment. See the
-[CLI retry example](../getting-started/installation.md#ghidra).
-
-This close/reopen flow was exercised on one real Linux stdio connection after a
-controlled startup timeout, followed by a successful overview and function
-analysis. Recorded on Ghidra 12.1.4 with JDK 21 (no longer accepted); not yet
-re-run on 12.2. A separate Windows x64 stdio run with Node 22.19.0 exercised the
-same connection and caller-selected native PE: the default
-60-second client request timed out, close succeeded, and reopening before a
-240-second request completed the cold overview in about 163 seconds. The next
-overview took about 19 ms. The cold and warm overviews reported two procedures
-and two segments; the input digest was unchanged and no owned runtime root or
-observed process-family member remained after final close. This was a small
-1,024-byte fixture, so the longer request setting remains an example, not a
-guarantee for larger targets. No macOS cold-start recovery was exercised.
-
-With a supplied progress token, that earlier Windows run received an operation-start
-notification before timeout and start/completion notifications for the
-successful retry, before startup waiting notifications were added. It received
-no intermediate import or auto-analysis progress.
-These operation markers do not measure analysis work completed or extend the
-client's deadline. Each new provider session still imports the target into a
-fresh temporary project.
-
-REA cleans only resources it owns and never switches to another provider
-automatically. A provider timeout, installation failure, or host permission
-denial needs its own reported recovery; increasing a client deadline alone does
-not fix those failures.
 
 ## Aggregate native context
 

@@ -72,7 +72,7 @@ the producer and affected consumers before deciding where to fix it.
   A faster run that skips a case or weakens its oracle is not an improvement.
 - For provider coverage, separate fake-producer, boundary, and actual-engine
   evidence. Inspect named skips and prerequisites; fixtures do not establish
-  real Ghidra, LLDB, browser, or other provider behavior.
+  real radare2, ADB, Apktool or other provider behavior.
 
 Classify findings as reproduced defects, supported costs, hypotheses, or
 unavailable evidence. Record the baseline command, observed output/exit status,

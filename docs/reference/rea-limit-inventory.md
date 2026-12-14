@@ -158,7 +158,7 @@ be an analysis setting. The check rejects a `per-call` registry entry.
 The same script reads every default, floor, and maximum in the three numeric
 tables above and compares them with `ANALYSIS_SETTINGS` or the owner constant
 the parser enforces. A mismatch names the limit and both values. A cell that
-is only `Number.MAX_SAFE_INTEGER` or `MAX_GHIDRA_DECOMPILE_TIMEOUT_SECONDS`
+is only `Number.MAX_SAFE_INTEGER`
 means that export. `unset` means the code default is null.
 
 ## Per-call request parameters and fixed ceilings

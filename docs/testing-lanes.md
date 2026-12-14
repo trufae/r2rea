@@ -17,173 +17,6 @@ commands. Check prerequisites before starting expensive work and name the
 missing command, target, and lane in any failure message. A lane must not imply
 that a host or target is covered when it was skipped.
 
-Ghidra lanes use the [supported Ghidra and JDK installation](getting-started/installation.md#ghidra).
-A lane that runs `analyzeHeadless` itself gives it a private home and Ghidra
-settings folder inside the lane's workspace, so the run leaves the analysis
-user's Ghidra settings unchanged.
-
-| Ghidra lane                                | Supported runner/target                                                                                                                                     | Additional local tools                                                |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `npm run verify:ghidra`                    | Linux x64/arm64 ELF or macOS x64/arm64 Mach-O                                                                                                               | Host C compiler, supported Ghidra and JDK                             |
-| `npm run verify:ghidra:project-coverage`   | POSIX host; selected-project call coverage, real MCP, retained Evidence and an unexecuted host fixture                                                      | Host C compiler, supported Ghidra and JDK                             |
-| `npm run verify:ghidra:seeds`              | POSIX; raw x86 fixture; seed ordering, BSS labels, analyzer readback, not-applicable and unknown analyzer names, analyzer sub-option readback and refusal   | supported Ghidra and JDK                                              |
-| `npm run verify:ghidra:swift`              | macOS x64/arm64 Mach-O                                                                                                                                      | Host Swift compiler, supported Ghidra and JDK                         |
-| `npm run verify:ghidra:universal`          | macOS x64/arm64; source-owned universal Mach-O; container Evidence identity and universal-file offsets through CLI and MCP                                  | Clang with both macOS architectures, supported Ghidra and JDK         |
-| `npm run verify:ghidra:riscv`              | Linux/macOS x64/arm64 host; source-owned RV32/RV64 double-float and RV32 ilp32 and ilp32f ELF through CLI and MCP                                           | RISC-V Clang, LLD, LLVM readelf and objdump, supported Ghidra and JDK |
-| `npm run verify:ghidra:thunk-calls`        | Linux ELF `-fPIC` shared library; callers and callees through PLT thunks via MCP and the CLI                                                                | C compiler, supported Ghidra and JDK                                  |
-| `npm run verify:ghidra:xtensa`             | Linux/macOS host; source-owned windowed Xtensa ELF written from annotated bytes; optional C fixture                                                         | GNU or LLVM readelf, supported Ghidra and JDK; optional Espressif GCC |
-| `npm run verify:ghidra:switch`             | Linux x64 ELF; GCC/Clang `-O2` and stripped switch fixtures; does not cover the Clang `-O0` non-zero-base defect                                            | GCC, Clang, GNU nm/objdump/strip, supported Ghidra and JDK            |
-| `npm run verify:ghidra:aarch64-jump-table` | Any supported Ghidra host; AArch64 ELF; signed/unsigned byte/halfword tables; `and #0xff` byte-offset table expected unrecovered on 12.2; host ARM64 Mach-O | Clang with AArch64 target support, supported Ghidra and JDK           |
-| `npm run verify:ghidra:cross-format`       | Any supported Ghidra host; also analyzes AArch64 ELF, x86-64 PE, and x86-64 Mach-O                                                                          | `clang`, LLD, and `lld-link` in addition to host-lane prerequisites   |
-| `npm run verify:ghidra:windows`            | Controlled Windows x64 with native x86-64 PE; `-- --x86` selects native x86 PE                                                                              | supported Ghidra and JDK, and the matching native artifact            |
-| `npm run verify:ghidra:dol`                | Any supported Ghidra host; source-owned PowerPC GameCube DOL fixture built from a linker script (never executed)                                            | Clang with PowerPC target, LLD, GNU readelf, supported Ghidra and JDK |
-| `npm run verify:ghidra:ppc64`              | Linux/macOS Ghidra host; source-owned ELFv2 PPC64 executables in both byte orders through CLI and MCP (never executed)                                      | Clang with PowerPC target, LLD, GNU readelf, supported Ghidra and JDK |
-
-The Xtensa lane writes its base fixture from annotated instruction bytes, so it
-needs no Xtensa compiler. It also opens copies with changed `.xtensa.info`
-declarations: a call0 copy opens with its limitation, and copies that declare
-absolute literals or unrecognized values, or have no section, are refused.
-`REA_XTENSA_CC` adds a C fixture built with Espressif's GCC.
-
-The optional Swift lane compiles a source-owned fixture and checks modern and
-provider-demangled procedure names through real stdio MCP, with and without the
-dSYM companion. It checks unfiltered, structs, and literal-name filters,
-same-address alias evidence, deduplication, and explicit unresolved categories.
-It does not add a Swift prerequisite to the host C fixture lane. It does not
-compile the AArch64 `and #0xff` byte-offset switch from Ghidra #10154.
-`npm run verify:ghidra:aarch64-jump-table` assembles that shape with 256
-readable table bytes and expects Ghidra 12.2 to leave that jump table
-unrecovered. A compare-bounded byte switch in the same object must recover.
-
-The host lane also verifies namespaced C++ ABI symbols and annotation identity.
-That facet requires Ghidra's matching `demangler_gnu_v2_41` native component in
-`GPL/DemanglerGnu/os/<platform>/` or `build/os/<platform>/`, in addition to the
-native decompiler. The namespace verifier reports missing or non-executable
-components before testing the fixture. REA does not build or install them.
-
-Windows native conformance runs with `npm run verify:windows-native` and does
-not require Ghidra or Java. It includes Job Object commit-limit controls (a
-limited child that reaches the limit, a control that does not, and invalid
-limit rejection). An optional independently compiled Windows fixture
-adds in-place reparse, breakaway, environment, and token observations.
-The separate `scripts/verify-windows-native-inspection.mjs` lane uses the
-`.cache/windows-native-inspection-fixture` artifact built on Linux with
-`node scripts/build-windows-native.mjs --inspection-fixture`. Its controlled
-first deletion failure checks retained NTFS/ReFS ownership across a same-volume
-rename, later-query handle-based recovery, successful-admission caching, and
-environment-teardown cleanup. It neither
-establishes the cause of the intermittent #1701 host failure nor replaces
-verification with the shipped production artifact.
-`npm run verify:ghidra:windows:package` additionally packs and installs REA into
-an isolated prefix and runs ordinary-user CLI/MCP operations against their
-canonical schemas. Run the controlled fixture generator before that lane, or
-supply an installed package root and an explicit fixture as arguments.
-The host-native Ghidra lane also verifies native value tracing through the
-production CLI and a separate stdio MCP process. It compares complete dependency
-graphs, validates Evidence and upstream/workflow profiles, checks capability
-discovery, and closes the MCP session. No provider or transport is mocked.
-It also validates every advertised input/output JSON Schema and the exercised
-MCP outputs, probes address spelling and name/address ambiguity, and checks
-direct versus targetless calls, byte-read completeness, invalid input diagnostics,
-CLI/MCP parity, atomic annotation rollback, refreshed inventories, unchanged
-executable bytes, and discarded edits after reopen. A deliberately long temporary
-path exercises private Unix socket allocation and cleanup, including cancellation
-after a real headless process launches. Native annotation probes reject NUL and
-unpaired Unicode surrogates without partial edits or a broken bridge, preserve
-supported Unicode and control text, and check lossless malformed-text diagnostics.
-Memory-to-file mapping is checked against original artifact bytes.
-The fixture also stores a pointer one byte past a function entry; exact
-xrefs, raw procedure references, and CLI/MCP dossiers must retain that data edge.
-A valid legacy snapshot reconstructs the former omitted edge under its older
-profile; CLI and MCP must reject that binding with a mismatch reason and
-recovery advice. The rejected open must preserve the active live session.
-Exact external entries must resolve while retaining an empty body; unknown
-external addresses remain unresolved and external annotations are rejected.
-An adversarial regex over a full 12 KB literal must report stack exhaustion as
-a resource constraint, preserve live annotations, and allow complete literal
-searches afterward; CLI and MCP must agree on both results and recovery advice.
-Real snapshot lifecycle checks retain edited API results as Evidence while
-rejecting immutable snapshot saves and imports before and after a repeated
-open of the same target. They verify unchanged live annotations and run identity,
-absent rejected output files, an unchanged source snapshot, and successful
-snapshot import/save after closing and recreating the database. The pristine
-snapshot is written by an independent real CLI session.
-They also start a real annotation and snapshot close concurrently: the edit
-must succeed, the snapshot must be rejected without creating a file, and the
-edited session must remain usable until explicitly closed.
-Source-admission probes change a caller-owned fixture after `open_binary` but
-before the first Ghidra query. They require an actionable `artifact_changed`
-error preserving both digests and the selected path, unchanged provider
-availability, failed-copy cleanup, and successful recovery after reopening.
-After import, deleting that source must preserve the captured database identity.
-Instruction inspection and containing-function lookup also agree across
-hexadecimal case, leading zeros, and encoded default address-space spellings.
-The same source-acquisition workflow exercises missing and directory-replaced
-inputs, plus real read-permission denial on a host that enforces it. Permission
-fixtures must probe the relevant read, write or search operation before relying
-on POSIX mode bits: a non-root Linux process may bypass DAC through capabilities.
-`requirePermissionDenial` reports an explicit skip when the host permits the
-probe; it restores the probe's permissions before skipping. Such a skip leaves
-real permission coverage unverified. Filesystem integration separately checks
-selected-platform routing and exclusive creation.
-Namespace annotation probes compile a separate host C fixture with C++ ABI
-symbols, avoiding a C++ runtime prerequisite. Real Ghidra demangling supplies
-duplicate leaf names in two top-level namespaces and a nested namespace. The
-workflow verifies leaf and qualified renames, repeated reuse of fully qualified
-readback, lookup by the returned name, literal namespace-like leaf names,
-rejection of empty qualified leaf names without changing comments, CLI
-behavior, and independent CLI/MCP database ownership.
-Large-result probes compile initialized host-native data sized from the pinned
-MCP SDK receive budget. Real byte reads, annotation edits and function dossiers
-exceed that budget while preserving the connection and active analysis run.
-Successful-result and oversized-error delivery constraints must identify their
-successfully retained Evidence records;
-export must recover every source byte, complete annotation and original error
-diagnostic, with CLI parity
-and an unchanged executable. Formatter integration separately checks unacknowledged Evidence recording.
-Long ordinary procedure names and encoded address-space selectors must produce
-normal validation errors without exhausting Java's regex stack or losing the
-private bridge connection. Each rejection is followed by a real provider lookup;
-address-like literal names still resolve exactly after annotation.
-Malformed annotation readback, memory completeness, and inventory data remain separate
-SDK/provider integration cases; success from a real
-provider cannot establish rejection of a contradictory provider response.
-
-The Linux switch lane checks dense, sparse-with-holes, shared-body, nonzero,
-negative, and nonexact JSON integer labels plus a comparison-only control.
-Independent source labels, ELF file bytes, table slots, and bounds branches
-define expected case/default destinations. Production CLI and MCP must agree;
-debug labels must retain their signed values. For stripped negative fixtures,
-the independently checked 32-bit dispatch permits equivalent unsigned labels
-only alongside the reported low-confidence `undefined4` parameter; original
-source signedness remains unknown and the ABI residual must remain visible.
-unsafe labels remain unresolved and every recovered destination is retained.
-The compiler oracle also injects malformed records to check that its assertions
-reject missing/default-confused labels, wrong destinations, and numeric guesses.
-It also invokes the actual bridge methods on detached Ghidra model objects to
-check ambiguous dispatches, signed literals, precision bounds, shared targets,
-and conflicting labels. This reflection fixture depends on the pinned Ghidra
-model and does not claim a compiler produced those synthetic graph shapes.
-Pass `--entrypoint /path/to/installed/rea-agents/scripts/rea.mjs` directly to
-`scripts/verify-real-ghidra-switch.mjs` to verify an installed package through
-the same compiler oracles and CLI/MCP checks.
-
-The cross-format Ghidra lane also analyzes an optimized AArch64 ELF switch
-fixture. It checks the recovered case values against the source cases and
-requires unresolved table bounds or case mappings to remain visible as
-residual unknowns.
-
-`npm run verify:inspector` requires the supported Node.js runtime and installed
-REA dependencies. CI runs it on Linux and macOS x64/arm64 and Windows x64. It starts owned loopback
-Node Inspector fixtures and verifies discovery and passive observation through
-the CLI and stdio MCP, including special filenames, unresolved discovery
-locations, and independently resolved loaded scripts. Double-quote filenames
-are tested on POSIX only because Windows does not support them.
-
-Node Inspector verification does not establish Electron GUI or other engine
-behavior. Browser and Inspector share CDP transport/value and file-location
-helpers; their producer workflows remain distinct.
-
 ## Apktool resource decoding
 
 `npm run verify:apktool -- --apk PATH` exercises both Apktool operations
@@ -259,208 +92,6 @@ the `unknown` role with the file-name basis, verified with
 the same device. See [ADB device analysis](guides/android/adb-device-analysis.md) for
 boundaries and budgets.
 
-## Optional NativeAOT Ghidra analysis
-
-The source parser lane is independent of the optional annotation JAR. Its
-synthetic RTR 9.1 PE golden checks captured-byte digest admission, rehydration
-into an immutable parser overlay, MethodTable/slot relationships, and frozen
-literal extraction; provider tests exercise `inspect_native_load_image` and
-address-based `inspect_native_data_type` with the database result still
-unavailable. These tests do not establish Windows Ghidra host behavior.
-
-This lane is separate from the default native lane. `build:fixtures:nativeaot`
-requires an existing .NET SDK 8.0.416, the platform NativeAOT compiler/linker and
-runtime pack 8.0.22. It builds benign sources into ignored `_reference/` and
-records independent symbol/directory/SHA oracles; it never executes the target.
-Linux also builds stripped, ordinary-native and small malformed/ambiguous/layout
-negative inputs. The optional Windows fixture workflow builds a PE on a Windows
-runner; analyzing that PE on Linux does not verify a Windows Ghidra host.
-On a local Windows host, the .NET 8 ILCompiler finds the linker only through
-Visual Studio 2019 or 2022 (`vswhere -version [16,18)`). With only Visual
-Studio Build Tools 2026 installed, open its x64 Developer Command Prompt.
-In that same `cmd.exe` session, run `set IlcUseEnvironmentalTools=true` and
-then `npm run build:fixtures:nativeaot`. Running `vcvars64.bat` as a child of
-PowerShell does not preserve its environment in the parent PowerShell session.
-
-Build the clean pinned upstream adapter with `build:ghidra:nativeaot`, then set
-`REA_GHIDRA_NATIVEAOT_JAR`. Run `verify:ghidra:nativeaot -- symbols`, `-- stripped`,
-`-- ordinary`, `-- unsupported`, `-- malformed`, `-- ambiguous`, and
-`-- loader-failure`, and `-- default-native` separately. The loader-failure mode source-builds
-a deliberately failing JDK 21 initializer and checks the actual loader cause and
-cleanup. The default-native mode verifies ordinary analysis with the optional
-extension disabled.
-The real MCP lane checks source identity, inline format discovery, metadata
-relationships/slots against independent compiler symbols, frozen strings,
-pseudocode and owned cleanup. Set `REA_NATIVEAOT_PROOF_CLI=1` for one equivalent
-CLI type inspection; this costs an additional full import. Select an unpacked
-installed package with `REA_NATIVEAOT_PROOF_PACKAGE_ROOT`, a fixture directory
-with `REA_NATIVEAOT_PROOF_FIXTURE_ROOT`, and optional evidence capture directory
-with `REA_NATIVEAOT_PROOF_CAPTURE_DIR` (absolute paths).
-
-Keep builds/imports sequential on small hosts; scope `GHIDRA_HEADLESS_MAXMEM`
-(e.g. `768M`) to this command and use CPU affinity if needed. REA does not install
-or upgrade Java, Ghidra, .NET or native toolchains.
-
-## DOS Ghidra analysis
-
-`npm run verify:ghidra:dos` requires the [supported Ghidra and JDK installation](getting-started/installation.md#ghidra)
-on Linux x64, macOS x64/arm64, or Windows x64 P0. It generates a source-owned MZ fixture without
-a DOS emulator or compiler, then checks real 16-bit decoding, segment
-relocation, near/far calls, decompilation, disjoint function body ranges,
-stable CLI/MCP observations, unchanged source bytes, and owned process/project
-cleanup. Raw p-code address-space selector tokens are reported separately from
-the stable observation comparison. Linux x64, macOS arm64 and Windows x64 are
-verified; macOS x64 remains unverified. On Windows P0 the lane checks that
-annotation edits are refused instead of exercising them. This lane is separate from host-native and optional cross-format
-verification.
-
-`npm run verify:ghidra:com` uses a generated headerless fixture with no compiler,
-DOS emulator or game data. It exercises explicit admission, ComLoader import at
-`0000:0100` without a caller-supplied loader or base, the raw BinaryLoader
-fallback at `1000:0100` with its typed rejection, measured register context,
-whole-file byte readback, source offsets, the zero PSP placeholder and partial
-reads, actual decompilation, CLI/MCP parity and owned cleanup.
-Both segmented-address lanes reject oversized default, explicit-space and encoded-space
-coordinates through real reads, function queries and annotation attempts. Rejected
-annotations must preserve the live function dossier; CLI and MCP must report the
-truncation constraint, while leading-zero coordinates still resolve correctly.
-It has the same Ghidra/JDK prerequisites as the MZ lane. Neither lane claims DOS
-runtime or PC-98 device execution.
-
-`npm run verify:ghidra:6502` uses `ca65` and `ld65` to build the source-owned
-NMOS 6502 fixture from `tests/conformance/ghidra/6502.s` and `6502.cfg`. Set
-`REA_CA65` and `REA_LD65` for non-PATH installations (tested with cc65 `V2.19`).
-With the [supported Ghidra and JDK installation](getting-started/installation.md#ghidra),
-it verifies real CLI/stdio MCP mapping parity, exact source bytes, functions, a
-direct call reference, decompilation, 16-bit overflow rejection without
-replacing the active session, and runtime cleanup. Windows additionally requires the matching native addon;
-its verifier lineage remains explicitly unavailable outside the provider's
-retained Job Object, as in the other Windows lanes.
-
-`npm run verify:ghidra:m68k` needs no assembler: its 22-byte big-endian 68000
-fixture is source-owned annotated hex in the verifier, loaded at `0x1000`. On
-Linux or macOS it verifies the `68000:BE:32:default` BinaryLoader import, real
-CLI/stdio MCP load-image parity, exact source bytes, both functions, the
-`bsr.b` call reference, decompilation through address and file offset, rejection
-of a misaligned entry and of a mapping past `0xffffffff` without replacing the
-active session, and runtime cleanup. Windows Ghidra P0 does not admit m68k, so
-this is not a Windows lane. It passed on Ghidra 12.2 with JDK 25 on macOS
-arm64; Linux has not been exercised.
-The lane uses the [supported Ghidra and JDK installation](getting-started/installation.md#ghidra).
-
-`npm run verify:ghidra:raw` uses a generated ARM little-endian headerless image
-through the compiled CLI and stdio MCP server. With the
-[supported Ghidra and JDK installation](getting-started/installation.md#ghidra),
-it checks preparation and bridge startup, verified load mappings,
-instruction and byte readback, canonical-entry session reuse, replacement when
-the entry changes without `provider_id`, preservation of a session annotation
-and the target/provider receipt after a rejected open, unchanged source bytes,
-and owned cleanup. Six-byte x86 and x86_64 controls also verify supported compiler
-specifications, independent mappings, unchanged bytes, and decompilation of a
-known return value. On a disposable Ghidra project, MCP `search_bytes` also
-checks a manually created loaded `overlay_test` block: an unbounded search lists
-it in `skipped_overlays` and not in `skipped_not_loaded`, and bounds in that
-overlay space find the pattern. This lane does not build an overlapping-load ELF,
-does not call CLI `search-bytes`, and does not page an overlay search across a
-snapshot reopen. AArch64 remains covered by deterministic tests rather than this
-real-provider lane. See [raw binary analysis](providers/raw-binary.md).
-
-`npm run verify:ghidra:cortex-m` checks ARM M-profile raw images through the
-compiled CLI and stdio MCP server. It needs the supported Ghidra and JDK
-installation and LLVM with Thumb targets and the Cortex-M55 CPU (`clang` and `llvm-objdump`, or
-`REA_CLANG` and `REA_LLVM_OBJDUMP`). Its source-owned fixtures are:
-
-- a Cortex-M0 (`armv6-m`) image at bases `0x0` and `0x08000000`;
-- the same image after a 256-byte boot2-style header, opened with
-  `vector_table_address`;
-- a Thumb-2 image (`movw`, `movt`, `ldr.w`, `it`, `cbz`) opened as `armv7-m` at
-  `0x0` and as `armv7e-m` at `0x08000000`;
-- an `armv8-m.base` image with `movw`, `movt`, `cbz` and `udiv`;
-- an `armv8-m.main` image that sets `MSPLIM`;
-- an `armv8.1-m.main` (Cortex-M55) image at `0x0` with a `wls`/`le`
-  low-overhead loop around the MVE instructions `vldrw`, `vctp` and `vstrw`.
-  Ghidra 12.1.4 does not follow the loop's exits, so for this image the lane
-  requires the code after the loop to stay undisassembled, records both loop
-  branches' flow, and checks that the results report the limitation.
-
-LLVM assembles each fixture's annotated source to the same bytes and names each
-instruction, with `-mcpu=cortex-m55 -mfloat-abi=hard` for the MVE fixture;
-Ghidra must decode the same mnemonics in Thumb state. The lane
-also checks:
-
-- the Reset-derived entry, and that it is the only entry Ghidra reports;
-- the `segments` load image and its `TMode` check;
-- decompilation of the Cortex-M0 image;
-- refusal of an odd entry with its code address, while the session is kept;
-- CLI/MCP parity and unchanged legacy identity;
-- snapshot reuse across base spellings, and refusal across variants;
-- unchanged source bytes and owned cleanup.
-
-It does not execute target code, model peripherals, or qualify Windows.
-
-`npm run verify:ghidra:loader-relocation` runs
-`tests/conformance/ghidra/ReaLoaderRelocationProbe.java` inside a real Linux
-Ghidra ELF import. The source-owned PIE fixture reads a `const` object from a
-provider library, which the linker copies into `.data.rel.ro` with a copy
-relocation that Ghidra imports as unapplied, the shape of #4177. It also reads
-an initial-exec TLS variable from the provider, whose unapplied
-`R_X86_64_TPOFF64` slot sits in the same read-only `.got` as the applied GOT
-entries. The probe requires those relocations and the reader's read reference,
-a non-writable file-backed block, and the bridge's limitation and volatile
-marking of each unapplied destination's data item. Source `FileBytes` and
-block permissions must be unchanged. The GOT block and its applied entries
-must stay non-volatile, and a full-RELRO `-fno-plt` GOT caller must decompile
-identically before and after protection. Observed on 12.1.4; unverified on
-12.2: Ghidra shows this x86-64 read by name without protection. The report
-records whether the baseline folded the file-backed zero and compares before
-and after only when it did. The decompiler effect on the original MIPS case
-was observed on the reporter's binary, not in this lane. The lane never
-executes the fixture and needs the [supported Ghidra and JDK installation](getting-started/installation.md#ghidra)
-with the native decompiler and a Linux C compiler. The
-change-selected [Ghidra bridge CI lane](https://github.com/morluto/rea/blob/main/.github/workflows/ghidra-bridge-sources.yml)
-runs it with its checksum-verified Ghidra distribution. Read-only sessions
-(Windows P0 and caller-owned existing projects) record the same limitation but
-mark nothing volatile; no real-provider lane covers them.
-
-`npm run verify:ghidra:address-context` runs on Linux with a caller-installed
-Ghidra, full JDK, and an x86-64 ELF GCC toolchain (`CC` selects another compatible
-compiler). It builds
-`tests/conformance/c/pie-address-context.c` as a PIE ELF without executing it.
-The compiled CLI and real stdio MCP workflow must expose the measured image
-base, retain segment address spaces, agree on the overview, resolve explicit and
-numeric file offsets, and reject unmapped analysis addresses with actionable
-guidance. It checks the reverse `address-to-file-offset` mapping, file-coordinate
-Evidence locations, and the suggested CLI search and load-image commands.
-The verifier compares mapped bytes with the source file and checks source
-identity, session preservation after failed lookup, owned runtime cleanup, and
-verified empty process lineage. This lane does not establish Windows or macOS
-real-provider coverage.
-
-For source-identity boundaries that a normal single-file import cannot create,
-`tests/conformance/ghidra/ReaFileOffsetSourceProbe.java` exercises the production
-bridge against real Ghidra `FileBytes`. It rejects auxiliary and partial sources,
-keeps distinct outcome codes for uninitialized and unmapped addresses, checks
-the original target's round trip, and retains ambiguity when duplicate target
-bytes have distinct loaded mappings. Injected decompiler failures and
-cancellation verify that completed source/function resolution facts and backend
-failure codes survive; these injections do not establish natural engine failures.
-On Windows, after creating the
-source-owned PE fixture, run from the repository root:
-
-```powershell
-node scripts/create-ghidra-windows-fixture.mjs
-$proofRoot = Join-Path $env:TEMP 'rea-file-offset-source-proof'
-New-Item -ItemType Directory -Path $proofRoot -Force | Out-Null
-Copy-Item bridge/ghidra/ReaGhidraBridge.java, bridge/ghidra/ReaGhidraExtensions.java, tests/conformance/ghidra/ReaFileOffsetSourceProbe.java -Destination $proofRoot
-& "$env:GHIDRA_INSTALL_DIR/support/analyzeHeadless.bat" $proofRoot source-proof -import "$PWD/build/fixtures/rea-ghidra-windows.exe" -scriptPath $proofRoot -postScript ReaFileOffsetSourceProbe.java -deleteProject
-```
-
-Require the `REA_FILE_OFFSET_SOURCE_OK` marker and no script errors; Ghidra may
-exit successfully even when a post-script fails. The probe edits only its
-temporary analysis database and does not execute the fixture. This producer
-regression supplements public CLI/MCP coverage and does not establish Linux
-host behavior or native process-supervision controls.
-
 ## Apple Interface Builder archives
 
 `npm run verify:interface-builder` compiles the source-owned AppKit XIB into a
@@ -513,25 +144,7 @@ allowed. These tests use synthetic producers. The separate real TShark or
 sigrok verifier establishes the actual-tool observation. Edits to verifier entrypoints run only by manual, licensed or self-hosted
 workflows run static checks and the Linux suite. Website changes run website
 checks. Provider workflow changes validate the workflow and run that provider's
-verifier. Changes under `bridge/ghidra/` also select the `ghidra_bridge` lane,
-which compiles the packaged bridge sources against the jars pinned for the
-[supported Ghidra release](getting-started/installation.md#ghidra) with
-`npm run verify:ghidra:bridge-sources`. That compile step never
-launches Ghidra or imports a target, so a missing import fails the PR instead
-of every Ghidra session. The launcher, compiler and package checks share named required source
-roles. The manifest must match the complete Java cohort, so deleting a helper
-or adding an unregistered dependency cannot silently change the shipped set.
-The preflight reuses the provider's Java Properties parser with the pinned Node
-toolchain's native type stripping, without an npm install or runtime build.
-The shared release policy owns the verified version and JDK major. CI checks
-the archive pin before downloading and verifies the extracted SDK version;
-changes to these source owners also select the compile lane. After compiling,
-the lane launches headless Ghidra on source-owned instruction bytes with
-`-noanalysis`. The ARM/Thumb probe sets each instruction's mode explicitly and
-checks the bridge's decoder-context readback. The decode probes check that
-`ARM:LE:32:Cortex`, `ARM:LE:32:v8-m` and `Xtensa:LE:32:default` decode their
-bytes from each language's default context. The bytes are never executed, and
-edits to those probe scripts also select the lane.
+verifier.
 Manual-provider/Android workflow changes run workflow validation only.
 The four-version SQLite compatibility matrix has its own `sqlite` scope for
 SQLite implementation, contracts, CLI/MCP registration, fixtures, and shared
@@ -788,7 +401,7 @@ as a prerequisite: a delayed build can delay provider admission. Compare queue
 and execution times before claiming an end-to-end speedup.
 
 These native baseline checks complement the Linux source-test shards and the
-separate Apple-artifact and real-provider lanes. Actual Hopper, Ghidra, IDA,
+separate Apple-artifact and real-provider lanes. Actual Hopper, IDA,
 browser and managed-tool claims require their corresponding verification lanes.
 Runner labels follow the [GitHub hosted-runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
 
@@ -872,9 +485,7 @@ fixture's Unblob extractor. The provider also accepts other 3.1.x and
 26.6.x builds and reports them as unverified; this lane proves the audited
 releases. It verifies CLI/MCP parity, selected ranges,
 unknown chunks, depth limits and extracted child digests. The optional
-`REA_FIRMWARE_VERIFY_EXT4=1` lane requires existing mke2fs/debugfs; the separate
-`REA_FIRMWARE_VERIFY_GHIDRA=1` lane checks a selected host ELF through real Ghidra.
-Neither optional toolchain is a base-lane prerequisite. See
+`REA_FIRMWARE_VERIFY_EXT4=1` lane requires existing mke2fs/debugfs. See
 [firmware analysis](guides/firmware/firmware-analysis.md) for limits and unverified formats.
 
 `npm run verify:esp-images` requires a Clang with the RISC-V target and
@@ -933,7 +544,7 @@ source-map point tracing through CLI and stdio MCP. It requires absolute
 `REA_BROWSER_EXECUTABLE` and `REA_WEB_SOURCE_MAP_COMPILER` pointing to esbuild
 0.25.10's `lib/main.js` in a caller-owned isolated installation. Preflight reports
 missing prerequisites for this lane. The compiler is used only to generate the
-source-owned fixture. No Hopper, Ghidra or application dependency installation
+source-owned fixture. No Hopper or application dependency installation
 is required.
 
 ```bash

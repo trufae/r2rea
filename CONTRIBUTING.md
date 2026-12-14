@@ -240,7 +240,7 @@ Checks that remain unavailable on FreeBSD without separate native binaries:
   macOS, and Windows binaries only).
 
 This path covers source builds and CLI/MCP startup only; FreeBSD provider
-support (such as Ghidra and Java process ownership) is tracked separately.
+support (such as radare2 process ownership) is tracked separately.
 
 ## Documentation website
 

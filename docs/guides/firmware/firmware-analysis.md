@@ -334,7 +334,7 @@ Select a verified native child for the existing tools:
   "name": "open_binary",
   "arguments": {
     "path": "/path/from/extraction/usr/bin/program",
-    "provider_id": "ghidra"
+    "provider_id": "radare2"
   }
 }
 ```
@@ -429,8 +429,6 @@ Additional lanes are explicit, so the base lane stays small:
 REA_FIRMWARE_VERIFY_EXT4=1 npm run fixtures:firmware
 REA_FIRMWARE_VERIFY_EXT4=1 npm run verify:firmware
 
-# Existing Ghidra 12.x (>=12.2) and its declared JDK required.
-REA_FIRMWARE_VERIFY_GHIDRA=1 npm run verify:firmware
 ```
 
 `REA_FIRMWARE_MKE2FS_COMMAND` selects the optional ext4 fixture producer.

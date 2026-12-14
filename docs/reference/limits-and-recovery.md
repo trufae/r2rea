@@ -40,9 +40,7 @@ Where a setting supports an explicit per-call argument, precedence is:
 
 An invalid launch value does not fall through to the built-in default. Preserve
 omitted caller arguments in Evidence: resolving an internal default must not
-rewrite the request as though the caller supplied it. `null` is the explicit
-unbounded value for `ghidra.decompile_timeout_seconds`; it is not a substitute
-for an unknown or omitted value elsewhere.
+rewrite the request as though the caller supplied it.
 
 A write does not extend active work, relaunch a provider, clear retained
 cleanup, or invalidate successful Evidence.
@@ -53,22 +51,6 @@ expanded paths and entries that exceed this separate budget. The listing bound
 uses exact safe-integer byte accounting; the host heap and transport constraints
 remain independent. A lower runtime value is enforced on the next listing even
 when the archive header was already examined.
-
-Ghidra value-flow controls default to 3,000 operations, 64 inputs per operation,
-and 12,000 edges. They accept positive Java integer counts and use the respective
-`REA_GHIDRA_VALUE_FLOW_MAX_OPERATIONS`,
-`REA_GHIDRA_VALUE_FLOW_MAX_INPUTS_PER_OPERATION`, and
-`REA_GHIDRA_VALUE_FLOW_MAX_EDGES` launch seeds. Truncation names the exhausted
-control. Completed Evidence remains accessible, but a new function dossier is
-observed with the accepted controls instead of replaying an earlier projection.
-
-The native decompiler payload control is separate from those projections and
-from decompile time. Its launch seed is
-`REA_GHIDRA_DECOMPILE_MAX_PAYLOAD_MIB`. Accepted explicit values are 1..2047 MiB:
-the supported Ghidra implementation shifts that value into a signed integer byte
-capacity. Omission or runtime `null` keeps the provider's own default; REA does
-not guess that default from a different provider version. Changing payload
-options takes effect before the next native decompile.
 
 ### Per-call resource policies and selection
 
@@ -387,7 +369,7 @@ reported value is active in this process. `update_mode: "restart"` means
 `update_analysis_settings` does not change it. `update_mode: "parameter"` means
 the budget is adjustable through a per-call argument; `source` identifies where
 the reported value came from. A producer keeps guidance that holds only while its caller retains the
-session, such as "the Ghidra session remains usable" or a same-session runtime
+session, such as a same-session runtime
 update, in `continuingCallerGuidance`; the shared presentation adds it only for
 a continuing caller. The producer's own message and remediation must stay true
 after the session is released. A composed error records each embedded child
@@ -397,8 +379,7 @@ the final projection selects the caller's form. Failures retained inside
 Evidence keep the continuing form, so CLI and MCP Evidence stay identical.
 
 Cache policy is part of enforcement. Successful reusable analysis can survive
-a budget update. Transient Ghidra decompile failures remain uncached so a raised
-deadline can recover on the same Program. Admission checks still apply to reused
+a budget update. Retry failed decompiles with the updated deadline. Admission checks still apply to reused
 data: lowering an ASAR limit must reject a cached oversized header. Neither
 raising a limit nor clearing a transient analysis failure authorizes skipping
 cleanup or changing the identity of the provider session.
@@ -843,15 +824,14 @@ Runtime checks cover atomic validation, stale writes, reset, runtime isolation,
 accepted-operation snapshots, and explicit argument precedence. Public MCP
 acceptance must reject an oversized ASAR, raise admission, and successfully
 retry the same complete archive on the same connection. Lowering admission must
-also refuse previously cached headers. The real Ghidra timeout verifier checks
-recovery after a live update without replacing its session. Also cover invalid
+also refuse previously cached headers. Also cover invalid
 provider-local launch configuration, repair/reset availability, default and
 custom composition paths, and preservation of structured limits through error
 copies. Gates used to overlap work and updates need bounded acknowledgements
 and release/join in `finally`.
 
 The [verification report](../verification/runtime-analysis-settings.md) separates
-public MCP checks, simulated provider coverage, real Ghidra execution, and
+public MCP checks, simulated provider coverage, real provider execution, and
 measured task costs. It does not establish real-provider behavior for every
 editable setting or active worker telemetry.
 

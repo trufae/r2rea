@@ -5,8 +5,7 @@ Unity IL2CPP `global-metadata.dat` file and returns its assembly images, type
 definitions, methods and named members with their owners, plus managed string
 literals, by stable index, namespace, range and count,
 with the header sections and serialized index widths. It reads the file without
-running it and requires no Unity installation, IL2CPP binary, active target,
-Hopper, Ghidra or IDA.
+running it and requires no Unity installation, IL2CPP binary or active target.
 
 Metadata versions 24, 27, 29, 31 and 39 are supported. For example, Unity 2019.4.41f2
 wrote version 24, 2020.3.49f1 version 27, 2022.3.30f1
@@ -317,8 +316,7 @@ The result adds:
   unresolved, or dyld will bind a Mach-O slot. The raw word in a dyld-bound
   slot is not treated as the resolved address.
   `address` and `rva` are `null` unless `state` is `code`. The summary counts
-  each state in `counts.method_address_states`. Ghidra seeds are written only
-  for `code` rows.
+  each state in `counts.method_address_states`.
 
 - `return_types`, `field_types` and `parameter_types`: one row per method,
   field and parameter index with `type`, the index into the binary's
@@ -540,31 +538,6 @@ Native address queries batch exact 64-bit hexadecimal `addresses` and `states` (
 }
 ```
 
-## Ghidra function names
-
-The CLI can turn a linked report into a
-[`REA_GHIDRA_SEED_FILE`](getting-started/installation.md) so Ghidra names every IL2CPP method
-before auto-analysis:
-
-```bash
-rea inspect-il2cpp-metadata global-metadata.dat --binary libil2cpp.so \
-  --ghidra-seeds il2cpp-seeds.tsv --json > /dev/null
-export REA_GHIDRA_SEED_FILE="$PWD/il2cpp-seeds.tsv"
-```
-
-Each linked method becomes one `function` seed named `Namespace.Type$$Method`
-(nested types joined with `.`, whitespace replaced by `_`), the Il2CppDumper
-convention. Seeds are at `seed-base + rva`. The default base is where Ghidra's
-loaders place the binary: `0x100000` for an ELF linked at 0, and the link base
-for Mach-O and PE; `--seed-base 0x...` overrides it for a different import. When
-identical code folding gives several methods one address, the first method names
-the function and a `# folded <address> <kept> also <names>` comment line after
-the seeds lists the others, so the kept name is visibly one of several. With
-`--generic-instances`, linked generic instances are seeded after the method
-definitions under their Il2CppDumper-style names; an instance sharing an
-address with a definition or another instance is folded the same way. Ghidra still names a seeded function that is a thunk after its
-target. The file is atomically published with exclusive creation; an existing destination is never replaced. Failed staging retains its cleanup owner for retry. Source digest and link/seed-base comments make the mapping inspectable. Unknown slots are skipped separately from observed no-body slots. `--seed-base` requires `--ghidra-seeds`; overflowing rebased addresses and names/outputs beyond the existing Ghidra protocol limits (2,000 name characters, 32 MiB file, 1,000,000 entries) are refused before publication. The CLI and reusable service use one formatter and owned output workflow; ordinary MCP inspection remains read-only.
-
 ## Failures
 
 A file whose magic is not `0xFAB11BAF` fails as an unsupported target with
@@ -632,9 +605,6 @@ report limit can still require the summary and paging path.
   CodeRegistration.
 - Full method signatures beyond the rendered field, parameter and return type
   names, and type names for metadata version 27.
-- Running Ghidra or another disassembler. `--ghidra-seeds` only writes a seed
-  file for [`REA_GHIDRA_SEED_FILE`](getting-started/installation.md); use the
-  [native workflow](guides/native/native-investigation.md) for native code.
 - Metadata versions other than 24, 27, 29, 31 and 39. Version 108 is limited
   to the partial header and bounded string observation above; its type, method,
   literal and binary layouts are not decoded.

@@ -1,7 +1,7 @@
 # Windows native controls
 
 REA ships one Windows x64 Node-API 8 addon. Users do not compile it or install
-another runtime. Ghidra and a full JDK remain bring-your-own prerequisites.
+another runtime.
 The addon uses Windows 10+ APIs. Its filesystem ownership controls admit fixed local NTFS/ReFS volumes only.
 
 The package owns the artifact path. The loader checks the package version,
@@ -203,7 +203,6 @@ requested and final handle coordinates rather than treating them as one identity
 
 ```powershell
 npm run verify:windows-native
-npm run verify:ghidra:windows
 ```
 
 An unpublished runtime retains its directory and parent handles if validation,
@@ -256,8 +255,7 @@ fixture on the other admitted volume, the verifier also proves that snapshot
 source and destination identities remain distinct. The lane skips these
 additional observations when the executable is absent, so both Windows workflows cross-build it in the same
 MinGW job that builds their artifact and pass it: the capability and package
-lane in `.github/workflows/ci.yml`, and the real Ghidra proof run in
-`.github/workflows/real-ghidra-windows.yml`. Build it locally with any Windows
+lane in `.github/workflows/ci.yml`. Build it locally with any Windows
 C++ compiler, or the same way they do, and pass its path:
 
 ```powershell
