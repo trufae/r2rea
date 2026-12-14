@@ -254,7 +254,6 @@ const retainedViewProjectors: {
   inventory_managed_features: projectManagedFeatureInventoryView,
   inspect_oci_image_layout: projectOciImageLayoutView,
   frida_session_status: projectFridaSessionStatusView,
-  gdb_console: projectCommandObservationView,
   inspect_with_radare2: projectCommandObservationView,
   inspect_go_binary: projectGoBinaryView,
   inspect_rust_binary: projectRustBinaryView,

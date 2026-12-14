@@ -8,7 +8,6 @@
   "src/browser/WebSourceMapFetcher.ts": 2,
   "src/domain/explicitSensitiveFailure.ts": 1,
   "src/evm/EvmoleInterfaceProvider.ts": 3,
-  "src/gdb/GdbSessionManager.ts": 2,
   "src/hopper/BridgeLauncher.ts": 2,
   "src/hopper/HopperImageCopy.ts": 1,
   "src/javascript/sourceMaps/SourceMapCommand.ts": 4,

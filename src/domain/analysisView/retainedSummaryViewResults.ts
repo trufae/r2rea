@@ -39,7 +39,6 @@ import { featureTraceSummaryViewResultSchema } from "./summarySchemas/featureTra
 import { firmwareMmioSummaryViewResultSchema } from "./summarySchemas/firmwareMmioSummarySchema.js";
 import { firmwareVectorTableSummaryViewResultSchema } from "./summarySchemas/firmwareVectorTableSummarySchema.js";
 import { fridaSessionStatusSummaryViewResultSchema } from "./summarySchemas/fridaSessionStatusSummarySchema.js";
-import { gdbCommandSummaryViewResultSchema } from "./summarySchemas/gdbCommandSummarySchema.js";
 import { goBinarySummaryViewResultSchema } from "./summarySchemas/goBinarySummarySchema.js";
 import { gpuCodeObjectsSummaryViewResultSchema } from "./summarySchemas/gpuCodeObjectsSummarySchemas.js";
 import { il2cppMetadataSummaryViewResultSchema } from "./summarySchemas/il2cppMetadataSummarySchema.js";
@@ -130,7 +129,6 @@ const retainedSummaryViewResultSchemas = {
   inspect_pe_resources: peResourcesSummaryViewResultSchema,
   inspect_elf_dependencies: elfDependenciesSummaryViewResultSchema,
   inspect_byte_entropy: byteEntropySummaryViewResultSchema,
-  gdb_console: gdbCommandSummaryViewResultSchema,
   inspect_with_radare2: radare2InspectionSummaryViewResultSchema,
   frida_session_status: fridaSessionStatusSummaryViewResultSchema,
   inspect_go_binary: goBinarySummaryViewResultSchema,

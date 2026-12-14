@@ -37,7 +37,7 @@ const MIGRATED_PROVIDER_ROOTS = new Set([
   "javascript",
 ]);
 const CENTRALIZED_CONSTRUCTOR_OWNER =
-  /^src\/(?:frida\/FridaInstrumentationManager|gdb\/GdbSessionManager)\.(?:js|ts)$/u;
+  /^src\/frida\/FridaInstrumentationManager\.(?:js|ts)$/u;
 const repositoryPath = (root, path) =>
   relative(root, path).replaceAll("\\", "/");
 

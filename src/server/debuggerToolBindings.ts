@@ -10,14 +10,11 @@ import {
 import { analysisErrorWithCleanupDependencies } from "../domain/analysisErrorCleanup.js";
 import { AnalysisOutputError } from "../domain/analysisErrorCore.js";
 import {
-  GDB_SESSION_TOOLS,
   RADARE2_SESSION_TOOLS,
   unknownDebuggerSessionError,
 } from "../domain/debuggerSessionErrors.js";
 import type { Evidence } from "../domain/evidence.js";
-import { ownedJsonValueSchema, type JsonValue } from "../domain/jsonValue.js";
-import { err, ok, type Result } from "../domain/result.js";
-import type { GdbSessionManager } from "../gdb/GdbSessionManager.js";
+import { err, ok } from "../domain/result.js";
 import type { Radare2SessionManager } from "../radare2/Radare2SessionManager.js";
 import type { ContractToolBindings } from "./contractToolBindings.js";
 import type { ExternalMutationAdmission } from "./externalMutationAdmission.js";
@@ -27,15 +24,6 @@ import { jsonValueResult } from "./jsonValueResult.js";
 export interface Radare2SessionToolOptions {
   readonly manager: Pick<
     Radare2SessionManager,
-    "start" | "execute" | "status" | "close" | "retryCleanupFailures"
-  >;
-  readonly session: ExternalMutationAdmission | undefined;
-}
-
-/** GDB sessions a manager owns and the session their commands may change. */
-export interface GdbToolOptions {
-  readonly manager: Pick<
-    GdbSessionManager,
     "start" | "execute" | "status" | "close" | "retryCleanupFailures"
   >;
   readonly session: ExternalMutationAdmission | undefined;
@@ -175,65 +163,6 @@ export const bindRadare2Tools = ({
     },
   };
 };
-
-/** Bind GDB session lifecycle and external-mutation console tools. */
-export const bindGdbTools = ({
-  manager,
-  session,
-}: GdbToolOptions): ContractToolBindings => ({
-  start_gdb_session: {
-    admission: "sdk",
-    value: (input, { signal }) =>
-      manager.start(signal, {
-        ...(input.inferior_tty === undefined
-          ? {}
-          : { inferiorTty: input.inferior_tty }),
-        ...(input.executable === undefined
-          ? {}
-          : { executable: input.executable }),
-      }),
-  },
-  gdb_console: {
-    admission: "sdk",
-    session,
-    mutation: {
-      kind: "evidence",
-      detail: "delivery",
-      retryCleanup: () => manager.retryCleanupFailures(),
-      run: async (input, signal) => {
-        const executed = await manager.execute(
-          input.session_id,
-          input.command,
-          signal,
-        );
-        return executed.ok ? ok(executed.value.evidence) : executed;
-      },
-    },
-  },
-  gdb_session_status: {
-    admission: "sdk",
-    value: async (input) => {
-      const status = manager.status(input.session_id);
-      return status === undefined
-        ? err(
-            unknownDebuggerSessionError(
-              GDB_SESSION_TOOLS,
-              "gdb_session_status",
-            ),
-          )
-        : ok({ ...status, recent_mi_records: [...status.recent_mi_records] });
-    },
-  },
-  close_gdb_session: {
-    admission: "sdk",
-    session,
-    mutation: {
-      kind: "owned-cleanup",
-      resource: (input) => input.session_id,
-      run: (input) => manager.close(input.session_id),
-    },
-  },
-});
 
 /** Bind Frida dynamic instrumentation tools outside session analysis admission. */
 export const bindFridaTools = (

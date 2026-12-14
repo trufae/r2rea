@@ -1,9 +1,5 @@
 import { z } from "zod";
-import {
-  commandObservationSchema,
-  gdbCommandResultSchema,
-  isGdbStreamRecord,
-} from "../commandObservation.js";
+import { commandObservationSchema } from "../commandObservation.js";
 import { digestSchema } from "../digests.js";
 import { providerSchema, evidenceSubjectTarget } from "../evidence.js";
 import { analysisInputErrorFromIssues } from "../inputIssueProjection.js";
@@ -26,35 +22,12 @@ import {
   invalidAnalysisView,
 } from "./analysisViewErrors.js";
 import { createAnalysisViewResultReader } from "./analysisViewParent.js";
-import { isRecord } from "../../kernel/isRecord.js";
 
 export const commandSummaryContext = {
   source_provider: providerSchema.nullable(),
   source_analysis_profile_digest: digestSchema.nullable(),
   source_parameters: jsonValueSchema,
 };
-
-/**
- * Keep every ordered result, asynchronous and unrecognized record. Stream
- * records carry the console, target and log text, which the summary reports
- * only by size; the retained parent keeps them.
- */
-export const gdbCommandSummarySchema = gdbCommandResultSchema
-  .omit({ console: true, target: true, log: true })
-  .extend({
-    records: z
-      .array(z.string())
-      .describe(
-        "Ordered MI records other than console, target and log stream records.",
-      ),
-    available_counts: z.strictObject({
-      records: z.number().int().nonnegative(),
-      stream_records: z.number().int().nonnegative(),
-      console_utf16_units: z.number().int().nonnegative(),
-      target_utf16_units: z.number().int().nonnegative(),
-      log_utf16_units: z.number().int().nonnegative(),
-    }),
-  });
 
 /**
  * Keep every completion fact and replace the opaque output text with its
@@ -70,9 +43,6 @@ export const radare2InspectionCommandSummarySchema = commandObservationSchema
     }),
   });
 
-const readGdbCommandResult = createAnalysisViewResultReader(
-  gdbCommandResultSchema,
-);
 const readCommandObservation = createAnalysisViewResultReader(
   commandObservationSchema,
 );
@@ -85,10 +55,7 @@ export const projectCommandObservationView = (
   const view = ownedView<SummaryAnalysisView>(admitted, "summary");
   if (view === undefined)
     return invalidAnalysisView("Command observations support summary views.");
-  if (
-    parent.operation !== "gdb_console" &&
-    parent.operation !== "inspect_with_radare2"
-  )
+  if (parent.operation !== "inspect_with_radare2")
     return invalidAnalysisViewOperation(
       "Unsupported command-observation operation.",
     );
@@ -134,43 +101,6 @@ export const projectCommandObservationView = (
       "unknowns",
     ),
   };
-  if (parent.operation === "gdb_console") {
-    const parsed = readGdbCommandResult(parent);
-    if (!parsed.ok) return parsed;
-    const selection = parameters.data;
-    if (
-      isRecord(selection) &&
-      typeof selection.command === "string" &&
-      selection.command !== parsed.value.command
-    )
-      return err(
-        analysisViewInputError([
-          {
-            path: ["source", "parameters", "command"],
-            reason: "invalid_value",
-            message:
-              "The captured command conflicts with its source parameters.",
-          },
-        ]),
-      );
-    const { console, target, log, records, ...facts } = parsed.value;
-    const retained = records.filter((record) => !isGdbStreamRecord(record));
-    return ok({
-      ...shared,
-      parent_operation: "gdb_console" as const,
-      summary: {
-        ...facts,
-        records: retained,
-        available_counts: {
-          records: records.length,
-          stream_records: records.length - retained.length,
-          console_utf16_units: console.length,
-          target_utf16_units: target.length,
-          log_utf16_units: log.length,
-        },
-      },
-    });
-  }
   const parsed = readCommandObservation(parent);
   if (!parsed.ok) return parsed;
   const report = parsed.value;

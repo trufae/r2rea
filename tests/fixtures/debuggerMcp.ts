@@ -2,10 +2,7 @@ import type { EvidenceLookup } from "../../src/application/EvidenceInputResolver
 import { silentLogger } from "../../src/logger.js";
 import { EvidenceMcpServer } from "../../src/server/EvidenceMcpServer.js";
 import type { ExternalMutationAdmission } from "../../src/server/externalMutationAdmission.js";
-import type {
-  GdbToolOptions,
-  Radare2SessionToolOptions,
-} from "../../src/server/debuggerToolBindings.js";
+import type { Radare2SessionToolOptions } from "../../src/server/debuggerToolBindings.js";
 import {
   registerServiceTools,
   type ToolServices,
@@ -50,12 +47,3 @@ export const radare2McpServer = (
   ledger: DebuggerMcpLedger = {},
 ): EvidenceMcpServer =>
   debuggerMcpServer(name, { radare2: { manager, session } }, ledger);
-
-/** An MCP server binding only the GDB session tools over `manager`. */
-export const gdbMcpServer = (
-  name: string,
-  manager: GdbToolOptions["manager"],
-  session?: ExternalMutationAdmission,
-  ledger: DebuggerMcpLedger = {},
-): EvidenceMcpServer =>
-  debuggerMcpServer(name, { gdb: { manager, session } }, ledger);

@@ -29,22 +29,6 @@ export interface NumericLimitRegistryEntry {
 
 export const NUMERIC_LIMIT_REGISTRY = [
   {
-    name: "REA_DEBUGGER_MAX_PENDING_COMMANDS",
-    update_mode: "restart",
-    policy: "restart-only",
-    read: "startup",
-    reason:
-      "Caps the pending-command queue created with the debugger session manager. It is pool capacity for that manager, not a budget checked independently on each command.",
-  },
-  {
-    name: "REA_DEBUGGER_MAX_SESSIONS",
-    update_mode: "restart",
-    policy: "restart-only",
-    read: "startup",
-    reason:
-      "Caps how many debugger sessions the session manager created at startup will admit. Changing the pool size of a manager that already exists requires a new REA process.",
-  },
-  {
     name: "REA_JADX_ACTIVE_PROCESSOR_COUNT",
     update_mode: "restart",
     policy: "restart-only",

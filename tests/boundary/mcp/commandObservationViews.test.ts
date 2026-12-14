@@ -1,10 +1,8 @@
 import { z } from "zod";
-import { unknownTarget } from "../../../src/domain/targetIdentity.js";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import pino from "pino";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { EvidenceMcpServer } from "../../../src/server/EvidenceMcpServer.js";
-import type { GdbToolOptions } from "../../../src/server/debuggerToolBindings.js";
 import { registerServiceTools } from "../../../src/server/serviceToolBindings.js";
 import { createToolResultDelivery } from "../../../src/server/toolResult.js";
 import {
@@ -18,42 +16,6 @@ import { TestReverseEngineeringService } from "../../support/reverseEngineeringS
 import { ownedOutput } from "../../support/reverseEngineeringCompositionFixtures.js";
 import { advertisedMcpToolSchemas } from "../../fixtures/advertisedMcpTool.js";
 import { createMcpSchemaValidation } from "../../fixtures/mcpSchemaValidation.js";
-import { callOk } from "../../support/mcp/toolResult.js";
-
-const sessionId = "00000000-0000-4000-8000-000000000001";
-const capture = {
-  command: "show architecture",
-  mi: "7^done",
-  records: [
-    '~"architecture\\n"',
-    '=thread-created,id="1"',
-    "unrecognized 🧪 record",
-    "7^done",
-  ],
-  console: '~"architecture\\n"',
-  target: "",
-  log: "",
-  process_exit_observed: false,
-  process_exit_code: null,
-  process_exit_signal: null,
-  output_truncated: true,
-  output_invalid_utf8: true as const,
-  completion_status: "unknown" as const,
-};
-const gdbEvidence = (
-  parameters = { session_id: sessionId, command: capture.command },
-) =>
-  createEvidence(
-    unknownTarget("not-observed"),
-    { id: "gdb", name: "GDB", version: null },
-    {
-      operation: "gdb_console",
-      parameters,
-      result: capture,
-      rawResult: capture,
-      limitations: ["Capture is partial."],
-    },
-  );
 
 const connect = async (retain = true) => {
   const ledger = new Map<string, Evidence>();
@@ -69,19 +31,8 @@ const connect = async (retain = true) => {
     retain ? record : undefined,
     delivery,
   );
-  const execute = vi.fn(async () =>
-    ok({ result: capture, evidence: gdbEvidence() }),
-  );
-  const manager: GdbToolOptions["manager"] = {
-    start: async () =>
-      ok({ session_id: sessionId, mi_version: "mi3" as const }),
-    execute,
-    status: () => undefined,
-    close: async () => ok({ target_state: "none_observed" as const }),
-    retryCleanupFailures: async () => ok(null),
-  };
   const run = vi.fn(async () =>
-    ownedOutput("BFD advertised targets\n", "diagnostic\n"),
+    ownedOutput("Available architectures\n", "diagnostic\n"),
   );
   const service = new TestReverseEngineeringService({ runOwned: run });
   const logger = pino({ enabled: false });
@@ -89,7 +40,6 @@ const connect = async (retain = true) => {
     server,
     {
       analysisView: {},
-      gdb: { manager, session: undefined },
       reverseEngineering: { service, session: undefined },
     },
     {
@@ -110,77 +60,10 @@ const connect = async (retain = true) => {
   const [ct, st] = InMemoryTransport.createLinkedPair();
   await server.connect(st);
   await client.connect(ct);
-  return { client, ledger, execute, run };
+  return { client, ledger, run };
 };
 
-it("delivers ordered GDB records once and queries their retained parent after close through advertised SDK schemas", async () => {
-  const { client, ledger } = await connect();
-  const schemas = await advertisedMcpToolSchemas(client, "gdb_console");
-  const viewSchemas = await advertisedMcpToolSchemas(
-    client,
-    "inspect_analysis_view",
-  );
-  const input = { session_id: sessionId, command: capture.command };
-  const full = await client.callTool(
-    { name: "gdb_console", arguments: input },
-    { toolDefinition: schemas.toolDefinition },
-  );
-  const summary = await client.callTool(
-    { name: "gdb_console", arguments: { ...input, detail: "summary" } },
-    { toolDefinition: schemas.toolDefinition },
-  );
-  for (const reply of [full, summary]) {
-    expect(reply.isError).not.toBe(true);
-  }
-  expect(parseEvidence(full.structuredContent)).toEqual(gdbEvidence());
-  const selected = parseEvidence(summary.structuredContent);
-  expect(selected.raw_result).toBeNull();
-  expect(selected.subject.identity.kind).toBe("unknown");
-  expect(selected.normalized_result).toMatchObject({
-    parent_evidence_id: gdbEvidence().evidence_id,
-    artifact: null,
-    source_provider: gdbEvidence().provider,
-    source_parameters: gdbEvidence().parameters,
-    summary: {
-      // The console stream record is reported by size; asynchronous,
-      // unrecognized and result records keep their order.
-      records: ['=thread-created,id="1"', "unrecognized 🧪 record", "7^done"],
-      mi: capture.mi,
-      completion_status: "unknown",
-      output_truncated: true,
-      output_invalid_utf8: true,
-      process_exit_code: null,
-      available_counts: {
-        records: 4,
-        stream_records: 1,
-        console_utf16_units: capture.console.length,
-        target_utf16_units: 0,
-        log_utf16_units: 0,
-      },
-    },
-  });
-  expect(selected.normalized_result).not.toHaveProperty("summary.console");
-  expect(selected.normalized_result).not.toHaveProperty("summary.target");
-  expect(selected.normalized_result).not.toHaveProperty("summary.log");
-  await callOk(client, "close_gdb_session", { session_id: sessionId });
-  const queried = await client.callTool(
-    {
-      name: "inspect_analysis_view",
-      arguments: {
-        source: {
-          kind: "retained-evidence",
-          evidence_id: gdbEvidence().evidence_id,
-        },
-        view: { kind: "summary" },
-      },
-    },
-    { toolDefinition: viewSchemas.toolDefinition },
-  );
-  expect(parseEvidence(queried.structuredContent)).toEqual(selected);
-  expect(ledger.get(gdbEvidence().evidence_id)).toEqual(gdbEvidence());
-});
-
-it("keeps pathless objdump observations subjectless and preserves the default complete capture", async () => {
+it("keeps pathless radare2 observations subjectless and preserves the default complete capture", async () => {
   const { client, ledger } = await connect();
   const schemas = await advertisedMcpToolSchemas(
     client,
@@ -227,61 +110,20 @@ it("keeps pathless objdump observations subjectless and preserves the default co
   expect(ledger.get(parent.evidence_id)).toEqual(parent);
 });
 
-it("rejects summary without retention before executing either native command", async () => {
-  const { client, execute, run } = await connect(false);
+it("rejects summary without retention before executing the radare2 command", async () => {
+  const { client, run } = await connect(false);
   for (const input of [
-    {
-      name: "gdb_console",
-      arguments: {
-        session_id: sessionId,
-        command: capture.command,
-        detail: "summary",
-      },
-    },
     {
       name: "inspect_with_radare2",
       arguments: { operation: "architectures", detail: "summary" },
     },
   ])
     expect((await client.callTool(input)).isError).toBe(true);
-  expect(execute).not.toHaveBeenCalled();
   expect(run).not.toHaveBeenCalled();
 });
 
-it("rejects malformed historical GDB facts and conflicting source commands", async () => {
-  const source = gdbEvidence({
-    session_id: sessionId,
-    command: "a different command",
-  });
-  expect(
-    (
-      await inspectAnalysisView({
-        source: { kind: "inline", evidence: source },
-        view: { kind: "summary" },
-      })
-    ).ok,
-  ).toBe(false);
-  const malformed = createEvidence(
-    unknownTarget("not-observed"),
-    source.provider,
-    {
-      operation: "gdb_console",
-      parameters: {},
-      result: { ...capture, records: [123] },
-    },
-  );
-  expect(
-    (
-      await inspectAnalysisView({
-        source: { kind: "inline", evidence: malformed },
-        view: { kind: "summary" },
-      })
-    ).ok,
-  ).toBe(false);
-});
-
 it.each([true, false, null])(
-  "summarizes opaque objdump capture by its size and keeps unknown/change facts (%s)",
+  "summarizes opaque radare2 capture by its size and keeps unknown/change facts (%s)",
   async (changed) => {
     const report = {
       // A whole-binary disassembly can be megabytes; its summary reports only
@@ -303,7 +145,7 @@ it.each([true, false, null])(
         format: "elf",
         architecture: "x86_64",
       },
-      { id: "gnu.objdump", name: "GNU objdump", version: null },
+      { id: "gnu.radare2", name: "GNU radare2", version: null },
       {
         operation: "inspect_with_radare2",
         parameters: { path: "/artifacts/input", operation: "symbols" },

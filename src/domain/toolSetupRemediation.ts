@@ -16,7 +16,6 @@ export const EXTERNAL_TOOL_ABOUT = {
     "REA resolves JavaScript modules in a Chromium-based browser such as Google Chrome; setting one up installs that browser.",
   docker:
     "Docker runs programs in isolated containers, and REA builds each desktop environment inside one; setting it up installs Docker Engine.",
-  gdb: "GDB is the GNU debugger, an open-source tool for inspecting programs and crash dumps; setting it up installs GDB.",
   ghidra:
     "Ghidra is an open-source reverse-engineering tool that turns compiled programs into readable code; setting it up installs Java and Ghidra.",
   hopper:

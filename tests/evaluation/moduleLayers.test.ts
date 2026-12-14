@@ -72,29 +72,29 @@ describe("top-level module layers", () => {
 
   it("separates growth from shrinkage", () => {
     const baseline = {
-      upward: { "native -> application": 2, "gdb -> application": 1 },
-      cycles: ["application <-> native", "application <-> gdb"],
+      upward: { "native -> application": 2, "radare2 -> application": 1 },
+      cycles: ["application <-> native", "application <-> radare2"],
     };
     const grown = compareLayerBaseline(
       {
         undeclared: [],
-        upward: { "native -> application": 3, "rizin -> application": 1 },
-        cycles: ["application <-> native", "application <-> rizin"],
+        upward: { "native -> application": 3, "frida -> application": 1 },
+        cycles: ["application <-> native", "application <-> frida"],
         crossProvider: { "gpu -> native": 2 },
         entry: {},
       },
-      { ...baseline, entry: { "composition -> ghidra": 1 } },
+      { ...baseline, entry: { "composition -> radare2": 1 } },
     );
     expect(grown.failures).toEqual([
       "upward import native -> application: 3 imports, baseline 2",
-      "upward import rizin -> application: 1 imports, baseline 0",
+      "upward import frida -> application: 1 imports, baseline 0",
       "cross-provider import gpu -> native: 2 imports, baseline 0",
-      "mutual import not in baseline: application <-> rizin",
+      "mutual import not in baseline: application <-> frida",
     ]);
     expect(grown.lowerable).toEqual([
-      "upward import gdb -> application: 0, baseline 1",
-      "import past the entry file composition -> ghidra: 0, baseline 1",
-      "recorded mutual import no longer present: application <-> gdb",
+      "upward import radare2 -> application: 0, baseline 1",
+      "import past the entry file composition -> radare2: 0, baseline 1",
+      "recorded mutual import no longer present: application <-> radare2",
     ]);
   });
 
@@ -105,26 +105,26 @@ describe("top-level module layers", () => {
           undeclared: [],
           upward: {
             "native -> application": 1,
-            "gdb -> application": 3,
-            "rizin -> application": 1,
+            "radare2 -> application": 3,
+            "frida -> application": 1,
           },
-          cycles: ["application <-> native", "application <-> rizin"],
+          cycles: ["application <-> native", "application <-> frida"],
           crossProvider: { "gpu -> native": 1, "go -> native": 4 },
           entry: {},
         },
         {
           crossProvider: { "gpu -> native": 3 },
-          entry: { "composition -> ghidra": 2 },
+          entry: { "composition -> radare2": 2 },
           upward: {
             "native -> application": 2,
-            "gdb -> application": 2,
-            "radare2 -> application": 1,
+            "radare2 -> application": 2,
+            "go -> application": 1,
           },
-          cycles: ["application <-> native", "application <-> gdb"],
+          cycles: ["application <-> native", "application <-> radare2"],
         },
       ),
     ).toEqual({
-      upward: { "native -> application": 1, "gdb -> application": 2 },
+      upward: { "native -> application": 1, "radare2 -> application": 2 },
       cycles: ["application <-> native"],
       crossProvider: { "gpu -> native": 1 },
       entry: {},
@@ -140,17 +140,17 @@ describe("provider boundaries", () => {
       edge("src/gpu/A.ts", "src/providers/Core.js"),
       edge("src/gpu/A.ts", "src/resources/index.js"),
       edge("src/gpu/A.ts", "src/gpu/C.js"),
-      edge("src/composition/D.ts", "src/ghidra/E.js"),
-      edge("src/composition/D.ts", "src/ghidra/GhidraDoctor.js"),
-      edge("src/composition/D.ts", "src/ghidra/index.js"),
-      edge("src/application/G.ts", "src/ghidra/GhidraProvider.js"),
-      edge("src/server/F.ts", "src/ghidra/E.js"),
-      edge("src/providers/Core.ts", "src/ghidra/E.js"),
-      edge("src/composition/D.test.ts", "src/ghidra/E.js"),
+      edge("src/composition/D.ts", "src/radare2/E.js"),
+      edge("src/composition/D.ts", "src/radare2/Radare2Doctor.js"),
+      edge("src/composition/D.ts", "src/radare2/index.js"),
+      edge("src/application/G.ts", "src/radare2/Radare2Provider.js"),
+      edge("src/server/F.ts", "src/radare2/E.js"),
+      edge("src/providers/Core.ts", "src/radare2/E.js"),
+      edge("src/composition/D.test.ts", "src/radare2/E.js"),
     ]);
     expect({ crossProvider, entry }).toEqual({
       crossProvider: { "gpu -> native": 2 },
-      entry: { "composition -> ghidra": 2, "server -> ghidra": 1 },
+      entry: { "composition -> radare2": 2, "server -> radare2": 1 },
     });
   });
 
@@ -199,10 +199,10 @@ describe("provider boundaries", () => {
     expect(UNIT_LAYERS.providers).toBe("providerCore");
     expect(
       layerGraphFacts([
-        edge("src/ghidra/A.ts", "src/providers/Core.js"),
-        edge("src/providers/Core.ts", "src/ghidra/A.js"),
+        edge("src/radare2/A.ts", "src/providers/Core.js"),
+        edge("src/providers/Core.ts", "src/radare2/A.js"),
       ]).upward,
-    ).toEqual({ "providers -> ghidra": 1 });
+    ).toEqual({ "providers -> radare2": 1 });
   });
 
   it("counts domain-to-platform imports without a local-path exception", () => {

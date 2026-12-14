@@ -195,11 +195,11 @@ export interface ProcessTargetIdentity {
   readonly executable_sha256: string | null;
 }
 
-/** Debugger sessions REA mints and can bind to a launch target. */
+/** Legacy imported Evidence retains its original session kind. */
 export const debuggerSessionKindSchema = z.enum(["rizin", "gdb"]);
 
 /**
- * A debugger session REA minted, bound to the target it launched: the launch
+ * A historical debugger session, bound to the target it launched: the launch
  * file hashed when the session started, or an explicit unknown when REA did
  * not observe it (an attach, or a launch file that could not be hashed).
  * Later debugger commands do not rebind the session.
@@ -214,7 +214,7 @@ export const sessionTargetIdentitySchema = z.strictObject({
   ]),
 });
 
-/** A debugger session REA minted, bound to the target it launched. */
+/** A historical debugger session, bound to the target it launched. */
 export interface SessionTargetIdentity {
   readonly kind: "session";
   readonly session_kind: z.infer<typeof debuggerSessionKindSchema>;

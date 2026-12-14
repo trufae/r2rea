@@ -1114,23 +1114,6 @@ For one-shot commands, `details.limit` reports `scope: "rea-invocation"` and
 `parameter`) for a new invocation and rerun. For example, a Ghidra decompile
 deadline names `REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS`.
 
-`r2rea debug-with-gdb` and `r2rea debug-with-rizin` hold their debugger only for the
-command's own process. GDB's optional `--executable ./program` hashes and loads
-that initial file before running the caller's console command, without starting
-the inferior automatically. The Evidence target retains this initial file
-selection; later console loads do not rebind it. Without the option, the session
-target remains unknown. `--inferior-tty` still selects the durable output terminal.
-
-If cleanup cannot confirm the debugger stopped, they print
-`cleanup_incomplete` and exit nonzero without stopping it. `remediation.action`
-names the process, as does `retained_debugger_pids` in `details.diagnostics`, or
-in `details.diagnostics.cleanup_error.details.diagnostics` when the command also
-failed or was interrupted. Exiting closes the debugger's command and output pipes.
-REA does not establish what the debugger or its target does next, so check that
-process. An MCP server that shuts down likewise exits with status 1 instead of
-waiting on a debugger it could not stop. It names the process on stderr and as
-`retained_debugger_pids` in its error log.
-
 If one-shot analysis fails and closing its session also fails, the original
 error details remain inline and `details.cleanup_error` describes the later
 close failure. Each diagnostic retains its own reported resources; the later

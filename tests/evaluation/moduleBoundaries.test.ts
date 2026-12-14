@@ -66,7 +66,7 @@ describe("binary production construction ownership", () => {
 });
 
 describe("live capability constructor ownership", () => {
-  it.each(["frida/FridaInstrumentationManager.js", "gdb/GdbSessionManager.js"])(
+  it.each(["frida/FridaInstrumentationManager.js"])(
     "keeps %s values in composition while accepting injected type ports",
     (owner) => {
       const source = `import { Constructor as Alias } from "../${owner}";`;

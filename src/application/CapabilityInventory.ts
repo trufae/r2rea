@@ -705,11 +705,6 @@ const HOST_FEATURES: Readonly<
     }
   >
 > = {
-  persistentDebugger: {
-    enabled: () => true,
-    remediation:
-      "Run persistent debugger sessions on Linux with /proc descriptor readback.",
-  },
   javascriptRecovery: {
     enabled: (policy) => policy.javascriptRecoveryEnabled,
     remediation: toolSetupRemediation(

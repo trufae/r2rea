@@ -689,17 +689,6 @@ checkCounted(
   [],
 );
 
-// GDB MI result records have one parser, src/gdb/GdbMiRecord.ts, which
-// returns typed records and typed failures. A regex over `\^done` accepts a
-// malformed record by its prefix.
-checkCounted(
-  "GDB MI result record regex (use parseGdbMiResultRecord or parseGdbMiDoneRecord from src/gdb/GdbMiRecord)",
-  "gdb-mi-record-regex",
-  files,
-  /\\\^\(?(?:\?:)?(?:done|running|connected|error|exit)\b/gu,
-  ["src/gdb/GdbMiRecord.ts"],
-);
-
 // src/cli owns option and command spellings; cli-text-guard.mjs states the
 // rule and its written exemptions (host-only commands, CLI-only files).
 checkCounted(

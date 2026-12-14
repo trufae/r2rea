@@ -52,7 +52,6 @@ import { OFFICIAL_TOOL_CONTRACTS } from "./officialToolContracts.js";
 import { ENHANCED_TOOL_CONTRACTS } from "./enhancedToolContracts.js";
 import { SESSION_TOOL_CONTRACTS } from "./sessionToolContracts.js";
 import { REVERSE_ENGINEERING_TOOL_CONTRACTS } from "./reverseEngineeringToolContracts.js";
-import { GDB_TOOL_CONTRACTS } from "./gdbToolContracts.js";
 import { RADARE2_SESSION_TOOL_CONTRACTS } from "./radare2SessionToolContracts.js";
 import { FRIDA_TOOL_CONTRACTS } from "./fridaToolContracts.js";
 import { ENVIRONMENT_TOOL_CONTRACTS } from "./environmentToolContracts.js";
@@ -119,7 +118,6 @@ const CATALOG_CONTRACT_GROUPS = {
   JAVASCRIPT_RECOVERY_TOOL_CONTRACTS,
   SESSION_TOOL_CONTRACTS,
   REVERSE_ENGINEERING_TOOL_CONTRACTS,
-  GDB_TOOL_CONTRACTS,
   RADARE2_SESSION_TOOL_CONTRACTS,
   FRIDA_TOOL_CONTRACTS,
 } as const;

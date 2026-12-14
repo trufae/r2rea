@@ -81,7 +81,6 @@ import {
 } from "../firmware/FirmwareProviderIdentities.js";
 import { FLUTTER_PROVIDER_IDENTITY } from "../flutter/FlutterProviderIdentity.js";
 import { FRIDA_PROVIDER_IDENTITY } from "../frida/FridaProviderIdentity.js";
-import { GDB_PROVIDER_IDENTITY } from "../gdb/GdbProviderIdentity.js";
 import { GO_BINARY_PROVIDER_IDENTITY } from "../go/GoBinaryProviderIdentity.js";
 import { GPU_CODE_OBJECTS_PROVIDER_IDENTITY } from "../gpu/GpuCodeObjectsProviderIdentity.js";
 import { IL2CPP_METADATA_PROVIDER_IDENTITY } from "../il2cpp/Il2CppMetadataProviderIdentity.js";
@@ -315,11 +314,6 @@ export const CAPABILITY_DECLARATIONS = {
       providerBinding(FRIDA_PROVIDER_IDENTITY, {
         group: "FRIDA_TOOL_CONTRACTS",
       }),
-    ],
-  },
-  gdbSessions: {
-    providers: [
-      providerBinding(GDB_PROVIDER_IDENTITY, { group: "GDB_TOOL_CONTRACTS" }),
     ],
   },
   goBinary: {

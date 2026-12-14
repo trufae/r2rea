@@ -64,7 +64,6 @@ const selectedProviderEnvironment = (home: string) => ({
   REA_CAPINFOS_COMMAND: join(home, "offline-capinfos"),
   REA_TSHARK_PRLIMIT_COMMAND: join(home, "offline-prlimit"),
   REA_R2_COMMAND: join(home, "offline-objdump"),
-  REA_GDB_COMMAND: join(home, "offline-gdb"),
   REA_WABT_BIN_DIRECTORY: join(home, "wabt"),
   REA_WAKARU_COMMAND: join(home, "offline-wakaru"),
   REA_JAVASCRIPT_PRLIMIT_COMMAND: join(home, "javascript-prlimit"),

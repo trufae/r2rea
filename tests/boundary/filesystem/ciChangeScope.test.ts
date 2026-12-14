@@ -277,7 +277,6 @@ it.each([
   ["src/server/browserToolBindings.ts", "web_runtime"],
   ["src/go/GoBinaryProvider.ts", "go_binary"],
   ["scripts/verify-go-binary.mjs", "go_binary"],
-  ["src/process/ownedDebuggerSession.ts", "reverse_tools"],
   ["bridge/android/ReaJadxBridge.java", "android_metadata"],
   ["src/android/JadxRelease.ts", "android_metadata"],
   [
@@ -858,13 +857,7 @@ it.each(["modify", "delete", "rename"])(
 );
 
 it.each([
-  "src/gdb/GdbSessionManager.ts",
   "src/radare2/Radare2Inspection.ts",
-  "tests/boundary/providers/GdbSessionManagerCoverage.test.ts",
-  "tests/boundary/providers/GdbCommandQueue.test.ts",
-  "tests/boundary/providers/GdbSessionReviewRegressions.test.ts",
-  "tests/boundary/providers/gdbTestHelpers.ts",
-  "tests/boundary/mcp/gdbCancellationMcp.test.ts",
   "tests/composition/reverseEngineeringAdmission.test.ts",
   "tests/support/reverseEngineeringMcpHarness.ts",
   "tests/support/reverseEngineeringCompositionEdgeCases.ts",
@@ -872,8 +865,6 @@ it.each([
   "tests/support/reverseEngineeringService.ts",
   "tests/support/ownedRadare2CommandEvidenceTests.ts",
   "tests/support/reverseDebuggerMcpTestHelpers.ts",
-  "tests/boundary/cli/debuggerOneShotExit.test.ts",
-  "tests/boundary/cli/gdbStartupCleanupCli.test.ts",
   "vitest.reverse-tools.config.ts",
   "vitest.reverse-tools-semantics.config.ts",
   "stryker.config.mjs",
@@ -1670,7 +1661,7 @@ it.each([
     },
   ],
   [
-    "src/process/ownedDebuggerSession.ts",
+    "src/radare2/Radare2SessionManager.ts",
     {
       code: true,
       runtime: true,

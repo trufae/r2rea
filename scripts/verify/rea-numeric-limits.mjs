@@ -1148,18 +1148,6 @@ const restartOnlyBounds = (owners) => {
   const phases = owners.mcpBudgets.resolveMcpStartupBudgets({});
   const restart = [
     bound(
-      "REA_DEBUGGER_MAX_PENDING_COMMANDS",
-      exportedNumber(owners.limits, "DEFAULT_DEBUGGER_MAX_PENDING_COMMANDS"),
-      exportedNumber(owners.limits, "MINIMUM_DEBUGGER_MAX_PENDING_COMMANDS"),
-      exportedNumber(owners.limits, "MAXIMUM_DEBUGGER_MAX_PENDING_COMMANDS"),
-    ),
-    bound(
-      "REA_DEBUGGER_MAX_SESSIONS",
-      exportedNumber(owners.limits, "DEFAULT_DEBUGGER_MAX_SESSIONS"),
-      exportedNumber(owners.limits, "MINIMUM_DEBUGGER_MAX_SESSIONS"),
-      exportedNumber(owners.limits, "MAXIMUM_DEBUGGER_MAX_SESSIONS"),
-    ),
-    bound(
       "REA_JADX_ACTIVE_PROCESSOR_COUNT",
       owners.jadx.JADX_JVM_DEFAULT,
       exportedNumber(owners.jadx, "JADX_JVM_NUMERIC_MINIMUM"),

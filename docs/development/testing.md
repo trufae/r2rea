@@ -1274,8 +1274,7 @@ The `reverse-tools` commands run the focused tests and report coverage and
 mutation results without an additional percentage requirement. Test failures,
 invalid mutation configuration, and runner failures still fail the check.
 Mutation targets cover reviewed production behavior, including signal-terminated
-commands, Cutter descriptor identity, debugger cleanup ownership, GDB command
-exit and cancellation, and Rizin startup, timeout Evidence, and process exit.
+commands, timeout Evidence, and process exit.
 A second exhaustive pass runs the focused Cutter and Rizin timeout semantics tests against every compilable
 selected mutant to avoid relying on per-test mutation coverage associations;
 Stryker reports compile-error mutants separately because those cannot execute

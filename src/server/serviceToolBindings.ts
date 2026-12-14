@@ -58,9 +58,7 @@ import type { ExternalMutationAdmission } from "./externalMutationAdmission.js";
 import type { EvidenceCommand } from "./externalMutationToolHandler.js";
 import {
   bindFridaTools,
-  bindGdbTools,
   bindRadare2Tools,
-  type GdbToolOptions,
   type Radare2SessionToolOptions,
 } from "./debuggerToolBindings.js";
 import {
@@ -558,10 +556,6 @@ const SERVICE_TOOL_BINDINGS = {
   // Radare2 sessions may change the bound artifact through commands and
   // plugins; each operation keeps a failed cleanup owned and retryable.
   radare2: bindRadare2Tools satisfies Bind<Radare2SessionToolOptions>,
-  // Starting GDB may load a selected file without running it, outside mutation admission; a console
-  // command may change the bound artifact and runs under external-mutation
-  // admission, keeping a failed cleanup owned for the next retry.
-  gdb: bindGdbTools satisfies Bind<GdbToolOptions>,
   // Browser observation runs through an optional provider; when it failed
   // to load, every call reports it unavailable before admission.
   browserObservation:

@@ -1256,18 +1256,7 @@ capture names its launched root,
 `{ "kind": "process", "pid": …, "start_time": …, "executable_sha256": … }`,
 where `start_time` is the platform start identity read for that PID at launch
 and `executable_sha256` is `null` when the executable was not stable across
-spawn; its `name` and `local_path` are `null`. A Rizin or GDB debugger
-command names its session,
-`{ "kind": "session", "session_kind": …, "id": …, "target": … }`, where `id`
-is the session ID REA minted and `target` is the launch file hashed when the
-session started (validated like a file subject), or an `unknown` target when
-REA did not observe one. `start_gdb_session` accepts an optional absolute
-`executable` path: REA hashes the initial file, disables automatic loading, and
-loads it without running an inferior. Omission leaves the target unknown. A
-physical hash failure also leaves it unknown and records the reason; a failed
-descriptor close or cancellation fails startup and retains cleanup ownership.
-GDB Evidence records the original and absolute paths in `parameters.launch_provenance`;
-later debugger commands do not rebind it. Every
+spawn; its `name` and `local_path` are `null`. Historical session evidence preserves its original session kind and target. Every
 record has a subject: one whose target REA did not identify names
 `{ "kind": "unknown", "reason": … }`, where the reason is
 `derived-from-linked-evidence` (comparisons and workflows, whose sources are
@@ -1432,7 +1421,7 @@ MCP tool definitions remain available through `tools/list`.
 Provider capabilities are grouped by provider identity and shared facts.
 Tool families group discovery; they do not imply an active-binary prerequisite.
 Contracts whose handlers dispatch through that session declare it explicitly.
-Cutter, GDB and Rizin debugger tools use their independent session/input owners,
+Radare2 session tools manage their own input and session,
 so discovery does not ask them to open an unrelated binary. Session tool effects
 also retain the applicable provider composition's UI, process, network and
 filesystem declarations; for example, attached IDA navigation may show UI while

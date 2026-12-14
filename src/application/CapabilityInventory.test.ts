@@ -1,5 +1,4 @@
 import { sqliteDatabaseCapability } from "./sqlite/SqliteDatabaseCapability.js";
-import { persistentDebuggerHostSupported } from "../process/PersistentDebuggerHost.js";
 import { pcapCaptureHostSupported } from "../domain/pcap/pcapAnalysis.js";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -1038,14 +1037,7 @@ it.each(["darwin", "linux", "win32"])(
 
 it("keeps independent native sessions discoverable without an unrelated binary target", () => {
   const entries = buildCapabilityInventory(status(), enabledPolicy);
-  for (const name of [
-    "start_gdb_session",
-    "gdb_console",
-    "gdb_session_status",
-    "close_gdb_session",
-    "inspect_with_radare2",
-    "execute_radare2_command",
-  ]) {
+  for (const name of ["inspect_with_radare2", "execute_radare2_command"]) {
     expect(
       entries.find((entry) => entry.name === name),
       name,
@@ -1083,32 +1075,6 @@ it("reports standalone reverse-engineering tools unavailable when launch failure
     remediation: null,
   });
 });
-
-it.each(["darwin", "linux", "win32"] as const)(
-  "reports the persistent debugger start host restriction on %s",
-  (platform) => {
-    const entries = buildCapabilityInventory(status(), {
-      ...enabledPolicy,
-      hostUnsupported: {
-        persistentDebugger: !persistentDebuggerHostSupported(platform),
-      },
-    });
-    for (const name of ["start_gdb_session"])
-      expect(entries.find((entry) => entry.name === name)).toMatchObject(
-        platform === "linux"
-          ? { available: true, reason: "available" }
-          : {
-              available: false,
-              reason: "unsupported_host",
-              remediation: expect.stringContaining("Linux"),
-            },
-      );
-    for (const name of ["gdb_session_status"])
-      expect(entries.find((entry) => entry.name === name)).toMatchObject({
-        available: true,
-      });
-  },
-);
 
 describe("summary tool availability", () => {
   it("summarizes every tool's current availability without static catalog flags", () => {

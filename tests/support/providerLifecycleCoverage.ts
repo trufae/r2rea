@@ -414,55 +414,6 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
       ),
     },
   },
-  "gnu.gdb": {
-    ownership: "process",
-    stages: {
-      launch: covered(
-        test(
-          "tests/boundary/providers/GdbSessionManagerCoverage.test.ts",
-          "retains ownership when GDB startup fails before its prompt and stop is incomplete",
-        ),
-      ),
-      handshake: covered(
-        test(
-          "tests/boundary/providers/GdbSessionManagerCoverage.test.ts",
-          "returns startup timeout when the MI prompt never arrives",
-        ),
-        test(
-          "tests/boundary/providers/GdbSessionManagerCoverage.test.ts",
-          "retries MI2 after an MI3 process exits before its startup prompt",
-        ),
-      ),
-      operation: covered(
-        test(
-          "tests/boundary/providers/GdbSessionManagerCoverage.test.ts",
-          "correlates command output records and reports invalid or cancelled requests",
-        ),
-      ),
-      cancel: covered(
-        test(
-          "tests/boundary/mcp/gdbCancellationMcp.test.ts",
-          "propagates MCP cancellation into a running GDB command",
-        ),
-      ),
-      cleanup: covered(
-        test(
-          "tests/boundary/cli/gdbStartupCleanupCli.test.ts",
-          "marks the CLI failed when retained GDB cleanup remains incomplete",
-        ),
-      ),
-      retry: covered(
-        test(
-          "tests/boundary/cli/gdbStartupCleanupCli.test.ts",
-          "retries retained GDB cleanup when CLI session startup fails",
-        ),
-        test(
-          "tests/boundary/providers/GdbSessionManagerCoverage.test.ts",
-          "retains failed startup ownership when stop rejects and resolves it on retry",
-        ),
-      ),
-    },
-  },
   "go-build-info": inProcess(
     covered(
       test(

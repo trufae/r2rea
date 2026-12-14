@@ -104,7 +104,6 @@ export const PROVIDER_CAPABILITY_CONFORMANCE: Readonly<
   uefiAnalysis: { cases: ["tests/acceptance/uefiFirmware.test.ts"] },
   flutter: { cases: ["tests/boundary/cli/flutterCli.test.ts"] },
   fridaInstrumentation: { cases: ["tests/boundary/cli/fridaCli.test.ts"] },
-  gdbSessions: { cases: ["tests/boundary/cli/gdbStartupCleanupCli.test.ts"] },
   goBinary: { cases: ["tests/acceptance/goBinaryCli.test.ts"] },
   gpuCodeObjects: { cases: ["tests/acceptance/gpuCodeObjectsCli.test.ts"] },
   harmonyApplicationGraph: {

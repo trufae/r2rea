@@ -22,7 +22,6 @@ import {
 } from "../../../src/domain/evidence.js";
 import { err, ok } from "../../../src/domain/result.js";
 import { ProviderCleanupError } from "../../../src/domain/providerCleanupError.js";
-import { closeOwnedDebuggerSessions } from "../../../src/process/ownedDebuggerSession.js";
 import { ReverseEngineeringService as CoreReverseEngineeringService } from "../../../src/application/reverse/ReverseEngineeringService.js";
 import { createReverseEngineeringCommandPort } from "../../../src/composition/reverseEngineering.js";
 import { OwnedCommandFailure } from "../../../src/process/OwnedCommand.js";
@@ -70,7 +69,6 @@ const runFileInspection = async (
     cli,
     pino({ enabled: false }),
     {},
-    undefined,
     () => service as ReverseEngineeringService,
   );
   const command = cliCommand(
@@ -143,7 +141,6 @@ it("lists fileInspection architectures without inventing an artifact path", asyn
     cli,
     pino({ enabled: false }),
     {},
-    undefined,
     () =>
       ({
         inspectWithRadare2,

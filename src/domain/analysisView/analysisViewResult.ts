@@ -268,7 +268,6 @@ const viewResultBase = {
     "inspect_elf_dependencies",
     "inspect_binary_layout",
     "inspect_go_binary",
-    "gdb_console",
     "frida_session_status",
     "inspect_with_radare2",
     "inspect_desktop_application",

@@ -1,92 +1,7 @@
 # Reverse-engineering tool integrations
 
-REA can call caller-supplied GNU objdump, GDB and radare2 installations. REA does not install or update these tools. Static objdump/Rizin/Radare2 workflows use the same services from CLI and MCP. GDB's persistent MCP sessions and ephemeral CLI command are available only on Linux. Persistent debugger sessions exist only for the lifetime of the REA MCP server process.
-
-In a shared MCP server, unrestricted radare2 commands, GDB console
-commands, and GDB debugger close retire any active
-binary analysis session after the operation. This prevents a fresh analysis
-provider from being rebound automatically while command effects may still be
-writing. After the command and any background writers have stopped, call
-`open_binary` explicitly before continuing analysis. A successful command
-response alone does not prove that background writers have stopped. An active
-Ghidra analysis session must be closed explicitly before an external mutation
-can run.
-
-## GNU objdump
-
-REA sends GNU-style arguments to the selected command but does not verify its
-implementation or version. Evidence identifies the command profile as
-`objdump.command` and retains the selected executable; it does not claim that
-the executable is GNU objdump. Other implementations may accept some commands
-while differing in supported options and output.
-
-`inspect_with_objdump` and `rea inspect-with-objdump` capture stdout and stderr as inline Evidence. Their summary, delivered with `detail: "summary"` or when the complete Evidence exceeds the agent result budget, keeps the completion facts and reports `available_counts` of stdout and stderr UTF-16 code units instead of the text; the retained parent keeps the complete output. Artifact inspection Evidence records SHA-256 digests before and after the provider call and whether those observed digests differ; this cannot prove the exact bytes consumed if the artifact changes during execution. Choose one artifact operation: `file_headers`, `section_headers`, `symbols`, `relocations`, `dwarf`, `disassemble`, or `disassemble_all`. `disassemble` maps to `-d`; `disassemble_all` maps to `-D` and has different symbol-boundary semantics. The pathless `inspect_with_objdump {"operation":"architectures"}` MCP call or `rea list-objdump-architectures` CLI command maps to `-i` and produces subjectless Evidence containing the selected command’s output, not a guarantee that any target is supported. GNU objdump uses this option to list its compiled-in BFD targets.
-
-Failure to launch the selected executable reports provider unavailability, the
-configured command and the host error under `boundary: "provider-launch"`.
-Recovery concerns `REA_OBJDUMP_COMMAND`, PATH and execution permission, including
-for target-free architecture listing. In MCP discovery (`binary_session`), an
-unprobed executable is reported available; observing a launch failure marks the
-operation unavailable with its remediation until a later dispatched request
-succeeds. Artifact admission keeps separate input
-and filesystem-read diagnostics. Invalid operation/selector combinations retain
-their rejected fields in input issues before artifact reads or provider launch.
-
-For DWARF, REA does not follow local debug links by default. Set `follow_debug_links` to `true` to pass `-WK`; external debug-file identities are not bound to Evidence when following links is enabled. The CLI flag is `--follow-debug-links`; `--no-follow-debug-links` or `--follow-debug-links=false` keeps the default. A separate `true` or `false` word after the flag is not its value. REA clears `DEBUGINFOD_URLS` in the objdump child environment to disable debuginfod network access on GNU binutils versions that do not support `-WE`. The complete raw output is authoritative; REA does not normalize it into a version-independent disassembly schema.
-
-For a known native symbol, use `operation: "disassemble", symbol: "my_function"` in MCP or `--symbol my_function` in CLI. REA passes `--disassemble=my_function` to objdump before collecting output, rather than producing the whole disassembly and filtering it afterward. Omit `symbol` to keep full code-section disassembly. Other operations reject this selector. Use a nonempty, NUL-free name with well-formed Unicode; unsupported values are rejected before reading the artifact or starting objdump. Symbol names are passed unchanged; matching, versioned symbols, aliases and the end of the disassembly follow the selected executable's semantics. Evidence records the selector and actual arguments. An empty match does not establish artifact-wide absence, and the selected observation does not contain the omitted disassembly; request the complete operation when needed.
-
-```sh
-rea inspect-with-objdump ./program disassemble
-rea inspect-with-objdump ./program disassemble --symbol my_function
-rea inspect-with-objdump ./program dwarf
-rea inspect-with-objdump ./program dwarf --follow-debug-links
-```
-
-Captured stdout and stderr share `max_output_bytes` (CLI: `--max-output-bytes`), default 16777216 bytes (16 MiB). Select an integer from 1 to 44651859 bytes. The maximum leaves room for worst-case JSON escaping of both Evidence output mirrors under Node's single-string ceiling. The selected budget applies on the next call without a restart; `output_budget_bytes` reports it and `output_budget_source` distinguishes a default from an explicit request. On exhaustion REA retains a prefix, requests provider termination, marks `output_truncated` with unknown completion, and records the budget as `output_limit`, a `max_output_bytes` parameter control (the CLI `--full-output` envelope names its option in `meta.cli_controls`). Narrow or page the native command, or raise the selected budget. Verify command effects and outstanding cleanup before deciding whether repeating it is safe. Client deadlines and receive buffers remain separate. Concurrent one-shot captures reserve their selected budgets within a 128 MiB aggregate admission and eight-operation capacity; wait for active work or select a smaller output budget when that capacity is occupied.
-
-`inspect_with_objdump`, `rea list-objdump-architectures`, one-shot `execute_radare2_command`, and `compare_with_radiff2` accept `command_timeout_ms` (CLI: `--command-timeout-ms`). Omitted means 120000. The integer range is 1 to 2147483647. Target preflight shares one budget across stat and digest. The one-shot command receives that budget again. It applies on the next call; no restart is required. It does not raise the separately selected `max_output_bytes`, a Ghidra or Hopper startup deadline, or a debugger session deadline.
-
-## GDB
-
-Persistent GDB sessions, including the MCP workflow and one-shot `rea debug-with-gdb` CLI, are available only on Linux. REA verifies a live inferior's output descriptors through `/proc` before detaching it; it does not claim equivalent descriptor verification on macOS. Windows is also unsupported because owned Job Object cleanup can terminate debugger inferiors. On supported Linux hosts, `start_gdb_session`, `gdb_console`, `gdb_session_status`, and `close_gdb_session` manage a persistent GDB/MI session in MCP. The one-shot CLI requires a caller-selected durable TTY: `rea debug-with-gdb --inferior-tty /dev/pts/7 --executable ./program 'info files'`. The TTY must remain available after GDB exits so a detached inferior can continue writing. MCP starts GDB with `--nx --quiet --interpreter=mi3`, retries protocol initialization with MI2 when applicable and cleanup succeeds, waits for its prompt, and disables auto-loading. Optional `executable` hashes and loads an initial local file without running it; readiness requires a confirmed load. A refused load is not repeated with MI2. Pass optional `inferior_tty` to select the terminal that future inferior runs use; REA configures it before the session becomes ready and checks the exact value with GDB/MI. `gdb_session_status` reports the selected path, whether REA still considers the configuration verified, and whether invalid UTF-8 has been observed in MI bytes (`mi_invalid_utf8`) or stderr (`stderr_invalid_utf8`). Commands that can change the inferior TTY or redirect a run revoke that verification permanently for the session, so close retains GDB ownership if a live inferior remains. The complete built-in inspections `show inferior-tty` and `help inferior-tty` preserve verification; compound commands still use the conservative mutation checks. Closing a session with one live inferior and a verified TTY automatically detaches the target, which can resume execution; MCP clients receive destructive-operation annotations for this behavior. The console remains unrestricted and can run shell commands, change target state, access files, and use network in the REA process user's security context. Raw MI records and console/target/log streams are returned with Evidence. Its subject names the session and its initial file selection: `{ "kind": "session", "session_kind": "gdb", "id": <session_id>, "target": <file identity or unknown> }`. Selecting `executable` binds the initial stable file hash; omission or a physical hash failure leaves the target unknown, with the failure reason retained. `parameters.launch_provenance` preserves the original and absolute startup paths. Later console loads or attaches do not rebind this initial selection or establish the current inferior's identity; command output is retained up to the configured budget (16 MiB by default) and explicitly marked when truncated. A single console, target or log record over the 16 MiB MI line limit is dropped and the command is marked truncated, while an oversized result or async record still stops the session. GDB startup waits 10000 ms with no runtime override. Each MI command defaults to 120000 ms; its deadline, command-output budget, session capacity and pending-command queue use the [shared debugger launch settings](#debugger-launch-settings). `command_timeout_ms` does not change a persistent debugger session.
-
-A truncated GDB command capture includes `output_limits` with the exact causes
-and effective maxima: `command_bytes`, `command_records`, or `mi_line_bytes`.
-Only byte-budget exhaustion recommends raising
-`REA_DEBUGGER_MAX_COMMAND_OUTPUT_BYTES`. The 16384-record retention ceiling and
-16 MiB single-line protocol ceiling stay fixed; select a command with fewer or
-smaller records when either is reached. These cause facts survive timeout,
-cancellation and process-exit captures as well as successful commands.
-
-With multiple live inferiors, or a live inferior without a verified TTY, manual
-close requests an explicit disposition and keeps the session ready. Use
-`gdb_console` to select and explicitly detach or terminate each remaining
-inferior, then retry `close_gdb_session`. After owned cleanup has started,
-console commands remain unavailable while that cleanup can be retried.
-
-`completion_status` describes completion of the selected console command, not
-termination of its inferior. After a `^running` result, REA queues a read-only
-`-gdb-show mi-async` query and waits for its tokenized reply before releasing the
-command's output collector. The ordered `records` include that query reply;
-`mi` retains the console command's result. If raw shell stdout joins that
-result without a newline, REA preserves the combined bytes as one raw record
-and uses a fresh read-only query after GDB's prompt to establish completion.
-It does not guess a result token inside caller output: `mi` is empty and the
-original result class remains unknown. An inferior `*stopped` event or an
-early compatibility prompt does not establish that an outer command file has
-finished. See GDB's [MI output syntax](https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Output-Syntax.html)
-and [command-file semantics](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Command-Files.html).
-
-Before a normal close, REA checks for live GDB thread groups. If one remains and a durable `inferior_tty` is verified, REA asks GDB to detach it and confirms the detach before stopping the debugger. Without that sink, select and apply a disposition to each inferior through `gdb_console` (for example, detach or kill as appropriate), then retry close. REA never infers target ownership from a PID or path. When the MCP server shuts down, REA terminates only its directly owned GDB process after confirming no inferior or a sink-backed detach; otherwise it retains the process and its output streams for retry.
-
-```text
-start_gdb_session {"inferior_tty":"/dev/pts/7"}
-gdb_console {"session_id":"…","command":"file ./program"}
-gdb_console {"session_id":"…","command":"info files"}
-gdb_session_status {"session_id":"…"}
-close_gdb_session {"session_id":"…"}
-```
+Use `REA_R2_COMMAND` to select radare2 and `REA_RADIFF2_COMMAND` to select radiff2.
+See [file inspection and DWARF](../README.md#file-inspection-and-dwarf) for source mappings.
 
 ## Radare2
 
@@ -106,7 +21,7 @@ Check stderr before interpreting an empty response.
 r2rea execute-radare2-command ./program ij
 ```
 
-Captured stdout and stderr are retained up to a combined limit of 16 MiB by default; `max_output_bytes` selects another bound for the next call. `output_truncated` marks output beyond that limit. One-shot commands use the `command_timeout_ms` budget described above.
+Captured stdout and stderr are retained up to a combined limit of 16 MiB by default; `max_output_bytes` selects another bound for the next call. `output_truncated` marks output beyond that limit. One-shot commands use the `command_timeout_ms` budget (120000 ms by default).
 
 Persistent analysis sessions are available through `start_radare2_session`, `radare2_command`, `radare2_session_status`, and `close_radare2_session`. A session runs `radare2 -N -q0` with NUL-delimited frames on every platform; no inferior, TTY, or `/proc` verification is involved because no target is executed. REA never runs analysis automatically — coverage is whatever commands the caller runs, so `aaa` (or a narrower variant) is the caller's first command. Commands inside a session are unrestricted like the one-shot tool and may access files, the shell, network, or loaded plugins; their effects are not bound to Evidence. Command output is returned raw, with `parsed` carrying a best-effort JSON projection when the output parses and the raw output remaining authoritative otherwise. Sessions are bounded: at most 8 concurrent sessions, 16 MiB per frame and per command. Each command uses `command_timeout_ms` when supplied, otherwise `debugger.command_deadline_ms` (launch seed `REA_DEBUGGER_COMMAND_DEADLINE_MS`, default 120000 ms); exceeding a limit stops the session and returns retained partial output. Starting, running, or closing a session in a shared MCP server retires any active binary-analysis session, matching the one-shot tool. The session lives for the lifetime of the REA MCP server process.
 
@@ -122,7 +37,7 @@ Session commands speak the r2pipe2 protocol (radare2 5.9+): each command returns
 
 Decompilation is available through either surface when the r2ghidra plugin is installed by the user (`r2pm -ci r2ghidra`; REA never installs or manages plugins): run `pdg @ <function>` after analysis. Without the plugin, the failure surfaces in `command_logs`. The r2dec decompiler (`pdd @ <function>`, `r2pm -ci r2dec`) works the same way when installed. Both the one-shot and session profiles set `scr.color=0` so output carries no ANSI escapes.
 
-`compare_with_radiff2` and `rea compare-with-radiff2` diff two local artifacts with the radare2-suite `radiff2` tool (`REA_RADIFF2_COMMAND`, default `radiff2`): `functions` maps to `-Cj -A` for a function-level JSON diff (addr/name/size/match rows), `bytes` maps to `-A` for the byte-level text diff. The comparison is read-only with a fixed operation set; Evidence digests cover `path_a` only and `path_b` remains caller-selected without a digest binding. One-shot commands use the `command_timeout_ms` budget described above.
+`compare_with_radiff2` and `r2rea compare-with-radiff2` diff two local artifacts with the radare2-suite `radiff2` tool (`REA_RADIFF2_COMMAND`, default `radiff2`): `functions` maps to `-Cj -A` for a function-level JSON diff (addr/name/size/match rows), `bytes` maps to `-A` for the byte-level text diff. The comparison is read-only with a fixed operation set; Evidence digests cover `path_a` only and `path_b` remains caller-selected without a digest binding. One-shot commands use the `command_timeout_ms` budget (120000 ms by default).
 
 ESIL emulation is available through session commands; REA adds no dedicated tool. A typical workflow on an analyzed binary: `aei` (init VM), `aeim` (init stack), `aeip` (seek to the program counter), `aer PC=<addr>` (set registers; `aer` lists them), then `aes`/`aesu <addr>` to step or step-until, and `ar <reg>` to read state. ESIL is an imprecise interpreter: it cannot emulate syscalls, imports, or SIMD instructions, so scope it to small self-contained chunks such as decryption or unpacking routines.
 
@@ -133,7 +48,5 @@ radare2 leaves relocations unapplied by default (`HINT: Relocs not applied`). RE
 The [Radare2 transport proposal](radare2-proposal.md) describes separate
 experiments with caller-owned HTTP sessions, r2mcp, and decompiler selection.
 Those experiments remain isolated from the provider described above.
-
-The optional `REA_OBJDUMP_COMMAND`, `REA_GDB_COMMAND`, `REA_R2_COMMAND`, and `REA_RADIFF2_COMMAND` values select executable names or paths; otherwise REA searches `PATH`. On Windows, REA searches `PATH` and `PATHEXT` for a bare objdump, Rizin, or radare2 name itself and refuses with `capability_unavailable` (`boundary: "provider-lookup"`) when it is not found, rather than letting Windows also search the current directory. Values are passed directly to process spawning, not expanded as shell command lines. A host executable launch refusal preserves the selected command and host error code, with recovery through the corresponding command setting, PATH, or execute/search permissions. GDB does not retry that refusal with MI2; its MI2 fallback applies to protocol initialization failures. Provider versions and capabilities remain unknown until observed from the installed tool and verified in the corresponding real-provider lane. The Rizin version that Evidence records is the installed tool's `-v` banner, described above; it is an observation, not lane verification.
 
 Provider capture limits are separate from the MCP response budget. A result that fits the provider limit may still exceed the default 10 MiB MCP response budget and return a transport `resource_constraint`. Configure `REA_MCP_MAX_RESPONSE_BYTES` to match a larger client receive buffer when that client supports one; otherwise use retained Evidence/export or complete CLI JSON output. See [MCP response limits](reference/mcp-contracts.md#tool-results).

@@ -333,7 +333,6 @@ const pathRequests: readonly [string, Record<string, unknown>][] = [
       path: nul,
     },
   ],
-  ["start_gdb_session", { inferior_tty: nul }],
 ];
 
 const nulIssuePaths = (
@@ -408,7 +407,6 @@ it.each([
     "output_directory",
   ],
   ["inspect_pcap_capture", { path: "capture.pcap" }, "path"],
-  ["start_gdb_session", { inferior_tty: "pts/7" }, "inferior_tty"],
 ] as const)(
   "refuses a relative local path for %s through the advertised MCP contract",
   async (name, arguments_, field) => {

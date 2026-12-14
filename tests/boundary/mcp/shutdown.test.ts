@@ -27,7 +27,7 @@ import {
 it("reports ordinary and retained debugger shutdown failures at their owning boundary", async () => {
   const retained = new OwnedDebuggerCleanupError(
     [new Error("detach unverified")],
-    "One or more owned GDB processes did not stop cleanly",
+    "One or more owned provider processes did not stop cleanly",
     [4242],
   );
   const cases = [

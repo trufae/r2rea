@@ -65,58 +65,6 @@ export const commandObservationSchema = z.strictObject({
   artifact_changed: z.boolean().nullable(),
 });
 
-/** Exact producer admission that omitted command output; kinds define the unit. */
-export const gdbOutputLimitSchema = z.strictObject({
-  kind: z.enum(["command_bytes", "command_records", "mi_line_bytes"]),
-  maximum: z.int().positive(),
-});
-export type GdbOutputLimit = z.infer<typeof gdbOutputLimitSchema>;
-
-/** The MI stream record prefix of each GDB console, target and log record. */
-const GDB_STREAM_RECORD_PREFIXES = {
-  console: "~",
-  target: "@",
-  log: "&",
-} as const;
-
-/** Whether one ordered MI record belongs to the named stream grouping. */
-export const isGdbStreamRecord = (
-  record: string,
-  stream?: keyof typeof GDB_STREAM_RECORD_PREFIXES,
-): boolean =>
-  stream === undefined
-    ? Object.values(GDB_STREAM_RECORD_PREFIXES).some((prefix) =>
-        record.startsWith(prefix),
-      )
-    : record.startsWith(GDB_STREAM_RECORD_PREFIXES[stream]);
-
-/** The GDB owner retains ordered records and derives its stream groupings. */
-export const gdbCommandResultSchema = z.strictObject({
-  command: z.string(),
-  mi: z
-    .string()
-    .describe(
-      "The console command's independently framed MI result record; empty when a separate read-only query proves completion but raw stdout prevents identifying the original result class.",
-    ),
-  records: z.array(z.string()),
-  console: z.string(),
-  target: z.string(),
-  log: z.string(),
-  process_exit_observed: z.boolean().exactOptional(),
-  process_exit_code: z.number().int().nullable().exactOptional(),
-  process_exit_signal: z.string().nullable().exactOptional(),
-  output_truncated: z.boolean(),
-  output_limits: z.array(gdbOutputLimitSchema).min(1).exactOptional(),
-  output_invalid_utf8: z.literal(true).exactOptional(),
-  // lifecycle-state: whether GDB finished the command.
-  completion_status: z.enum(["complete", "unknown"]),
-});
-
-/** Read-only capture facts; protocol interpretation stays with the provider. */
-export type GdbCommandResult = Readonly<
-  Omit<z.infer<typeof gdbCommandResultSchema>, "records">
-> & { readonly records: readonly string[] };
-
 export const commandEvidenceDetailSchema = z
   .enum(["complete", "summary"])
   .optional()
