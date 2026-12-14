@@ -11,6 +11,7 @@ it.each([
   ["Unity", "r2unity-ij"],
   ["r2hexpat", "hexpatj"],
   ["r2yara", "yara_matches"],
+  ["firmware regions", "file_regions"],
   ["r2frida", "I/O plugin"],
 ])("finds the installed plugin guide for %s", async (query, expected) => {
   const resources = new ArtifactResourceScope();

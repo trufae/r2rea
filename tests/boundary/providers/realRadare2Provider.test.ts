@@ -1,10 +1,12 @@
 import pino from "pino";
 import { createBinarySession } from "../../../src/composition/binary.js";
 import { parseConfig } from "../../../src/config/parseConfig.js";
+import { commandObservationSchema } from "../../../src/domain/commandObservation.js";
 import { minimalElfImage } from "../../fixtures/nativeHeaders.js";
 import { createTestTempFile } from "../../fixtures/temporaryDirectory.js";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { gzipSync } from "node:zlib";
 
 import { describe, expect, it } from "vitest";
 
@@ -57,6 +59,40 @@ describe.skipIf(version === null)(
       expect(
         String((result.value.normalized_result as { stdout?: string }).stdout),
       ).toContain('"core"');
+    });
+
+    it("locates an embedded gzip stream by its unaligned file offset", async () => {
+      const prefix = Buffer.from("notes");
+      const path = await createTestTempFile(
+        "r2rea-regions-",
+        "sample.bin",
+        Buffer.concat([prefix, gzipSync("hello")]),
+      );
+      const service = new TestReverseEngineeringService();
+      try {
+        const result = await service.inspectWithRadare2({
+          path,
+          operation: "file_regions",
+        });
+        if (!result.ok) throw result.error;
+        const capture = commandObservationSchema.parse(
+          result.value.normalized_result,
+        );
+        expect(capture).toMatchObject({
+          completion_status: "complete",
+          artifact_changed: false,
+          output_truncated: false,
+        });
+        const hits: unknown = JSON.parse(capture.stdout);
+        expect(hits).toContainEqual(
+          expect.objectContaining({
+            offset: prefix.length,
+            info: expect.stringMatching(/gzip/iu),
+          }),
+        );
+      } finally {
+        await service.close();
+      }
     });
 
     it("reads WebAssembly exports and disassembly through the fixed radare2 inspection views", async () => {

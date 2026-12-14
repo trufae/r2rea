@@ -14,8 +14,13 @@ const typeTables = {
 /** Keep imported debug records separate from the merged type database. */
 const inventory = {
   file_headers: "iIj",
-  yara_rules: "yrv;yrl",
-  yara_matches: "yrv;?e Loaded rules;yrl;?e Matching rules;yrsq",
+  // Scan file offsets even for formats with sparse virtual mappings.
+  file_regions: { command: "/mj", base_address: "0x0" },
+  yara_rules: { command: "yrv;yrl", base_address: "0x0" },
+  yara_matches: {
+    command: "yrv;?e Loaded rules;yrl;?e Matching rules;yrsq",
+    base_address: "0x0",
+  },
   section_headers: "iSj",
   header_fields: "iHj",
   segments: "iSSj",
@@ -57,14 +62,13 @@ export const radare2InspectionCommand = (
       command: view + " @ " + input.address,
     });
   }
-  const command =
+  const view =
     input.operation === "disassemble"
       ? "aaa;pdfj" + (input.symbol === undefined ? "" : " @ " + input.symbol)
       : inventory[input.operation];
   return radare2Command({
     path: input.path,
-    command,
-    ...(input.operation.startsWith("yara_") ? { base_address: "0x0" } : {}),
+    ...(typeof view === "string" ? { command: view } : view),
   });
 };
 
@@ -72,6 +76,12 @@ export const radare2InspectionLimitations = (
   input: Radare2InspectionSelection,
 ): readonly string[] => [
   "Output depends on the selected radare2 version and its loaded plugins. Check stderr and completion before interpreting missing results.",
+  ...(input.operation === "file_regions"
+    ? [
+        "Each /mj hit is a candidate at a raw file offset. Matches can overlap, include archive members or be false positives. A header may declare a size, but the next hit does not establish an end offset. No content is extracted.",
+        "Coverage depends on radare2's magic database. Older builds can miss headers beyond the display block. Check stderr, completion and output_truncated before interpreting an empty or partial list.",
+      ]
+    : []),
   ...(input.operation.startsWith("yara_")
     ? [
         "Requires r2yara. Check r2rea doctor --provider radare2 and yrv. Rule files are local plugin inputs outside the target digest. An empty rule list provides no coverage.",

@@ -1,5 +1,70 @@
 # radare2 follow-ups from R2REA
 
+## Embedded file regions
+
+The former `inspect_firmware_regions` adapter asked Binwalk for an
+inspection-only report. Extraction used a separate Unblob workflow.
+R2REA now offers `file_regions` through the existing radare2 inspection
+tool. It maps raw file offset zero at zero and runs `/mj`. The observation
+retains the input digest, command arguments, provider banner, output,
+diagnostics and completion status. No external Binwalk process runs.
+
+### Comparison on macOS arm64
+
+I ran Binwalk 3.1.0 with the old adapter's options
+(`--quiet --search-all --threads 1 --log REPORT FILE`) and compared the
+offsets with radare2 6.2.7. The public fixtures below are from
+`radare2-testbins` revision `b1100ff`. The comparison used the default
+radare2 magic database before and after the fixes below.
+
+| Sample | Binwalk | Updated radare2 |
+| --- | --- | --- |
+| `dex/org.radare.radare2installer.apk` | One ZIP at 0, 127357 bytes | 21 local ZIP headers starting at 0 and an end record. These describe one archive. |
+| `fs/iso-joliet-rockridge.iso` | ISO at 0, report size 262144 but description says 0 bytes | One primary ISO descriptor at image offset 0. The sample has zeroes in both geometry fields. |
+| `fs/ubifs.img` | UBIFS at 0, 5764352 bytes | One UBIFS superblock at 0. Its 22 logical eraseblocks of 262016 bytes account for 5764352 bytes. The scan also found embedded content. |
+| `fs/ext2.img`, `fs/ext3.img`, `fs/ext4.img` | EXT at 0 | All three identified at 0 with distinct filesystem versions. Only the starting header was checked with radare2. |
+| `other/hello-world.lzma` | Dictionary size 8388608 | Same. The old value was 32768. |
+| `fs/hfsplus-forensic/hfsx.img.gz` | gzip at 0 | gzip at 0. A separate prefixed sample also matched at the unaligned offset 5. |
+
+An additional mixed file placed gzip, ZIP, XZ, Zstandard, bzip2 and a
+POSIX tar at offsets 15, 1045, 1174, 1594, 1940 and 2318. Both engines
+found gzip, XZ, bzip2 and tar at the same offsets. Only radare2 reported
+the small stored ZIP and Zstandard frame in this sample. Both identified
+a separate 157-byte device tree built with `dtc` and an LZ4 frame made
+with `lz4`. R2REA CLI and MCP returned identical scan text and matching
+file digests for the mixed file, APK, ISO, UBIFS, LZMA, DTB and LZ4 cases.
+
+### Changes on radare2 master
+
+- `21fc23d54a` reads overlapping windows in magic searches. The old
+  256-byte display block missed the tar marker at 257 and ISO descriptor
+  at 32768. Search results no longer depend on the display block size.
+- `c1b39e26d8` checks the ISO primary descriptor and the UBIFS superblock
+  node type. Supplementary and terminating ISO descriptors had produced
+  duplicate starts at 2048 and 4096 after the window fix.
+- `ce881d6138` recognizes flattened device trees, LZ4 and Zstandard frames,
+  and reads the LZMA dictionary from the little-endian field at byte 1.
+- `1de8f25fb1` checks ext geometry and revision, the GRUB version and
+  unsigned DOS relocation offsets. On the UBIFS sample the counts of
+  apparent ext, GRUB and DOS headers fell from 43, 25 and 20 to 0, 0 and 1.
+  The remaining DOS hit is unverified.
+
+### Coverage limits
+
+The output is a list of signature candidates. The `depth` field tracks
+magic rule recursion. It does not describe archive nesting. Some hits are
+incidental, including a batch-file signature inside the LZ4 sample.
+The magic database can change independently of the executable. Check the
+database and stderr when reproducing a result. A failed database load
+with an empty array is reported as rejected.
+
+Binwalk can group archive members, supply confidence scores and report or
+infer stream lengths. R2REA leaves lengths unknown unless a format field
+or independent check supports them. It does not infer a partition from
+the next hit. The dormant Binwalk adapter remains outside the CLI and MCP
+catalog pending those differences. Neither recursive extraction nor full
+Binwalk format coverage was tested.
+
 ## Decompiler discovery
 
 Fixed in the local `radare2` repository on `master`, commit

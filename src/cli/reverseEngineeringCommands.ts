@@ -8,7 +8,6 @@ import { AnalysisOutputError } from "../domain/analysisErrorCore.js";
 import type { Evidence } from "../domain/evidence.js";
 import { recognizeEvidence } from "../domain/evidenceValidation.js";
 import type { Result } from "../domain/result.js";
-import { ok } from "../domain/result.js";
 import {
   RADARE2_ADDRESS_DESCRIPTION,
   RADARE2_ARTIFACT_OPERATIONS,
@@ -110,7 +109,7 @@ export const registerReverseEngineeringCommands = (
     fileInspection,
     {
       description:
-        "Inspect file headers, classes, symbols, code, DWARF and types with radare2",
+        "Inspect headers, embedded file regions, YARA matches, classes, code, DWARF and types with radare2",
       inputBranches: {
         field: "operation",
         values: RADARE2_ARTIFACT_OPERATIONS,

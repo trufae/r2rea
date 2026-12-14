@@ -210,6 +210,26 @@ address and skips format detection. Select the decoder with `--asm-arch`,
 `--asm-bits` and `--asm-cpu`. For example, check the map with
 `r2rea execute-radare2-command ./image.bin omj --base-address 0x2000 --asm-arch arm --asm-bits 32`.
 
+### Find embedded files and firmware regions
+
+Run this command to look for archives, compressed streams and filesystems
+inside a local file. You can also ask your agent to run it.
+
+```sh
+r2rea inspect-with-radare2 ./image.bin file_regions --json
+```
+
+In MCP, use `inspect_with_radare2` with `operation: "file_regions"`.
+R2REA runs radare2's `/mj` on the raw file. It does not need Binwalk.
+The JSON in `normalized_result.stdout` lists byte offsets and descriptions.
+An archive can produce several hits. Check the header before using a
+reported size. Subtracting consecutive offsets can give a wrong length.
+This view does not extract files or assign Binwalk confidence scores.
+
+Check `completion_status`, `stderr` and `output_truncated`. Older radare2
+builds can miss tar and ISO images. See the [file comparisons](R2FOLLOWUPS.md)
+for tested versions, fixes and remaining differences.
+
 ### Check a file with YARA
 
 Run `r2rea doctor --provider radare2` to check for r2yara. If you want

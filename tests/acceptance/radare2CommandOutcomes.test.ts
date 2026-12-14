@@ -29,10 +29,17 @@ const outcomes = [
   {
     command: "pd:G @ 0x1c0",
     stdout: "",
-    stderr: "WARN: ABI mismatch: Expect 209 vs 208\nERROR: Unknown subcommand\n",
+    stderr:
+      "WARN: ABI mismatch: Expect 209 vs 208\nERROR: Unknown subcommand\n",
     completion: "rejected",
   },
   { command: "q", stdout: "", stderr: "", completion: "complete" },
+  {
+    command: "/mj",
+    stdout: "[]\n",
+    stderr: 'ERROR: failed r_magic_load ("/missing") cannot read magic file\n',
+    completion: "rejected",
+  },
   {
     command: "yrv",
     stdout: "",

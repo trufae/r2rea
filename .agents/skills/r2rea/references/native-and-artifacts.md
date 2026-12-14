@@ -40,6 +40,17 @@ For a trusted custom ruleset, use a fresh radare2 session and run `yr-*`,
 `yr /path/to/format.yar`, `yrl` and `yrsq` in order. Close the session.
 An empty inventory gives no coverage. Large files can be scanned in chunks.
 
+## Embedded files and firmware regions
+
+For a Binwalk-style inventory use `inspect_with_radare2` with
+`operation: "file_regions"`. It runs `/mj` on raw bytes. Read `offset` as a
+file offset and `info` as radare2's identification. `depth` records magic
+rule recursion. Archive members and secondary headers can appear alongside
+the container. Verify sizes against the format before selecting any range.
+If the output is partial, preserve the original Evidence and check the
+deadline and output budget. An empty array with a failed magic database
+load provides no coverage.
+
 ## Raw images
 
 Establish the decoder and base address from caller inputs

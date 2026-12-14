@@ -83,6 +83,9 @@ export const radare2CommandRejection = (
       (text) =>
         text === "ERROR: Unknown subcommand" ||
         text === "ERROR: Missing plugin. Run: r2pm -ci r2yara" ||
+        text.startsWith("ERROR: failed r_magic_load (") ||
+        text.startsWith("ERROR: Cannot read magic search range at 0x") ||
+        text === "ERROR: Cannot allocate magic search window" ||
         text === "ERROR: Invalid pd subcommand" ||
         /^ERROR: Invalid `[^`]+` subcommand, try `[^`]+\?`$/u.test(text),
     );
@@ -90,7 +93,7 @@ export const radare2CommandRejection = (
   return {
     refusal: { reason: "invalid_statement", command: null, line },
     limitation:
-      "Radare2 rejected a subcommand. Inspect stderr and the command help before relying on the output.",
+      "Radare2 reported a command failure. Check stderr and the command help before relying on the output.",
   };
 };
 

@@ -56,6 +56,7 @@ const commandExecutionFields = {
 
 export const RADARE2_ARTIFACT_OPERATIONS = [
   "file_headers",
+  "file_regions",
   "yara_rules",
   "yara_matches",
   "classes",

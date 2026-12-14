@@ -124,9 +124,10 @@ it("requests only the selected source address and identifies external text", () 
 });
 
 it.each([
-  ["yara_rules", "yrv;yrl"],
-  ["yara_matches", "yrv;?e Loaded rules;yrl;?e Matching rules;yrsq"],
-] as const)("runs %s on a raw file with r2yara", (operation, command) => {
+  ["file_regions", "/mj", "raw file offset"],
+  ["yara_rules", "yrv;yrl", "r2yara"],
+  ["yara_matches", "yrv;?e Loaded rules;yrl;?e Matching rules;yrsq", "r2yara"],
+] as const)("runs %s on a raw file", (operation, command, limitation) => {
   const path = resolve("sample.bin");
   const input = radare2InspectionInputSchema.parse({ operation, path });
   expect(radare2InspectionCommand(input).slice(-6)).toEqual([
@@ -137,7 +138,7 @@ it.each([
     command,
     path,
   ]);
-  expect(radare2InspectionLimitations(input).join(" ")).toContain("r2yara");
+  expect(radare2InspectionLimitations(input).join(" ")).toContain(limitation);
 });
 
 it.each([
