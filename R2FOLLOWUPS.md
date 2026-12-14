@@ -505,3 +505,48 @@ interpretations remain outside this coverage.
 - **SquashFS.** `Lmj` listed the built-in `squashfs` driver. The separate
   `fs-squash` package registers as `squash`. Doctor reports them separately
   so a missing optional package does not hide built-in support.
+
+## EVM interface inference
+
+Run `r2 -a evm -b 32 -qc aeEj runtime.bin` on deployed code. The text
+form is `aeE`. R2REA exposes the JSON form through `evm_interface`.
+The analysis is local and static. It does not need an RPC endpoint,
+a selector service, a WASM interpreter or an account.
+
+- `7e40437a2f` fixes EVM ESIL stack slots, copies, swaps and jump operands.
+  Each slot has four 64-bit limbs. The program counter remains 32 bits.
+- `ca571fe19f` adds a symbolic stack walk over radare2 instruction boundaries.
+  It follows selector tests, shared argument decoders and value guards.
+  It distinguishes reads, writes and successful paths that accept value.
+  Arithmetic on symbolic words is deliberately separate from concrete ESIL.
+  This is not a full 256-bit execution engine.
+
+I checked Solidity 0.8.30 with the optimizer on and off, using the
+standard and IR pipelines. All four versions produced these candidates.
+
+| Solidity declaration | Selector | Inferred arguments | Mutability |
+| --- | --- | --- | --- |
+| `plus(uint16,uint256)` | `0x5e6f24d3` | uint16, uint256 | pure |
+| `flag(bool)` | `0xa92a4c3b` | bool | view |
+| `set(address,int32)` | `0xc71cc9f5` | address, int32 | nonpayable |
+| `pay()` | `0x1b9265b8` | none observed | payable |
+| `text(string)` | `0x174e6c98` | dynamic | pure |
+
+On the optimized standard build EVMole reported `bytes` for the
+string and `view` for both pure methods. The source establishes the
+declared types for this comparison. EVMole's internal adapter remains
+outside the R2REA catalog. It still handles additional input carriers
+and dispatch patterns. The new operation always uses radare2.
+
+Offsets are relative to the runtime start, including fallthrough entries.
+ABI checks take precedence over casts in the body. A 160-bit mask can
+also mean uint160. An arithmetic word suggests uint256. Strings, arrays,
+tuples, unused arguments, proxies, indirect dispatch and fallback functions
+need more evidence. Source mutability can be more permissive than the
+observed behavior. A payable function can also write state.
+
+`partial` flags unresolved operations, dynamic jumps, incomplete code
+and exhausted traversal budgets. The walk tracks 128 stack words,
+64 pending paths and 64 argument slots, with up to 32768 steps per walk
+and 1048576 across the contract. A false flag only describes paths the
+analyzer recognized. It does not certify an exhaustive ABI.

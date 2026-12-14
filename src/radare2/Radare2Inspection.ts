@@ -18,6 +18,12 @@ const typeTables = {
 /** Keep imported debug records separate from the merged type database. */
 const inventory = {
   file_headers: "iIj",
+  evm_interface: {
+    command: "aeEj",
+    base_address: "0x0",
+    asm_arch: "evm",
+    asm_bits: 32,
+  },
   // Scan file offsets even for formats with sparse virtual mappings.
   file_regions: { command: "/mj", base_address: "0x0" },
   yara_rules: { command: "yrv;yrl", base_address: "0x0" },
@@ -87,6 +93,12 @@ export const radare2InspectionLimitations = (
   input: Radare2InspectionSelection,
 ): readonly string[] => [
   "Output depends on the selected radare2 version and its loaded plugins. Check stderr and completion before interpreting missing results.",
+  ...(input.operation === "evm_interface"
+    ? [
+        "Use deployed EVM runtime bytes. aeEj infers selector entry offsets, calldata types and state mutability from reachable paths. Check aeE? in radare2 for support. A partial result, an empty function list or an omitted argument cannot establish absence.",
+        "These are ABI candidates. A word can have several Solidity types, address can also be uint160 and dynamic does not distinguish strings, bytes or arrays. A payable path can coexist with storage writes.",
+      ]
+    : []),
   ...(input.operation === "file_regions"
     ? [
         "Each /mj hit is a candidate at a raw file offset. Matches can overlap, include archive members or be false positives. A header may declare a size, but the next hit does not establish an end offset. No content is extracted.",

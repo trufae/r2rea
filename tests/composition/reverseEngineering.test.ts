@@ -141,6 +141,29 @@ it.each([
   expect(radare2InspectionLimitations(input).join(" ")).toContain(limitation);
 });
 
+it("requests EVM inference over deployed bytes without loading a container", () => {
+  const path = resolve("runtime.bin");
+  const input = radare2InspectionInputSchema.parse({
+    operation: "evm_interface",
+    path,
+  });
+  expect(radare2InspectionCommand(input).slice(-10)).toEqual([
+    "-a",
+    "evm",
+    "-b",
+    "32",
+    "-n",
+    "-m",
+    "0x0",
+    "-c",
+    "aeEj",
+    path,
+  ]);
+  expect(radare2InspectionLimitations(input).join(" ")).toContain(
+    "ABI candidates",
+  );
+});
+
 it("keeps image, filesystem and member offsets separate and quotes the entire virtual path", () => {
   const path = resolve("image.bin");
   const member = "/folder/notes ; & @.txt";

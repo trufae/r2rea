@@ -74,6 +74,7 @@ const regionOperations = [
 export const RADARE2_ARTIFACT_OPERATIONS = [
   "file_headers",
   "file_regions",
+  "evm_interface",
   ...regionOperations,
   "yara_rules",
   "yara_matches",

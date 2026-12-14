@@ -131,6 +131,22 @@ An empty view can mean that the debug file is missing or that the loader
 could only read part of it. See [DWARF findings](R2FOLLOWUPS.md#dwarf)
 for examples, fixes and limitations.
 
+## Ethereum contracts
+
+Use a file containing the deployed EVM bytecode in binary form. If you have
+a hex string, decode it first. Creation code includes a separate initializer.
+
+```sh
+r2rea inspect-with-radare2 ./runtime.bin evm_interface
+```
+
+This runs radare2's `aeEj` without executing the contract. Check `aeE?` in
+radare2 for availability. Each selector has an entry offset, inferred
+argument types and a mutability estimate. Check `partial` before using a
+result. A `word` is an unconstrained 32-byte value and `dynamic` is an
+indirect argument whose exact type remains open. See the
+[EVM notes](R2FOLLOWUPS.md#evm-interface-inference) for examples and limits.
+
 ## Android and managed files
 
 Use `classes` on a DEX file, a Java class or a .NET assembly to list the
