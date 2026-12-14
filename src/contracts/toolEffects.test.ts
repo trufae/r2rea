@@ -146,7 +146,6 @@ it("audits network access during lifecycle cleanup across provider changes", () 
     "open_bundle_resources",
     "close_binary",
     "reset_investigation",
-    "close_gdb_session",
   ]) {
     expect(contractNamed(name)?.sessionEffects.accessesNetwork, name).toBe(
       true,

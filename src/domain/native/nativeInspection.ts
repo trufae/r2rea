@@ -123,7 +123,7 @@ const runtimeNameSchema = z
   .string()
   .nullable()
   .describe(
-    "Symbol-table `name` without the one leading underscore Darwin adds to language-level symbols (`_main` is `main`, `__ZN3rea3addEii` is `_ZN3rea3addEii`), as LLDB and dlsym name it and observe_native_calls function breakpoints accept; a name without that underscore, such as `-[Class selector]`, is unchanged. Null when `name` is null or nothing remains.",
+    "Symbol-table `name` without the one leading underscore Darwin adds to language-level symbols (`_main` is `main`, `__ZN3rea3addEii` is `_ZN3rea3addEii`) for dlsym lookup. A name without that underscore, such as `-[Class selector]`, is unchanged. Null when `name` is null or nothing remains.",
   );
 const symbolSchema = z.object({
   /** Exact Mach-O symbol-table name, the source fact. */
