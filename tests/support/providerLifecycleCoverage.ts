@@ -1963,42 +1963,6 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
       ),
     },
   },
-  "wabt-artifact": {
-    ownership: "process",
-    stages: {
-      launch: covered(
-        test(
-          "src/wasm/WabtFailures.test.ts",
-          "reports a WABT tool the host refused to start as unavailable",
-        ),
-      ),
-      handshake: ONE_SHOT,
-      operation: covered(
-        test(
-          "src/wasm/WabtArtifactProvider.test.ts",
-          "admits a compatible caller WABT release and records the observed banner",
-        ),
-      ),
-      cancel: covered(
-        test(
-          "src/wasm/WabtArtifactProvider.test.ts",
-          "reports a snapshot write the caller cancelled as that caller's cancellation",
-        ),
-      ),
-      cleanup: covered(
-        test(
-          "src/wasm/WabtArtifactProvider.test.ts",
-          "bounds the excerpt when cleanup also fails after the output budget",
-        ),
-      ),
-      retry: covered(
-        test(
-          "src/wasm/WabtArtifactProvider.test.ts",
-          "retries a retained input descriptor before admitting the next WABT operation",
-        ),
-      ),
-    },
-  },
   wakaru: {
     ownership: "process",
     stages: {

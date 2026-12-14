@@ -16,11 +16,6 @@ const missing = (index: number) => ({
 
 /** Inputs for contracts whose advertised examples select no Evidence source. */
 const SOURCE_INPUTS: Readonly<Record<string, unknown>> = {
-  compare_wasm_interfaces: {
-    left: missing(0),
-    right: missing(1),
-    scope: "both",
-  },
   export_web_scripts: {
     capture: missing(0),
     output_directory: "/rea-evidence-catalog/never-created",

@@ -21,7 +21,7 @@ cliTest.for([
   "projects piped JSON failures through the public CLI (%j)",
   async ([input, message], { cli }) => {
     const result = await cli.run({
-      arguments: ["compare-wasm-interfaces", "-", "--json"],
+      arguments: ["compare-artifacts", "-", "--json"],
       input,
     });
     expect(result.exitCode, result.stderr).toBe(1);
@@ -44,7 +44,7 @@ cliTest.for([false, true])(
         resolve("scripts/rea.mjs"),
         ...(snapshot
           ? ["environment-serve", "-", "--evidence", "{}"]
-          : ["compare-wasm-interfaces", "-"]),
+          : ["compare-artifacts", "-"]),
         "--json",
       ],
       {
@@ -123,7 +123,7 @@ cliTest.skipIf(process.platform === "win32").for(
   [
     "capture-browser-scenario",
     "capture-electron-scenario",
-    "compare-wasm-interfaces",
+    "compare-artifacts",
   ].flatMap((command) =>
     (
       [

@@ -280,9 +280,9 @@ cliTest(
       code: "target_unavailable",
       details: {
         constraint: "wasm_requires_static_inspection",
-        related_operations: ["inspect_wasm_artifact"],
+        related_operations: ["inspect_with_radare2"],
         related_cli_commands: {
-          inspect_wasm_artifact: "r2rea inspect-wasm-artifact",
+          inspect_with_radare2: "r2rea inspect-with-radare2",
         },
       },
     });

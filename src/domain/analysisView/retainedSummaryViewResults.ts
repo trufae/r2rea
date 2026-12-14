@@ -77,7 +77,6 @@ import { uefiExtractionSummaryViewResultSchema } from "./summarySchemas/uefiExtr
 import { uefiFirmwareSummaryViewResultSchema } from "./summarySchemas/uefiFirmwareSummarySchema.js";
 import { uniffiLibrarySummaryViewResultSchema } from "./summarySchemas/uniffiLibrarySummarySchema.js";
 import { vsixPackageSummaryViewResultSchema } from "./summarySchemas/vsixPackageSummarySchema.js";
-import { wasmArtifactSummaryViewResultSchema } from "./summarySchemas/wasmArtifactSummarySchema.js";
 import { webBundleSummaryViewResultSchema } from "./summarySchemas/webBundleSummarySchemas.js";
 import { webExecutionSummaryViewResultSchema } from "./summarySchemas/webExecutionSummarySchemas.js";
 import { webNetworkCaptureSummaryViewResultSchema } from "./summarySchemas/webNetworkCaptureSummarySchema.js";
@@ -136,7 +135,6 @@ const retainedSummaryViewResultSchemas = {
   analyze_javascript_application: javascriptApplicationSummaryViewResultSchema,
   inspect_artifact: artifactInventorySummaryViewResultSchema,
   inventory_artifact: artifactInventorySummaryViewResultSchema,
-  inspect_wasm_artifact: wasmArtifactSummaryViewResultSchema,
   inspect_macho: machoSummaryViewResultSchema,
   decode_interface_builder: interfaceBuilderSummaryViewResultSchema,
   inspect_evm_interface: evmInterfaceSummaryViewResultSchema,

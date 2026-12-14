@@ -29,7 +29,6 @@ export const EXTERNAL_TOOL_ABOUT = {
     "TShark is the command-line part of Wireshark, the open-source network-packet analyzer; setting it up installs Wireshark's command-line tools.",
   unblob:
     "Unblob is an open-source tool that unpacks firmware images and archives; setting it up installs Unblob and its helper programs.",
-  wabt: "WABT, the WebAssembly Binary Toolkit, is a set of open-source tools that check and print WebAssembly modules; setting it up installs WABT.",
   wakaru:
     "Wakaru is an open-source tool that unminifies and unbundles JavaScript; setting it up installs Wakaru.",
   xprop:

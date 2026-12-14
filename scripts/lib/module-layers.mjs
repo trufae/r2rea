@@ -84,7 +84,6 @@ export const UNIT_LAYERS = Object.freeze(
       "sqlite",
       "uefi",
       "v8",
-      "wasm",
     ]),
     ...units("application", ["application"]),
     ...units("composition", ["composition"]),
@@ -407,7 +406,6 @@ export const ENTRY_FILES = Object.freeze(
       signals: ["SigrokProviderIdentity.ts", "SigrokRecordingProvider.ts"],
       sqlite: ["SqliteDatabaseProvider.ts"],
       v8: ["V8CodeCacheProvider.ts", "V8CodeCacheProviderIdentity.ts"],
-      wasm: ["WabtArtifactProvider.ts", "WabtRelease.ts"],
     }).map(([unit, files]) => [unit, Object.freeze(files)]),
   ),
 );

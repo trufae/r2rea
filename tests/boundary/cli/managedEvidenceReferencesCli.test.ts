@@ -78,7 +78,7 @@ cliTest(
       cliCommandFor("trace_application_feature"),
       cliCommandFor("compare_source_to_bundle"),
       cliCommandFor("reconcile_javascript_runtime"),
-      cliCommandFor("compare_wasm_interfaces"),
+      cliCommandFor("compare_artifacts"),
       cliCommandFor("compare_static_and_observed_endpoints"),
     ]) {
       // The bundle does not exist, so reading it first would fail on it.

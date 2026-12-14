@@ -107,7 +107,7 @@ def pcap_complete_capture(value):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--domain', choices=['wasm', 'evm', 'android', 'flutter-aot', 'sqlite', 'pcap', 'managed', 'managed-nonempty', 'firmware', 'inventory', 'javascript', 'native', 'browser'], required=True)
+    parser.add_argument('--domain', choices=['evm', 'android', 'flutter-aot', 'sqlite', 'pcap', 'managed', 'managed-nonempty', 'firmware', 'inventory', 'javascript', 'native', 'browser'], required=True)
     parser.add_argument('--trial', type=Path, required=True)
     parser.add_argument('--reference', type=Path)
     parser.add_argument('--resource-log', type=Path, required=True)
@@ -175,12 +175,7 @@ def main():
             differences[name] = {'answer': actual, 'producer': expected}
 
     domain = args.domain
-    if domain == 'wasm':
-        for key in ['validation', 'section_count', 'import_count', 'export_count', 'exports_first4', 'wat_sha256', 'wat_code_units', 'runtime_execution', 'network_fetch']:
-            check(key, answer.get(key), reference[key])
-        for key in ['release', 'source_commit']:
-            check('wabt_' + key, answer.get('wabt_' + key), reference['tool_profile'][key])
-    elif domain == 'evm':
+    if domain == 'evm':
         n = producer_results['inspect_evm_interface'][-1]['normalized_result']
         if n.get('kind') == 'summary':
             check('evm_summary.parent_operation', n.get('parent_operation'), 'inspect_evm_interface')

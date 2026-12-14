@@ -1128,33 +1128,3 @@ explicitly selected process. Optional remote flags are `--token`,
 `--certificate`, `--origin`, and `--keepalive-interval` (seconds); authentication values
 are not written to files or included in the report. Mock tests do not establish
 real device/server compatibility.
-
-### Offline WASM artifacts
-
-`npm run verify:wasm:artifact -- --require-tools` uses an absolute
-`REA_WABT_BIN_DIRECTORY` containing WABT 1.0.42, including `wat2wasm` for fixture
-generation. It installs nothing. Without configuration, the default invocation
-reports a named skip; `--require-tools` makes missing configuration fail.
-
-The verifier creates and validates real modules with custom sections, multiple
-import/export kinds, escaped names, an empty module, and a bulk-memory
-DataCount section. Debug-name fixtures cover compiler-generated module names
-and preserved name-section payloads with empty, multiline, Unicode, long and
-NUL-containing names. It compares exact WAT,
-section output and selected/tool digests through the compiled CLI and real MCP
-SDK, validates advertised schemas, checks identical CLI/MCP Evidence IDs and
-session bundle readback, retains invalid/truncated module diagnostics, preserves
-all inputs and checks workspace cleanup.
-The lane also injects one cleanup denial for exact private runtime roots and
-input descriptors, checks recovered CLI errors, and verifies retry on the same
-MCP connection after repeated runtime-removal denial. These are controlled
-faults, not naturally occurring permission failures; no WASM target is executed.
-Pass an installed package's
-`scripts/rea.mjs` as the first argument to run the same lane against the package.
-`npm run verify:wasm:package` packs and installs REA into an isolated temporary
-prefix with lifecycle scripts disabled and runs the same required real-tool lane.
-It requires WABT configuration and makes no host tool installation.
-
-Source-owned provider tests separately exercise cancellation, deadline propagation,
-malformed producer output and cleanup uncertainty; shared owned-command tests
-exercise actual subprocess timeout and cancellation.

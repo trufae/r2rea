@@ -12,7 +12,6 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { phaseArrival } from "../../support/lifecycleHarness.js";
 import { EvmInterfaceService } from "../../../src/application/evm/EvmInterfaceService.js";
-import { WasmArtifactService } from "../../../src/application/wasm/WasmArtifactService.js";
 import { analysisDetailSchema } from "../../../src/contracts/analysisDetail.js";
 import { toolContract } from "../../../src/contracts/toolContracts.js";
 import {
@@ -36,7 +35,6 @@ import {
   createTestBinarySession,
 } from "../../fixtures/binarySession.js";
 import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
-import { wasmArtifactExecution } from "../../fixtures/wasm/artifact.js";
 import {
   evmInterfaceFixture,
   evmInterfaceExecution,
@@ -190,7 +188,7 @@ it("rejects an EVM provider response with a non-file subject before recording Ev
 });
 
 it.each(["unavailable", "incompatible-output"])(
-  "preserves a healthy WASM peer and explicit EVM failure: %s",
+  "preserves the session after an explicit EVM failure: %s",
   async (scenario) => {
     const value = evmInterfaceFixture();
     const inspect = vi.fn(() =>
@@ -214,10 +212,6 @@ it.each(["unavailable", "incompatible-output"])(
     const harness = await createApplicationMcpHarness({
       serverOptions: {
         evmInterface: new EvmInterfaceService({ inspect }),
-        wasmArtifact: new WasmArtifactService({
-          close: () => Promise.resolve(),
-          inspect: () => Promise.resolve(ok(wasmArtifactExecution())),
-        }),
       },
     });
     onTestFinished(harness.close);
@@ -235,18 +229,6 @@ it.each(["unavailable", "incompatible-output"])(
       scenario === "unavailable"
         ? "capability_unavailable"
         : "unreadable_output",
-    );
-    const peer = await harness.client.callTool({
-      name: "inspect_wasm_artifact",
-      arguments: { path: "/artifacts/module.wasm" },
-    });
-    expect(peer.isError).not.toBe(true);
-    const parsed = toolContract("inspect_wasm_artifact").outputSchema.parse(
-      peer.structuredContent,
-    );
-    const evidence = parseEvidence(parsed);
-    expect(harness.session.evidenceById(evidence.evidence_id)).toEqual(
-      evidence,
     );
     await harness.client.ping();
   },

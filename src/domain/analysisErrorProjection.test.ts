@@ -1290,21 +1290,29 @@ describe("analysis error projection: caller lifetime", () => {
   });
 
   it("names a per-call parameter, not an environment, when a setting has no launch seed", () => {
-    const error = new AnalysisTimeoutError("inspect_wasm_artifact", 100, {
-      limit: analysisSettingLimit("wasm.command_timeout_ms", 100, "request"),
-    });
+    const error = new AnalysisTimeoutError(
+      "analyze_javascript_application",
+      100,
+      {
+        limit: analysisSettingLimit(
+          "javascript.analysis_timeout_ms",
+          100,
+          "request",
+        ),
+      },
+    );
     expect(projectAnalysisError(error, "invocation").details?.limit).toEqual(
       expect.objectContaining({
-        setting: "wasm.command_timeout_ms",
+        setting: "javascript.analysis_timeout_ms",
         source: "request",
         update_mode: "parameter",
-        parameter: "command_timeout_ms",
+        parameter: "analysis_timeout_ms",
         applies_at: "next_invocation",
         scope: "rea-invocation",
       }),
     );
     expect(
-      analysisSettingLimit("wasm.command_timeout_ms", 100, "runtime"),
+      analysisSettingLimit("javascript.analysis_timeout_ms", 100, "runtime"),
     ).toMatchObject({ source: "runtime", update_mode: "runtime" });
     expect(
       analysisSettingLimit("javascript.max_heap_mb", 128, "request"),

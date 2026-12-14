@@ -748,7 +748,6 @@ const PARSER_FOLDERS = [
   "src/resources/",
   "src/rust/",
   "src/v8/",
-  "src/wasm/",
   ...[
     "android",
     "apkSignature",
@@ -768,7 +767,6 @@ const PARSER_FOLDERS = [
     "python",
     "rust",
     "v8",
-    "wasm",
     "windows",
     "zip",
   ].map((folder) => `src/domain/${folder}/`),

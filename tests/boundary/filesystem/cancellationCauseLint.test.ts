@@ -11,7 +11,7 @@ createRuleTester({
   languageOptions: { parserOptions: { lang: "ts" }, sourceType: "module" },
 }).run("cancellation-cause", cancellationCauseRule, {
   valid: [
-    // The corrected WABT pre-abort branch retains even null or object reasons.
+    // The corrected pre-abort branch retains even null or object reasons.
     `${core}\n${options}\nfunction run(options?: ExecutionOptions) {
       if (options?.signal?.aborted)
         throw new AnalysisCancelledError("inspect", {

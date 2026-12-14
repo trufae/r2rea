@@ -496,16 +496,6 @@ export const documentationSections = [
     ],
   },
   {
-    text: "WebAssembly",
-    items: [
-      guideAtRoute(
-        "Offline WebAssembly artifacts",
-        "/wasm-artifacts",
-        "guides/wasm/",
-      ),
-    ],
-  },
-  {
     text: "EVM contracts",
     items: [
       guideAtRoute("Offline EVM bytecode", "/evm-bytecode", "guides/evm/"),

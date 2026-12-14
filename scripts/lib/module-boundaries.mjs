@@ -26,7 +26,6 @@ const MIGRATED_PROVIDER_ROOTS = new Set([
   "vsix",
   "oci",
   "rust",
-  "wasm",
   "captures",
   "signals",
   "android",

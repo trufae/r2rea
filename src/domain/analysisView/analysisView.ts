@@ -99,7 +99,6 @@ import { projectEvmInterfaceView } from "./evmInterfaceView.js";
 import { projectArtifactInventoryView } from "./artifactInventoryView.js";
 import { projectManagedArtifactView } from "./managedArtifactView.js";
 import { projectManagedMemberView } from "./managedMemberView.js";
-import { projectWasmArtifactView } from "./wasmArtifactView.js";
 import { projectMachoView } from "./machoView.js";
 import { projectInterfaceBuilderView } from "./interfaceBuilderView.js";
 import { projectWebNetworkCaptureView } from "./webNetworkCaptureView.js";
@@ -253,7 +252,6 @@ const retainedViewProjectors: {
   inspect_rust_binary: projectRustBinaryView,
   ...eachOf(NATIVE_INVENTORY_OPERATIONS, projectNativeInventoryView),
   inspect_desktop_application: projectDesktopApplicationView,
-  inspect_wasm_artifact: projectWasmArtifactView,
   inspect_macho: projectMachoView,
   decode_interface_builder: projectInterfaceBuilderView,
   inspect_evm_interface: projectEvmInterfaceView,

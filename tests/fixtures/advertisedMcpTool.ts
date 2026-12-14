@@ -81,10 +81,7 @@ export const callAdvertisedMcpTool = async (
 /** Keep public output, provenance and session retention checks together. */
 export const assertRecordedMcpEvidence = (
   response: Awaited<ReturnType<Client["callTool"]>>,
-  name:
-    | "inspect_wasm_artifact"
-    | "inspect_evm_interface"
-    | "inspect_native_exports",
+  name: "inspect_evm_interface" | "inspect_native_exports",
   session: BinarySession,
   expected: { readonly artifact: { readonly sha256: string } },
   confidence: ReturnType<typeof parseEvidence>["confidence"],

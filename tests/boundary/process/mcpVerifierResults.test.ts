@@ -2,16 +2,7 @@ import { unknownTarget } from "../../../src/domain/targetIdentity.js";
 import { ARTIFACT_COMPARISON_EXAMPLE } from "../../../src/contracts/artifactComparisonExample.js";
 import { artifactInventoryResultSchema } from "../../../src/domain/artifactGraph.js";
 import { digestCanonicalValue } from "../../../src/domain/canonicalDigest.js";
-import { createAnalysisExecutionEvidence } from "../../../src/domain/analysisObservation.js";
-import {
-  wasmArtifactFixture,
-  wasmArtifactExecution,
-} from "../../fixtures/wasm/artifact.js";
 import { toolContract } from "../../../src/contracts/toolContracts.js";
-import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { runInNewContext } from "node:vm";
-import { parse } from "@babel/parser";
 import type { ToolContract } from "../../../src/contracts/toolContractTypes.js";
 import { createAnalysisProfile } from "../../../src/domain/analysisProfile.js";
 import { createEvidence, parseEvidence } from "../../../src/domain/evidence.js";
@@ -19,7 +10,7 @@ import {
   createEvidenceBundle,
   type EvidenceBundle,
 } from "../../../src/domain/evidenceBundle.js";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 
 /** A schema refusal with exactly one issue matching these facts. */
 const zodIssue = (issue: Readonly<Record<string, unknown>>) =>
@@ -507,89 +498,6 @@ it("requires concrete and composed provider provenance in Evidence text", async 
       "binary_overview omitted its composed workflow or upstream provenance",
     );
 });
-
-it.each(["transport disagreement", "malformed normalized result"])(
-  "admits complete Wasm Evidence at the interface verifier boundary: %s",
-  async (scenario) => {
-    const source = await readFile(
-      new URL(
-        "../../../scripts/verify-wasm-interface-comparison.mjs",
-        import.meta.url,
-      ),
-      "utf8",
-    );
-    const declaration = parse(source, { sourceType: "module" })
-      .program.body.filter((node) => node.type === "VariableDeclaration")
-      .flatMap((node) => node.declarations)
-      .find(
-        (node) => node.id.type === "Identifier" && node.id.name === "inspect",
-      )?.init;
-    if (declaration?.start == null || declaration.end == null)
-      throw new Error("Wasm interface verifier inspect boundary missing");
-    const report = wasmArtifactFixture();
-    const execution = wasmArtifactExecution(report);
-    const evidence = createAnalysisExecutionEvidence(
-      "inspect_wasm_artifact",
-      { path: report.artifact.path },
-      execution,
-      "observed",
-    );
-    let response: unknown;
-    const inspect = runInNewContext(
-      `(${source.slice(declaration.start, declaration.end)})`,
-      {
-        assert,
-        client: { callTool: async () => response },
-        parseEvidence,
-        ...(await verifierResults()),
-      },
-    ) as (path: string) => Promise<unknown>;
-    response = { ...textReply(evidence), structuredContent: evidence };
-    await expect(inspect(report.artifact.path)).resolves.toEqual(evidence);
-
-    if (scenario === "transport disagreement") {
-      const different = wasmArtifactFixture();
-      different.limitations = ["Independent complete Wasm observation."];
-      const structured = createAnalysisExecutionEvidence(
-        "inspect_wasm_artifact",
-        { path: different.artifact.path },
-        wasmArtifactExecution(different),
-        "observed",
-      );
-      expect(
-        parseEvidence(
-          toolContract("inspect_wasm_artifact").outputSchema.parse(structured),
-        ),
-      ).toEqual(structured);
-      response = { ...textReply(evidence), structuredContent: structured };
-      await expect(inspect(report.artifact.path)).rejects.toThrow(
-        "text and structured results disagree",
-      );
-    } else {
-      const malformed = createEvidence(
-        execution.subject ?? undefined,
-        execution.provider,
-        {
-          operation: "inspect_wasm_artifact",
-          parameters: { path: report.artifact.path },
-          result: "authentic Evidence with an invalid Wasm result shape",
-        },
-      );
-      expect(parseEvidence(malformed)).toEqual(malformed);
-      response = { ...textReply(malformed), structuredContent: malformed };
-      await expect(inspect(report.artifact.path)).rejects.toThrow(
-        zodIssue({ code: "invalid_union", path: ["normalized_result"] }),
-      );
-    }
-    response = textReply(evidence);
-    await expect(inspect(report.artifact.path)).rejects.toThrow(
-      expect.objectContaining({
-        operator: "notStrictEqual",
-        actual: undefined,
-      }),
-    );
-  },
-);
 
 it("preserves raw extraction manifest extensions for separate Evidence authentication", async () => {
   const { requireMcpOutput } = await verifierResults();

@@ -61,7 +61,7 @@ it("updates atomically, restores launch values, and refuses stale or invalid wri
   for (const changes of [
     [
       { setting: "asar.max_header_bytes", action: "set", value: 100 },
-      { setting: "wasm.command_timeout_ms", action: "set", value: 0 },
+      { setting: "javascript.analysis_timeout_ms", action: "set", value: 0 },
     ],
     [
       { setting: "asar.max_header_bytes", action: "reset" },

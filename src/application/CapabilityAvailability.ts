@@ -8,7 +8,6 @@ export type OptionalAvailabilityFeatures = Pick<
   AvailabilityPolicy,
   | "packetCaptureEnabled"
   | "signalRecordingEnabled"
-  | "wasmArtifactEnabled"
   | "evmInterfaceEnabled"
   | "browserObservationEnabled"
   | "browserScenarioEnabled"

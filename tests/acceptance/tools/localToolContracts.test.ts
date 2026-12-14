@@ -241,12 +241,6 @@ const pathRequests: readonly [string, Record<string, unknown>][] = [
   ["inventory_managed_features", { path: nul }],
   ["inspect_oci_image_layout", { path: nul }],
   ["inspect_erlang_beam", { path: nul }],
-  ["inspect_wasm_artifact", { path: nul }],
-  ["inspect_wasm_artifact", { path: "/tmp/sample.wasm", glue_paths: [nul] }],
-  [
-    "inspect_wasm_artifact",
-    { path: "/tmp/sample.wasm", candidate_paths: [nul] },
-  ],
   ["inspect_evm_interface", { path: nul, encoding: "raw" }],
   [
     "export_web_scripts",
@@ -366,7 +360,6 @@ it("rejects OS-invalid local inputs through the real advertised MCP contracts", 
   expect(checked).toEqual(
     expect.arrayContaining([
       "extract_firmware",
-      "inspect_wasm_artifact",
       "demangle_swift",
       "capture_electron_scenario",
     ]),

@@ -1,6 +1,6 @@
 import { fileSubjectTarget } from "../fixtures/evidenceSubject.js";
 import { unknownTarget } from "../../src/domain/targetIdentity.js";
-import { stat, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { InMemoryTransport, Client } from "@modelcontextprotocol/client";
@@ -15,9 +15,6 @@ import {
   createEvidence,
   evidenceSubjectInput,
 } from "../../src/domain/evidence.js";
-import { RetainedRegularFileCleanupFailure } from "../../src/process/RegularFileRead.js";
-import { OwnedFileHandle } from "../../src/filesystem/OwnedFileHandle.js";
-import { primaryAnalysisError } from "../../src/domain/analysisErrorBase.js";
 import { functionComparisonResultSchema } from "../../src/domain/functionComparisonSchemas.js";
 import { createServer } from "../../src/server/createServer.js";
 import { createTestBinarySession } from "../fixtures/binarySession.js";
@@ -38,7 +35,6 @@ import { captureProcessScenarioFile } from "../../src/application/process/Proces
 import { managedComparisonCommand } from "../fixtures/managedComparisonCommand.js";
 import { buildManagedPeFixture } from "../../src/dotnet/ManagedPe.fixture.js";
 import { createTestTempDirectory } from "../fixtures/temporaryDirectory.js";
-import { wasmArtifactFixture } from "../fixtures/wasm/artifact.js";
 import { ProcessCaptureError } from "../../src/process/capture/ProcessCaptureError.js";
 
 import { reconstructionObligationLedgerSchema } from "../../src/domain/reconstructionObligationLedgerSchemas.js";
@@ -888,51 +884,6 @@ describe("native matching failure ownership through the public SDK", () => {
           arguments: input,
         });
         expectUnexpectedToolFailure(response, failure);
-        expect(session.exportEvidenceBundle().records).toEqual([]);
-      });
-    },
-  );
-});
-
-describe("compare_wasm_interfaces Evidence attribution", () => {
-  const inspection = (selectedPath?: string) => {
-    const report = wasmArtifactFixture();
-    return createEvidence(
-      {
-        path: report.artifact.path,
-        sha256: report.artifact.sha256,
-        format: "file",
-      },
-      { id: "typed-fixture", name: "Typed fixture", version: "1" },
-      {
-        operation: "inspect_wasm_artifact",
-        parameters: { path: selectedPath ?? report.artifact.path },
-        result: report,
-        confidence: "observed",
-      },
-    );
-  };
-
-  it.each(["left", "right"] as const)(
-    "names the %s argument whose authentic Evidence selects another artifact",
-    async (side) => {
-      await withSdk(async ({ client, session }) => {
-        const rejected = inspection("/artifacts/other.wasm");
-        const response = await client.callTool({
-          name: "compare_wasm_interfaces",
-          arguments: {
-            left: side === "left" ? rejected : inspection(),
-            right: side === "right" ? rejected : inspection(),
-            scope: "both",
-          },
-        });
-
-        // The shared Evidence input owner reports an identity mismatch as an
-        // integrity failure and names the argument through details.side.
-        expect(parseMcpToolError(response).error).toMatchObject({
-          code: "evidence_integrity_mismatch",
-          details: { side },
-        });
         expect(session.exportEvidenceBundle().records).toEqual([]);
       });
     },

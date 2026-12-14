@@ -35,7 +35,6 @@ import type { EvmInterfaceService } from "../application/evm/EvmInterfaceService
 import type { GoBinaryService } from "../application/go/GoBinaryService.js";
 import type { GpuCodeObjectsService } from "../application/gpu/GpuCodeObjectsService.js";
 import type { Il2cppMetadataService } from "../application/il2cpp/Il2cppMetadataService.js";
-import { retainAnalysisResultSources } from "../application/investigation/recordEvidenceSources.js";
 import type { MavenGradleMetadataService } from "../application/java/MavenGradleMetadataService.js";
 import type { ModelArtifactService } from "../application/model/ModelArtifactService.js";
 import type { NugetNupkgService } from "../application/nuget/NugetNupkgService.js";
@@ -49,9 +48,6 @@ import type { RustBinaryService } from "../application/rust/RustBinaryService.js
 import type { SqliteDatabaseService } from "../application/sqlite/SqliteDatabaseService.js";
 import type { V8CodeCacheService } from "../application/v8CodeCache/V8CodeCacheService.js";
 import type { VsixPackageService } from "../application/vsix/VsixPackageService.js";
-import type { WasmArtifactService } from "../application/wasm/WasmArtifactService.js";
-import { compareWasmInterfaces } from "../application/wasm/WasmInterfaceComparisonService.js";
-import { ok } from "../domain/result.js";
 import type { ContractToolBindings } from "./contractToolBindings.js";
 import type { RetainedSummaryOperation } from "./contractToolHandler.js";
 
@@ -269,25 +265,6 @@ export const OFFLINE_INSPECTION_TOOL_BINDINGS = {
       run: (input, options) => service.inspect(input, options),
     },
   })) satisfies Bind<V8CodeCacheService>,
-  wasmArtifact: ((service, retention) => ({
-    compare_wasm_interfaces: {
-      admission: "sdk",
-      run: async (rawInput, options) => {
-        const result = retainAnalysisResultSources(
-          "compare_wasm_interfaces",
-          retention.recordEvidence,
-          await compareWasmInterfaces(
-            rawInput,
-            options,
-            retention.evidenceById,
-          ),
-          { sourceOwner: "caller" },
-        );
-        return result.ok ? ok(result.value.evidence) : result;
-      },
-    },
-    inspect_wasm_artifact: applicationSummary(service),
-  })) satisfies Bind<Pick<WasmArtifactService, "inspect">>,
   apkSignature: ((service, retention) => ({
     inspect_apk_signature: {
       admission: "sdk",

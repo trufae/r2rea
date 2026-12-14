@@ -31,7 +31,6 @@ const OWNERS = [
   "flutter",
   "pcap",
   "sqlite",
-  "wasm",
 ];
 const namedAdapterTestGlobs = (owner) => [
   `tests/**/${owner}/**/*.test.ts`,

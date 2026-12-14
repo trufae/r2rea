@@ -54,7 +54,6 @@ import {
   JAVASCRIPT_WORKER_HEAP_MIB_MINIMUM,
   JAVASCRIPT_WORKER_HEAP_MIB_MAXIMUM,
 } from "./javascript/javascriptAnalysisResourceControls.js";
-import { DEFAULT_WASM_COMMAND_TIMEOUT_MS } from "./wasm/wasmArtifact.js";
 import { BOUNDED_PRODUCER_LIMITS } from "./producerResourceLimits.js";
 import {
   DEFAULT_ARTIFACT_MEMBER_COUNT,
@@ -258,15 +257,6 @@ export const ANALYSIS_SETTINGS = {
     provider: "rea-javascript-application",
     relatedProviders: ["web-bundle-static-analysis"],
     operations: ["analyze_javascript_application", "analyze_web_bundle"],
-  },
-  "wasm.command_timeout_ms": {
-    updateMode: "runtime",
-    ...timer,
-    defaultValue: DEFAULT_WASM_COMMAND_TIMEOUT_MS,
-    maximum: MAX_NODE_TIMER_DELAY_MS,
-    provider: "wabt-artifact",
-    operations: ["inspect_wasm_artifact"],
-    parameter: "command_timeout_ms",
   },
   "browser.timeline_retained_bytes": {
     updateMode: "runtime",

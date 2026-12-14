@@ -186,9 +186,8 @@ it("keeps SDK-converted and canonical schemas valid and accepting canonical exam
       const managed = tools.find(
         ({ name }) => name === "inspect_managed_members",
       );
-      const wasm = tools.find(({ name }) => name === "inspect_wasm_artifact");
-      if (adb === undefined || managed === undefined || wasm === undefined)
-        throw new Error("Missing ADB, managed member, or WASM inspection tool");
+      if (adb === undefined || managed === undefined)
+        throw new Error("Missing ADB or managed member tool");
       const validateAdb = ajv.compile(adb.inputSchema);
       const activity = {
         serial: "emulator-5554",
@@ -232,29 +231,6 @@ it("keeps SDK-converted and canonical schemas valid and accepting canonical exam
           type_names: ["Fixture.Program", "Fixture.Program"],
         }),
       ).toBe(false);
-      const validateWasm = ajv.compile(wasm.inputSchema);
-      expect(
-        validateWasm({ path: "/artifacts/program", detail: "summary" }),
-      ).toBe(true);
-      expect(
-        validateWasm({ path: "/artifacts/program", detail: "brief" }),
-      ).toBe(false);
-      for (const command_timeout_ms of [1, 42_000, 2_147_483_647])
-        expect(
-          validateWasm({ path: "/artifacts/program", command_timeout_ms }),
-        ).toBe(true);
-      for (const command_timeout_ms of [
-        0,
-        -1,
-        1.5,
-        2_147_483_648,
-        "1000",
-        null,
-      ])
-        expect(
-          validateWasm({ path: "/artifacts/program", command_timeout_ms }),
-          String(command_timeout_ms),
-        ).toBe(false);
       checkedCanonicalRestrictions = true;
     }
   }

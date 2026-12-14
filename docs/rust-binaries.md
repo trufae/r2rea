@@ -159,7 +159,7 @@ section framing without validating, instantiating, or executing the module.
 The report's `format` and `architecture` are `wasm` and its `byte_order` is
 `little`. `bits` is `null` because WebAssembly declares no container word size;
 memory address types are not inspected, and the CLI does not substitute a
-number. The Evidence subject format is `file`, as for `inspect_wasm_artifact`.
+number. The Evidence subject format is `file`.
 
 A header, section or section size that ends past the file is truncated. A
 custom-section name or name length that extends past its section, a size that

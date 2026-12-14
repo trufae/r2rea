@@ -138,8 +138,6 @@ describe("CLI advertised input schemas", () => {
       ).toBe(skillClient !== "unsupported-client");
     }
     for (const [command, field] of [
-      ["inspect-wasm-artifact", "glue_paths"],
-      ["inspect-wasm-artifact", "candidate_paths"],
       ["recover-javascript-sources", "additionalPath"],
     ] as const) {
       const schema = await advertisedSchema(cli, command);
@@ -154,7 +152,7 @@ describe("CLI advertised input schemas", () => {
         };
         // WASM path count is admitted by the workflow's selected
         // max_artifact_paths budget; JavaScript recovery retains its own cap.
-        const accepted = command === "inspect-wasm-artifact" || count === 16;
+        const accepted = count === 16;
         expect(validate(input)).toBe(accepted);
         expect(
           parserSchema(cli, command, "options")?.safeParse(input).success,
@@ -175,30 +173,6 @@ describe("CLI advertised input schemas", () => {
           path,
         }).success,
       ).toBe(path !== "");
-    }
-  });
-
-  it("allows an omitted WASM timeout while validating explicitly supplied values", async () => {
-    const cli = createCli({});
-    const advertised = await advertisedSchema(cli, "inspect-wasm-artifact");
-    const options = parserSchema(cli, "inspect-wasm-artifact", "options");
-    expect(options).toBeDefined();
-    const validate = new Ajv2020({ strict: false }).compile(
-      advertised.options ?? {},
-    );
-
-    expect(options?.safeParse({}).success).toBe(true);
-    expect(validate({})).toBe(true);
-    // Argv omits an absent option rather than passing undefined, so the
-    // contract's own default applies.
-    expect(options?.parse({})).not.toHaveProperty("commandTimeoutMs");
-    for (const commandTimeoutMs of [1, 30_000, 2_147_483_647]) {
-      expect(options?.safeParse({ commandTimeoutMs }).success).toBe(true);
-      expect(validate({ commandTimeoutMs })).toBe(true);
-    }
-    for (const commandTimeoutMs of [0, 1.5, 2_147_483_648]) {
-      expect(options?.safeParse({ commandTimeoutMs }).success).toBe(false);
-      expect(validate({ commandTimeoutMs })).toBe(false);
     }
   });
 

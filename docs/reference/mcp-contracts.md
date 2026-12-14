@@ -912,7 +912,7 @@ paging and resource bounds.
 ## Retained application Evidence inputs
 
 `analyze_javascript_application`, `inspect_artifact`,
-`inspect_wasm_artifact`, `inspect_macho`, `decode_interface_builder`, and
+`inspect_macho`, `decode_interface_builder`, and
 `analyze_function` accept `detail`:
 `complete` returns the complete analysis Evidence; `summary` records
 that complete Evidence in the session and returns the derived
@@ -923,7 +923,7 @@ value flow and references, so it defaults to `summary`. Its
 analysis, so later views and application workflows read it without repeating
 analysis or moving the complete record through the response. A server without
 session retention refuses summary detail with `capability_unavailable`;
-`inspect_artifact`, `inspect_wasm_artifact`, `inspect_macho` and
+`inspect_artifact`, `inspect_macho` and
 `decode_interface_builder` refuse before any analysis starts.
 For `inspect_artifact`, omission also keeps the original request parameters and
 complete output shape. Delivery selection never reaches the inventory engine;
@@ -1132,25 +1132,6 @@ or an atomic inventory by its retained Evidence ID without reopening the target.
 Unsupported view families report an input issue at `view`; an invalid source
 reports its issue at `source`.
 
-Completed `inspect_wasm_artifact` Evidence supports a summary and
-`view: {kind: "wasm", facet: "exports", offset: 0, limit: 64}`. Other facets
-are `sections`, `imports`, `candidates`, `glue`, `wat`, `headers`, `details`, and
-the singleton `tool_profile` (offset 0). Arrays retain original WABT forms and
-records. Text facets page by UTF-16 code units and preserve complete Unicode
-characters. Summaries report the selected artifact's identity, validation,
-available counts, decoded WAT digest/length and exact tool profile. Runtime
-execution and network acquisition remain `not-performed`. A valid WAT digest
-is checked at the owning model boundary for current output and portable input.
-The original producer still returns complete Evidence by default. When its
-complete MCP reply exceeds the frame, use the exact reported retained
-reference with these views, or export the complete source. Views do not run
-WABT again and do not turn decoded WAT into original source.
-For counts, validation and WAT identity, select `detail: "summary"` on the first
-`inspect_wasm_artifact` call. It retains the original complete source without
-attempting oversized delivery, and returns the same summary with an exact
-`parent_evidence_id` for later export or facet reads. Delivery detail does not
-reach WABT or change the original source Evidence ID.
-
 Completed `inspect_macho` Evidence supports a summary and
 `view: {kind: "macho", facet: "exports", offset: 0, limit: 64}`. Facets are
 `entrypoints`, `architectures`, `build_metadata`, `load_commands`,
@@ -1184,7 +1165,7 @@ arrays and nested sources declared by the tool's input schema:
 
 | Workflows                                                                                                   | Retained-reference inputs                                                                                             |
 | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `compare_functions`, `compare_process_captures`, `compare_wasm_interfaces`                                  | `left`, `right`                                                                                                       |
+| `compare_functions`, `compare_process_captures`                                  | `left`, `right`                                                                                                       |
 | `match_native_functions`                                                                                    | `left`, `right`, `left_observations[]`, `right_observations[]`                                                        |
 | `trace_application_feature`, `trace_javascript_semantics`, `compare_source_to_bundle`                       | `application`; feature tracing also accepts `native_observations[]`                                                   |
 | `compare_application_versions`, `compare_javascript_export_shapes`                                          | `left`, `right`; version comparison also accepts both native-observation arrays                                       |
@@ -2555,7 +2536,7 @@ canonical example. Client verification
 also checks provider-facing sizes and canonical examples after conversion by
 the actual Kimi Code CLI; local captures do not establish Moonshot acceptance.
 The SDK catalog test checks that the canonical input schemas retain nested ADB
-extra, managed selection, and WASM timeout and detail restrictions. Compact MCP
+extra and managed selection restrictions. Compact MCP
 workflow tests verify canonical rejection of invalid inputs before provider
 work, independent of how much detail the advertisement retains.
 

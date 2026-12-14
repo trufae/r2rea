@@ -15,7 +15,7 @@ javascript-recovery javascript-runtime-observation javascript-runtime-reconcilia
 managed-code-analysis mcp-contracts mcp-prompts migration-6.2
 native-investigation packet-captures pcap-analysis process-capture raw-binary reconstruction-obligation-ledgers
 reconstruction-readiness recorded-crashes releasing signal-recordings sqlite-databases
-testing tool-design wasm-artifacts web-network-captures web-runtime web-source-location
+testing tool-design web-network-captures web-runtime web-source-location
 website-module-trace website-script-export
 binary-hardening desktop-application-capture desktop-application-export desktop-application-state
 desktop-application-tasks desktop-build-computer desktop-build-witness ines-containers

@@ -50,10 +50,6 @@ export const CLI_COMMAND_REGISTRATIONS = {
     () => import("./binaryDiagnosticsCommands.js"),
     "registerBinaryDiagnosticsCommands",
   ),
-  wasm: cliRegistrarWithEnvironment(
-    () => import("./wasmCommands.js"),
-    "registerWasmCommands",
-  ),
   apkSignature: cliRegistrarWithEnvironment(
     () => import("./apkSignatureCommands.js"),
     "registerApkSignatureCommands",

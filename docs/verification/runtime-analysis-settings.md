@@ -23,7 +23,7 @@ without a new dependency.
   decrease. No bulk extraction or source selection bypasses admission.
 - Store and deferred MCP handler tests retain the accepted snapshot across an
   overlapping update. Atomic rejection, duplicate keys, revision conflicts,
-  idempotence, reset, isolation and explicit WABT argument precedence are covered.
+  idempotence, reset and isolation are covered.
 - The real Ghidra verifier reaches a natural one-second decompile timeout, raises
   the runtime deadline to 60 seconds, and obtains pseudocode for the same slow
   function without replacing the Program. Initial and final session run IDs
@@ -48,8 +48,7 @@ Update history omits an unknown old or new value instead of using null
 Regex controls apply to the supervised ECMAScript matcher used by radare2 and Hopper.
 Ghidra uses its own Java matcher and is excluded from these controls. IDA's bound
 client and capability descriptions consume the same accepted configuration.
-WASM passes its effective deadline separately from caller parameters, preserving
-omitted arguments in both successful and partial Evidence. Shared error copying
+Shared error copying
 retains structured limit recovery through attribution and explicit redaction.
 
 ## Representative task costs

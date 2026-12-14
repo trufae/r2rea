@@ -148,7 +148,7 @@ describe("static capability provider declarations", () => {
       providers: [
         {
           identity: fixtureIdentity,
-          operations: ["inspect_wasm_artifact", "inspect_apk_signature"],
+          operations: ["inspect_with_radare2", "inspect_apk_signature"],
         },
       ],
     };
@@ -166,7 +166,7 @@ describe("static capability provider declarations", () => {
         capabilities: [
           "inspect_apk_signature",
           "inspect_evm_interface",
-          "inspect_wasm_artifact",
+          "inspect_with_radare2",
         ],
       },
     ];

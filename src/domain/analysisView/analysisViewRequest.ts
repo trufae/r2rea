@@ -67,7 +67,6 @@ import { artifactInventoryViewRequestSchema } from "./artifactInventoryView.js";
 import { artifactExtractionViewRequestSchema } from "./artifactExtractionView.js";
 import { managedViewRequestSchema } from "./managedArtifactView.js";
 import { managedMembersViewRequestSchema } from "./managedMemberViewSchemas.js";
-import { wasmViewRequestSchema } from "./wasmArtifactView.js";
 import { machoViewRequestSchema } from "./machoView.js";
 import { interfaceBuilderViewRequestSchema } from "./interfaceBuilderView.js";
 import { captureViewRequestSchema } from "./webNetworkCaptureView.js";
@@ -150,7 +149,6 @@ export const analysisViewRequestSchema = z.discriminatedUnion("kind", [
   nativeLoadImageViewRequestSchema,
   artifactInventoryViewRequestSchema,
   artifactExtractionViewRequestSchema,
-  wasmViewRequestSchema,
   machoViewRequestSchema,
   interfaceBuilderViewRequestSchema,
   evmViewRequestSchema,

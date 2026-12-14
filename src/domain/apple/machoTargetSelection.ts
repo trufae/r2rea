@@ -188,7 +188,7 @@ type MetadataReportContainer = {
 
 /**
  * Evidence subject format of a metadata report that read an ELF, PE, thin
- * Mach-O or universal slice, or a WebAssembly module, which is a file as for WABT.
+ * Mach-O or universal slice, or a WebAssembly module, which uses a file subject.
  */
 export const metadataReportSubjectFormat = (
   report: MetadataReportContainer,

@@ -22,7 +22,7 @@ cliTest.for([
     // The session's own stdin carries its frames; a command that reads
     // stdin must see the same empty input a fresh process does.
     name: "a command reading absent stdin",
-    arguments: ["compare-wasm-interfaces", "-", "--json"],
+    arguments: ["compare-artifacts", "-", "--json"],
   },
 ])(
   "the file session reports $name exactly as a fresh process does",

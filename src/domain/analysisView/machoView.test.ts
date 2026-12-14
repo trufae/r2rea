@@ -404,8 +404,8 @@ describe("Mach-O view uncertainty", () => {
 
   it("rejects other view kinds and malformed retained results", () => {
     const wrongKind = projectAnalysisView(parent(), {
-      kind: "wasm",
-      facet: "exports",
+      kind: "page",
+      collection: "modules",
       offset: 0,
       limit: 64,
     });

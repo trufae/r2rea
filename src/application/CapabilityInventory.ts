@@ -1,6 +1,5 @@
 import { PCAP_CAPTURE_UNSUPPORTED_HOST_REASON } from "../domain/pcap/pcapAnalysis.js";
 import { toolSetupRemediation } from "../domain/toolSetupRemediation.js";
-import { WABT_RELEASE_LINE } from "../domain/wasm/wasmArtifact.js";
 import { DEFAULT_CALL_RELATIONSHIP_DIRECTION } from "../contracts/enhancedInputs.js";
 import {
   FIRMWARE_OPERATION_ENGINES,
@@ -85,7 +84,6 @@ export type AvailabilityPolicy = {
   >;
   readonly packetCaptureEnabled?: boolean;
   readonly signalRecordingEnabled?: boolean;
-  readonly wasmArtifactEnabled?: boolean;
   readonly evmInterfaceEnabled?: boolean;
   /** Fresh owner observation of the selected required EVM limiter. */
   readonly evmLimiterAvailability?: ProviderAvailability;
@@ -585,11 +583,6 @@ const workflowAvailabilityFor = (
   }
   if (name === "trace_web_module_imports")
     return webModuleImportAvailability(policy);
-  if (name === "inspect_wasm_artifact")
-    return configuredProviderAvailability(
-      policy.wasmArtifactEnabled,
-      `Supply ${WABT_RELEASE_LINE} via absolute REA_WABT_BIN_DIRECTORY. No active binary target is required; tools are checked at execution.`,
-    );
   if (kind === "android-provider")
     return policy.androidAnalysisAvailability?.status === "available"
       ? { reason: "available", remediation: null }

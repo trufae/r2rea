@@ -194,10 +194,6 @@ import {
   qlogViewRequestSchema,
 } from "./qlogCaptureView.js";
 import {
-  wasmViewItemSchema,
-  wasmViewRequestSchema,
-} from "./wasmArtifactView.js";
-import {
   captureViewItemsSchema,
   captureViewRequestSchema,
 } from "./webNetworkCaptureView.js";
@@ -275,7 +271,6 @@ const viewResultBase = {
     "procedure_pseudo_code",
     "inspect_artifact",
     "inventory_artifact",
-    "inspect_wasm_artifact",
     "inspect_macho",
     "decode_interface_builder",
     "inspect_evm_interface",
@@ -754,12 +749,6 @@ export const analysisViewResultSchema = z.discriminatedUnion("kind", [
     view: nativeViewSchema,
     procedure_address: z.string().nullable(),
     item: jsonValueSchema,
-    ...viewResultBase,
-  }),
-  z.strictObject({
-    kind: z.literal("wasm"),
-    view: wasmViewRequestSchema,
-    item: wasmViewItemSchema,
     ...viewResultBase,
   }),
   z.strictObject({

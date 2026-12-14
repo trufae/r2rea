@@ -232,8 +232,10 @@ r2rea inspect-with-radare2 ./classes.dex dex_class --address 0x1c0
 ```
 
 Use `dex_info` for DEX metadata or `dex_classes` for the whole file.
-Recovered Java is an approximation. R2REA has no separate JADX, JEB,
-ILSpy, WABT, objdump or standalone Frida command.
+Recovered Java is an approximation.
+
+For a WebAssembly module, use `r2rea inspect-with-radare2 ./module.wasm exports`
+to list exported symbols. This reads the module without running it.
 
 For a .NET assembly, run `classes` first. Choose a method and convert its
 `addr` to hexadecimal. These examples use `0x402051` for the same method

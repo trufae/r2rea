@@ -1,4 +1,4 @@
-import { mkdir, open, writeFile } from "node:fs/promises";
+import { open } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "vitest";
 import { z } from "zod";
@@ -25,12 +25,6 @@ for (const { command, limit, recovery, cliFlag } of [
     limit: 256 * 1024 * 1024,
     recovery: "within the fixed IL2CPP input allowance",
   },
-  {
-    command: "inspect-wasm-artifact",
-    limit: 8 * 1024 * 1024,
-    recovery: "max_input_bytes",
-    cliFlag: "--max-input-bytes",
-  },
 ] as readonly {
   readonly command: string;
   readonly limit: number;
@@ -48,21 +42,8 @@ for (const { command, limit, recovery, cliFlag } of [
       } finally {
         await handle.close();
       }
-      const tools = join(root, "tools");
-      await mkdir(tools);
-      for (const tool of ["wasm-validate", "wasm-objdump", "wasm2wat"])
-        await writeFile(
-          join(tools, tool),
-          `#!/bin/sh
-if [ "$1" = --version ]; then printf '1.0.42\\n'; exit 0; fi
-printf 'Unexpected analysis command\\n' >&2
-exit 1
-`,
-          { mode: 0o700 },
-        );
       const output = await cli.run({
         arguments: [command, selected, "--json"],
-        environment: { REA_WABT_BIN_DIRECTORY: tools },
       });
       expect(output.exitCode).toBe(1);
       const refusal = z

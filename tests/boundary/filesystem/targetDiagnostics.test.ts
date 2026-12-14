@@ -10,7 +10,6 @@ import { parseBinaryTarget } from "../../../src/application/BinaryTargetResolver
 import { projectAnalysisError } from "../../../src/domain/analysisErrorProjection.js";
 import { pe } from "../../../src/domain/binaryTarget.fixture.js";
 import { buildIso9660Image } from "../../../src/domain/iso9660/iso9660.fixture.js";
-import { WABT_RELEASE_LINE } from "../../../src/domain/wasm/wasmArtifact.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { rawLoadAtEntry } from "../../../src/domain/rawBinary.fixture.js";
 
@@ -181,13 +180,10 @@ describe("target route diagnostics", () => {
         details: {
           path: await realpath(path),
           constraint: "wasm_requires_static_inspection",
-          related_operations: ["inspect_wasm_artifact"],
+          related_operations: ["inspect_with_radare2"],
         },
       });
-      // The route is related_operations above. The launch setting and the
-      // accepted release line have no structured field on this refusal.
-      expect(projected.remediation.action).toContain("REA_WABT_BIN_DIRECTORY");
-      expect(projected.remediation.action).toContain(WABT_RELEASE_LINE);
+      expect(projected.remediation.action).toContain('"operation":"exports"');
       expect(await systemDoctorHost().inspectTarget(path)).toMatchObject({
         ok: false,
         classification: "unsupported_target",

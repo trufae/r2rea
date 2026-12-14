@@ -18,7 +18,7 @@ const source = createEvidence(
 it.each([
   { operation: "analyze_function", cancelled: false, sourceOwner: undefined },
   {
-    operation: "compare_wasm_interfaces",
+    operation: "compare_artifacts",
     cancelled: true,
     sourceOwner: "caller" as const,
   },
@@ -69,7 +69,7 @@ it.each([false, true])(
 it.each([false, true])(
   "preserves caller sources without a writer, including late cancellation (cancelled=%s)",
   (cancelled) => {
-    const primary = new AnalysisCancelledError("compare_wasm_interfaces", {
+    const primary = new AnalysisCancelledError("compare_artifacts", {
       cause: "caller",
     });
     const outcome = withEvidenceSources(
@@ -77,7 +77,7 @@ it.each([false, true])(
       [source],
     );
     const result = retainAnalysisResultSources(
-      "compare_wasm_interfaces",
+      "compare_artifacts",
       undefined,
       outcome,
       { sourceOwner: "caller" },
@@ -97,7 +97,7 @@ it.each([false, true])(
 it("still records caller sources when an explicit writer exists", () => {
   const recorded: string[] = [];
   const result = retainAnalysisResultSources(
-    "compare_wasm_interfaces",
+    "compare_artifacts",
     (evidence) => {
       recorded.push(evidence.evidence_id);
       return ok("added");

@@ -6,24 +6,14 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import * as analysisViewService from "../../src/application/analysisView/AnalysisViewService.js";
 import * as evidenceInputResolver from "../../src/application/EvidenceInputResolver.js";
-import { WasmArtifactService } from "../../src/application/wasm/WasmArtifactService.js";
 import { registerAnalysisViewCommands } from "../../src/cli/analysisViewCommands.js";
-import { registerWasmCommands } from "../../src/cli/wasmCommands.js";
-import { wasmArtifactModule } from "../../src/composition/wasm.js";
-import { AnalysisOutputError } from "../../src/domain/analysisErrorCore.js";
 import * as analysisView from "../../src/domain/analysisView/analysisView.js";
 import { parseEvidence } from "../../src/domain/evidence.js";
 import { createEvidenceBundle } from "../../src/domain/evidenceBundle.js";
-import { ProviderCleanupError } from "../../src/domain/providerCleanupError.js";
-import { err, ok } from "../../src/domain/result.js";
 import { OwnedFileHandle } from "../../src/filesystem/OwnedFileHandle.js";
 import { silentLogger } from "../../src/logger.js";
 import { analysisViewNativeEvidence } from "../fixtures/analysisView.js";
 import { createTestTempDirectory } from "../fixtures/temporaryDirectory.js";
-import {
-  wasmArtifactExecution,
-  wasmArtifactFixture,
-} from "../fixtures/wasm/artifact.js";
 
 const host = vi.hoisted(() => ({
   listeners: new Map<string, () => void>(),
@@ -58,107 +48,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   host.listeners.clear();
 });
-
-const finalCloseGate = () => {
-  let enter!: () => void;
-  let release!: () => void;
-  const entered = new Promise<void>((resolve) => {
-    enter = resolve;
-  });
-  const pending = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  return { enter, release, entered, pending };
-};
-
-it.each([
-  "control",
-  "interrupt",
-  "primary-failure",
-  "cleanup-failure",
-  "interrupt-cleanup-failure",
-] as const)(
-  "finishes the registered WASM command through final close: %s",
-  async (scenario) => {
-    const value = wasmArtifactFixture();
-    const primary = new AnalysisOutputError(
-      "inspect_wasm_artifact",
-      "primary reply failure",
-    );
-    const cleanup = new ProviderCleanupError(
-      "wabt-artifact",
-      ["exact-owned-root"],
-      { reason: "close refused" },
-      { operation: "inspect_wasm_artifact" },
-    );
-    let closed = false;
-    const service = new WasmArtifactService({
-      inspect: async () =>
-        scenario === "primary-failure"
-          ? err(primary)
-          : ok(wasmArtifactExecution(value)),
-      close: async () => {
-        await Promise.resolve();
-        if (scenario !== "control" && scenario !== "cleanup-failure")
-          host.listeners.get("SIGINT")?.();
-        closed = true;
-        if (
-          scenario === "cleanup-failure" ||
-          scenario === "interrupt-cleanup-failure"
-        )
-          throw cleanup;
-      },
-    });
-    vi.spyOn(wasmArtifactModule, "create").mockReturnValue(service);
-    const cli = createCommandCli();
-    registerWasmCommands(cli, silentLogger, {});
-    let output = "";
-    const previousExitCode = process.exitCode;
-    let exitCode;
-    try {
-      process.exitCode = undefined;
-      await cli.serve(
-        ["inspect-wasm-artifact", value.artifact.path, "--json"],
-        {
-          stdout: (part) => {
-            output += part;
-          },
-          exit: () => {},
-        },
-      );
-      exitCode = process.exitCode;
-    } finally {
-      process.exitCode = previousExitCode;
-    }
-    const result = JSON.parse(output);
-    expect(closed).toBe(true);
-    expect(host.listeners.size).toBe(0);
-    if (scenario === "control") {
-      expect(result.normalized_result).toEqual(value);
-      expect(exitCode).toBeUndefined();
-    } else if (scenario === "primary-failure") {
-      expect(result).toMatchObject({
-        code: "unreadable_output",
-        details: { reason: "primary reply failure" },
-      });
-      expect(exitCode).toBe(130);
-    } else {
-      expect(result).toMatchObject({
-        code: scenario === "interrupt" ? "cancelled" : "cleanup_incomplete",
-        details: {
-          partial_observation: {
-            operation: "inspect_wasm_artifact",
-            normalized_result: value,
-          },
-          ...(scenario === "interrupt"
-            ? {}
-            : { resources: ["exact-owned-root"] }),
-        },
-      });
-      if (scenario !== "cleanup-failure") expect(exitCode).toBe(130);
-    }
-  },
-);
 
 const referenceViewEvidence = async (
   request: Parameters<typeof analysisViewService.inspectAnalysisView>[0],

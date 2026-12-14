@@ -185,7 +185,6 @@ or the connected MCP server's tool list for the current interface.
 
 ## WebAssembly
 
-- [Offline WebAssembly artifacts](guides/wasm/wasm-artifacts.md)
 
 ## EVM contracts
 

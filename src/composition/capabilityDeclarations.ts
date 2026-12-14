@@ -101,7 +101,6 @@ import { RADIFF2_PROVIDER_IDENTITY } from "../radare2/Radiff2Command.js";
 import { RADARE2_SESSION_PROVIDER_IDENTITY } from "../radare2/Radare2SessionManager.js";
 import { RUST_BINARY_PROVIDER_IDENTITY } from "../rust/RustBinaryProviderIdentity.js";
 import { SIGROK_PROVIDER_IDENTITY } from "../signals/SigrokProviderIdentity.js";
-import { WABT_PROVIDER_IDENTITY } from "../wasm/WabtRelease.js";
 
 type CanonicalOperationName = (typeof TOOL_CONTRACTS)[number]["name"];
 
@@ -577,10 +576,6 @@ export const CAPABILITY_DECLARATIONS = {
       }),
     ],
   },
-  wasmArtifact: singleOperation(
-    WABT_PROVIDER_IDENTITY,
-    "inspect_wasm_artifact",
-  ),
   webModuleTrace: singleOperation(
     WEB_MODULE_TRACE_PROVIDER,
     "trace_web_module_imports",

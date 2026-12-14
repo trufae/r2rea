@@ -37,7 +37,6 @@ import { createElfDependenciesService } from "./binaryDiagnostics/elfDependencie
 
 import type { PacketCaptureService } from "../application/captures/PacketCaptureService.js";
 import type { SignalRecordingService } from "../application/signals/SignalRecordingService.js";
-import type { WasmArtifactService } from "../application/wasm/WasmArtifactService.js";
 import type { ApkSignatureService } from "../application/apkSignature/ApkSignatureService.js";
 import type { EvmInterfaceService } from "../application/evm/EvmInterfaceService.js";
 import type { SqliteDatabaseService } from "../application/sqlite/SqliteDatabaseService.js";
@@ -77,7 +76,6 @@ import type { ComputerStartTiming } from "../desktop/AgentEnvComputer.js";
 export interface CapabilityServiceOptions {
   readonly packetCapture?: PacketCaptureService;
   readonly signalRecording?: SignalRecordingService;
-  readonly wasmArtifact?: WasmArtifactService;
   readonly apkSignature?: ApkSignatureService;
   readonly evmInterface?: EvmInterfaceService;
   readonly sqliteDatabase?: SqliteDatabaseService;

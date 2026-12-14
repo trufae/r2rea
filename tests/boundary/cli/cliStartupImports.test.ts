@@ -585,7 +585,6 @@ describe("Bundled heavy startup controls", () => {
     for (const command of [
       "inspect-uefi-nvram",
       "inspect-sqlite-database",
-      "inspect-wasm-artifact",
       "guided-workflows",
       "compare-source-to-bundle",
       "compare-static-and-observed-endpoints",

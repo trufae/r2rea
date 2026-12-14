@@ -26,7 +26,7 @@ it("checks escaped complete JSON against serialization capacity independently of
   };
   const encodedLength = JSON.stringify(value).length;
   const options = {
-    operation: "inspect_wasm_artifact",
+    operation: "inspect_with_radare2",
     path: "/module.wasm",
     description: "Complete WASM Evidence cannot be assembled",
     availableBytes: Number.MAX_SAFE_INTEGER,

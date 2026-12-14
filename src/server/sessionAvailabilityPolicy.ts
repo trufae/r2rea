@@ -34,7 +34,6 @@ export const sessionAvailabilityPolicy = (
       return {
         packetCaptureEnabled: features.packetCaptureEnabled ?? false,
         signalRecordingEnabled: features.signalRecordingEnabled ?? false,
-        wasmArtifactEnabled: features.wasmArtifactEnabled ?? false,
         evmInterfaceEnabled: features.evmInterfaceEnabled ?? false,
         processCaptureEnabled: platform !== "win32",
         firmwareExtractionEnabled: features.firmwareExtractionEnabled ?? false,

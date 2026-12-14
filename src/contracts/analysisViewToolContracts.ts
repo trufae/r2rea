@@ -26,7 +26,7 @@ const retainedViewExample = <
     },
   }) as const;
 
-/** Selected views of completed layout, JavaScript, native, inventory, WASM, Mach-O, Interface Builder and web network Evidence. */
+/** Selected views of completed layout, JavaScript, native, inventory, Mach-O, Interface Builder and web network Evidence. */
 export const ANALYSIS_VIEW_TOOL_CONTRACTS = [
   {
     name: "inspect_analysis_view",
@@ -92,10 +92,9 @@ export const ANALYSIS_VIEW_TOOL_CONTRACTS = [
         title: "Project an environment manifest from retained HAR Evidence",
         input: ENVIRONMENT_MANIFEST_EXAMPLE.input,
       },
-      retainedViewExample(
-        "Summarize retained analysis Evidence, including WASM",
-        { kind: "summary" },
-      ),
+      retainedViewExample("Summarize retained analysis Evidence", {
+        kind: "summary",
+      }),
       retainedViewExample(
         "Page native high-pcode operations from retained Evidence",
         {

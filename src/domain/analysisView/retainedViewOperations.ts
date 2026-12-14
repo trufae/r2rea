@@ -93,7 +93,6 @@ export const RETAINED_VIEW_OPERATIONS = {
   inspect_go_binary: AGENT_BUDGET,
   inspect_rust_binary: AGENT_BUDGET,
   inspect_desktop_application: CONTRACT_DETAIL,
-  inspect_wasm_artifact: AGENT_BUDGET,
   inspect_macho: AGENT_BUDGET,
   decode_interface_builder: AGENT_BUDGET,
   inspect_evm_interface: AGENT_BUDGET,

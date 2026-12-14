@@ -35,7 +35,6 @@ import { managedApplicationGraphReferenceInputSchema } from "../../../src/domain
 import { managedNativeVerificationRequestSchema } from "../../../src/domain/managed/managedNativeVerificationSchemas.js";
 import { managedReconstructionImportRequestSchema } from "../../../src/domain/managed/managedReconstruction.js";
 import { matchNativeFunctionsInputSchema } from "../../../src/contracts/native/functionMatchingContracts.js";
-import { COMPARE_WASM_INTERFACES_CONTRACT } from "../../../src/contracts/wasm/wasmComparisonContracts.js";
 import {
   jsonInputArgument,
   jsonInputContentSchema,
@@ -151,10 +150,6 @@ const documents: readonly {
       ["left", "path"],
       ["right", "path"],
     ],
-  },
-  {
-    command: cliCommandFor("compare_wasm_interfaces"),
-    schema: frame(COMPARE_WASM_INTERFACES_CONTRACT.inputSchema),
   },
   {
     command: cliCommandFor("match_native_functions"),

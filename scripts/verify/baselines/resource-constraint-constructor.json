@@ -24,7 +24,6 @@
   "src/application/native/NativeMatchingAdmission.ts": 1,
   "src/application/ntfs/NtfsJournalService.ts": 2,
   "src/application/reverse/ReverseEngineeringService.ts": 1,
-  "src/application/wasm/WasmArtifactService.ts": 1,
   "src/artifacts/DesktopApplicationReader.ts": 1,
   "src/artifacts/releaseExposure/releaseExposureFailures.ts": 2,
   "src/browser/IsolatedWebBundleAnalyzer.ts": 2,
@@ -60,7 +59,6 @@
   "src/domain/javascript/javascriptSemanticWorkAllowance.ts": 1,
   "src/domain/native/nativeAotPe.ts": 1,
   "src/domain/pngVisualDiff.ts": 1,
-  "src/domain/wasm/wasmInterfaceBudget.ts": 1,
   "src/dotnet/ManagedSnapshot.ts": 1,
   "src/erlang/BeamProvider.ts": 1,
   "src/evm/EvmoleFailures.ts": 3,
@@ -113,6 +111,5 @@
   "src/sqlite/SqliteDatabaseProvider.ts": 1,
   "src/sqlite/SqliteDatabaseSnapshot.ts": 1,
   "src/sqlite/SqliteDatabaseWorkerExecution.ts": 3,
-  "src/v8/V8CodeCacheProvider.ts": 1,
-  "src/wasm/WabtFailures.ts": 2
+  "src/v8/V8CodeCacheProvider.ts": 1
 }

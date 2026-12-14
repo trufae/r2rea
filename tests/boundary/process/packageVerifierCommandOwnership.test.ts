@@ -126,7 +126,7 @@ const releaseDescendant = async (release: string, receipt: string) => {
 };
 
 // Actual npm-entry/descendant processes and actual scratch removal; no package
-// install, native engine, or WABT behavior is simulated or claimed.
+// install or native engine behavior is simulated or claimed.
 processTest.skipIf(process.platform === "win32")(
   "joins a timed-out npm entry and its acknowledged descendant before removing the verifier root",
   async ({ processes }) => {

@@ -799,8 +799,6 @@ export const MANUAL_VERIFIERS = [
   "scripts/verify-apktool.mjs",
   "scripts/verify-adb.mjs",
   "scripts/verify-agent-experience.mjs",
-  "scripts/verify-wasm-artifact.mjs",
-  "scripts/verify-packaged-wasm-artifact.mjs",
 ];
 
 // The OpenCode verifier also runs in the pull-request registration workflow.
