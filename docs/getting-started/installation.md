@@ -1403,7 +1403,7 @@ terminal, use the package runner at the version the plugin pins:
 <!-- x-release-please-start-version -->
 
 ```bash
-npx -y r2rea@0.1.0 doctor --provider radare2 --json
+npx -y r2rea@0.1.2 doctor --provider radare2 --json
 ```
 
 <!-- x-release-please-end -->
@@ -1436,7 +1436,7 @@ therefore runs the published package instead of a local build:
   "mcpServers": {
     "r2rea": {
       "command": "npx",
-      "args": ["-y", "r2rea@0.1.0", "mcp"]
+      "args": ["-y", "r2rea@0.1.2", "mcp"]
     }
   }
 }

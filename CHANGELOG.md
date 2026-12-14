@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.2](https://github.com/trufae/r2rea/compare/0.1.0...0.1.2) (2026-12-14)
+
+### Features
+
+- Attach Linux arm64 and macOS x64 portable archives to releases, next to the existing Linux x64 and macOS arm64 builds.
+
 ## Unreleased
 
 ### Features

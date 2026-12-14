@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "r2rea@0.1.0",
+        "r2rea@0.1.2",
         "mcp"
       ]
     }
