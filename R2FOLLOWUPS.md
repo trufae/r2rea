@@ -573,3 +573,22 @@ to the original. R2REA read the same 414 bytes in two ZIP pages at offsets
 0 and 256. Method output is pseudocode. Values crossing basic blocks,
 exceptions, complex stack manipulation and invokedynamic remain incomplete.
 This workflow uses local class files and has no GUI project lifecycle.
+
+## Binary resources
+
+Radare2 `e8185a1475` adds `iurj index [offset]` to read a block by the
+index in `iuj`. It shares the resource buffer and decoding option with
+`rabin2 -xu`. Selection by index avoids confusing an ID with a numeric
+name. R2REA exposes `resources` and `resource_read`. Pages are 4096 bytes
+before hex encoding. Check `bin.resraw` when comparing raw and decoded
+data. A decoder may materialize a resource before paging it.
+
+I compared the reassembled bytes with `rabin2 -xu -o` exports from
+radare2-testbins. All four were identical.
+
+| File | Resource index | Bytes |
+| --- | ---: | ---: |
+| `pe/resource.exe` | 0 | 32 |
+| `mach0/AppIOSEntitlements.ios` | 0 | 1888 |
+| `elf/gnome-extensions` | 0 | 18632 |
+| `elf/gnome-extensions` | 1 | 2984 |

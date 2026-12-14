@@ -18,6 +18,8 @@ const typeTables = {
 /** Keep imported debug records separate from the merged type database. */
 const inventory = {
   file_headers: "iIj",
+  resources: "iuj",
+  slices: "iAj",
   evm_interface: {
     command: "aeEj",
     base_address: "0x0",
@@ -67,6 +69,11 @@ export const radare2InspectionCommand = (
 ): readonly string[] => {
   if (input.operation === "architectures")
     return ["-N", "-q", "-e", "scr.color=0", "-c", "Laj", "-"];
+  if (input.operation === "resource_read")
+    return radare2Command({
+      path: input.path,
+      command: `b 4096;iurj ${input.resource_index} ${input.member_offset}`,
+    });
   if ("file_offset" in input) {
     const command =
       input.operation === "compressed_stream"
@@ -95,6 +102,16 @@ export const radare2InspectionLimitations = (
   input: Radare2InspectionSelection,
 ): readonly string[] => [
   "Output depends on the selected radare2 version and its loaded plugins. Check stderr and completion before interpreting missing results.",
+  ...(input.operation === "resources" || input.operation === "resource_read"
+    ? [
+        "Resource coverage depends on the loaded binary plugin. Use the index from resources with resource_read on the same input. iurj follows bin.resraw and reports offsets in the returned resource, which can differ from on-disk bytes. Pass next_offset as member_offset for the next page. For file export use rabin2 -xu -o with a fresh destination.",
+      ]
+    : []),
+  ...(input.operation === "slices"
+    ? [
+        "iAj reports the loader's architecture records. Offsets and sizes refer to slices within the input. Use rabin2 -Aj for an independent command-line view.",
+      ]
+    : []),
   ...(input.operation === "evm_interface"
     ? [
         "Use deployed EVM runtime bytes. aeEj infers selector entry offsets, calldata types and state mutability from reachable paths. Check aeE? in radare2 for support. A partial result, an empty function list or an omitted argument cannot establish absence.",

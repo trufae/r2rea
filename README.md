@@ -131,6 +131,24 @@ An empty view can mean that the debug file is missing or that the loader
 could only read part of it. See [DWARF findings](R2FOLLOWUPS.md#dwarf)
 for examples, fixes and limitations.
 
+## Resources and architecture slices
+
+Run `r2rea inspect-with-radare2 ./app.exe resources` to see the loaded
+plugin’s resource table. Pick its `index`, which can differ from the
+numeric resource ID. These commands read one page, export the resources
+to a fresh directory, or list the architecture slices of a universal file.
+
+```sh
+r2rea inspect-with-radare2 ./app.exe resource_read --resource-index 0
+rabin2 -xu -o ./exported-resources ./app.exe
+r2rea inspect-with-radare2 ./universal slices
+rabin2 -Aj ./universal
+```
+
+Pass `next_offset` as `--member-offset` to read another page. The same
+workflow works for supported Apple resources and GNOME GResources.
+See [resource checks](R2FOLLOWUPS.md#binary-resources) for the formats tested.
+
 ## Ethereum contracts
 
 Use a file containing the deployed EVM bytecode in binary form. If you have

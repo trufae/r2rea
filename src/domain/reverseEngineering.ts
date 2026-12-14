@@ -74,6 +74,9 @@ const regionOperations = [
 export const RADARE2_ARTIFACT_OPERATIONS = [
   "file_headers",
   "file_regions",
+  "resources",
+  "resource_read",
+  "slices",
   "evm_interface",
   ...regionOperations,
   "yara_rules",
@@ -127,7 +130,12 @@ const radare2InspectionArtifactInputSchema = z
     path: localPathStringSchema,
     operation: z
       .enum(RADARE2_ARTIFACT_OPERATIONS)
-      .exclude(["disassemble", ...addressOperations, ...regionOperations]),
+      .exclude([
+        "disassemble",
+        "resource_read",
+        ...addressOperations,
+        ...regionOperations,
+      ]),
     ...commandExecutionFields,
   })
   .strict();
@@ -414,6 +422,18 @@ export const radare2InspectionInputSchema = z.discriminatedUnion("operation", [
     detail: commandEvidenceDetailSchema,
   }),
   radare2AddressInputSchema.extend({
+    detail: commandEvidenceDetailSchema,
+  }),
+  radare2InspectionArtifactInputSchema.extend({
+    operation: z.literal("resource_read"),
+    resource_index: z
+      .int()
+      .min(0)
+      .max(0xffffffff)
+      .describe(
+        "Resource index from resources. Distinct from the resource ID or name.",
+      ),
+    member_offset: memberOffset,
     detail: commandEvidenceDetailSchema,
   }),
   ...fileSystemInputs,

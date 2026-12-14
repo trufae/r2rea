@@ -164,6 +164,27 @@ it.each([
   },
 );
 
+it.each([
+  [{ operation: "resources" }, "iuj"],
+  [{ operation: "slices" }, "iAj"],
+  [{ operation: "resource_read", resource_index: 0 }, "b 4096;iurj 0 0"],
+  [
+    { operation: "resource_read", resource_index: 7, member_offset: 8192 },
+    "b 4096;iurj 7 8192",
+  ],
+] as const)(
+  "reads resource and slice metadata without a write command",
+  (selection, command) => {
+    const path = resolve("sample");
+    const input = radare2InspectionInputSchema.parse({ path, ...selection });
+    expect(radare2InspectionCommand(input).slice(-3)).toEqual([
+      "-c",
+      command,
+      path,
+    ]);
+  },
+);
+
 it("requests EVM inference over deployed bytes without loading a container", () => {
   const path = resolve("runtime.bin");
   const input = radare2InspectionInputSchema.parse({
@@ -400,6 +421,10 @@ it.each([
   { operation: "csharp_method", address: "0x10", symbol: "0x11" },
   { operation: "source_line", address: "0x10;ij" },
   { operation: "dex_class" },
+  { operation: "resource_read", resource_index: -1 },
+  { operation: "resource_read", resource_index: 4294967296 },
+  { operation: "resource_read", resource_index: 0, member_offset: -2 },
+  { operation: "resource_read", resource_index: "0;ii" },
   { operation: "java_method", address: "0x13b;ij" },
   { operation: "dex_method", address: "0x1c0;ij" },
   { operation: "dex_method", address: "0x10000000000000000" },
