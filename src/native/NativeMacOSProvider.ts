@@ -47,8 +47,6 @@ import {
   appleDispatchMetadataFailure,
   inspectAppleDispatchMetadata,
 } from "./AppleDispatchMetadata.js";
-import { LldbCallTracer, type NativeCallTracer } from "./LldbCallTracer.js";
-import { observeNativeCalls } from "./NativeCallObservation.js";
 import { symlink, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { PrivateRuntimeRoot } from "../process/PrivateRuntimeRoot.js";
@@ -176,7 +174,6 @@ interface NativePrivateOperand {
 export class NativeMacOSProvider implements AnalysisProvider {
   readonly #capabilities: readonly CapabilityDescriptor[];
   readonly #environment: NodeJS.ProcessEnv;
-  readonly #tracerFactory: () => NativeCallTracer;
   readonly #privateRuntimeRootFactory: SignatureRuntimeRootFactory | undefined;
 
   constructor(
@@ -185,12 +182,9 @@ export class NativeMacOSProvider implements AnalysisProvider {
       environment,
     ),
     platform: NodeJS.Platform = HOST_PLATFORM.platform,
-    tracerFactory?: () => NativeCallTracer,
     privateRuntimeRootFactory?: SignatureRuntimeRootFactory,
   ) {
     this.#environment = snapshotEnvironment(environment, platform);
-    this.#tracerFactory =
-      tracerFactory ?? (() => new LldbCallTracer(this.#environment));
     this.#privateRuntimeRootFactory = privateRuntimeRootFactory;
     this.#capabilities = nativeMacOSCapabilities(platform);
   }
@@ -207,7 +201,6 @@ export class NativeMacOSProvider implements AnalysisProvider {
     return new NativeMacOSClient(
       target,
       this.runner,
-      this.#tracerFactory(),
       this.#environment,
       this.#privateRuntimeRootFactory,
     );
@@ -222,7 +215,6 @@ export class NativeMacOSProvider implements AnalysisProvider {
     return new NativeMacOSClient(
       undefined,
       this.runner,
-      this.#tracerFactory(),
       this.#environment,
       this.#privateRuntimeRootFactory,
       root,
@@ -241,7 +233,6 @@ class NativeMacOSClient implements AnalysisClient {
   readonly #pendingCommandOperations = new Set<Promise<unknown>>();
   readonly #signatureResources = new ArtifactResourceScope();
   readonly #plistResources = new ArtifactResourceScope();
-  readonly #callResources = new ArtifactResourceScope();
   readonly #dispatchResources = new ArtifactResourceScope();
   readonly #nativeOperandResources = new ArtifactResourceScope();
   readonly #machoResources = new ArtifactResourceScope();
@@ -250,7 +241,6 @@ class NativeMacOSClient implements AnalysisClient {
   constructor(
     private readonly activeTarget: BinaryTarget | undefined,
     private readonly runner: NativeCommandRunner,
-    private readonly tracer: NativeCallTracer,
     private readonly environment: Readonly<NodeJS.ProcessEnv>,
     private readonly privateRuntimeRootFactory:
       | SignatureRuntimeRootFactory
@@ -355,23 +345,6 @@ class NativeMacOSClient implements AnalysisClient {
           "Operation is not implemented by native macOS tools.",
         ),
       );
-    if (operation === "observe_native_calls") {
-      const result = await observeNativeCalls(
-        this.target,
-        parameters,
-        this.tracer,
-        this.#callResources,
-        options?.signal,
-      );
-      return result.ok
-        ? ok(
-            createAnalysisExecution(result.value, IDENTITY, {
-              limitations: result.value.limitations,
-              locations: [{ kind: "artifact-path", path: this.target.path }],
-            }),
-          )
-        : result;
-    }
     const admittedBundle = options?.bundleExecutableProvenance;
     const bundleProvenance =
       admittedBundle === undefined && this.activeTarget !== undefined
@@ -417,10 +390,6 @@ class NativeMacOSClient implements AnalysisClient {
       this.#plistResources,
       "plist-file",
     );
-    const callCleanup = await closeNativeFileScope(
-      this.#callResources,
-      "native-call-target",
-    );
     const dispatchCleanup = await closeNativeFileScope(
       this.#dispatchResources,
       "native-dispatch-metadata-target",
@@ -434,12 +403,11 @@ class NativeMacOSClient implements AnalysisClient {
       this.#nativeOperandResources,
       "native-command-operand",
     );
-    let result = await this.tracer.close();
+    let result: Result<null, AnalysisError> = ok(null);
     const cleanupErrors = [
       ...(commandCleanup === undefined ? [] : [commandCleanup]),
       ...(signatureCleanup === undefined ? [] : [signatureCleanup]),
       ...(plistCleanup === undefined ? [] : [plistCleanup]),
-      ...(callCleanup === undefined ? [] : [callCleanup]),
       ...(dispatchCleanup === undefined ? [] : [dispatchCleanup]),
       ...(nativeOperandCleanup === undefined ? [] : [nativeOperandCleanup]),
       ...(machoCleanup === undefined ? [] : [machoCleanup]),

@@ -34,7 +34,6 @@ import { applicationInventoryProjectionInputSchema } from "../../../src/domain/m
 import { managedApplicationGraphReferenceInputSchema } from "../../../src/domain/managed/managedApplicationGraph.js";
 import { managedNativeVerificationRequestSchema } from "../../../src/domain/managed/managedNativeVerificationSchemas.js";
 import { managedReconstructionImportRequestSchema } from "../../../src/domain/managed/managedReconstruction.js";
-import { nativeCallObservationInputSchema } from "../../../src/domain/native/nativeCallObservation.js";
 import { matchNativeFunctionsInputSchema } from "../../../src/contracts/native/functionMatchingContracts.js";
 import { COMPARE_WASM_INTERFACES_CONTRACT } from "../../../src/contracts/wasm/wasmComparisonContracts.js";
 import {
@@ -132,10 +131,6 @@ const documents: readonly {
   {
     command: cliCommandFor("reconcile_javascript_runtime"),
     schema: frame(reconcileJavaScriptRuntimeRequestSchema),
-  },
-  {
-    command: cliCommandFor("observe_native_calls"),
-    schema: nativeCallObservationInputSchema,
   },
   {
     command: cliCommandFor("import_managed_reconstruction"),

@@ -7,7 +7,6 @@ import { advertiseToolInput } from "./advertisedTool.js";
 import { presentAdvertisedInput } from "./compactInputSchema.js";
 import { presentInputJsonSchema } from "./inputSchemaPresentation.js";
 import { ANALYSIS_VIEW_TOOL_CONTRACTS } from "./analysisViewToolContracts.js";
-import { NATIVE_TOOL_CONTRACTS } from "./native/nativeToolContracts.js";
 import { REVERSE_ENGINEERING_TOOL_CONTRACTS } from "./reverseEngineeringToolContracts.js";
 import { SESSION_TOOL_CONTRACTS } from "./sessionToolContracts.js";
 import type { ToolContract } from "./toolContractTypes.js";
@@ -172,55 +171,6 @@ describe("advertised object dependencies", () => {
       expect(schema).not.toHaveProperty("dependencies");
       expect(schema).not.toHaveProperty("dependentRequired");
       expect(guidance).toContain("When body is provided, also provide url.");
-    },
-  );
-});
-
-describe("advertised production selector contracts", () => {
-  it.each(drafts)(
-    "preserves production native-selector constraints in %s",
-    (target) => {
-      const contract = contractFrom(
-        NATIVE_TOOL_CONTRACTS,
-        "observe_native_calls",
-      );
-      const advertised = toolInputSchemaWithMetadata(contract)[
-        "~standard"
-      ].jsonSchema.input({ target });
-      const ajv = validatorFor(target);
-      const validate = ajv.compile(advertised);
-      for (const [selector, accepted] of [
-        ["setFoo:", true],
-        ["dataTaskWithRequest:completionHandler:", true],
-        ["", false],
-        ["bad selector:", false],
-        ["bad[selector]:", false],
-        ["set\0Foo:", false],
-        ["setFoo:\n", false],
-      ] as const) {
-        const sample = {
-          breakpoints: [
-            { kind: "objc-method", class_name: "NSURLSession", selector },
-          ],
-        };
-        expect(
-          contract.inputSchema.safeParse(sample).success,
-          JSON.stringify(selector),
-        ).toBe(accepted);
-        expect(validate(sample), JSON.stringify(selector)).toBe(accepted);
-      }
-      const unexpected = {
-        breakpoints: [
-          {
-            kind: "objc-method",
-            class_name: "NSURLSession",
-            selector: "setFoo:",
-            unexpected: true,
-          },
-        ],
-      };
-      expect(contract.inputSchema.safeParse(unexpected).success).toBe(false);
-      expect(validate(unexpected)).toBe(false);
     },
   );
 });

@@ -1910,7 +1910,7 @@ Tool annotations describe effects and are hints, not authorization controls
 Evidence is marked non-read-only even when it leaves the target unchanged.
 `destructiveHint` is true when a tool may discard data (overwriting or clearing
 analyst metadata, replacing files, dropping session state), runs or drives code
-REA does not own (`executesForeignCode`: process, LLDB, Electron, browser, and
+REA does not own (`executesForeignCode`: process, Electron, browser, and
 native UI scenarios), or changes an attached Android device (`mutatesDevice`:
 push, install, uninstall, start, and stop). Ordinary Evidence recording is not
 destructive. The effect record in `binary_session` and the generated catalog

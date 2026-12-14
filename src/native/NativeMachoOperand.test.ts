@@ -8,7 +8,6 @@ import {
   nativeMachoTargetForFile,
 } from "../../tests/fixtures/nativeCommands.js";
 import { NativeMacOSProvider } from "./NativeMacOSProvider.js";
-import type { NativeCallTracer } from "./LldbCallTracer.js";
 import { NativeCommandFailure } from "../providers/NativeCommandRunner.js";
 import { inspectMachoSchema } from "../domain/native/nativeInspection.js";
 import { err, ok } from "../domain/result.js";
@@ -44,13 +43,6 @@ const parenthesizedTarget = async () => {
   return { directory, target: await nativeMachoTargetForFile(path) };
 };
 
-const tracer: NativeCallTracer = {
-  trace: async () => {
-    throw new Error("unexpected trace");
-  },
-  close: async () => ({ ok: true, value: null }),
-};
-
 describe("private otool operand lifecycle", () => {
   it("uses a private alias for native commands and removes it after all commands settle", async () => {
     const path = await mkdtemp(join(tmpdir(), "rea-macho-operand-test-"));
@@ -66,18 +58,12 @@ describe("private otool operand lifecycle", () => {
         return fixture.run(tool, args);
       },
     };
-    const client = new NativeMacOSProvider(
-      {},
-      runner,
-      "darwin",
-      () => tracer,
-      async () => ({
-        path,
-        close: async () => {
-          await rm(path, { recursive: true, force: true });
-        },
-      }),
-    ).createClient(selected.target);
+    const client = new NativeMacOSProvider({}, runner, "darwin", async () => ({
+      path,
+      close: async () => {
+        await rm(path, { recursive: true, force: true });
+      },
+    })).createClient(selected.target);
     try {
       const result = await client.execute("inspect_macho", {});
       if (!result.ok) throw result.error;
@@ -120,18 +106,12 @@ describe("private otool operand lifecycle", () => {
         });
       },
     };
-    const client = new NativeMacOSProvider(
-      {},
-      runner,
-      "darwin",
-      () => tracer,
-      async () => ({
-        path,
-        close: async () => {
-          await rm(path, { recursive: true, force: true });
-        },
-      }),
-    ).createClient(selected.target);
+    const client = new NativeMacOSProvider({}, runner, "darwin", async () => ({
+      path,
+      close: async () => {
+        await rm(path, { recursive: true, force: true });
+      },
+    })).createClient(selected.target);
     try {
       const result = await client.execute("inspect_macho", {});
       if (!result.ok) throw result.error;
@@ -180,7 +160,6 @@ describe("private operand command cleanup", () => {
       {},
       new Runner(),
       "darwin",
-      () => tracer,
       async () => ({
         path,
         close: async () => {
@@ -239,7 +218,6 @@ describe("private otool operand cleanup", () => {
         {},
         runner,
         "darwin",
-        () => tracer,
         async () => ({
           path,
           close: async () => {
@@ -273,7 +251,6 @@ describe("private otool operand cleanup", () => {
       {},
       new NativeFixtureRunner(),
       "darwin",
-      () => tracer,
       async () => ({
         path,
         close: async () => {
@@ -303,7 +280,6 @@ describe("private otool operand cleanup", () => {
       {},
       new NativeFixtureRunner(),
       "darwin",
-      () => tracer,
       async () => ({
         path,
         close: async () => {

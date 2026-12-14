@@ -63,7 +63,6 @@ import {
   nativeDataTypeDefinitionsSchema,
   nativeDataTypeSchema,
 } from "../domain/native/nativeDataType.js";
-import { nativeCallObservationResultSchema } from "../domain/native/nativeCallObservation.js";
 import {
   nativeInstructionSchema,
   nativeCallTargetsSchema,
@@ -426,7 +425,6 @@ export const nativeOutputSchemas = {
   observe_native_ui: evidenceResultOf(nativeUiResultSchema),
   capture_native_ui_scenario: evidenceResultOf(nativeUiResultSchema),
   sample_windows_process: evidenceResultOf(windowsProcessSamplingResultSchema),
-  observe_native_calls: evidenceResultOf(nativeCallObservationResultSchema),
   inspect_macho: analysisDetailOutputSchemaOf(
     inspectMachoSchema,
     machoSummaryViewResultSchema,

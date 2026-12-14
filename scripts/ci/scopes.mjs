@@ -189,7 +189,6 @@ const PATH_SCOPES = {
     "src/native/Apple*",
     "src/native/NativeMacOS*",
     "src/native/NativeUi*",
-    "src/native/Lldb*",
     "bridge/native/**",
     "bridge/process/**",
     "scripts/verify/apple/**",

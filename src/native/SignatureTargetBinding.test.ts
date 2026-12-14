@@ -25,7 +25,6 @@ import {
   XcrunCommandRunner,
   type NativeCommandRunner,
 } from "../providers/NativeCommandRunner.js";
-import type { NativeCallTracer } from "./LldbCallTracer.js";
 import { NativeMacOSProvider } from "./NativeMacOSProvider.js";
 import {
   verifySignatureTarget,
@@ -54,15 +53,6 @@ const unusedRunner: NativeCommandRunner = {
     throw new Error("Changed target must be rejected before a command runs");
   },
 };
-const unusedTracer: NativeCallTracer = {
-  async trace() {
-    throw new Error("Signature inspection must not start a trace");
-  },
-  async close() {
-    return ok(null);
-  },
-};
-
 afterEach(async () => {
   await Promise.all(
     roots.map((path) => rm(path, { recursive: true, force: true })),
@@ -202,12 +192,8 @@ it("returns a retained cleanup failure when the next call cannot retry its root"
 
 it("retries a retained signature root when the provider client closes", async () => {
   const target = await createTarget("observed", "expected");
-  const provider = new NativeMacOSProvider(
-    {},
-    unusedRunner,
-    "darwin",
-    () => unusedTracer,
-    () => createRoot(2),
+  const provider = new NativeMacOSProvider({}, unusedRunner, "darwin", () =>
+    createRoot(2),
   );
   const client = provider.createClient(target);
   const result = await client.execute("inspect_signature", {});
@@ -242,7 +228,6 @@ it("waits for an in-flight signature binding before provider close", async () =>
     {},
     unusedRunner,
     "darwin",
-    () => unusedTracer,
     async () => {
       await rootFactory.hold();
       return createRoot();
@@ -899,7 +884,6 @@ it.each(["io", "cancelled"] as const)(
       {},
       runner,
       "darwin",
-      () => unusedTracer,
       createRoot,
     ).createClient(target);
     try {
@@ -972,7 +956,6 @@ it.each(["unchanged", "cancelled", "changed"] as const)(
       {},
       runner,
       "darwin",
-      () => unusedTracer,
       createRoot,
     ).createClient(target);
     onTestFinished(async () => {

@@ -85,9 +85,9 @@ const BRIDGE_OWNERS = [
     ],
   },
   {
-    patterns: ["bridge/native/*.swift", "bridge/native/*.py"],
+    patterns: ["bridge/native/*.swift"],
     explicitTests: PACKAGED_BRIDGE_TESTS,
-    ownerGlobs: [...adapterTestGlobs("native"), "tests/**/lldb*.test.ts"],
+    ownerGlobs: adapterTestGlobs("native"),
   },
   {
     patterns: ["bridge/process/*.swift"],

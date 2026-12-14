@@ -149,10 +149,6 @@ function expectKnownAuthorityHints(tools: readonly ToolSchemas[]): void {
       destructiveHint: true,
       openWorldHint: true,
     },
-    observe_native_calls: {
-      readOnlyHint: false,
-      destructiveHint: true,
-    },
     uninstall_adb_package: {
       readOnlyHint: false,
       destructiveHint: true,

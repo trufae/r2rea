@@ -18,9 +18,7 @@ export const APPLE_DISPATCH_METADATA_ANALYSIS_PROFILE = createAnalysisProfile(
   },
 );
 /** Operations whose target process can show UI, use the network and write files. */
-const OWNED_PROCESS_OPERATIONS: ReadonlySet<string> = new Set([
-  "observe_native_calls",
-]);
+const OWNED_PROCESS_OPERATIONS: ReadonlySet<string> = new Set([]);
 
 /** Declare native host coverage without creating a command runner. */
 export const nativeMacOSCapabilities = (

@@ -22,9 +22,8 @@ import { phaseGate } from "../../../support/lifecycleHarness.js";
 import { OwnedFileHandle } from "../../../../src/filesystem/OwnedFileHandle.js";
 import { ProviderCleanupError } from "../../../../src/domain/providerCleanupError.js";
 import { resolvedAnalysisError } from "../../../../src/domain/analysisErrorBase.js";
-import { AnalysisCleanupLease } from "../../../../src/resources/AnalysisCleanupLease.js";
 import { ArtifactReaderFailure } from "../../../../src/resources/ArtifactReader.js";
-import { err, ok } from "../../../../src/domain/result.js";
+import { ok } from "../../../../src/domain/result.js";
 import { projectAnalysisError } from "../../../../src/domain/analysisErrorProjection.js";
 import { inspectPlistSchema } from "../../../../src/domain/native/nativeInspection.js";
 
@@ -61,74 +60,6 @@ it("does not adopt a command's arbitrary thrown cleanup marker as a file owner",
   expect(result.error.cause).toBe(foreign);
   expect(result.error.cleanupIncomplete).toBe(false);
   expect(result.error.cleanupResources).toEqual([]);
-});
-
-it("keeps mixed client cleanup live until both file and tracer owners resolve", async () => {
-  const root = await createTestTempDirectory("rea-native-mixed-close-");
-  const path = join(root, "selected.plist");
-  await writeFile(path, "<plist><string>value</string></plist>");
-  const probe = await open(path, "r");
-  const prototype = Object.getPrototypeOf(probe) as FileHandle;
-  await probe.close();
-  const traceFailure = new ProviderCleanupError(
-    "native-macos",
-    ["trace-owner"],
-    {},
-  );
-  const traceLease = new AnalysisCleanupLease(async () => {}, ["trace-owner"]);
-  traceLease.bindCleanupError(traceFailure);
-  let traceAttempts = 0;
-  const client = new NativeMacOSProvider(
-    {},
-    new NativeFixtureRunner({ file: "ASCII text", plutil: '"value"' }),
-    "darwin",
-    () => ({
-      trace: async () => {
-        throw new Error("Trace not requested");
-      },
-      close: async () => {
-        traceAttempts += 1;
-        if (traceAttempts < 3) return err(traceFailure);
-        await traceLease.release();
-        return ok(null);
-      },
-    }),
-  ).createClient(nativeMachoTarget(join(root, "target")));
-  let release: (() => Promise<void>) | undefined;
-  const original = prototype.read;
-  let fileAttempts = 0;
-  const read = vi
-    .spyOn(prototype, "read")
-    .mockImplementationOnce(async function (
-      this: FileHandle,
-      ...args: Parameters<FileHandle["read"]>
-    ) {
-      release = this.close.bind(this);
-      this.close = async () => {
-        fileAttempts += 1;
-        if (fileAttempts < 3) throw new Error("file close failed");
-        await release!();
-      };
-      return Reflect.apply(original, this, args);
-    });
-  onTestFinished(async () => {
-    read.mockRestore();
-    await release?.();
-    await traceLease.release();
-    await client.close();
-  });
-  expect((await client.execute("inspect_plist", { path })).ok).toBe(false);
-  const first = await client.close();
-  if (first.ok) throw new Error("Expected both pending owners");
-  expect(new Set(first.error.cleanupResources)).toEqual(
-    new Set([path, "trace-owner"]),
-  );
-  expect((await client.close()).ok).toBe(false);
-  expect(first.error.cleanupIncomplete).toBe(true);
-  expect(first.error.cleanupResources).toEqual(["trace-owner"]);
-  expect((await client.close()).ok).toBe(true);
-  expect(first.error.cleanupIncomplete).toBe(false);
-  expect(first.error.cleanupResources).toEqual([]);
 });
 
 it.for(["path-input", "target"] as const)(
@@ -534,7 +465,6 @@ it("retains the completed plist and exact cancellation until the private source 
     {},
     new NativeFixtureRunner(),
     "darwin",
-    undefined,
     async () => ({
       path: workspace,
       async close() {

@@ -473,12 +473,6 @@
       "reason": "Model header, report, representation, exact-offset and nesting allowances are REA resource policies without a per-call control."
     }
   },
-  "src/native/LldbCallTracer.ts": {
-    "\"The combined LLDB result representation ceiling\"": {
-      "class": "representation",
-      "reason": "The combined tracer result is read into one Buffer and decoded to one string; above min(buffer.constants.MAX_LENGTH, buffer.constants.MAX_STRING_LENGTH) the running Node cannot represent it."
-    }
-  },
   "src/native/NativeCommandAnalysisError.ts": {
     "\"The native command output capture allowance\"": {
       "class": "pending",

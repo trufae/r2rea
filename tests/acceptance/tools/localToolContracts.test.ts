@@ -173,26 +173,6 @@ const pathRequests: readonly [string, Record<string, unknown>][] = [
   ["inspect_plist", { path: nul }],
   ["inspect_with_radare2", { path: nul, operation: "file_headers" }],
   ["execute_radare2_command", { path: nul, command: "iI" }],
-  ...[
-    { kind: "function", name: "main\0suffix" },
-    { kind: "function", name: "main", module: "lib.dylib\0suffix" },
-    { kind: "objc-method", selector: "run\0suffix" },
-    { kind: "objc-method", class_name: "Probe\0suffix", selector: "run" },
-  ].map((breakpoint): [string, Record<string, unknown>] => [
-    "observe_native_calls",
-    { breakpoints: [breakpoint] },
-  ]),
-  [
-    "observe_native_calls",
-    {
-      breakpoints: [{ kind: "function", name: "main" }],
-      working_directory: nul,
-    },
-  ],
-  [
-    "observe_native_calls",
-    { breakpoints: [{ kind: "function", name: "main" }], arguments: ["a\0b"] },
-  ],
   ["analyze_javascript_application", { input_path: nul }],
   ["recover_javascript_sources", { path: nul, output_directory: "/tmp/out" }],
   [

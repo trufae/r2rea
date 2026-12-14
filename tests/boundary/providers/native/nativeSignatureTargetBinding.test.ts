@@ -762,7 +762,6 @@ for (const cleanupFails of [false, true])
       {},
       new Captures(),
       "darwin",
-      undefined,
       async () => {
         await mkdir(root);
         return {

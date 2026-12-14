@@ -157,9 +157,6 @@ it("rejects malformed one-shot operation inputs before creating a session", asyn
     await runDirectAnalysis(guarded, "/missing", "inspect_native_api", {
       procedure: "",
     }),
-    await runProviderAnalysis(guarded, "/missing", "observe_native_calls", {
-      breakpoints: [],
-    }),
     await runProviderAnalysis(guarded, "/missing", "inspect_asset_catalog", {
       limit: -1,
     }),

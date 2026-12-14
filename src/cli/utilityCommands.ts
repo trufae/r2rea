@@ -30,7 +30,6 @@ import { localPathStringSchema } from "../domain/localPath.js";
 import type { Logger } from "pino";
 import { registerCliCommand } from "./commandRegistry.js";
 import type { CliInstance } from "./types.js";
-import { registerNativeCallCommands } from "./nativeCallCommands.js";
 import { NATIVE_TOOL_CONTRACTS } from "../contracts/native/nativeToolContracts.js";
 import { registerContractCommand } from "./contractCommand.js";
 import { runOnSessionTarget } from "./contractCommandRunners.js";
@@ -68,7 +67,6 @@ export const registerUtilityCommands = (
   const registerNative = nativeRegistrar(cli, logger, runProviderAnalysis);
   registerCapabilityCommands(cli, logger, analysis);
   registerNativeCommands(registerNative);
-  registerNativeCallCommands(cli, logger, runProviderAnalysis);
   registerNativeUiCommands(registerNative);
   registerReferenceSourceCommand(cli, logger, environment);
 };

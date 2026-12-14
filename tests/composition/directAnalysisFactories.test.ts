@@ -97,15 +97,6 @@ const admittedNativeSessionInput = {
     steps: [{ kind: "wait", milliseconds: 100 }],
   },
   sample_windows_process: { pid: 123 },
-  observe_native_calls: {
-    breakpoints: [
-      {
-        kind: "objc-method",
-        class_name: "NSURLSession",
-        selector: "dataTaskWithRequest:completionHandler:",
-      },
-    ],
-  },
 };
 
 describe("one-shot analysis factory boundary", () => {
@@ -229,7 +220,6 @@ it.each([
         "observe_native_ui",
         "capture_native_ui_scenario",
         "sample_windows_process",
-        "observe_native_calls",
       ] as const
     ).map((tool) => ({ tool, input: admittedNativeSessionInput[tool] })),
   },

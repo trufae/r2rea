@@ -273,7 +273,6 @@ const MACHO_TARGET_OPERATIONS: ReadonlySet<string> = new Set([
   "inspect_signature",
   "inspect_macho",
   "list_architectures",
-  "observe_native_calls",
 ]);
 /** Native UI contracts defined for an active Mach-O (macOS) or PE (Windows) executable. */
 const NATIVE_UI_TARGET_OPERATIONS: ReadonlySet<string> = new Set([

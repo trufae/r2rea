@@ -408,7 +408,6 @@ export const CAPABILITY_DECLARATIONS = {
   nativeMacOS: {
     providers: [
       providerBinding(NATIVE_MACOS_PROVIDER_IDENTITY, [
-        "observe_native_calls",
         "inspect_macho",
         "inspect_signature",
         "inspect_plist",

@@ -576,43 +576,30 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
     stages: {
       launch: covered(
         test(
-          "tests/boundary/providers/native/lldbCallTracerFailures.test.ts",
-          "releases a launch failure after the bridge proves the process exited",
+          "tests/boundary/providers/native/nativeCommandTermination.test.ts",
+          "keeps the ownership helper prerequisite when xcrun cannot be supervised",
         ),
       ),
-      handshake: covered(
-        test(
-          "tests/boundary/providers/native/lldbLauncherBoundary.test.ts",
-          "reports why the host could not establish the launched target's identity",
-        ),
-      ),
+      handshake: ONE_SHOT,
       operation: covered(
         test(
-          "tests/boundary/providers/native/nativeCallObservation.test.ts",
-          "launches the active Mach-O through the tracer and projects its run",
+          "tests/boundary/providers/native/nativeCommandTermination.test.ts",
+          "executes native commands with the selected environment snapshot instead of ambient values",
         ),
       ),
       cancel: covered(
         test(
-          "tests/boundary/providers/native/lldbCallTracerFailures.test.ts",
-          "preserves cancellation and journal/output evidence after runtime cleanup",
-        ),
-        test(
-          "tests/boundary/providers/native/LldbCallTracer.cleanup.test.ts",
-          "does not retain a target when cancellation proves LLDB never launched",
+          "src/native/NativeCommandPreparation.test.ts",
+          "preserves the native inspection cancellation owner's opaque reason",
         ),
       ),
       cleanup: covered(
         test(
-          "tests/boundary/providers/native/LldbCallTracer.cleanup.test.ts",
-          "retains an unidentified debuggee and runtime until exit can be confirmed",
+          "tests/boundary/providers/native/nativeCommandTermination.test.ts",
+          "retains an xcrun resolver's failed owner and retries it before resolving again",
         ),
       ),
       retry: covered(
-        test(
-          "tests/boundary/providers/native/LldbCallTracer.cleanup.test.ts",
-          "retains a real LLDB process owner and runtime until a later cleanup retry succeeds",
-        ),
         test(
           "tests/boundary/providers/native/nativeCommandTermination.test.ts",
           "retains and retries every failed native command cleanup owner before launching another command",

@@ -31,7 +31,6 @@ import { evidenceBundleSchema } from "../../../src/domain/evidenceBundle.js";
 import { fridaSessionStatusSchema } from "../../../src/domain/fridaSessionStatus.js";
 import { parseEvidence, type Evidence } from "../../../src/domain/evidence.js";
 import { jsonObjectSchema } from "../../../src/domain/jsonValue.js";
-import { nativeCallPartialObservationSchema } from "../../../src/domain/native/nativeCallPartialObservation.js";
 import { err, ok } from "../../../src/domain/result.js";
 import { FridaInstrumentationManager } from "../../../src/frida/FridaInstrumentationManager.js";
 import { silentLogger } from "../../../src/logger.js";
@@ -708,28 +707,10 @@ const unusedFridaPortMethod = (): never => {
   throw new Error("Unused Frida test port method");
 };
 
-const nonEvidencePartialObservation = (): AnalysisPartialObservation =>
-  nativeCallPartialObservationSchema.parse({
-    kind: "native-call-observation",
-    target: {
-      path: "/fixture/target",
-      sha256: "b".repeat(64),
-      architecture: "arm64",
-      arguments: [],
-      environment: {},
-      working_directory: null,
-    },
-    process: {
-      pid: null,
-      stdout: null,
-      stderr: null,
-      other_stops: [],
-    },
-    debugger: { version: null },
-    events: [],
-    coverage: { status: "partial", reason: "cancelled" },
-    limitations: [],
-  });
+const nonEvidencePartialObservation = (): AnalysisPartialObservation => ({
+  kind: "fixture",
+  coverage: { status: "partial", reason: "cancelled" },
+});
 
 const callPartialFridaLoadError = async (
   recording: PartialRecording,

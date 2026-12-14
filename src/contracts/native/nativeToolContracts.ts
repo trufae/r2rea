@@ -1,6 +1,5 @@
 import { requireOutputSchema } from "../toolOutputSchemaPrimitives.js";
 import { z } from "zod";
-import { nativeCallObservationInputSchema } from "../../domain/native/nativeCallObservation.js";
 import {
   nativeUiObservationInputSchema,
   nativeUiScenarioInputSchema,
@@ -13,7 +12,6 @@ import { jsonValueSchema } from "../../domain/jsonValue.js";
 import { localPathStringSchema } from "../../domain/localPath.js";
 import type { EffectAudit } from "../toolEffects.js";
 import {
-  evidenceEffects,
   toolContractMetadata,
   nativeEvidenceEffects,
   toolEffects,
@@ -38,19 +36,6 @@ const examples: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
     interval_ms: 250,
   },
   demangle_swift: { symbols: ["$s4Test3fooyyF"] },
-  observe_native_calls: {
-    breakpoints: [
-      {
-        kind: "objc-method",
-        class_name: "NSURLSession",
-        selector: "dataTaskWithRequest:completionHandler:",
-      },
-      { kind: "function", name: "open", module: "libsystem_kernel.dylib" },
-    ],
-    arguments: ["--help"],
-    duration_ms: 5000,
-    backtrace_frames: 4,
-  },
 };
 
 const native = <
@@ -128,21 +113,6 @@ export const NATIVE_UI_TOOL_CONTRACTS = [
 
 /** macOS-only native binary and runtime tool contracts. */
 export const NATIVE_MACOS_TOOL_CONTRACTS = [
-  native(
-    "observe_native_calls",
-    // The owned process can change files, show UI and use the network.
-    toolEffects({
-      mutatesSession: true,
-      writesFilesystem: true,
-      launchesProcess: true,
-      accessesNetwork: true,
-      changesUiState: true,
-      executesForeignCode: true,
-      idempotent: false,
-    }),
-    "Launch the active Mach-O under LLDB and record selected function/Objective-C method entries; the owned process is killed at max_events or duration_ms. Target execution uses the caller's permissions and may write files, show UI or use network. Hits auto-continue; REA evaluates no expressions and attaches to no other process. Returns addresses, thread/module/symbol, raw argument registers, selector/receiver facts, optional frames, stdout/stderr and limitations. Hardened-runtime targets need get-task-allow. Set capture_limits before launch; later changes cannot recover omitted observations.",
-    nativeCallObservationInputSchema,
-  ),
   native(
     "inspect_macho",
     { ...nativeEvidenceEffects, writesFilesystem: true },

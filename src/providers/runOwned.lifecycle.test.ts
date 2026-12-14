@@ -90,7 +90,7 @@ const adopters: readonly AdopterFixture[] = [
     lease: true,
   },
   {
-    // Ghidra profile, signature binding and LLDB call tracing.
+    // signature binding and other native inspection tasks.
     name: "one-shot reader keeping a non-observation value as diagnostics",
     record: diagnosticsRecord,
     kept: keptDiagnostics,

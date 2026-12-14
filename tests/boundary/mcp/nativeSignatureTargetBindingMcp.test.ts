@@ -36,7 +36,6 @@ it("keeps admitted bundle facts in a completed signature report when cleanup mus
     {},
     new NativeFixtureRunner(),
     "darwin",
-    undefined,
     async () => {
       await mkdir(snapshot, { mode: 0o700 });
       return {
@@ -111,23 +110,17 @@ it("keeps a failed snapshot descriptor and root together through MCP close and r
   const run = vi.spyOn(runner, "run");
   let created = 0;
   let removed = 0;
-  const provider = new NativeMacOSProvider(
-    {},
-    runner,
-    "darwin",
-    undefined,
-    async () => {
-      const path = join(root, `snapshot-${String(++created)}`);
-      await mkdir(path, { mode: 0o700 });
-      return {
-        path,
-        close: async () => {
-          await rm(path, { recursive: true });
-          removed++;
-        },
-      };
-    },
-  );
+  const provider = new NativeMacOSProvider({}, runner, "darwin", async () => {
+    const path = join(root, `snapshot-${String(++created)}`);
+    await mkdir(path, { mode: 0o700 });
+    return {
+      path,
+      close: async () => {
+        await rm(path, { recursive: true });
+        removed++;
+      },
+    };
+  });
   const server = createServer({
     kind: "session",
     session: createTestBinarySession(provider),

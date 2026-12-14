@@ -102,7 +102,6 @@ it.each([
   "src/application/ClientConfigurationPublication.ts",
   "bridge/pwndbg/launch.py",
   "bridge/pwntools/layout_impl.py",
-  "bridge/native/rea_lldb_tracer.py",
   "bridge/ghidra/ReaGhidraBridge.java",
   "install.sh",
   "scripts/rea.mjs",
