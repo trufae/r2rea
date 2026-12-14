@@ -62,6 +62,57 @@ describe.skipIf(version === null)(
       ).toContain('"core"');
     });
 
+    it("reports EVM calldata types and storage reads from raw runtime bytes", async (ctx) => {
+      const { stdout: help } = await execFileAsync(
+        "radare2",
+        ["-NN", "-nq", "-e", "scr.color=0", "-c", "aeE?", "-"],
+        { timeout: 10_000 },
+      );
+      if (!help.includes("aeE[j]"))
+        return ctx.skip("radare2 lacks EVM interface inference");
+      const path = await createTestTempFile(
+        "r2rea-evm-",
+        "runtime.bin",
+        Buffer.from(
+          "34156008575f5ffd5b" + // Reject nonzero CALLVALUE.
+            "5f3560e01c63aabbccdd14601857005b" + // Selector dispatch.
+            "60043563ffffffff60e01b1650" + // High four bytes of argument zero.
+            "60243560443505505f545000", // SDIV of the next two words, then SLOAD.
+          "hex",
+        ),
+      );
+      const service = new TestReverseEngineeringService();
+      try {
+        const result = await service.inspectWithRadare2({
+          path,
+          operation: "evm_interface",
+        });
+        if (!result.ok) throw result.error;
+        const capture = commandObservationSchema.parse(
+          result.value.normalized_result,
+        );
+        expect(capture).toMatchObject({
+          completion_status: "complete",
+          artifact_changed: false,
+          output_truncated: false,
+        });
+        expect(JSON.parse(capture.stdout)).toMatchObject({
+          partial: false,
+          functions: [
+            {
+              selector: "0xaabbccdd",
+              offset: 24,
+              arguments: ["bytes4", "int256", "int256"],
+              state_mutability: "view",
+              partial: false,
+            },
+          ],
+        });
+      } finally {
+        await service.close();
+      }
+    });
+
     it("locates an embedded gzip stream by its unaligned file offset", async () => {
       const prefix = Buffer.from("notes");
       const path = await createTestTempFile(
