@@ -567,9 +567,11 @@ it("leaves cancellation ownership with CI so child lanes cannot cancel another t
   }
 });
 
-it("runs CI only by request", async () => {
+it("runs CI on main pushes, pull requests, and explicit requests", async () => {
   const { on } = await workflow("ci.yml");
   expect(Object.keys(on).sort()).toEqual([
+    "pull_request",
+    "push",
     "workflow_call",
     "workflow_dispatch",
   ]);
