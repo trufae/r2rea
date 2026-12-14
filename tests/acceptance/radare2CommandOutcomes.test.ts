@@ -41,6 +41,18 @@ const outcomes = [
     completion: "rejected",
   },
   {
+    command: "m /image tar 5;mdj /image",
+    stdout: "[]\n",
+    stderr: "ERROR: Invalid path\n",
+    completion: "rejected",
+  },
+  {
+    command: "prgj",
+    stdout: "",
+    stderr: "ERROR: prgj: incomplete or invalid stream after 32 input bytes\n",
+    completion: "rejected",
+  },
+  {
     command: "yrv",
     stdout: "",
     stderr: "ERROR: Invalid `v` subcommand, try `yr?`\n",

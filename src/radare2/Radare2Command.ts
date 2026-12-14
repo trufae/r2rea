@@ -86,6 +86,12 @@ export const radare2CommandRejection = (
         text.startsWith("ERROR: failed r_magic_load (") ||
         text.startsWith("ERROR: Cannot read magic search range at 0x") ||
         text === "ERROR: Cannot allocate magic search window" ||
+        text.startsWith("ERROR: prgj: ") ||
+        text === "ERROR: Invalid path" ||
+        text === "ERROR: Invalid base64 filename" ||
+        text === "ERROR: Cannot open filesystem member" ||
+        text === "ERROR: Cannot read filesystem member" ||
+        text === "ERROR: Member offset exceeds file size" ||
         text === "ERROR: Invalid pd subcommand" ||
         /^ERROR: Invalid `[^`]+` subcommand, try `[^`]+\?`$/u.test(text),
     );

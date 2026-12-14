@@ -54,9 +54,16 @@ const commandExecutionFields = {
   max_output_bytes: reverseCommandOutputBytesSchema,
 };
 
+const regionOperations = [
+  "filesystem_list",
+  "filesystem_read",
+  "compressed_stream",
+] as const;
+
 export const RADARE2_ARTIFACT_OPERATIONS = [
   "file_headers",
   "file_regions",
+  ...regionOperations,
   "yara_rules",
   "yara_matches",
   "classes",
@@ -105,7 +112,7 @@ const radare2InspectionArtifactInputSchema = z
     path: localPathStringSchema,
     operation: z
       .enum(RADARE2_ARTIFACT_OPERATIONS)
-      .exclude(["disassemble", ...addressOperations]),
+      .exclude(["disassemble", ...addressOperations, ...regionOperations]),
     ...commandExecutionFields,
   })
   .strict();
@@ -130,6 +137,50 @@ const radare2AddressInputSchema = radare2InspectionArtifactInputSchema.extend({
     .describe(RADARE2_ADDRESS_DESCRIPTION),
 });
 
+const fileOffset = z
+  .int()
+  .nonnegative()
+  .default(0)
+  .describe(
+    "Raw byte offset from file_regions. Defaults to the start of the input.",
+  );
+const imageFields = {
+  file_offset: fileOffset,
+  filesystem: z
+    .enum(["ubifs", "tar", "iso9660"])
+    .describe("Filesystem format at file_offset. Use iso9660 for ISO images."),
+};
+const memberPath = localPathStringSchema.refine(
+  (value) =>
+    value.startsWith("/") &&
+    value.trimEnd() === value &&
+    !value.split("/").some((part) => part === "." || part === ".."),
+  "Use an absolute path inside the image without dot segments or trailing whitespace.",
+);
+const directoryInput = radare2InspectionArtifactInputSchema.extend({
+  operation: z.literal("filesystem_list"),
+  ...imageFields,
+  directory: memberPath
+    .default("/")
+    .describe("Absolute directory inside the image."),
+});
+const memberInput = radare2InspectionArtifactInputSchema.extend({
+  operation: z.literal("filesystem_read"),
+  ...imageFields,
+  member: memberPath
+    .refine((path) => !path.endsWith("/"), "Select a file inside the image.")
+    .describe("Absolute file path inside the image."),
+  member_offset: z
+    .int()
+    .nonnegative()
+    .default(0)
+    .describe("Byte offset within the member. Use next_offset to continue."),
+});
+const streamInput = radare2InspectionArtifactInputSchema.extend({
+  operation: z.literal("compressed_stream"),
+  file_offset: fileOffset,
+});
+
 const radare2InspectionArchitecturesInputSchema = z.strictObject({
   operation: z.literal("architectures"),
   ...commandExecutionFields,
@@ -146,6 +197,9 @@ export const radare2InspectionInputSchema = z.discriminatedUnion("operation", [
   radare2AddressInputSchema.extend({
     detail: commandEvidenceDetailSchema,
   }),
+  directoryInput.extend({ detail: commandEvidenceDetailSchema }),
+  memberInput.extend({ detail: commandEvidenceDetailSchema }),
+  streamInput.extend({ detail: commandEvidenceDetailSchema }),
   radare2InspectionArchitecturesInputSchema.extend({
     detail: commandEvidenceDetailSchema,
   }),
@@ -198,10 +252,13 @@ export const radiff2InputSchema = z
   .strict();
 
 export type Radare2InspectionSelection =
-  | z.input<typeof radare2InspectionArtifactInputSchema>
-  | z.input<typeof radare2InspectionDisassemblyInputSchema>
-  | z.input<typeof radare2AddressInputSchema>
-  | z.input<typeof radare2InspectionArchitecturesInputSchema>;
+  | z.output<typeof radare2InspectionArtifactInputSchema>
+  | z.output<typeof radare2InspectionDisassemblyInputSchema>
+  | z.output<typeof radare2AddressInputSchema>
+  | z.output<typeof directoryInput>
+  | z.output<typeof memberInput>
+  | z.output<typeof streamInput>
+  | z.output<typeof radare2InspectionArchitecturesInputSchema>;
 export type Radare2Input = z.output<typeof radare2InputSchema>;
 export type Radiff2Input = z.output<typeof radiff2InputSchema>;
 

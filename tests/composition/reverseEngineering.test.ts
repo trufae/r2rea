@@ -141,6 +141,64 @@ it.each([
   expect(radare2InspectionLimitations(input).join(" ")).toContain(limitation);
 });
 
+it("keeps image, filesystem and member offsets separate and quotes the entire virtual path", () => {
+  const path = resolve("image.bin");
+  const member = "/folder/notes ; & @.txt";
+  const input = radare2InspectionInputSchema.parse({
+    operation: "filesystem_read",
+    path,
+    file_offset: 2318,
+    filesystem: "tar",
+    member,
+    member_offset: 256,
+  });
+  const encoded = Buffer.from("/image" + member).toString("base64");
+  expect(radare2InspectionCommand(input).slice(-6)).toEqual([
+    "-n",
+    "-m",
+    "0x0",
+    "-c",
+    "m /image tar 0x90e;mcj base64:" + encoded + " 256",
+    path,
+  ]);
+  const root = radare2InspectionInputSchema.parse({
+    operation: "filesystem_list",
+    path,
+    filesystem: "ubifs",
+  });
+  expect(root).toMatchObject({ directory: "/", file_offset: 0 });
+  expect(radare2InspectionCommand(root).at(-2)).toBe(
+    "m /image ubifs 0x0;mdj base64:L2ltYWdlLw==",
+  );
+  const stream = radare2InspectionInputSchema.parse({
+    operation: "compressed_stream",
+    path,
+    file_offset: 15,
+  });
+  expect(radare2InspectionCommand(stream).at(-2)).toBe("prgj @ 0xf");
+});
+
+it.each([
+  { operation: "filesystem_list", filesystem: "posix" },
+  { operation: "filesystem_list", filesystem: "tar", directory: "/dir/../x" },
+  { operation: "filesystem_read", filesystem: "iso9660" },
+  { operation: "filesystem_read", filesystem: "tar", member: "relative" },
+  {
+    operation: "filesystem_read",
+    filesystem: "tar",
+    member: "/x",
+    member_offset: -1,
+  },
+  { operation: "compressed_stream", file_offset: 1.5 },
+  { operation: "compressed_stream", file_offset: Number.MAX_SAFE_INTEGER + 1 },
+  { operation: "file_regions", file_offset: 5 },
+])("rejects incompatible region arguments for $operation", (selection) => {
+  expect(
+    radare2InspectionInputSchema.safeParse({ path: "image.bin", ...selection })
+      .success,
+  ).toBe(false);
+});
+
 it.each([
   ["dex_info", "pd:Gi"],
   ["dex_method", "pd:G @ 0x1c0"],
