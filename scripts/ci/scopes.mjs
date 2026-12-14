@@ -95,7 +95,7 @@ const PATH_SCOPES = {
     "src/domain/analysisResourceLimits.ts",
     "src/gdb/**",
     "src/frida/frida-bindings.d.ts",
-    "src/objdump/**",
+    "src/radare2/**",
     "src/cli/reverseEngineeringCommands.ts",
     "src/process/ownedDebuggerCleanupError.ts",
     "src/process/ownedDebuggerSession.ts",

@@ -78,7 +78,6 @@ export const UNIT_LAYERS = Object.freeze(
       "native",
       "nuget",
       "vsix",
-      "objdump",
       "oci",
       "pcap",
       "python",
@@ -394,7 +393,6 @@ export const ENTRY_FILES = Object.freeze(
       ],
       nuget: ["NugetNupkgProvider.ts", "NugetNupkgProviderIdentity.ts"],
       vsix: ["VsixPackageProvider.ts", "VsixPackageProviderIdentity.ts"],
-      objdump: ["ObjdumpCommand.ts", "ObjdumpProviderIdentity.ts"],
       oci: ["OciImageLayoutProvider.ts", "OciImageLayoutProviderIdentity.ts"],
       pcap: [
         "PcapConfiguration.ts",
@@ -404,6 +402,7 @@ export const ENTRY_FILES = Object.freeze(
       python: ["PythonPycProvider.ts", "PythonPycProviderIdentity.ts"],
       radare2: [
         "Radare2Command.ts",
+        "Radare2Inspection.ts",
         "Radare2Doctor.ts",
         "Radare2Provider.ts",
         "Radare2SessionManager.ts",
