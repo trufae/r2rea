@@ -15,6 +15,9 @@ const typeTables = {
 const inventory = {
   file_headers: "iIj",
   section_headers: "iSj",
+  header_fields: "iHj",
+  segments: "iSSj",
+  maps: "omj",
   classes: "icj",
   dex_info: "pd:Gi",
   dex_classes: "pd:Ga",
@@ -62,6 +65,13 @@ export const radare2InspectionLimitations = (
   input: Radare2InspectionSelection,
 ): readonly string[] => [
   "Output depends on the selected radare2 version and its loaded plugins. Check stderr and completion before interpreting missing results.",
+  ...(input.operation === "maps" ||
+  input.operation === "segments" ||
+  input.operation === "section_headers"
+    ? [
+        "Addresses and permissions describe the selected file and radare2 loader. Core dumps can omit memory. Recorded names and thread IDs are historical.",
+      ]
+    : []),
   ...(input.operation.startsWith("dex_")
     ? [
         "Requires a DEX file and the loaded r2garlic plugin. Reconstructed Java is an interpretation of the bytecode.",

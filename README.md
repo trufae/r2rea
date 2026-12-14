@@ -89,6 +89,12 @@ Use `r2rea inspect-with-radare2 FILE OPERATION` or the MCP tool
 `exports` and `disassemble`. Use `r2rea list-radare2-architectures` to see
 which decoders are available.
 
+For ELF layout use `header_fields`, `segments`, `section_headers` and
+`maps`. These also work on saved ELF cores. Use
+`r2rea inspect-elf-notes ./core` to read recorded signal and mapping
+metadata. See [saved ELF images and cores](R2FOLLOWUPS.md#saved-elf-images-and-cores)
+for the scope of these views.
+
 For a file with debug information, try
 
 ```sh

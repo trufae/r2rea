@@ -188,6 +188,32 @@ the observation. Avoid treating a missing record as evidence that the
 program has no corresponding variable or type. The ELF fix does not
 cover every relocation family or compressed relocatable debug sections.
 
+## Saved ELF images and cores
+
+Use `inspect_with_radare2` on a local ELF file. `header_fields` uses
+`iHj`, `segments` uses `iSSj`, `maps` uses `omj` and `section_headers`
+uses `iSj`. These views complement `file_headers`, `imports`, `symbols`,
+`libraries` and `relocations`. Keep file offsets, loader addresses and
+recorded addresses distinct. Loader maps can include zero-filled regions.
+
+For a saved ELF core, `section_headers` reports register section ranges
+for supported architectures. A mapping name from NT_FILE is historical.
+R2REA's local `inspect_elf_notes` reader decodes note metadata, including
+the signal number, errno and code. Neither view identifies a live process.
+
+Radare2 master commit `83698cc3a4` exposes the recorded NT_SIGINFO
+descriptor as a read-only `.note.siginfo` section. The loader used to skip
+that descriptor. It can occur without a thread note, so the new entry has
+no inferred thread ID. The regression covers a valid descriptor and one
+too short for the three common fields. All 15 core tests passed, including
+the existing fixture with a 128-byte descriptor at file offset 1548.
+
+The CLI returned the expected segments, maps, thread sections and signal
+note on synthetic ELF files. Missing memory, unavailable register layouts
+and partial notes remain possible. These separate views do not reproduce the
+old combined pwntools report, its exact output schema or its derived PLT
+model. No target execution is needed.
+
 ## Local findings
 
 - **6502 decoder width.** `Laj` reports an 8-bit decoder. The inherited

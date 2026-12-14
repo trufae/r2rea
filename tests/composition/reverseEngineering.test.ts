@@ -35,6 +35,25 @@ import { radare2CommandLimitations } from "../../src/radare2/Radare2Command.js";
 import { createTestTempDirectory } from "../fixtures/temporaryDirectory.js";
 
 it.each([
+  ["header_fields", "iHj"],
+  ["segments", "iSSj"],
+  ["maps", "omj"],
+  ["section_headers", "iSj"],
+] as const)("reads %s from the selected local image", (operation, command) => {
+  const path = resolve("sample.elf");
+  const input = radare2InspectionInputSchema.parse({ operation, path });
+  expect(radare2InspectionCommand(input).slice(-3)).toEqual([
+    "-c",
+    command,
+    path,
+  ]);
+  if (operation !== "header_fields")
+    expect(radare2InspectionLimitations(input).join(" ")).toContain(
+      "historical",
+    );
+});
+
+it.each([
   ["dwarf", "k anal/dwarf/*", false],
   ["dwarf_lines", "idj", false],
   ["dwarf_units", "CLuj", false],
