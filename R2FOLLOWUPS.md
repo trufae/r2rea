@@ -513,13 +513,20 @@ form is `aeE`. R2REA exposes the JSON form through `evm_interface`.
 The analysis is local and static. It does not need an RPC endpoint,
 a selector service, a WASM interpreter or an account.
 
-- `7e40437a2f` fixes EVM ESIL stack slots, copies, swaps and jump operands.
+- `4773181402` fixes EVM ESIL stack slots, copies, swaps and jump operands.
   Each slot has four 64-bit limbs. The program counter remains 32 bits.
-- `ca571fe19f` adds a symbolic stack walk over radare2 instruction boundaries.
+- `19a6bb4919` adds a symbolic stack walk over radare2 instruction boundaries.
   It follows selector tests, shared argument decoders and value guards.
   It distinguishes reads, writes and successful paths that accept value.
   Arithmetic on symbolic words is deliberately separate from concrete ESIL.
-  This is not a full 256-bit execution engine.
+  Full 256-bit arithmetic remains outside this analysis.
+- `e0e49e4f42` recognizes fixed-width byte arrays from left-aligned ABI
+  masks, including masks built with shifts or bitwise complements. Signed
+  division and remainder suggest `int256`. Subtracting a word from itself
+  no longer suggests an unsigned integer.
+
+R2REA commit `e4f166dad` records the resulting JSON, command, completion
+status and limitations through the shared CLI and MCP inspection path.
 
 I checked Solidity 0.8.30 with the optimizer on and off, using the
 standard and IR pipelines. All four versions produced these candidates.
@@ -531,6 +538,21 @@ standard and IR pipelines. All four versions produced these candidates.
 | `set(address,int32)` | `0xc71cc9f5` | address, int32 | nonpayable |
 | `pay()` | `0x1b9265b8` | none observed | payable |
 | `text(string)` | `0x174e6c98` | dynamic | pure |
+
+A second contract exercised five more functions in the same four builds.
+All produced the following candidates. I also checked the optimized IR
+build with `r2rea inspect-with-radare2 types11 evm_interface --json`.
+
+| Solidity declaration | Selector | Inferred arguments | Mutability |
+| --- | --- | --- | --- |
+| `fixedBytes(bytes4,bytes8,bytes24)` | `0x6213857e` | bytes4, bytes8, bytes24 | pure |
+| `signed(int256,int256)` | `0x7af91e2e` | int256, int256 | pure |
+| `cast(uint8,int8,uint128)` | `0x636309bc` | uint8, int8, uint128 | pure |
+| `echo(bytes32)` | `0xb5531d21` | word | pure |
+| `time()` | `0x16ada547` | none observed | view |
+
+The echo method returns the input unchanged. A 32-byte value has no
+padding to check, so the bytecode leaves the declared type ambiguous.
 
 On the optimized standard build EVMole reported `bytes` for the
 string and `view` for both pure methods. The source establishes the
@@ -553,10 +575,10 @@ analyzer recognized. It does not certify an exhaustive ABI.
 
 ## Java classes and JARs
 
-- radare2 `122ebda1d1` makes `java prototypes j` valid JSON and attributes
-  constructors and fields to the declaring class. `a2ea4a1acd` corrects
+- radare2 `91ea369b22` makes `java prototypes j` valid JSON and attributes
+  constructors and fields to the declaring class. `f64ac7aef3` corrects
   the JVM arithmetic classification and distinguishes signed right shifts.
-- radare2 `0fa73a8811` replaces the ZIP reader stub. Directory listings and
+- radare2 `f9ef556309` replaces the ZIP reader stub. Directory listings and
   member reads use the same archive offset. A fresh command reopens the
   archive and decodes the prefix up to the requested member offset.
   The current plugin buffers the archive map. Use occurrence selection
@@ -576,7 +598,7 @@ This workflow uses local class files and has no GUI project lifecycle.
 
 ## Binary resources
 
-Radare2 `e8185a1475` adds `iurj index [offset]` to read a block by the
+Radare2 `a50b68a30a` adds `iurj index [offset]` to read a block by the
 index in `iuj`. It shares the resource buffer and decoding option with
 `rabin2 -xu`. Selection by index avoids confusing an ID with a numeric
 name. R2REA exposes `resources` and `resource_read`. Pages are 4096 bytes
@@ -597,7 +619,7 @@ radare2-testbins. All four were identical.
 
 Radare2 master commit `94decb38a4` adds FAT64 and swapped-endian FAT
 support and reports the full CPU type, subtype, alignment exponent and
-hidden-row flag in `iaj` and `rabin2 -Aj`. The latter runs from PATH
+hidden-row flag in `iaj` and `rabin2 -Aj`. R2REA commit `2024ac4c1` runs the latter from PATH
 without Xcode. Earlier builds can omit fields or miss a hidden ARM64
 entry. R2REA checks the rows against the FAT table and reports a conflict
 if they disagree. Keep the high subtype bits for ABI selection.
@@ -607,3 +629,12 @@ I checked the three slices of macOS `/bin/ls` with `slices` and
 The extracted arm64e.x1 slice matched all 88,672 bytes starting at
 file offset 163,840. A synthetic one-slice file for a foreign architecture
 also passed through the CLI.
+
+## Recursive archive extraction
+
+Unblob recognizes embedded formats and recursively publishes extracted
+files and reports. The R2REA catalog uses radare2 magic searches, mounted
+directory listings, member reads and individual artifact extraction.
+The internal Unblob adapter remains outside the catalog while recursive
+export, nested member provenance and partial failure reporting still
+need comparison. A signature hit alone does not establish a valid archive.
