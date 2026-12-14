@@ -214,6 +214,15 @@ and partial notes remain possible. These separate views do not reproduce the
 old combined pwntools report, its exact output schema or its derived PLT
 model. No target execution is needed.
 
+R2REA commit `8ca3c814f` removes both Python bridges and their settings,
+package entries and CI jobs. The replacement operations in `9fedfb5e4`
+and the source lookup in `30a2549fc` were checked through the CLI and
+a running MCP server. The server returned the expected section names,
+map path, load segment, ELF class, compilation unit and source line from
+local test files. This verifies file inspection only. Native and remote
+debugger sessions, live call tracing and debugger-specific register
+interpretations remain outside this coverage.
+
 ## Local findings
 
 - **6502 decoder width.** `Laj` reports an 8-bit decoder. The inherited

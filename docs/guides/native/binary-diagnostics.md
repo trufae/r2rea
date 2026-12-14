@@ -1,255 +1,39 @@
 # Offline binary diagnostics
 
-`inspect_binary_layout` / `inspect-binary-layout` answers what an explicit
-file contains: section/segment layout, original symbols/relocations, static
-linkage names and mitigation indicators. It works without an active Hopper,
-Ghidra or IDA target. CTF is one possible use; crash triage, compatibility and
-ordinary binary inspection use the same modular capability.
-
-## Bring your own engine
-
-Real verification covers **Linux x64** hosts and **EXEC/DYN/REL** objects in
-these profiles: ELF64 x86-64, ELF64 little-endian AArch64, ELF32 i386, ELF32
-little-endian ARM and ELF32 little- or big-endian MIPS. Other machines, classes
-and byte orders, including big-endian ARM, return `unsupported_target`. Other
-hosts, including Linux arm64, return `capability_unavailable` naming the
-detected host before any target is read. Provide an absolute
-Python executable whose environment already contains unchanged pwntools 4.15.0,
-pyelftools 0.33 and Unicorn 2.1.2:
+Use radare2 to inspect an ELF image without launching it. Start with the
+headers, then choose the view that answers your question.
 
 ```sh
-REA_PWNTOOLS_PYTHON=/absolute/isolated-env/bin/python \
-  rea inspect-binary-layout ./selected.elf --json
+r2rea inspect-with-radare2 ./program file_headers
+r2rea inspect-with-radare2 ./program header_fields
+r2rea inspect-with-radare2 ./program segments
+r2rea inspect-with-radare2 ./program section_headers
 ```
 
-```json
-{
-  "name": "inspect_binary_layout",
-  "arguments": { "path": "/artifacts/selected.elf" }
-}
+In MCP, call `inspect_with_radare2` with the file's absolute `path` and
+one `operation` per request. Use `symbols`, `imports`, `exports`,
+`libraries` and `relocations` to explore individual tables. A stripped
+image can have few symbols. File offsets, section-relative offsets and
+virtual addresses use different origins. Keep the original value alongside
+the view that reported it.
+
+For a file built with debug information, try `dwarf_units` and
+`dwarf_lines`. Pick an address from the line table to look up one record.
+
+```sh
+r2rea inspect-with-radare2 ./program source_line --address 0x8000040
 ```
 
-REA never installs Python, packages or GDB, changes a user init file, launches
-the selected object as a host process, or requests runtime library resolution. The Python process
-uses isolated mode and an owned cache. Exact upstream profiles are recorded in
-[upstream provenance](https://github.com/morluto/rea/blob/main/third_party/pwntools/README.md).
-
-The adapter skips pwntools kernel configuration and version discovery: those
-memory-content scans supply none of this report's fields. Ordinary `IKCFG_ST`
-data is not interpreted as a kernel-config request, and virtual zero-filled
-LOAD tails are reported from their headers without materializing them for that
-scan. GOT/PLT inference and the advertised static mitigation indicators still
-use the pinned upstream implementations. Header-table file ranges are checked
-before dependency seeks. Structural inventory and the convenience-map engine
-still parse the snapshot separately; eliminating that remaining duplication
-requires preserving the upstream GOT/PLT and mitigation facts.
-
-The layout profile returns `unsupported_target` for `SHF_COMPRESSED` string,
-symbol, relocation or dynamic metadata sections before upstream convenience-map
-decoding. Their logical names and entry coordinates cannot be read from the
-compressed file bytes. Other compressed payload sections remain opaque.
-
-## Interpreting results
-
-- Artifact path, SHA-256 and size identify original selected bytes. All parsing
-  reads an owned stable snapshot; the original is unchanged.
-- Addresses, offsets, lengths and flags are hexadecimal strings. A linked
-  address is not a runtime address. Runtime load base remains null. A zero
-  EXEC/DYN entry means absent; a relocatable entry is not applicable.
-- Each symbol retains its table and entry index. Its reported value can mean
-  undefined, alignment, absolute value, no address, unknown section index,
-  section offset, TLS offset or linked virtual address. Duplicate names remain
-  separate entries. SHN_XINDEX remains unresolved in the selected upstream
-  representation; its external index table is not silently treated as resolved.
-- Relocatable objects have section-relative relocations and no executable entry
-  claim. Signed REL/RELA relocation addends are decimal strings. Packed RELR
-  tables retain full original bytes and upstream-decoded offsets as derived
-  evidence, with per-offset packed-word locations and implicit addends unknown.
-  Overall relocation inventory completeness remains unknown.
-  A relocatable SHN_UNDEF target or inactive SHT_NULL header remains an explicit
-  unknown with the original reported section index and offset.
-- REL/RELA symbol references retain their original table and entry indices.
-  Positive indices resolve through a validated symbol table; symbol index zero
-  means a zero symbol value without a table lookup, including when no table is
-  linked. Malformed references fail with the affected section and symbol index.
-- Section-name and symbol tables require declared SHT_STRTAB links.
-  SHN_UNDEF explicitly means no section names: display is empty, raw name and
-  location unknown, with the original name offsets retained. Extended section-name
-  indices resolve through section zero and undergo the same validation.
-- Symbol tables require a declared SHT_STRTAB link. Name offsets and terminators
-  must stay inside the declared string table; malformed references fail before
-  unrelated bytes can become names. Dynamic dependencies use DT_STRTAB/DT_STRSZ
-  with a unique file-backed mapping; ambiguous or unbacked mappings are
-  explicitly unsupported.
-- Name display strings use UTF-8 replacement for opaque bytes, including
-  sectionless dependency names and interpreter paths. Raw name
-  bytes and string-table ranges retain observed identity where resolvable;
-  ranges include the terminating NUL and base64 bytes exclude it.
-- NOBITS and NULL sections provide no file bytes. Reported file-backed ranges
-  are checked against snapshot size again at the public boundary. PT_NULL payload
-  fields are unused: reported numbers remain, file backing is none and interpreted
-  permissions are null. Segments with zero file size also have no file bytes.
-- Sectionless dynamic images still report dependency names with raw bytes and
-  file locations where uniquely mapped. Missing symbol/relocation section tables
-  do not establish that those runtime tables are absent.
-  Upstream RELRO/canary heuristics rely on sections and can be incomplete in
-  this case; their reported candidates retain an explicit coverage limitation.
-- DT_NEEDED/PT_INTERP are reported names, not resolved runtime paths. GOT/PLT
-  maps are derived convenience views and may collapse aliases. PLT inference
-  can emulate selected instructions in Unicorn; its outputs are static candidates.
-  Each PLT section (`.plt`, `.plt.got`, `.plt.sec`, `.MIPS.stubs`) uses its
-  own Unicorn instance with a 1 GiB virtual map. REA releases each instance
-  before the next section. The tested CET x86-64 images used about 1.1 GiB of
-  address space during PLT emulation and fit within the default limit. Under
-  a tighter `address_space_bytes`, upstream skips the remaining PLT sections
-  and reports a warning in `diagnostics.stderr`. Structural facts are unaffected.
-  Exec syscall tracing observes host process launches. Map completeness
-  remains unknown and original upstream warnings are returned inline.
-- Canary, PIE, NX, executable-stack and RELRO are static inferences. NX and
-  executable-stack are separate upstream indicators: on x86-64 an executable
-  stack can accompany an unknown (`null`) NX indicator. ET_DYN can be a shared
-  library, and an absent canary symbol does not prove every function unprotected.
-
-When complete layout Evidence is already retained, `inspect_analysis_view` /
-`inspect-analysis-view` projects a summary, the mitigations or linkage facet,
-one section or symbol, or a stable page without re-running the decoder. CLI
-one-shot invocations pass portable inline Evidence JSON; an MCP session uses
-the retained `evidence_id`. Page `limit` is required and bounded by the
-measured MCP stdio budget documented on the tool contract.
-An empty retained section or symbol collection has no valid item index. Its page
-view can still return an empty page.
-Malformed authenticated layout input remains rejected with the owning schema's
-safe field diagnostics under `source.normalized_result`, including the field
-path and type or value reason. Evidence authentication and decoder validation
-remain separate boundaries.
-
-Over MCP, `inspect_binary_layout` with `"detail": "summary"` retains the
-complete layout Evidence in the session and returns only its summary view.
-Its `normalized_result.parent_evidence_id` names the retained layout for later
-section, symbol, mitigation or linkage views. The default `complete` detail and
-CLI output are unchanged.
-
-Complete results have a 32 MiB input, 64 MiB reply, 1 MiB combined diagnostics
-and 30-second owned command deadline. `REA_PWNTOOLS_MAX_INPUT_BYTES` is the
-runtime setting `pwntools.max_input_bytes`. Change the active value with
-`update_analysis_settings`. It raises the input default alone, up to 1 GiB.
-Per-call `producer_limits` selects
-`input_bytes`, `output_bytes`, `diagnostic_bytes`, `address_space_bytes`,
-`file_bytes`, and `cpu_seconds`; positive safe integers apply on the next call.
-`input_bytes` overrides the accepted setting. File admission
-follows selected `output_bytes` unless `file_bytes` is explicit. The separate
-`pwntools_timeout_ms` controls each command wall deadline. On CLI pass
-`--producer-limits '{"cpu_seconds":60,"output_bytes":134217728}'`. The
-reply budget applies to the decoder record; the CLI/MCP Evidence envelope adds
-copies and encoding overhead. The
-pinned MCP SDK defaults to a 10 MiB receive buffer. Large complete results need
-a caller-configured `StdioClientTransport({ maxBufferSize: ... })` and a matching
-server `REA_MCP_MAX_RESPONSE_BYTES`. See [MCP delivery budgets](../../reference/mcp-contracts.md#tool-results).
-These settings affect delivery, not decoder coverage or limits. The large
-extended-index verification uses 256 MiB and an explicit five-minute request
-timeout in its separate opt-in MCP lane. REA does not silently truncate the result. Python lowers resource soft limits to the selected policy: defaults are 3 GiB
-virtual address space, 30 CPU seconds and 64 MiB file output. Inherited tighter soft/hard limits are
-retained, and the effective values are returned in the result limitations. Virtual address space is not RSS;
-Unicorn needs a large virtual map. Limits fail with no partial success, except
-upstream PLT emulation, which returns a reduced PLT map with its warning in
-`diagnostics.stderr` when the address space cannot fit an emulator, and
-owned process/root cleanup completes independently of cancellation.
-
-For core files and optional pwndbg mapping context, use the
-[recorded-crash workflow](recorded-crashes.md). The binary-layout operations
-described here do not provide debugger session state or control, or establish
-support for other operating systems/architectures.
-
-Typed decoder failures retain bounded `captured_output` (stdout, stderr and an
-explicit truncation flag) alongside the original failure category and reason.
-Successful `diagnostics` also exposes the supervisor's `truncated` flag. Output
-beyond the complete diagnostic budget is rejected, including when the decoder
-writes a valid reply; cleanup and late cancellation reuse the observed flag.
-Memory allocation failures use `resource_constraint`, with effective resource
-limits (or an explicit unknown) and memory-specific recovery guidance. A
-MemoryError alone does not establish the exact failed allocation or that a
-particular budget was exhausted. Invalid undersized symbol entries are rejected
-before REA reports source ranges for them.
-The bridge reserves 1 MiB to report allocation failures. If even error reporting
-or serialization fails with MemoryError, its reserved exit status preserves the
-resource classification with unknown effective limits.
-Reserved exits require a matching private marker written by the bridge's actual
-failure branch. Bare launcher exits or missing/unwritable markers retain process
-diagnostics with the resource cause unverified.
-Signal termination alone is never classified as observed memory exhaustion.
-The small bootstrap also covers catchable MemoryError during adapter imports,
-compilation and initialization. Python interpreter startup failures before the
-bootstrap runs retain their observed process diagnostics without guessed causes.
-SIGXCPU retains a CPU resource diagnostic and CPU-specific recovery advice.
-Observed EFBIG writes or SIGXFSZ termination retain a file-size resource
-diagnostic and file-size-specific recovery advice. If a tight file limit also
-prevents writing the limit record, effective values remain unknown.
-The bridge records actual limits in owned storage before analysis; missing or
-malformed limit reports remain unknown with their read failure preserved. A
-received signal alone does not establish its exact cause. Dynamic tags require
-a complete DT_NULL inside PT_DYNAMIC; interpreter names and ranges end at the
-first NUL, with any padding still represented by the original segment range.
-
-## Ghidra process failures
-
-When output from the failing Ghidra startup or operation reports
-`java.lang.OutOfMemoryError`, REA returns `resource_constraint`. Java heap or GC
-overhead exhaustion includes heap-specific recovery advice. Metaspace and array
-size failures do not recommend increasing the heap; native-thread exhaustion is
-reported as a capacity constraint with unknown limits.
-
-`configured_jvm_max_heap` records the explicit `-Xmx` value selected by REA's
-launch builder, and `configured_jvm_max_heap_source` names the setting that
-selected it: `GHIDRA_HEADLESS_MAXMEM`, `GHIDRA_MAXMEM`, or `default` for REA's
-`2G`. It is a configuration fact, not measured memory use or proof of
-the effective JVM limit; JVM environment options may affect that limit.
-When a Windows script wrapper selects the JVM, both values remain unknown.
-A startup-deadline `provider_timeout` states this heap, or that it is unknown,
-in its remediation without treating it as the cause.
-Historical stdout and stderr remain available, but classification uses only the
-failing operation's `failure_output`. Retained stdout and stderr share an 8 MiB
-budget, but every drained byte is scanned for `java.lang.OutOfMemoryError`:
-`failure_output.observed_oome` records the latest confirmed token's bounded line per stream from
-the failing operation, with its byte offset, even after the budget is spent. These observations own OOME detection; retained text that ends at a class-name prefix cannot confirm a complete token. `line_complete` distinguishes a known line end from an incomplete trailing context; `invalid_utf8` marks replacement-decoded context.
-Incomplete operation output without an observed OOME keeps the original failure code and explains that a memory cause cannot be ruled out. Incompleteness alone does not confirm a memory constraint or justify heap-specific advice. Token context stays within the failing operation's checkpoint; a class-name prefix in a different identifier is not OOME evidence. A trailing bare token requires an observed stream EOF to establish its boundary.
-Output draining waits at most one second,
-subject to earlier cancellation or the startup deadline. `output_incomplete`
-marks a snapshot taken before stream closure; cleanup ownership remains with
-the session until release succeeds.
-
-A kernel or container OOM killer ends Ghidra with `SIGKILL` and prints no
-`OutOfMemoryError`. When a process or protocol failure records
-`exit_signal: "SIGKILL"` and no `stop_requested`, REA reports the signal
-instead of generic `rea doctor` advice. The process supervisor records
-`stop_requested: true` once REA begins stopping Ghidra, before it sends any
-signal, so REA's own SIGKILL is never reported as an outside kill.
-
-On Linux with cgroup v2, REA also reads its own cgroup's `memory.events` before
-launch and again after the kill, locating the group through the cgroup2 mount
-in `/proc/self/mountinfo`. `memory_cgroup` records the group path,
-`oom_kill_before`, `oom_kill_after` and `memory_max`. If the count rose, REA
-returns `resource_constraint` with `resource: "memory"` and `cgroup_memory_max`
-in `reported_limits`. The count covers every process in REA's cgroup and its
-child groups, which can include processes outside REA's process tree when the
-group is shared, so a rise shows that the kernel OOM killer ended a process in
-that cgroup or a child group, not which process it chose. `memory_max` is the
-limit in bytes, `"max"` when the group sets none, or `null` when it could not be
-read; a limit on a parent group is not read. The limit also covers Ghidra's
-native decompiler processes, whose number follows the available CPUs, so the
-advice does not recommend a larger Java heap. When the session had already
-completed an operation, the advice keeps the instruction to reopen the target
-with `open_binary`. Without a cgroup v2 memory group, or when the count did not
-rise, the failure stays `execution_failure` and names the signal as a possible
-out-of-memory kill.
+The example address is specific to one build. Source text can come from
+a local file referenced by the debug data. Check that the source matches
+the build before relying on the text. See [DWARF findings](../../../R2FOLLOWUPS.md#dwarf)
+and [saved ELF cores](recorded-crashes.md) for coverage and limitations.
 
 ## PE header admission
 
-`inspect-pe-imports`, `inspect-native-exports` (PE), `inspect-pe-load-config`,
-`inspect-pe-resources`, `inspect-pe-certificates` and
-`inspect-binary-hardening` (PE) share one header reader. It reads the image as
-the Windows loader does instead of refusing the declarations the loader
-ignores or caps. Every reader except hardening reports them in
-`header_anomalies`:
+The PE import, resource and native export readers share a header reader.
+It checks the fields that the Windows loader uses and reports suspicious
+values in `header_anomalies`.
 
 | `code`                                  | Declaration                                                                                          | Read as                                                                                                             |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -289,7 +73,7 @@ in the file. Import rows carry `iat_va` beside `iat_rva`. Export rows keep
 PE32+ file without an active target, native engine, Python, or Windows SDK:
 
 ```sh
-rea inspect-pe-resources ./selected.exe --json
+r2rea inspect-pe-resources ./selected.exe --json
 ```
 
 ```json
@@ -369,8 +153,8 @@ normalization remains lexical and does not probe source-discovered paths.
 without an analysis engine, execution, extraction or network access.
 
 ```sh
-rea inspect-byte-entropy ./firmware.bin --block-size 4096 --json
-rea inspect-byte-entropy ./firmware.bin --offset 4096 --length 65536 --json
+r2rea inspect-byte-entropy ./firmware.bin --block-size 4096 --json
+r2rea inspect-byte-entropy ./firmware.bin --offset 4096 --length 65536 --json
 ```
 
 ```json
@@ -480,7 +264,7 @@ explicit PE or ELF image on any supported host, without an active target,
 native engine, `objdump` or Windows SDK:
 
 ```sh
-rea inspect-native-exports ./runtimes/linux-x64/native/libexample.so --json
+r2rea inspect-native-exports ./runtimes/linux-x64/native/libexample.so --json
 ```
 
 ```json
@@ -533,7 +317,7 @@ does not make a partial source complete. Retained views never reopen the file.
 The CLI uses the same projector and requires a durable bundle for a summary:
 
 ```sh
-rea inspect-native-exports ./libexample.so --detail summary --evidence_output ./exports.bundle.json --json
+r2rea inspect-native-exports ./libexample.so --detail summary --evidence_output ./exports.bundle.json --json
 # Pass the summary's parent ID and the same view as JSON to inspect-analysis-view,
 # together with --evidence-bundle ./exports.bundle.json.
 ```
@@ -633,7 +417,7 @@ image on any supported host, without executing it, invoking the dynamic
 loader, or opening a disassembler:
 
 ```sh
-rea inspect-elf-dependencies ./program --json
+r2rea inspect-elf-dependencies ./program --json
 ```
 
 It reports needed libraries, search paths, symbol versions and versioned

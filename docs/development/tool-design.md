@@ -811,8 +811,7 @@ boundary rather than patched downstream:
   objects instead of `jsonValueSchema.parse` / `jsonObjectSchema.parse`. Keep
   cloning only when a downstream consumer mutates or freezes shared input
   (such as `freezeJsonSnapshot`). When an upstream decoder has already
-  validated a large payload schema (for example `binaryLayoutPayloadSchema` or
-  `recordedCrashPayloadSchema`), validate only the added envelope fields and
+  validated a large payload, validate only the added envelope fields and
   cross-field invariants rather than re-parsing the full payload tree. Hoist
   Zod schemas, regular expressions, and constant lookup `Set`s to module scope;
   never construct `z.object(...)` inside per-record or per-field loops.

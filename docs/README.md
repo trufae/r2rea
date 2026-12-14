@@ -41,7 +41,7 @@ The [REA website](https://rea.tools/) has worked examples and product pages.
 - [ELF unwind function ranges](guides/native/elf-unwind-ranges.md)
 - [Mach-O function starts and data in code](guides/native/macho-function-starts.md)
 - [Linux kernel build config](guides/native/kernel-build-config.md)
-- [Recorded crash evidence](guides/native/recorded-crashes.md)
+- [Saved ELF cores](guides/native/recorded-crashes.md)
 - [Windows Shell Link shortcuts](guides/native/windows-shortcut.md)
 - [UniFFI libraries](guides/native/uniffi-libraries.md)
 - [Acquired NTFS metadata](guides/native/ntfs-metadata.md)

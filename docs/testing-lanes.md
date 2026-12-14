@@ -864,8 +864,8 @@ Main warms the new cache namespace after merge; a cold cache falls back to the
 normal install. This prevents each PR from saving another branch-scoped copy of
 the same download cache. It does not remove runner assignment waits.
 
-The automatic browser, binary-layout, EVM, JavaScript-recovery, packet-capture,
-signal-recording, recorded-crash, web and environment-bundle provider lanes download
+The automatic browser, EVM, JavaScript-recovery, packet-capture,
+signal-recording, web and environment-bundle provider lanes download
 `rea-build-cache` from their own run after the build and static jobs succeed. Their existing build commands still
 validate task hashes and rebuild mismatched inputs; provider observations always
 run. Provider-workflow-only edits also admit the build without enabling source
@@ -1065,28 +1065,6 @@ compiler. Ordinary unit/static gates acquire no browser. See
 [website runtime attribution](guides/web/web-runtime.md) for effects, resource bounds and
 coverage limits.
 
-### Offline binary layout
-
-`npm run verify:binary:layout` requires Linux x64, GCC/binutils, the
-`aarch64-linux-gnu`, `i686-linux-gnu`, `arm-linux-gnueabi`, `mips-linux-gnu` and
-`mipsel-linux-gnu` cross `gcc`/`readelf` toolchains, absolute
-`REA_PWNTOOLS_PYTHON` with pwntools 4.15.0/pyelftools 0.33/Unicorn 2.1.2 and
-absolute `REA_VERIFY_STRACE_COMMAND`. It compiles ephemeral source-owned ELF
-fixtures and checks public CLI/MCP, lossless addresses/names, file ranges,
-mitigation inferences, malformed/unsupported input, original file hashes and
-released process ownership. Cross-compiled ELF64 AArch64 and ELF32 executables and relocatable
-objects check the reported class, machine and byte order, and every section
-name, address, offset and size against GNU `readelf`. Exec syscall tracing must identify only the declared
-Node/Python launchers; no target binary is executed. Core/debugger claims need
-separate verification lanes. Pass an installed package entrypoint as the script's
-first argument to verify packaging independently of the checkout.
-The valid SHN_XINDEX fixture has 65,281 full section rows; CLI is checked in
-the ordinary lane. Its large MCP transfer is opt-in with
-`REA_VERIFY_LARGE_ELF_MCP=1` (or the workflow dispatch `large_mcp` input), an
-explicit 256 MiB SDK receive buffer, matching server `REA_MCP_MAX_RESPONSE_BYTES`,
-and five-minute request timeout. Ordinary
-MCP fixtures retain the pinned SDK defaults.
-
 ### Offline EVM interface
 
 `npm run verify:evm:interface` requires Linux x64, an absolute
@@ -1096,28 +1074,6 @@ private storage and checks actual CLI/MCP selector evidence, raw/hex identity,
 unknowns, malformed carriers and independent cleanup. An optional positional
 entrypoint verifies a fresh installed package. It acquires no engine, compiler
 or chain dependency and does not execute a contract on a chain.
-
-### Recorded crash evidence
-
-`npm run verify:recorded:crash` is a separate Linux x64 lane. It requires GCC,
-GDB, absolute `REA_PWNTOOLS_PYTHON` with the offline ELF profile above,
-`REA_PWNDBG_GDBINIT` and `REA_PWNDBG_VENV_PATH` with unchanged pwndbg 2026.09.15,
-and `REA_VERIFY_STRACE_COMMAND`. Its disposable CI runner installs GDB, checks out the exact upstream
-commit and installs its frozen lockfile in isolated runner storage. No developer
-host configuration or core-pattern setting changes.
-
-Fixture generation explicitly runs an owned source-built two-thread program
-under GDB to create a recording. Subsequent public CLI/MCP inspection verifies
-lossless high registers, signed signals, note source bytes, malformed/missing
-notes, unfamiliar owners, optional core-only mapping context and actionable
-missing/unsupported plugin errors. A historical-PID collision fixture references
-an owned live sentinel; inspection syscall traces reject process attach/memory
-access, provider lookups of that PID's `/proc` files and attempted Internet sockets. Traces admit
-the observed upstream startup helpers (`iconv -l`, the selected checkout's Git
-version lookup) and REA ownership inspection separately from target execution.
-This is fixture evidence, not a sandbox claim. Inputs remain unchanged and the
-sentinel must stay alive; owned cleanup and empty verifier descendants are required. Pass an
-installed package entrypoint as the script's first argument for package coverage.
 
 ### Exported environment bundles
 

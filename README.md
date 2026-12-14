@@ -92,8 +92,13 @@ which decoders are available.
 For ELF layout use `header_fields`, `segments`, `section_headers` and
 `maps`. These also work on saved ELF cores. Use
 `r2rea inspect-elf-notes ./core` to read recorded signal and mapping
-metadata. See [saved ELF images and cores](R2FOLLOWUPS.md#saved-elf-images-and-cores)
-for the scope of these views.
+metadata.
+
+The [saved core guide](docs/guides/native/recorded-crashes.md) maps each
+question to a file view. No Python bridge, GDB or LLDB installation is
+required. R2REA replaces the old pwntools and pwndbg reports with separate
+file views. See the [coverage notes](R2FOLLOWUPS.md#saved-elf-images-and-cores)
+for differences in the results.
 
 For a file with debug information, try
 
@@ -133,7 +138,7 @@ r2rea inspect-with-radare2 ./classes.dex dex_class --address 0x1c0
 
 Use `dex_info` for DEX metadata or `dex_classes` for the whole file.
 Recovered Java is an approximation. R2REA has no separate JADX, JEB,
-ILSpy, WABT, objdump, GDB or standalone Frida command.
+ILSpy, WABT, objdump or standalone Frida command.
 
 ADB and APKTool remain optional. Check their local installations with
 `r2rea inspect-adb-client` and `r2rea inspect-apktool-client`. Use

@@ -22,8 +22,8 @@ requires an absolute filesystem path and preserves that exact selection:
 ```
 
 Relocatable objects are not this inventory; use `inspect_kernel_module` for
-Linux kernel modules. Core dumps are not this inventory; use
-`inspect_recorded_crash`.
+Linux kernel modules. Use `inspect_elf_notes` for
+[saved ELF cores](guides/native/recorded-crashes.md).
 
 ## Observations
 

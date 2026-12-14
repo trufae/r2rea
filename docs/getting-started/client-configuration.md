@@ -522,11 +522,8 @@ This headroom is a practical default, not a guarantee for every analysis
 duration.
 
 Setup also forwards explicitly selected input/output schema profiles,
-`REA_MCP_MAX_RESPONSE_BYTES`, `REA_MCP_MAX_INPUT_ELEMENTS`, the Windows ChangeTime runtime settings `windows.change_time_drift_ms` (`REA_WINDOWS_CHANGE_TIME_DRIFT_MS`), `windows.change_time_settle_poll_ms` (`REA_WINDOWS_CHANGE_TIME_SETTLE_POLL_MS`), and `windows.change_time_settle_max_polls` (`REA_WINDOWS_CHANGE_TIME_SETTLE_MAX_POLLS`), provider paths and supported Ghidra, JADX and radare2
-settings. It also forwards explicit executable and resource selections for ADB,
-apktool, packet capture, radare2, WABT, Wakaru, firmware and
-signal tools, browser inspection, and pwntools/pwndbg. This includes their
-supported prlimit overrides, Darwin Swift compiler/SDK/module-cache selections,
+`REA_MCP_MAX_RESPONSE_BYTES`, `REA_MCP_MAX_INPUT_ELEMENTS`, the Windows ChangeTime runtime settings `windows.change_time_drift_ms` (`REA_WINDOWS_CHANGE_TIME_DRIFT_MS`), `windows.change_time_settle_poll_ms` (`REA_WINDOWS_CHANGE_TIME_SETTLE_POLL_MS`), and `windows.change_time_settle_max_polls` (`REA_WINDOWS_CHANGE_TIME_SETTLE_MAX_POLLS`),
+selected radare2, ADB and APKTool paths, Darwin Swift compiler/SDK/module-cache selections,
 and compile timeout, logging level and explicitly configured reference-secret
 patterns. A provider being unavailable does not discard its selected paths;
 doctor reports its readiness separately. Explicit selections override discovered

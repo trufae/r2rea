@@ -9,8 +9,7 @@ equivalents use the same names with hyphens. `inspect_analysis_view` projects a
 summary, module page, typed module references, or one module from already completed application
 Evidence; it does not walk relationships.
 
-`inspect_analysis_view` also projects retained `inspect_binary_layout`
-Evidence. The remaining workflows consume Evidence produced by
+The remaining workflows consume Evidence produced by
 `analyze_javascript_application` or `reconcile_javascript_runtime`. They do not
 read an artifact, execute application code, attach to a process, or open a
 native-analysis provider. Static artifact observations, passive runtime

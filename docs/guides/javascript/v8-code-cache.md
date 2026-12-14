@@ -138,7 +138,7 @@ and identical payload digests.
 
 ## Relationship to other tools
 
-- `inspect_binary_layout` reads the surrounding ELF/PE container of a single-executable
+- `inspect_with_radare2` with `file_headers` reads the surrounding ELF/PE container of a single-executable
   application; it does not decode the embedded code cache.
 - A cache embedded in a Node single-executable application or an Electron app must be
   **extracted first**: this reader admits a container whose magic is at byte zero, so

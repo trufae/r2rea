@@ -5,7 +5,7 @@ Apple `.ips` file is a crash report (`bug_type` string `"309"`), which process,
 exception, and termination facts that report records, which threads and
 `usedImages` rows it lists, and which documented crash classes its strings
 match. It reads the file without executing a target and does not require Xcode,
-atos, a disassembler, or pwntools.
+atos or a disassembler.
 
 ```bash
 rea inspect-apple-ips /absolute/path/to/report.ips --json
@@ -133,7 +133,7 @@ are not performed by this step.
 
 Symbol names printed inside the report are recorded claims and are not
 verified. Linux ELF cores use the separate
-[recorded crash](guides/native/recorded-crashes.md) workflow.
+[saved ELF core](guides/native/recorded-crashes.md) workflow.
 
 ## Limits and failures
 

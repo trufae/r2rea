@@ -123,7 +123,7 @@ export const documentationSections = [
       ),
       guideAtRoute("UniFFI libraries", "/uniffi-libraries", "guides/native/"),
       guideAtRoute(
-        "Recorded crash evidence",
+        "Saved ELF cores",
         "/recorded-crashes",
         "guides/native/",
       ),

@@ -908,7 +908,7 @@ paging and resource bounds.
 
 ## Retained application Evidence inputs
 
-`analyze_javascript_application`, `inspect_binary_layout`, `inspect_artifact`,
+`analyze_javascript_application`, `inspect_artifact`,
 `inspect_wasm_artifact`, `inspect_macho`, `decode_interface_builder`, and
 `analyze_function` accept `detail`:
 `complete` returns the complete analysis Evidence; `summary` records
@@ -952,7 +952,7 @@ cannot. Types and identity are inferences, so the Evidence is always inferred.
 See [environment state](../guides/web/web-network-captures.md#environment-state).
 
 `inspect_analysis_view` projects a caller-selected view of already completed
-`inspect_binary_layout`, `analyze_javascript_application`, or `analyze_function`
+`analyze_javascript_application` or `analyze_function`
 Evidence. Native views select procedure, pseudocode, assembly, basic blocks,
 comments, callers/callees, references, unresolved calls, referenced strings and
 names, the native API record, and high-pcode facets without starting a provider. Native offset
@@ -971,7 +971,7 @@ keep the returned Evidence if it is needed later. Native function, inventory, an
 views require the `rea.analysis` predicate; function-matching views require
 `rea.native-function-matching`. A mismatched predicate returns an
 `invalid_request` identifying `source.predicate_type`. Views are
-a summary, a layout mitigations or linkage facet, one section/symbol/module, or
+a summary, one module, or
 a stable page with a caller-selected positive `limit`. Module pages include
 JavaScript assets, bundled modules, and source modules. Select an exact
 `node_id` when a path is ambiguous or unavailable. Module items retain their

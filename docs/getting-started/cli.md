@@ -1085,8 +1085,7 @@ is unconfigured or that target support is known.
 For radare2, run
 `r2rea doctor --provider ID --json` to diagnose the selected engine;
 `--provider desktop_build` checks the desktop application build host instead of
-an analysis engine. Other adapters,
-such as `pwntools-elf`, report their configuration requirements directly and are
+an analysis engine. Other adapters report their configuration requirements directly and are
 not accepted by `doctor --provider`. See
 [task readiness](installation.md#check-readiness-for-your-task) and
 [provider selection](../reference/mcp-contracts.md#identity-and-discovery).

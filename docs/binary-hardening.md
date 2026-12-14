@@ -1,7 +1,7 @@
 # Binary hardening
 
 Use `inspect_binary_hardening` to read compile-time and link-time hardening from
-an explicit local ELF, PE, or Mach-O file. No disassembler, pwntools install, or
+an explicit local ELF, PE, or Mach-O file. No disassembler or
 target execution is required. Universal Mach-O files return one image per slice.
 
 ```sh

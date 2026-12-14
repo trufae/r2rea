@@ -238,8 +238,8 @@ rejected.
 | Field                 | Bounds                                                                                                                               |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `input_bytes`         | The selected input copied for the producer                                                                                           |
-| `output_bytes`        | Retained producer output: combined stdout and stderr where no `diagnostic_bytes` is offered; the reply file for pwntools and EVM     |
-| `diagnostic_bytes`    | Retained process diagnostics; for pwntools, stdout and stderr combined. A stdout overflow is raised here, not through `output_bytes` |
+| `output_bytes`        | Retained producer output: combined stdout and stderr where no `diagnostic_bytes` is offered; the reply file for EVM     |
+| `diagnostic_bytes`    | Retained diagnostics from the selected producer |
 | `command_timeout_ms`  | Wall-clock deadline for each owned command                                                                                           |
 | `address_space_bytes` | The producer's address-space ceiling                                                                                                 |
 | `file_bytes`          | The largest file the producer may write                                                                                              |
@@ -250,7 +250,6 @@ rejected.
 | `inspect_packet_capture`, `decode_signal_recording`          | `input_bytes` 32 MiB, `output_bytes` 4 MiB, `command_timeout_ms` 30000, `address_space_bytes` 1 GiB, `file_bytes` 64 MiB, `cpu_seconds` 30                                                    |
 | `inspect_packet_fields`                                      | No `input_bytes`; `output_bytes` 32 MiB, `command_timeout_ms` 30000, `address_space_bytes` 1 GiB, `file_bytes` 64 MiB, `cpu_seconds` 30                                                       |
 | `inspect_signal_decoders`                                    | No `input_bytes`; `output_bytes` 4 MiB, `command_timeout_ms` 30000, `address_space_bytes` 1 GiB, `file_bytes` 64 MiB, `cpu_seconds` 30                                                        |
-| `inspect_binary_layout`, `inspect_recorded_crash` (pwntools) | `input_bytes` 32 MiB (or `REA_PWNTOOLS_MAX_INPUT_BYTES`), `output_bytes` 64 MiB, `diagnostic_bytes` 1 MiB, `address_space_bytes` 3 GiB, `file_bytes` follows `output_bytes`, `cpu_seconds` 30 |
 | `inspect_evm_interface`                                      | `input_bytes` 4 MiB, `output_bytes` 16 MiB, `diagnostic_bytes` 1 MiB, `address_space_bytes` 3 GiB, `file_bytes` follows `output_bytes` (16 MiB), `cpu_seconds` 30                             |
 | `inspect_rust_binary`                                        | `input_bytes` 2 GiB, `output_bytes` 8 MiB. Dependency JSON uses `max_compressed_dependency_bytes` (1 MiB), `max_inflated_dependency_bytes` (8 MiB) and `max_dependency_inflate_ratio` (64)    |
 | `inspect_sqlite_database`                                    | `input_bytes` 2 GiB (the database and WAL copied to the private snapshot)                                                                                                                     |
@@ -291,24 +290,13 @@ the measured section length, inflated length, or ratio when that measurement
 finished; an allocation that stops first omits it. `producer_limits` does not
 raise these parameters. Omitted fields keep the defaults above.
 
-The pwntools and EVM operations take their wall-clock deadline from a separate
-argument (`pwntools_timeout_ms`, `timeout_ms`) instead of `command_timeout_ms`.
+The EVM operation uses `timeout_ms` for its wall-clock deadline.
 Packet and signal results report the effective values as `limits`, where an
-inherited OS ceiling can appear as `0`. When packet, signal, pwntools, Rust,
+inherited OS ceiling can appear as `0`. When packet, signal, Rust,
 pcap, SQLite, Apktool or assetutil work exhausts a budget, `details.limit` carries `control_kind: "parameter"`,
 `parameter: "producer_limits.<field>"`, `minimum: 1` and
 `applies_at: "next_call"`, as described under [failure and retry](#failure-and-retry);
-the other producers name the field to raise in their remediation. A pwntools
-input refused by the runtime, launch or built-in `pwntools.max_input_bytes`
-ceiling keeps that setting's limit instead. If the caller set the ceiling
-through `producer_limits.input_bytes`, the parameter limit is used, and its
-`default_value` is the ceiling that applies when the field is omitted. When
-omitting it would fail configuration, no default exists and the setting limit
-is reported. A pwntools memory allocation failure carries no
-`details.limit`, whether it comes as a structured reply or as the bridge's
-reserved exit: an allocation failure does not prove that
-`producer_limits.address_space_bytes` was exhausted. Its message states the
-selected allowance, and its remediation names the producer limits to review.
+the other producers name the field to raise in their remediation.
 
 The same accepted policy must reach acquisition, parsing, worker requests,
 serialization, cached-result admission and generated consumers where those
@@ -360,8 +348,7 @@ to parse that sentence to identify an editable setting.
 A deadline controlled by something other than a registered setting reports
 `details.limit` with `control_kind` instead of `setting`.
 `control_kind: "parameter"` names the per-call contract field in `parameter`
-(`native_command_timeout_ms`, `native_ui_deadline_ms`,
-`pwntools_timeout_ms`) and applies on the next call. It carries its
+(`native_command_timeout_ms` or `native_ui_deadline_ms`) and applies on the next call. It carries its
 `effective_value`, `unit`, `minimum`, `maximum` and `default_value`, and
 `required_value` when the producer measured the smallest value that admits the
 refused request. Services and their remediation text name only that field. A
