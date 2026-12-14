@@ -141,6 +141,29 @@ it.each([
   expect(radare2InspectionLimitations(input).join(" ")).toContain(limitation);
 });
 
+it.each([
+  [{ operation: "java_class" }, "java prototypes j"],
+  [
+    { operation: "java_method", address: "0x13b" },
+    "aa;pdqe.lang=java;pdq @ 0x13b",
+  ],
+  [
+    { operation: "filesystem_list", filesystem: "zip", directory: "/" },
+    "m /image zip 0x0;mdj base64:L2ltYWdlLw==",
+  ],
+] as const)(
+  "inspects JVM classes and archive entries with radare2",
+  (selection, command) => {
+    const path = resolve("sample");
+    const input = radare2InspectionInputSchema.parse({ path, ...selection });
+    expect(radare2InspectionCommand(input).slice(-3)).toEqual([
+      "-c",
+      command,
+      path,
+    ]);
+  },
+);
+
 it("requests EVM inference over deployed bytes without loading a container", () => {
   const path = resolve("runtime.bin");
   const input = radare2InspectionInputSchema.parse({
@@ -377,6 +400,7 @@ it.each([
   { operation: "csharp_method", address: "0x10", symbol: "0x11" },
   { operation: "source_line", address: "0x10;ij" },
   { operation: "dex_class" },
+  { operation: "java_method", address: "0x13b;ij" },
   { operation: "dex_method", address: "0x1c0;ij" },
   { operation: "dex_method", address: "0x10000000000000000" },
   { operation: "dex_classes", address: "0x1c0" },

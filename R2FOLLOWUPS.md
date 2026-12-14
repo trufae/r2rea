@@ -550,3 +550,26 @@ and exhausted traversal budgets. The walk tracks 128 stack words,
 64 pending paths and 64 argument slots, with up to 32768 steps per walk
 and 1048576 across the contract. A false flag only describes paths the
 analyzer recognized. It does not certify an exhaustive ABI.
+
+## Java classes and JARs
+
+- radare2 `122ebda1d1` makes `java prototypes j` valid JSON and attributes
+  constructors and fields to the declaring class. `a2ea4a1acd` corrects
+  the JVM arithmetic classification and distinguishes signed right shifts.
+- radare2 `0fa73a8811` replaces the ZIP reader stub. Directory listings and
+  member reads use the same archive offset. A fresh command reopens the
+  archive and decodes the prefix up to the requested member offset.
+  The current plugin buffers the archive map. Use occurrence selection
+  for duplicate names and for persistent extraction.
+- r2dq `6452da9` uses class descriptors by code address and lifts JVM stack
+  expressions into Java. The older plugin returned zero for an integer sum.
+  Check the build that radare2 actually loads. A previously installed
+  plugin may predate this change.
+
+I compiled two classes locally with javac and checked arithmetic, a string,
+a call, a conditional, an array read and a constructor with a private
+r2dq build. The class selected from a JAR by occurrence ID was identical
+to the original. R2REA read the same 414 bytes in two ZIP pages at offsets
+0 and 256. Method output is pseudocode. Values crossing basic blocks,
+exceptions, complex stack manipulation and invokedynamic remain incomplete.
+This workflow uses local class files and has no GUI project lifecycle.

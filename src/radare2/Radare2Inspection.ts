@@ -36,6 +36,7 @@ const inventory = {
   segments: "iSSj",
   maps: "omj",
   classes: "icj",
+  java_class: "java prototypes j",
   dex_info: "pd:Gi",
   dex_classes: "pd:Ga",
   imports: "iij",
@@ -56,6 +57,7 @@ const inventory = {
 const addressViews = {
   source_line: "CLj.",
   csharp_method: "aaa;pdqe.lang=csharp;pdq",
+  java_method: "aa;pdqe.lang=java;pdq",
   dex_method: "pd:G",
   dex_class: "pd:Gc",
 } as const;
@@ -126,6 +128,16 @@ export const radare2InspectionLimitations = (
   input.operation === "section_headers"
     ? [
         "Addresses and permissions describe the selected file and radare2 loader. Core dumps can omit memory. Recorded names and thread IDs are historical.",
+      ]
+    : []),
+  ...(input.operation === "java_method" || input.operation === "java_class"
+    ? [
+        "Use a JVM .class file. For a JAR, select a class with inspect_artifact and extract_artifact first. java_class returns method descriptors and code offsets from java prototypes j. Use a method's addr in hex for java_method.",
+        ...(input.operation === "java_method"
+          ? [
+              "Requires r2dq with JVM operand stack support. Java is inferred. Check the disassembly for unlifted instructions, values crossing basic blocks and exception paths.",
+            ]
+          : []),
       ]
     : []),
   ...(input.operation === "csharp_method"

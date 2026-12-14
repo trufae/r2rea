@@ -79,8 +79,10 @@ export const RADARE2_ARTIFACT_OPERATIONS = [
   "yara_rules",
   "yara_matches",
   "classes",
+  "java_class",
   "csharp_method",
   "dex_info",
+  "java_method",
   "dex_method",
   "dex_class",
   "dex_classes",
@@ -111,13 +113,14 @@ export const RADARE2_ARTIFACT_OPERATIONS = [
 ] as const;
 
 const addressOperations = [
+  "java_method",
   "dex_method",
   "dex_class",
   "source_line",
   "csharp_method",
 ] as const;
 export const RADARE2_ADDRESS_DESCRIPTION =
-  "Hex address for source_line or method address from classes for csharp_method, dex_method or dex_class.";
+  "Hex address for source_line or method address from classes for csharp_method, java_method, dex_method or dex_class.";
 
 const radare2InspectionArtifactInputSchema = z
   .object({
@@ -171,9 +174,9 @@ const deletedError = "Deleted entries require FAT, ext, NTFS, HFS or HFS+.";
 const imageInput = radare2InspectionArtifactInputSchema.extend({
   file_offset: fileOffset,
   filesystem: z
-    .enum(["ubifs", "tar", "iso9660", ...deletedFormats, "btrfs"])
+    .enum(["ubifs", "tar", "zip", "iso9660", ...deletedFormats, "btrfs"])
     .describe(
-      "Format at file_offset. Use fat for FAT12/16/32, hfsplus for HFS+/HFSX and iso9660 for ISO images.",
+      "Format at file_offset. Use fat for FAT12/16/32, hfsplus for HFS+/HFSX and iso9660 for ISO images and zip for ZIP or JAR archives.",
     ),
   detail: commandEvidenceDetailSchema,
 });

@@ -147,6 +147,24 @@ result. A `word` is an unconstrained 32-byte value and `dynamic` is an
 indirect argument whose exact type remains open. See the
 [EVM notes](R2FOLLOWUPS.md#evm-interface-inference) for examples and limits.
 
+## Java classes and JARs
+
+Run `r2rea inspect-artifact ./example.jar` and find the class you want.
+Use the class entry’s `occurrence_id` in the first command. Read the
+extracted path from the result. For a loose class, start with the second
+command. The last command needs an r2dq build with JVM stack support.
+
+```sh
+r2rea extract-artifact ./example.jar --occurrence-id "CLASS_ID"
+r2rea inspect-with-radare2 ./Demo.class java_class
+r2rea inspect-with-radare2 ./Demo.class java_method --address 0x13b
+```
+
+Replace `0x13b` with the selected method’s `addr` in hex. Use the
+descriptor to distinguish overloads. For a read-only JAR preview, use
+`filesystem_list --filesystem zip` or `filesystem_read --filesystem zip --member /Demo.class`
+with `inspect-with-radare2`. See [Java coverage](R2FOLLOWUPS.md#java-classes-and-jars).
+
 ## Android and managed files
 
 Use `classes` on a DEX file, a Java class or a .NET assembly to list the
