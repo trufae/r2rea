@@ -72,7 +72,7 @@ export const inventoryCoverage = (
     absent === "platform"
       ? `${format.toUpperCase()} root hash is observed; child inventory requires a native macOS adapter.`
       : absent === "universal"
-        ? "Universal Mach-O slices require the native macOS lipo adapter."
+        ? "Universal Mach-O slices require rabin2 from radare2."
         : absent === "unavailable"
           ? `${format} child inventory reader is unavailable.`
           : undefined;

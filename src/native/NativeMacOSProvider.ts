@@ -119,7 +119,7 @@ import {
 } from "./SignatureTargetBinding.js";
 import { parseCodeSignature } from "./parsers/codesign.js";
 import { parseDemangledSymbols } from "./parsers/demangle.js";
-import { parseLipoCapture } from "./parsers/lipo.js";
+import { parseRabin2Capture } from "./parsers/rabin2.js";
 import {
   readPlistJson,
   readPlistJsonSource,
@@ -495,8 +495,7 @@ class NativeMacOSClient implements AnalysisClient {
     signal: AbortSignal | undefined,
     timeoutMs: number,
   ): Promise<Result<NativeObservation, AnalysisError>> {
-    // lipo reads only Mach-O; its refusal of a PE, ELF, or plist target is not
-    // a tool failure that a retry or `r2rea doctor` could repair.
+    // This operation describes Mach-O CPU selection, even though rabin2 accepts other formats.
     if (!isMachOFormat(this.target.format))
       return err(
         new AnalysisCapabilityUnavailableError(
@@ -514,16 +513,15 @@ class NativeMacOSClient implements AnalysisClient {
           async () => {
             const capture = await this.#run(
               "list_architectures",
-              "lipo",
-              ["-detailed_info", this.target.path],
+              "rabin2",
+              ["-Aj", this.target.path],
               { signal, timeoutMs },
             );
             if (!capture.ok) return capture;
             const provenance = [invocation(capture.value, this.target.path)];
-            const parsed = parseLipoCapture(
+            const parsed = parseRabin2Capture(
               capture.value,
               "list_architectures",
-              this.target.path,
             );
             if (!parsed.ok) return parsed;
             const { architectures } = parsed.value;

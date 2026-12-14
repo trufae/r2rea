@@ -1,3 +1,4 @@
+import { thinArm64Bins } from "../../../fixtures/rabin2.js";
 import {
   inspectMachoSchema,
   inspectSignatureSchema,
@@ -81,10 +82,9 @@ const inventoryTarget = async (chained = false, payload?: Buffer) => {
   return nativeMachoTargetForFile(path);
 };
 
-const thinLipo =
-  "input file fixture is not a fat file\nNon-fat file: fixture is architecture: arm64\n";
+const thinRabin2 = thinArm64Bins;
 const inventoryRunner = (outputs: Readonly<Record<string, string>> = {}) =>
-  new FixtureRunner({ lipo: thinLipo, ...outputs });
+  new FixtureRunner({ rabin2: thinRabin2, ...outputs });
 
 const signatureTarget = async (
   signedArchitecture: "arm64" | "arm64e" = "arm64",
@@ -621,7 +621,7 @@ it.each([
 
 it("retains native inventory facts from captured Apple tool output", async () => {
   const outputs: Record<string, string> = {};
-  for (const tool of ["lipo", "nm", "dwarfdump", "vtool"])
+  for (const tool of ["nm", "dwarfdump", "vtool"])
     outputs[tool] = await fixture(`dyld-inventory/${tool}.txt`);
   outputs["nm:-gju"] = "_puts\n_fixture_weak\n";
   outputs["dyld_info:-imports"] = await fixture("dyld-inventory/imports.txt");
@@ -791,7 +791,7 @@ it("retains unfamiliar and competing import boundaries as unknown", () => {
 
 it("uses independent undefined names to resolve chained producer spacing", async () => {
   const outputs: Record<string, string> = {};
-  for (const tool of ["lipo", "nm", "dwarfdump", "vtool"])
+  for (const tool of ["nm", "dwarfdump", "vtool"])
     outputs[tool] = await fixture(`dyld-inventory/${tool}.txt`);
   outputs["nm:-gju"] =
     "  _leading\n_literal [weak-import]\n_trailing  \n_weak\n";
@@ -829,7 +829,7 @@ it("uses independent undefined names to resolve chained producer spacing", async
 
 it("names chained imports from the binary's import table when the symbol table omits them", async () => {
   const outputs: Record<string, string> = {};
-  for (const tool of ["lipo", "nm", "dwarfdump", "vtool"])
+  for (const tool of ["nm", "dwarfdump", "vtool"])
     outputs[tool] = await fixture(`dyld-inventory/${tool}.txt`);
   // Weak-def coalescing binds a defined symbol, and Swift images can import
   // names that have no symbol-table entry, so nm -gju lists neither.
@@ -873,7 +873,7 @@ it("names chained imports from the binary's import table when the symbol table o
 
 it("names each chained row by its ordinal when the table holds both spacing readings", async () => {
   const outputs: Record<string, string> = {};
-  for (const tool of ["lipo", "nm", "dwarfdump", "vtool"])
+  for (const tool of ["nm", "dwarfdump", "vtool"])
     outputs[tool] = await fixture(`dyld-inventory/${tool}.txt`);
   outputs["nm:-gju"] = "_foo\n";
   // Ordinal 1 names " _foo"; installed dyld_info prints two spaces before it.
@@ -903,7 +903,7 @@ it("names each chained row by its ordinal when the table holds both spacing read
 
 it("records why an unusable chained import table falls back to the symbol table", async () => {
   const outputs: Record<string, string> = {};
-  for (const tool of ["lipo", "nm", "dwarfdump", "vtool"])
+  for (const tool of ["nm", "dwarfdump", "vtool"])
     outputs[tool] = await fixture(`dyld-inventory/${tool}.txt`);
   outputs["nm:-gju"] = "__Z3inli\n";
   outputs["dyld_info:-imports"] = [
@@ -1075,7 +1075,7 @@ it("keeps missing and competing undefined-name matches unknown", () => {
 
 it("reports a chained bind addend separately in native inspection", async () => {
   const outputs: Record<string, string> = {};
-  for (const tool of ["lipo", "nm", "dwarfdump", "vtool"])
+  for (const tool of ["nm", "dwarfdump", "vtool"])
     outputs[tool] = await fixture(`dyld-inventory/${tool}.txt`);
   outputs["nm:-gju"] = "_fixture_data\n";
   outputs["dyld_info:-imports"] =
@@ -1125,7 +1125,7 @@ it("reports a chained bind addend separately in native inspection", async () => 
 
 it("keeps a chained bind addend ambiguous when the import table is unusable", async () => {
   const outputs: Record<string, string> = {};
-  for (const tool of ["lipo", "nm", "dwarfdump", "vtool"])
+  for (const tool of ["nm", "dwarfdump", "vtool"])
     outputs[tool] = await fixture(`dyld-inventory/${tool}.txt`);
   outputs["dyld_info:-imports"] =
     "-imports:\n      0x0000 _fixture_data  (from libFixture)\n      0x0001 _fixture_data+0x4  (from libFixture)\n";

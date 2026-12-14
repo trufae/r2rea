@@ -23,7 +23,7 @@ requires an absolute filesystem path:
 A universal Mach-O requires `architecture` (`x86`, `x86_64`, `arm`, `arm64`,
 `arm64e` or `arm64e.x1`) to select one slice. A CPU family with one slice is
 selected by its family name; `arm64e` and `arm64e.x1` each read only a slice of
-that subtype, as `lipo -thin` does. When several slices share the family, such
+that subtype. When several slices share the family, such
 as the `arm64` and `arm64e` slices of stock macOS tools or the `arm64e` and
 `arm64e.x1` slices of `/bin/ls` on macOS 27, the value must name the slice's
 subtype: `arm64` reads the `arm64` (or `arm64v8`) slice, `arm64e` the `arm64e`

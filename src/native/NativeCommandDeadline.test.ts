@@ -65,7 +65,7 @@ const execute = async (
 // Signature inspection reads display, requirements and entitlements, then both
 // architecture states in the authored universal Mach-O fixture.
 const commandCases = [
-  { operation: "list_architectures", tools: ["lipo"] },
+  { operation: "list_architectures", tools: ["rabin2"] },
   {
     operation: "inspect_signature",
     tools: ["codesign", "codesign", "codesign", "codesign", "codesign"],
@@ -116,7 +116,7 @@ describe("native_command_timeout_ms", () => {
       throw new OwnedCommandFailure("timeout", "Command deadline elapsed.");
     });
     const runner = new XcrunCommandRunner({});
-    const result = await runner.run("lipo", ["-info", "/fixture/app"], {
+    const result = await runner.run("nm", ["-g", "/fixture/app"], {
       timeoutMs: 120_000,
     });
     if (result.ok) throw new Error("expected resolution timeout");
@@ -124,7 +124,7 @@ describe("native_command_timeout_ms", () => {
     expect(calls).toEqual([
       {
         command: "/usr/bin/xcrun",
-        arguments: ["--find", "lipo"],
+        arguments: ["--find", "nm"],
         timeoutMs: 120_000,
       },
     ]);

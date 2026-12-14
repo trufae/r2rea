@@ -26,7 +26,7 @@ import {
   type NativeCommandRunner,
 } from "../../../../src/providers/NativeCommandRunner.js";
 import { err, ok } from "../../../../src/domain/result.js";
-import { parseLipoFixture } from "../../../fixtures/lipo.js";
+import { parseRabin2Fixture, thinArm64Bins } from "../../../fixtures/rabin2.js";
 import {
   dylibCommand,
   LC,
@@ -1146,7 +1146,7 @@ describe("native command cleanup lifecycle", () => {
 
     const execution = client.execute("list_architectures", {});
     const commandResult = err(
-      new NativeCommandFailure("lipo", "timeout", null, undefined, {
+      new NativeCommandFailure("rabin2", "timeout", null, undefined, {
         stdout: "partial architecture output",
         stderr: "partial diagnostic",
         stdoutBytes: 27,
@@ -1342,7 +1342,9 @@ describe("native command failure projection", () => {
 describe("native macOS provider inspection", () => {
   it("normalizes comprehensive Mach-O inspection with exact bounded provenance", async () => {
     const target = await inspectionFixture();
-    const runner = new FixtureRunner({ lipo: await fixture("lipo-thin.txt") });
+    const runner = new FixtureRunner({
+      rabin2: await fixture("rabin2-thin.json"),
+    });
     const client = new NativeMacOSProvider({}, runner, "darwin").createClient(
       target,
     );
@@ -1374,7 +1376,7 @@ describe("native macOS provider inspection", () => {
 
   it("preserves 64-bit addresses and alignment from binary section fields", async () => {
     const runner = new FixtureRunner({
-      lipo: await fixture("lipo-thin.txt"),
+      rabin2: await fixture("rabin2-thin.json"),
     });
     const client = new NativeMacOSProvider({}, runner, "darwin").createClient(
       await inspectionFixture(true),
@@ -1495,7 +1497,7 @@ describe("native macOS provider raw results", () => {
     await writeFixturePlist(join(app, "Contents/Info.plist"));
     const client = new NativeMacOSProvider(
       {},
-      new FixtureRunner({ lipo: await fixture("lipo-thin.txt") }),
+      new FixtureRunner({ rabin2: await fixture("rabin2-thin.json") }),
       "darwin",
     ).createClient(await nativeMachoTargetForFile(executable, app));
     const requests: readonly (readonly [
@@ -1768,12 +1770,12 @@ describe("native macOS provider failures and parsing", () => {
     );
     if (unavailableResult.ok) throw new Error("Expected an unavailable tool");
     expect(projectAnalysisError(unavailableResult.error).message).toBe(
-      "lipo is unavailable through xcrun.",
+      "rabin2 is unavailable on PATH.",
     );
 
     const malformed = new NativeMacOSProvider(
       {},
-      new FixtureRunner({ lipo: "malformed" }),
+      new FixtureRunner({ rabin2: "malformed" }),
       "darwin",
     ).createClient(await architectureTargetFixture());
     const malformedResult = await malformed.execute("list_architectures", {});
@@ -1815,7 +1817,7 @@ describe("native macOS provider failures and parsing", () => {
       availableArchitectures: ["arm64"] as const,
     },
   ])(
-    "refuses to list architectures of a $format target without running lipo",
+    "refuses to list architectures of a $format target without running rabin2",
     async (target) => {
       const runner = new CountingRunner();
       const result = await new NativeMacOSProvider({}, runner, "darwin")
@@ -1853,49 +1855,20 @@ describe("native macOS provider failures and parsing", () => {
 });
 
 describe("native output parsing", () => {
-  it("parses thin and universal lipo fixtures", async () => {
-    expect(parseLipoFixture(await fixture("lipo-thin.txt"))).toMatchObject({
-      format: "thin",
-      architectures: [{ name: "arm64" }],
-    });
-    expect(parseLipoFixture(await fixture("lipo-fat.txt"))).toMatchObject({
+  it("parses thin and universal rabin2 fixtures", async () => {
+    expect(parseRabin2Fixture(await fixture("rabin2-thin.json"))).toMatchObject(
+      {
+        format: "thin",
+        architectures: [{ name: "arm64" }],
+      },
+    );
+    expect(parseRabin2Fixture(await fixture("rabin2-fat.json"))).toMatchObject({
       format: "fat",
       architectures: [
         { name: "x86_64", file_offset: 16384, size: 4096 },
         { name: "arm64", file_offset: 32768, size: 8192 },
       ],
     });
-  });
-
-  it("rejects trailing text in lipo numeric fields instead of truncating", () => {
-    const output = [
-      "architecture arm64",
-      "    cputype CPU_TYPE_ARM64",
-      "    cpusubtype CPU_SUBTYPE_ARM64_ALL",
-      "    offset 16384 trailing-junk",
-      "    size 0x10",
-      "    align 2^14 (16384)",
-    ].join("\n");
-    expect(parseLipoFixture(output).architectures).toMatchObject([
-      { name: "arm64", file_offset: null, size: null, alignment: 16384 },
-    ]);
-  });
-
-  it("requires the full alignment field to use a recognized spelling", () => {
-    const output = [
-      "architecture arm64",
-      "    offset 0",
-      "    size 16",
-      "    align 2^14 (16384)",
-    ].join("\n");
-    expect(
-      parseLipoFixture(output.replace("(16384)", "(8192)")).architectures[0]
-        ?.alignment,
-    ).toBeNull();
-    expect(
-      parseLipoFixture(output.replace("2^14 (16384)", "2^14")).architectures[0]
-        ?.alignment,
-    ).toBe(16384);
   });
 
   it("reads hardened runtime only from CodeDirectory flags", () => {
@@ -1975,7 +1948,7 @@ class FailingRunner implements NativeCommandRunner {
 
 class VtoolFailingRunner implements NativeCommandRunner {
   readonly #fixture = new FixtureRunner({
-    lipo: "Non-fat file: fixture is architecture: arm64\n",
+    rabin2: thinArm64Bins,
   });
 
   constructor(private readonly reason: NativeCommandFailure["reason"]) {}

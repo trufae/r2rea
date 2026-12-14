@@ -2266,16 +2266,14 @@ occurrence (logical path `.`), recorded as a `dfu-crc32` pair. Under
 listed and extractable as observed-untrusted bytes, and `extract_artifact`
 returns the root record with the extracted files' records.
 
-A universal Mach-O is inventoried from `lipo -detailed_info`, cross-checked
-against REA's own parse of the FAT table. When the two disagree, the default
-policy fails with `integrity`. Under `record-and-continue` the disagreement is
-reported as an integrity limitation and the slices are enumerated from the FAT
-table, whose bytes are authoritative; lipo's ranges are not used, but a matched
-row's retained field evidence stays on its slice. A slice lipo did not match is
-named from its own CPU identity, qualified by its FAT offset when that name
-repeats. When REA cannot parse the FAT table, lipo's rows are inventoried and a
-count disagreement makes coverage `unknown`. A malformed FAT table still fails.
-lipo places each slice at the first offset its declared alignment allows, so
+R2REA inventories a universal Mach-O with `rabin2 -Aj` and cross-checks
+the rows against the file's FAT table. A disagreement fails with
+`integrity` by default. Under `record-and-continue` the reader reports the
+conflict, uses the FAT table's ranges and retains limitations from matching
+rows. Unmatched slices take their names from their CPU identity. Duplicate
+names include the offset. If a valid slice uses an unsupported architecture,
+the reader can use the ranges reported by rabin2. Malformed tables still fail.
+Each slice may start at the first offset its declared alignment allows, so
 only that gap is padding. Bytes after the last slice, or before a slice beyond
 its padding, keep coverage `unknown`, and a limitation states how many there
 are and where the first one starts. If slice decoding is unsupported, the reader

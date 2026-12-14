@@ -174,7 +174,7 @@ descriptor follows the
 [Go 1.17.13 reader](https://github.com/golang/go/blob/go1.17.13/src/cmd/go/internal/version/version.go#L212).
 
 A universal (FAT) Mach-O needs `architecture` (`x86`, `x86_64`, `arm`, `arm64`,
-`arm64e` or `arm64e.x1`; CLI `--architecture`). REA reads its own FAT table, without `lipo`,
+`arm64e` or `arm64e.x1`; CLI `--architecture`). REA reads its own FAT table,
 rejects a table whose slices overlap, and validates the selected slice's range,
 alignment and Mach-O header CPU against the table. The result keeps the
 universal file as `artifact` (its SHA-256 and size), adds `selected_slice` with
@@ -183,8 +183,7 @@ reports every source range as a file offset inside that slice. Without
 `architecture`, or when the file has no slice of that CPU family, the request
 fails on `architecture` and lists the slices present. A CPU family with one
 slice is selected by its family name, so `arm64` also reads a lone `arm64e`
-slice; `arm64e` and `arm64e.x1` each read only a slice of that subtype, as
-`lipo -thin` does. When several slices share the family, the value must name
+slice; `arm64e` and `arm64e.x1` each read only a slice of that subtype. When several slices share the family, the value must name
 the slice's subtype: `arm64` reads the `arm64` (or `arm64v8`) slice,
 `arm64e` the `arm64e` slice, `arm64e.x1` the `arm64e.x1` slice, and `x86_64`
 the canonical `x86_64` slice. Capability bits are ignored when subtypes are

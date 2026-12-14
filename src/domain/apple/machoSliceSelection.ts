@@ -194,7 +194,7 @@ type UniversalMachoHeader = NonNullable<
 >;
 
 /**
- * Select the thin image one reader reads, without lipo, in the request's
+ * Select the thin image one reader reads, from the FAT table, in the request's
  * mode. The container is read once here for both modes, so a universal image
  * is admitted by the same rules whichever reader asks; a refused request is a
  * typed refusal, never a format failure.

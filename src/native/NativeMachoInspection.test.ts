@@ -1,3 +1,4 @@
+import { thinArm64Bins, fatBins } from "../../tests/fixtures/rabin2.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -50,13 +51,13 @@ const capture = (tool: string, stdout: string): NativeCommandCapture => ({
   signal: null,
 });
 
-// Some selector tests stop on lipo admission or a cancelled command; thin
+// Some selector tests stop on rabin2 admission or a cancelled command; thin
 // images also never need a FAT slice resolver.
 const unexpectedSliceResolution = (): never => {
   throw new Error("Unexpected FAT slice resolution");
 };
 
-const inspect = async (lipo: string, architecture: "x86" | "arm64") => {
+const inspect = async (rabin2: string, architecture: "x86" | "arm64") => {
   const commands: {
     readonly tool: string;
     readonly args: readonly string[];
@@ -74,7 +75,7 @@ const inspect = async (lipo: string, architecture: "x86" | "arm64") => {
     },
     run: (tool, args) => {
       commands.push({ tool, args });
-      if (tool === "lipo") return Promise.resolve(ok(capture(tool, lipo)));
+      if (tool === "rabin2") return Promise.resolve(ok(capture(tool, rabin2)));
       return Promise.resolve(err(new AnalysisCancelledError("inspect_native")));
     },
     invocation: () => {
@@ -87,20 +88,12 @@ const inspect = async (lipo: string, architecture: "x86" | "arm64") => {
 
 describe("admitted Mach-O slice tools", () => {
   it("binds slice tools to the admitted capability variant", async () => {
-    const lipo = [
-      "architecture arm64e.v1",
-      "cputype 16777228",
-      "cpusubtype 2164260866",
-      "offset 4096",
-      "size 4096",
-      "align 2^12",
-      "architecture arm64e",
-      "cputype 16777228",
-      "cpusubtype 2147483650",
-      "offset 8192",
-      "size 4096",
-      "align 2^12",
-    ].join("\n");
+    const rabin2 = fatBins(
+      [0x81000002, 0x80000002].map((subtype) => ({
+        cpu: { type: CPU.arm64.type, subtype },
+        bytes: new Uint8Array(4096),
+      })),
+    );
     const commands: {
       readonly tool: string;
       readonly args: readonly string[];
@@ -133,7 +126,8 @@ describe("admitted Mach-O slice tools", () => {
       },
       run: (tool, args) => {
         commands.push({ tool, args });
-        if (tool === "lipo") return Promise.resolve(ok(capture(tool, lipo)));
+        if (tool === "rabin2")
+          return Promise.resolve(ok(capture(tool, rabin2)));
         return Promise.resolve(
           err(new AnalysisCancelledError("inspect_native")),
         );
@@ -153,29 +147,52 @@ describe("admitted Mach-O slice tools", () => {
 });
 
 describe("Mach-O tool architecture selection", () => {
-  it("rejects a CPU lipo did not list instead of reading another slice", async () => {
-    const { result, commands } = await inspect("architecture arm64\n", "x86");
+  it("rejects a CPU rabin2 did not list instead of reading another slice", async () => {
+    const { result, commands } = await inspect(
+      JSON.stringify({
+        bins: [
+          { arch: "arm", bits: 64, machine: "arm64", offset: 4096, size: 4096 },
+        ],
+      }),
+      "x86",
+    );
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error).toMatchObject({
       _tag: "AnalysisOutputError",
-      reason: "lipo did not list i386; refusing to read another slice",
+      reason: "rabin2 did not list i386; refusing to read another slice",
     });
-    expect(commands.map(({ tool }) => tool)).toEqual(["lipo"]);
+    expect(commands.map(({ tool }) => tool)).toEqual(["rabin2"]);
   });
 
-  it("passes the arm64e slice lipo listed for an arm64 target", async () => {
-    const { commands } = await inspect("architecture arm64e\n", "arm64");
+  it("passes the arm64e slice rabin2 listed for an arm64 target", async () => {
+    const { commands } = await inspect(
+      JSON.stringify({
+        bins: [
+          {
+            arch: "arm",
+            bits: 64,
+            machine: "arm64e",
+            offset: 4096,
+            size: 4096,
+          },
+        ],
+      }),
+      "arm64",
+    );
     expect(commands.find(({ tool }) => tool === "dyld_info")?.args).toContain(
       "arm64e",
     );
   });
 
-  it("uses the subtype-specific tool name when lipo calls ARM64 V8 arm64", async () => {
-    const lipo =
-      "architecture x86_64\n cputype CPU_TYPE_X86_64\n cpusubtype CPU_SUBTYPE_X86_64_ALL\n offset 4096\n size 4096\n align 2^12\n" +
-      "architecture arm64\n cputype CPU_TYPE_ARM64\n cpusubtype CPU_SUBTYPE_ARM64_V8\n offset 8192\n size 4096\n align 2^12\n";
-    const { commands } = await inspect(lipo, "arm64");
+  it("uses the subtype-specific tool name when rabin2 calls ARM64 V8 arm64", async () => {
+    const rabin2 = fatBins(
+      [CPU.x86_64, { type: CPU.arm64.type, subtype: 1 }].map((cpu) => ({
+        cpu,
+        bytes: new Uint8Array(4096),
+      })),
+    );
+    const { commands } = await inspect(rabin2, "arm64");
     expect(commands.find(({ tool }) => tool === "dyld_info")?.args).toContain(
       "arm64v8",
     );
@@ -195,13 +212,8 @@ describe("Mach-O tool architecture selection", () => {
       }),
     }));
     const fat = fatImage(slices);
-    const lipo = slices
-      .map(
-        (slice, index) =>
-          `architecture ${index === 0 ? "x86_64" : "arm64"}\n cputype ${slice.cpu.type}\n cpusubtype ${slice.cpu.subtype}\n offset ${(index + 1) * 4096}\n size ${slice.bytes.length}\n align 2^12\n`,
-      )
-      .join("");
-    const runner = new NativeFixtureRunner({ lipo });
+    const rabin2 = fatBins(slices);
+    const runner = new NativeFixtureRunner({ rabin2 });
     const readOffsets: number[] = [];
     const context = inspectionFatBytesContext(fat);
     const result = await inspectNativeMacho({
@@ -223,16 +235,15 @@ describe("Mach-O tool architecture selection", () => {
   });
 
   it("refuses an ambiguous selector instead of assigning another row's offset", async () => {
-    const row =
-      "architecture arm64\n cputype CPU_TYPE_ARM64\n cpusubtype CPU_SUBTYPE_ARM64_ALL\n offset 4096\n size 4096\n align 2^12\n";
-    const { result, commands } = await inspect(row + row, "arm64");
+    const row = { cpu: CPU.arm64, bytes: new Uint8Array(4096) };
+    const { result, commands } = await inspect(fatBins([row, row]), "arm64");
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error).toMatchObject({
       _tag: "AnalysisOutputError",
       reason: expect.stringContaining("multiple slices addressable as arm64"),
     });
-    expect(commands.map(({ tool }) => tool)).toEqual(["lipo"]);
+    expect(commands.map(({ tool }) => tool)).toEqual(["rabin2"]);
   });
 
   it.each([
@@ -265,13 +276,8 @@ describe("Mach-O tool architecture selection", () => {
         };
       });
       const fat = Buffer.from(fatImage(slices));
-      const lipo = names
-        .map(
-          (name, index) =>
-            `architecture ${name}\n cputype ${cpus[name].type}\n cpusubtype ${cpus[name].subtype}\n offset ${(index + 1) * 4096}\n size ${slices[index]?.bytes.length}\n align 2^12\n`,
-        )
-        .join("");
-      const { commands } = await inspect(lipo, "arm64");
+      const rabin2 = fatBins(slices);
+      const { commands } = await inspect(rabin2, "arm64");
       expect(commands.find(({ tool }) => tool === "dyld_info")?.args).toContain(
         selected,
       );
@@ -302,15 +308,16 @@ describe("Mach-O tool architecture selection", () => {
 
 describe("Mach-O inspection container format", () => {
   const runInspection = async (
-    lipo: string,
+    rabin2: string,
     context = inspectionFatContext(),
   ) => {
-    const runner = new NativeFixtureRunner({ lipo });
+    const runner = new NativeFixtureRunner({ rabin2 });
     return inspectNativeMacho({
       resolveSlice: context.resolveSlice,
-      readCommandNames: lipo.startsWith("Non-fat")
-        ? inspectionReader()
-        : context.readCommandNames,
+      readCommandNames:
+        rabin2 === thinArm64Bins
+          ? inspectionReader()
+          : context.readCommandNames,
       target: nativeMachoTarget("/fixture/app"),
       run: (tool, args) => runner.run(tool, args),
       invocation: inspectionInvocation,
@@ -319,14 +326,21 @@ describe("Mach-O inspection container format", () => {
   };
 
   it.each([false, true])(
-    "keeps the selected subtype's offset when lipo repeats an architecture name (reversed=%s)",
+    "keeps the selected subtype's offset when rabin2 repeats an architecture name (reversed=%s)",
     async (reversed) => {
-      const v8 =
-        "architecture arm64\n cputype CPU_TYPE_ARM64\n cpusubtype CPU_SUBTYPE_ARM64_V8\n offset 16384\n size 4096\n align 2^12\n";
-      const all =
-        "architecture arm64\n cputype CPU_TYPE_ARM64\n cpusubtype CPU_SUBTYPE_ARM64_ALL\n offset 32768\n size 4096\n align 2^12\n";
+      const v8 = {
+        arch: "arm",
+        bits: 64,
+        cpu_type: CPU.arm64.type,
+        cpu_subtype: 1,
+        offset: 16384,
+        size: 4096,
+        align_exponent: 12,
+        hidden: false,
+      };
+      const all = { ...v8, cpu_subtype: 0, offset: 32768 };
       const result = await runInspection(
-        `Fat header in: /fixture/app\nfat_magic 0xcafebabe\nnfat_arch 2\n${reversed ? all + v8 : v8 + all}`,
+        JSON.stringify({ bins: reversed ? [all, v8] : [v8, all] }),
         inspectionFatContext(undefined, [
           {
             offset: 16384,
@@ -360,34 +374,37 @@ describe("Mach-O inspection container format", () => {
   it.each([
     {
       framing: "one-slice FAT",
-      lipo: `Fat header in: /fixture/app\nfat_magic 0xcafebabe\nnfat_arch 1\narchitecture arm64\n cputype CPU_TYPE_ARM64\n cpusubtype CPU_SUBTYPE_ARM64_ALL\n offset 4096\n size 8192\n align 2^12\n`,
+      rabin2: fatBins([{ cpu: CPU.arm64, bytes: new Uint8Array(8192) }]),
       expected: "mach-o-universal",
     },
     {
       framing: "thin",
-      lipo: "Non-fat file: /fixture/app is architecture: arm64\n",
+      rabin2: thinArm64Bins,
       expected: "mach-o",
     },
-  ] as const)("reports parsed $framing framing", async ({ lipo, expected }) => {
-    const result = await runInspection(
-      lipo,
-      inspectionFatContext(undefined, [
-        {
-          offset: 4096,
-          size: 8192,
-          alignment: 12,
-          cpu: CPU.arm64,
-          image: inspectionImage(),
-        },
-      ]),
-    );
-    if (!result.ok) throw result.error;
-    expect(result.value.result).toMatchObject({ format: expected });
-  });
+  ] as const)(
+    "reports parsed $framing framing",
+    async ({ rabin2, expected }) => {
+      const result = await runInspection(
+        rabin2,
+        inspectionFatContext(undefined, [
+          {
+            offset: 4096,
+            size: 8192,
+            alignment: 12,
+            cpu: CPU.arm64,
+            image: inspectionImage(),
+          },
+        ]),
+      );
+      if (!result.ok) throw result.error;
+      expect(result.value.result).toMatchObject({ format: expected });
+    },
+  );
 
   it("does not call a lazy-info payload dependency exhaustive", async () => {
     const runner = new NativeFixtureRunner({
-      lipo: "Non-fat file: /fixture/app is architecture: arm64\n",
+      rabin2: thinArm64Bins,
     });
     const result = await inspectNativeMacho({
       resolveSlice: unexpectedSliceResolution,
@@ -435,7 +452,7 @@ describe("Mach-O chained-fixup import names", () => {
   const inspectChained = async (commands: readonly Uint8Array[]) => {
     const row = "      0x0000  _literal  (from library)";
     const runner = new NativeFixtureRunner({
-      lipo: "Non-fat file: /fixture/app is architecture: arm64\n",
+      rabin2: thinArm64Bins,
       "dyld_info:-imports": `/fixture/app [arm64]:\n    -imports:\n${row}\n`,
       nm: "_literal\n",
     });
@@ -588,7 +605,7 @@ describe("Mach-O slice command scheduling", () => {
     let maxInFlight = 0;
     let launched = 0;
     const run = async (tool: string, args: readonly string[]) => {
-      if (tool === "lipo") return fixtures.run(tool, args);
+      if (tool === "rabin2") return fixtures.run(tool, args);
       const order = launched++;
       inFlight += 1;
       maxInFlight = Math.max(maxInFlight, inFlight);
@@ -617,7 +634,7 @@ describe("Mach-O slice command scheduling", () => {
     if (!result.ok) throw result.error;
     expect(runner.maxInFlight()).toBe(SLICE_TOOLS.length + 1);
     expect(result.value.result).toMatchObject({
-      provenance: ["lipo", ...SLICE_TOOLS, "vtool"].map((tool) => ({
+      provenance: ["rabin2", ...SLICE_TOOLS, "vtool"].map((tool) => ({
         tool,
       })),
     });
@@ -699,7 +716,7 @@ describe("Mach-O encryption reporting", () => {
     };
   };
 
-  it("labels every slice with the lipo record at its offset and names ciphertext bytes", async () => {
+  it("labels every slice with the rabin2 record at its offset and names ciphertext bytes", async () => {
     const x86 = slice({
       cpu_type: 16777223,
       cpu_subtype: 3,
@@ -720,7 +737,7 @@ describe("Mach-O encryption reporting", () => {
     );
   });
 
-  it("leaves a slice lipo did not describe unlabeled", async () => {
+  it("leaves a slice rabin2 did not describe unlabeled", async () => {
     const { encryption, limitations } = await inspectEncryption({
       status: "parsed",
       slices: [

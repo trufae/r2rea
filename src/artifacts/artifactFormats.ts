@@ -114,7 +114,7 @@ export interface ArtifactReaderConstruction {
   readonly selectedPath?: string | undefined;
   /**
    * Caller choice for a contradiction between a reader's independent witness
-   * and the container's own bytes; universal Mach-O lipo records consume it.
+   * and the container's own bytes; universal Mach-O rabin2 records consume it.
    */
   readonly integrity?: ArtifactIntegrityPolicyName | undefined;
 }
@@ -682,7 +682,6 @@ const NON_ZIP_FORMATS = {
     ...plain,
     retainClassifiedSource: true,
     extractable: true,
-    requiresDarwin: true,
     absentInventory: "universal",
     createReader: (path, options) =>
       new MachOSliceArtifactReader(

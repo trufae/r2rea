@@ -17,7 +17,7 @@ const preparationFailure = (
   cancellation?: { readonly reason: unknown },
 ) =>
   new NativeCommandFailure(
-    "lipo",
+    "rabin2",
     cancellation === undefined ? "io" : "cancelled",
     null,
     {
@@ -110,7 +110,7 @@ describe("translateNativeCommandFailure", () => {
     );
     const error = translateNativeCommandFailure(
       "inspect_macho",
-      new NativeCommandFailure("lipo", "timeout", null, {
+      new NativeCommandFailure("rabin2", "timeout", null, {
         cause: preparation,
       }),
       new ArtifactResourceScope(),

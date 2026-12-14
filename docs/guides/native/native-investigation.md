@@ -744,23 +744,21 @@ prefix could still belong to a JVM class. A header that rules out a JVM class
 allows the reader to report a recognized FAT range error directly.
 
 `inspect_artifact` and `extract_artifact` retain universal Mach-O slices under
-their exact `lipo` names, including 32-bit ARM implementations such as `armv7`,
+their CPU names from `rabin2 -Aj`, including 32-bit ARM implementations such as `armv7`,
 `armv7s`, and `armv7k`. These names are reconciled with the FAT CPU subtype;
 the structural reader's `arm` family label alone does not identify a slice.
 Available CPU type, subtype/capability bits, byte range, and alignment remain
 checked against the source bytes. Inventory records source ranges and hashes, and
 extraction copies those ranges without running the target. This does not
 expand any analysis provider's supported architectures.
-An unnamed architecture can carry a numeric CPU type and base subtype in
-`lipo`'s label. The `PTR_AUTH_VERSION` line identifies a userspace or kernel
-ABI, while the exact version and full subtype code remain unknown when that
-line is the only capability information.
-Malformed successful `lipo` output reports a format failure with its parse
-diagnostic.
-Apple lipo's hidden ARM64 compatibility row is retained separately from the
+Recent rabin2 builds report numeric CPU type and subtype, including the
+capability bits. Older builds can omit them. R2REA records those omissions
+and checks available ranges against the FAT table. Malformed JSON produces
+a parse diagnostic.
+The hidden Apple ARM64 compatibility row is retained separately from the
 raw `nfat_arch` count and admitted only from its extra FAT table slot when its
 in-range Mach-O header matches the row. `list_architectures` preserves the
-per-row `hidden` marker from lipo output. Mach-O image and Electron fuse
+per-row `hidden` marker from rabin2 output. Mach-O image and Electron fuse
 inspection include the row in architecture selection while retaining that
 marker in their reported slices.
 
@@ -888,7 +886,7 @@ represent in bytes retains `alignment_exponent` instead.
 Unknown or partially decoded commands retain their selected-slice-relative
 offset and size. Their unexamined fields are described in load-command coverage
 limitations; an exhaustive command inventory does not by itself establish that
-every payload field was decoded. `inspect_macho.selected_architecture` identifies the exact selected lipo slice
+every payload field was decoded. `inspect_macho.selected_architecture` identifies the exact selected Mach-O slice
 and its `container_file_offset` in the input file. A thin Mach-O has a known
 offset of zero; an unknown universal-slice offset stays null. The Evidence
 subject format describes the input container: `mach-o-universal` for FAT files,
@@ -936,7 +934,7 @@ fragments. An unmapped file-only segment (`vmsize` and `initprot` both zero) kee
 bytes as fragments with null VM addresses. A segment whose file size exceeds its
 VM size, whose VM range leaves the address space, or whose segment or section
 file range extends past the slice makes the mapping `unknown` with a reason
-while the slice keeps its encryption status. `architecture` is the lipo name of the record at the same offset,
+while the slice keeps its encryption status. `architecture` is the CPU name of the record at the same offset,
 size and CPU identity, and is null when no single record matches. A ciphertext
 range adds a limitation naming its input-file bytes and its declared VM ranges,
 because disassembly, decompilation, strings and references derived from them do

@@ -29,7 +29,7 @@ const fatSlices = async (
 };
 
 const systemSliceEntries = async (path: string) => {
-  const reader = new MachOSliceArtifactReader(path, {});
+  const reader = new MachOSliceArtifactReader(path, { PATH: process.env.PATH });
   onTestFinished(() => reader.close());
   const entries = [];
   for await (const entry of reader.entries()) entries.push(entry);
@@ -39,14 +39,14 @@ const systemSliceEntries = async (path: string) => {
 const arm64Header = () =>
   machoImage({ cpu: CPU.arm64, fileType: 1 }).subarray(0, 32);
 
-describe("Mach-O slice reader with system lipo", () => {
-  it("names the process ownership helper prerequisite when lipo cannot be supervised", async () => {
+describe("Mach-O slice reader with system rabin2", () => {
+  it("names the process ownership helper prerequisite when rabin2 cannot be supervised", async () => {
     const prerequisite =
       "Direct Darwin helper compilation requires absolute REA_DARWIN_SWIFTC_PATH and SDKROOT paths.";
     const reader = new MachOSliceArtifactReader(
       process.execPath,
       {},
-      new XcrunCommandRunner({}, undefined, () =>
+      new XcrunCommandRunner({ PATH: process.env.PATH }, undefined, () =>
         Promise.reject(new DarwinProcessOwnershipInspectionError(prerequisite)),
       ),
     );
@@ -56,14 +56,14 @@ describe("Mach-O slice reader with system lipo", () => {
     };
     await expect(enumerate()).rejects.toMatchObject({
       reason: "unavailable",
-      message: `lipo could not enumerate universal Mach-O slices: ${prerequisite}`,
+      message: `rabin2 could not enumerate universal Mach-O slices: ${prerequisite}`,
     });
   });
 
   it.skipIf(process.platform !== "darwin")(
     "keeps FAT slice records separate from the echoed source pathname",
     async () => {
-      const directory = await createTestTempDirectory("rea-lipo-fat-path-");
+      const directory = await createTestTempDirectory("rea-rabin2-fat-path-");
       const path = join(
         directory,
         "source\narchitecture forged\n    offset 123\n    size 32",
@@ -108,7 +108,7 @@ describe("Mach-O slice reader with system lipo", () => {
   it.skipIf(process.platform !== "darwin")(
     "inventories a universal binary whose big-endian slice cannot be indexed",
     async () => {
-      const directory = await createTestTempDirectory("rea-lipo-ppc-");
+      const directory = await createTestTempDirectory("rea-rabin2-ppc-");
       const path = join(directory, "mixed");
       const powerpc = { type: 18, subtype: 0 };
       const header = Buffer.alloc(32);
@@ -129,7 +129,7 @@ describe("Mach-O slice reader with system lipo", () => {
       ]);
       expect(entries[1]?.limitations).toContainEqual(
         expect.stringMatching(
-          /big.endian Mach.O.*not supported.*slice range.*lipo/iu,
+          /big.endian Mach.O.*not supported.*slice range.*rabin2/iu,
         ),
       );
     },

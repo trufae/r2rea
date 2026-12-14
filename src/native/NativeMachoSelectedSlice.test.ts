@@ -4,9 +4,9 @@ import {
   resolveSelectedMachoSlice,
 } from "./NativeMachoSelectedSlice.js";
 import type { MachoCommandNames } from "../domain/apple/machoCommandNames.js";
-import { parseLipoOutputResult } from "../domain/apple/lipo.js";
+import { parseRabin2OutputResult } from "../domain/apple/rabin2.js";
 
-it("binds the lipo row to one FAT entry and its selected thin header", async () => {
+it("binds the rabin2 row to one FAT entry and its selected thin header", async () => {
   const bytes = Buffer.alloc(256);
   bytes.writeUInt32BE(0xcafebabe, 0);
   bytes.writeUInt32BE(2, 4);
@@ -21,12 +21,22 @@ it("binds the lipo row to one FAT entry and its selected thin header", async () 
     bytes.writeUInt32BE(64, at + 12);
     bytes.writeUInt32BE(4, at + 16);
   }
-  const parsed = parseLipoOutputResult(
-    `Fat header in: /fixture\nfat_magic 0xcafebabe\nnfat_arch 2\narchitecture arm64v8\ncputype CPU_TYPE_ARM64\ncpusubtype CPU_SUBTYPE_ARM64_V8\noffset 64\nsize 64\nalign 2^4\narchitecture arm64\ncputype CPU_TYPE_ARM64\ncpusubtype CPU_SUBTYPE_ARM64_ALL\noffset 128\nsize 64\nalign 2^4\n`,
-    "/fixture",
+  const parsed = parseRabin2OutputResult(
+    JSON.stringify({
+      bins: [1, 0].map((cpu_subtype, index) => ({
+        arch: "arm",
+        bits: 64,
+        cpu_type: 0x100000c,
+        cpu_subtype,
+        offset: 64 + index * 64,
+        size: 64,
+        align_exponent: 4,
+        hidden: false,
+      })),
+    }),
   );
   if (!parsed.ok) throw parsed.error;
-  const lipo = parsed.value;
+  const rabin2 = parsed.value;
   const source = {
     bytes: bytes.length,
     readSlice: async (
@@ -48,7 +58,7 @@ it("binds the lipo row to one FAT entry and its selected thin header", async () 
     },
     commands: [],
   };
-  const selected = lipo.architectures[1]!;
+  const selected = rabin2.architectures[1]!;
   const resolved = await resolveSelectedMachoSlice(source, selected, 2);
   expect(() =>
     assertSelectedMachoSlice(source, resolved, binary),

@@ -31,7 +31,7 @@ it("retains native re-export dependencies alongside ordinary and identity comman
       }),
     );
     const runner = new NativeFixtureRunner({
-      lipo: await nativeFixture("lipo-thin.txt"),
+      rabin2: await nativeFixture("rabin2-thin.json"),
     });
     const client = new NativeMacOSProvider({}, runner, "darwin").createClient(
       await nativeMachoTargetForFile(path),

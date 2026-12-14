@@ -34,11 +34,23 @@ const writeTarget = async () => {
   return path;
 };
 
-const thinLipo = { lipo: "Non-fat file: fixture is architecture: arm64\n" };
+const thinRabin2 = {
+  rabin2: JSON.stringify({
+    bins: [
+      {
+        arch: "arm",
+        bits: 64,
+        machine: "all",
+        offset: 0,
+        size: encryptedImage().length,
+      },
+    ],
+  }),
+};
 
 const inspect = async (
   path: string,
-  runner: NativeFixtureRunner = new NativeFixtureRunner(thinLipo),
+  runner: NativeFixtureRunner = new NativeFixtureRunner(thinRabin2),
 ) => {
   const client = new NativeMacOSProvider({}, runner, "darwin").createClient(
     await nativeMachoTargetForFile(path),
@@ -71,14 +83,14 @@ it("reads encryption from the bound file and names the ciphertext bytes", async 
   );
 });
 
-/** Replay fixture output while appending to the target once lipo reads it. */
+/** Replay fixture output while appending to the target once rabin2 reads it. */
 class MutatingRunner extends NativeFixtureRunner {
   constructor(private readonly path: string) {
-    super(thinLipo);
+    super(thinRabin2);
   }
 
   override async run(tool: string, arguments_: readonly string[]) {
-    if (tool === "lipo") await appendFile(this.path, "changed");
+    if (tool === "rabin2") await appendFile(this.path, "changed");
     return super.run(tool, arguments_);
   }
 }
@@ -178,7 +190,7 @@ it("reports cancellation that arrives during the final close without retaining t
   await failingClose(() => controller.abort(reason));
   const client = new NativeMacOSProvider(
     {},
-    new NativeFixtureRunner(thinLipo),
+    new NativeFixtureRunner(thinRabin2),
     "darwin",
   ).createClient(await nativeMachoTargetForFile(path));
   onTestFinished(async () => {

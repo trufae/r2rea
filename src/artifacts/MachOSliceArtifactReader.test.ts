@@ -45,18 +45,27 @@ const sliceOwnershipFixture = async (secondSlice = false) => {
   const runner: NativeCommandRunner = {
     run: async () =>
       ok({
-        tool: "lipo",
-        executable: "/usr/bin/lipo",
+        tool: "rabin2",
+        executable: "/usr/bin/rabin2",
         executableSha256: "1".repeat(64),
         toolVersion: null,
         versionReason: "fixture",
-        arguments: ["-detailed_info", path],
-        stdout: slices
-          .map(
-            ({ name, cpu, bytes }, index) =>
-              `architecture ${name}\n cputype ${cpu.type}\n cpusubtype ${cpu.subtype}\n offset ${index === 0 ? 4096 : Math.ceil((4096 + slices[0]!.bytes.length) / 4096) * 4096}\n size ${bytes.length}\n align 2^12 (4096)\n`,
-          )
-          .join(""),
+        arguments: ["-Aj", path],
+        stdout: JSON.stringify({
+          bins: slices.map(({ name, cpu, bytes }, index) => ({
+            arch: name.startsWith("x86") ? "x86" : "arm",
+            bits: 64,
+            cpu_type: cpu.type,
+            cpu_subtype: cpu.subtype,
+            offset:
+              index === 0
+                ? 4096
+                : Math.ceil((4096 + slices[0]!.bytes.length) / 4096) * 4096,
+            size: bytes.length,
+            align_exponent: 12,
+            hidden: false,
+          })),
+        }),
         stderr: "",
         stdoutBytes: 1,
         stderrBytes: 0,
@@ -112,7 +121,7 @@ describe("Mach-O cleanup exceptions", () => {
 });
 
 describe("Mach-O command cleanup lifecycle", () => {
-  it("waits for active lipo capture before cleanup and preserves its failure", async () => {
+  it("waits for active rabin2 capture before cleanup and preserves its failure", async () => {
     const root = await createTestTempDirectory("rea-slices-close-race-");
     const binary = join(root, "input");
     await writeFile(binary, Buffer.from("fixture"));
@@ -145,13 +154,13 @@ describe("Mach-O command cleanup lifecycle", () => {
     const firstEntry = iteration[Symbol.asyncIterator]().next();
     const commandResult = err(
       new NativeCommandFailure(
-        "lipo",
+        "rabin2",
         "timeout",
         null,
         undefined,
         {
-          stdout: "partial lipo output",
-          stderr: "partial lipo diagnostic",
+          stdout: "partial rabin2 output",
+          stderr: "partial rabin2 diagnostic",
           stdoutBytes: 19,
           stderrBytes: 23,
           exitCode: null,
@@ -163,7 +172,7 @@ describe("Mach-O command cleanup lifecycle", () => {
       ),
     );
     try {
-      await capture.reached(firstEntry, "lipo capture start");
+      await capture.reached(firstEntry, "rabin2 capture start");
       const closing = reader.close();
       await Promise.resolve();
       expect(cleanupRetries).toBe(0);
@@ -211,8 +220,31 @@ const hiddenArm64Fixture = () => {
     ]),
   );
   bytes.writeUInt32BE(1, 4);
-  const stdout = `fat_magic 0xcafebabe\nnfat_arch 1 (+1 hidden)\narchitecture armv7\n cputype 12\n cpusubtype 9\n offset 4096\n size ${String(armv7Image.length)}\n align 2^12 (4096)\narchitecture arm64 (hidden)\n cputype 16777228\n cpusubtype 0\n offset 8192\n size ${String(arm64Image.length)}\n align 2^12 (4096)\n`;
-  return { bytes, runner: new NativeFixtureRunner({ lipo: stdout }) };
+  const stdout = JSON.stringify({
+    bins: [
+      {
+        arch: "arm",
+        bits: 32,
+        cpu_type: 12,
+        cpu_subtype: 9,
+        offset: 4096,
+        size: armv7Image.length,
+        align_exponent: 12,
+        hidden: false,
+      },
+      {
+        arch: "arm",
+        bits: 64,
+        cpu_type: 16777228,
+        cpu_subtype: 0,
+        offset: 8192,
+        size: arm64Image.length,
+        align_exponent: 12,
+        hidden: true,
+      },
+    ],
+  });
+  return { bytes, runner: new NativeFixtureRunner({ rabin2: stdout }) };
 };
 
 describe("MachOSliceArtifactReader hidden architectures", () => {
@@ -230,7 +262,7 @@ describe("MachOSliceArtifactReader hidden architectures", () => {
     ]);
   });
 
-  it("rejects a lipo hidden ARM64 claim when its physical header disagrees", async () => {
+  it("rejects a rabin2 hidden ARM64 claim when its physical header disagrees", async () => {
     const root = await createTestTempDirectory("rea-hidden-arm64-mismatch-");
     const binary = join(root, "fat");
     const { bytes, runner } = hiddenArm64Fixture();
@@ -248,8 +280,8 @@ describe("MachOSliceArtifactReader hidden architectures", () => {
 });
 
 describe("MachOSliceArtifactReader", () => {
-  it("classifies malformed successful lipo output at the reader boundary", async () => {
-    const root = await createTestTempDirectory("rea-slices-malformed-lipo-");
+  it("classifies malformed successful rabin2 output at the reader boundary", async () => {
+    const root = await createTestTempDirectory("rea-slices-malformed-rabin2-");
     const binary = join(root, "fat");
     await writeFile(
       binary,
@@ -261,7 +293,7 @@ describe("MachOSliceArtifactReader", () => {
     const reader = new MachOSliceArtifactReader(
       binary,
       {},
-      new NativeFixtureRunner({ lipo: "Fat header in: fixture\n" }),
+      new NativeFixtureRunner({ rabin2: "Fat header in: fixture\n" }),
     );
     onTestFinished(() => reader.close());
 
@@ -270,9 +302,9 @@ describe("MachOSliceArtifactReader", () => {
     ).rejects.toMatchObject({
       reason: "io",
       message: expect.stringMatching(
-        /lipo.*readable architecture records.*no architectures/i,
+        /rabin2.*readable architecture records.*Expected JSON/i,
       ),
-      cause: { failure: { kind: "malformed", format: "lipo-output" } },
+      cause: { failure: { kind: "malformed", format: "rabin2-output" } },
     });
   });
 });
@@ -420,7 +452,7 @@ describe("universal slices outside the structural index", () => {
     new DataView(bytes.buffer).setUint32(20, 4096, true);
     return bytes;
   };
-  const lipoRunner = (
+  const rabin2Runner = (
     binary: string,
     slices: readonly {
       readonly name: string;
@@ -433,18 +465,23 @@ describe("universal slices outside the structural index", () => {
     run: () =>
       Promise.resolve(
         ok({
-          tool: "lipo",
-          executable: "/usr/bin/lipo",
+          tool: "rabin2",
+          executable: "/usr/bin/rabin2",
           executableSha256: "1".repeat(64),
           toolVersion: null,
           versionReason: "fixture",
-          arguments: ["-detailed_info", binary],
-          stdout: slices
-            .map(
-              ({ name, cpu, offset, size }) =>
-                `architecture ${name}\n cputype ${String(cpu.type)}\n cpusubtype ${String(cpu.subtype)}\n${withRanges ? ` offset ${String(offset)}\n size ${String(size)}\n` : ""} align 2^12 (4096)\n`,
-            )
-            .join(""),
+          arguments: ["-Aj", binary],
+          stdout: JSON.stringify({
+            bins: slices.map(({ name, cpu, offset, size }) => ({
+              arch: name === "ppc" ? "ppc" : "arm",
+              bits: name === "ppc" ? 32 : 64,
+              cpu_type: cpu.type,
+              cpu_subtype: cpu.subtype,
+              ...(withRanges ? { offset, size } : {}),
+              align_exponent: 12,
+              hidden: false,
+            })),
+          }),
           stderr: "",
           stdoutBytes: 1,
           stderrBytes: 0,
@@ -467,7 +504,7 @@ describe("universal slices outside the structural index", () => {
     const reader = new MachOSliceArtifactReader(
       binary,
       {},
-      lipoRunner(
+      rabin2Runner(
         binary,
         slices.map(({ name, cpu, bytes }, index) => ({
           name,
@@ -482,7 +519,7 @@ describe("universal slices outside the structural index", () => {
     return collectEntries(reader);
   };
 
-  it("inventories every lipo range beside a big-endian slice", async () => {
+  it("inventories every rabin2 range beside a big-endian slice", async () => {
     const entries = await readAll([
       { name: "ppc", cpu: PPC, bytes: bigEndianImage() },
       { name: "arm64", cpu: CPU.arm64, bytes: machoImage({ cpu: CPU.arm64 }) },
@@ -493,12 +530,12 @@ describe("universal slices outside the structural index", () => {
     ]);
     expect(entries[0]?.limitations).toContainEqual(
       expect.stringMatching(
-        /big.endian Mach.O.*not supported.*slice range.*lipo/iu,
+        /big.endian Mach.O.*not supported.*slice range.*rabin2/iu,
       ),
     );
   });
 
-  it("reports missing lipo ranges for an unindexed slice as unavailable support", async () => {
+  it("reports missing rabin2 ranges for an unindexed slice as unavailable support", async () => {
     await expect(
       readAll(
         [
@@ -634,7 +671,7 @@ describe("Mach-O slice stream ownership", () => {
   });
 
   it.runIf(process.platform === "darwin")(
-    "retires a slice discovered by the installed lipo",
+    "retires a slice discovered by the installed rabin2",
     async () => {
       const fixture = await sliceOwnershipFixture();
       const reader = new MachOSliceArtifactReader(fixture.path, process.env);
@@ -645,7 +682,7 @@ describe("Mach-O slice stream ownership", () => {
         await reader.close();
         expect(stream.closed).toBe(true);
         expect(reader.provenance()).toMatchObject([
-          { tool: "lipo", exit_code: 0 },
+          { tool: "rabin2", exit_code: 0 },
         ]);
       } finally {
         await reader.close();

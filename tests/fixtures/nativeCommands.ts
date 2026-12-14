@@ -48,7 +48,7 @@ const outputFor = async (
   tool: string,
   arguments_: readonly string[],
 ): Promise<string> => {
-  if (tool === "lipo") return nativeFixture("lipo-fat.txt");
+  if (tool === "rabin2") return nativeFixture("rabin2-fat.json");
   if (tool === "nm") return "_main\n_$s4Test3fooyyF\n";
   if (tool === "dyld_info")
     return nativeFixture(

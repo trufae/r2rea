@@ -50,7 +50,7 @@ const fat = (reversed: boolean): Buffer => {
 };
 
 cliTest.skipIf(process.platform !== "darwin" || process.arch !== "arm64")(
-  "reports the selected ARM64 slice and segment coordinates despite repeated lipo names",
+  "reports the selected ARM64 slice and segment coordinates despite repeated rabin2 names",
   async ({ cli }) => {
     const root = await createTestTempDirectory("rea-macho-selected-slice-");
     for (const [name, bytes, selectedOffset] of [

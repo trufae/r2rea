@@ -14,6 +14,7 @@ import { stat } from "node:fs/promises";
 
 import { err, ok, type Result } from "../domain/result.js";
 import { ProviderCleanupError } from "../domain/providerCleanupError.js";
+import { lookupExecutable } from "../process/ExecutableLookup.js";
 import { DarwinProcessOwnershipInspectionError } from "../process/DarwinProcessRunTokenReader.js";
 import {
   OwnedCommandFailure,
@@ -163,7 +164,7 @@ type NativeToolResolver = (
   timeoutMs?: number,
 ) => Promise<Result<ResolvedTool, NativeCommandFailure>>;
 
-/** Run allowlisted Xcode tools directly without a shell. */
+/** Run rabin2 from PATH and allowlisted Xcode tools from xcrun without a shell. */
 export class XcrunCommandRunner implements NativeCommandRunner {
   private readonly environment: NodeJS.ProcessEnv;
   readonly #cleanupMarkers = new Map<
@@ -187,14 +188,16 @@ export class XcrunCommandRunner implements NativeCommandRunner {
       launcher,
       timeoutMs,
     ) =>
-      resolveXcrunTool(
-        tool,
-        this.environment,
-        signal,
-        launcher,
-        timeoutMs,
-        (path, signal) => this.#digestTool(tool, path, signal),
-      ),
+      tool === "rabin2"
+        ? this.#resolveRabin2(signal, timeoutMs)
+        : resolveXcrunTool(
+            tool,
+            this.environment,
+            signal,
+            launcher,
+            timeoutMs,
+            (path, signal) => this.#digestTool(tool, path, signal),
+          ),
     private readonly launcher?: NativeCommandLauncher,
   ) {
     this.environment = snapshotEnvironment(environment, HOST_PLATFORM.platform);
@@ -210,6 +213,50 @@ export class XcrunCommandRunner implements NativeCommandRunner {
         err(new NativeCommandFailure(tool, "unavailable")),
       );
     return this.#runAfterCleanup(tool, arguments_, options);
+  }
+
+  async #resolveRabin2(
+    signal?: AbortSignal,
+    timeoutMs?: number,
+  ): Promise<Result<ResolvedTool, NativeCommandFailure>> {
+    const found = await lookupExecutable(
+      HOST_PLATFORM.platform === "win32" ? "rabin2.exe" : "rabin2",
+      () => process.cwd(),
+      this.environment.PATH,
+      {
+        ...(signal && { signal }),
+        ...(timeoutMs !== undefined && { timeoutMs }),
+      },
+    );
+    if (found.status !== "found")
+      return err(
+        new NativeCommandFailure(
+          "rabin2",
+          found.status === "interrupted"
+            ? found.by === "deadline"
+              ? "timeout"
+              : "cancelled"
+            : "unavailable",
+          null,
+          { detail: "Check that rabin2 from radare2 is on PATH." },
+        ),
+      );
+    try {
+      const selected = await selectArtifactCommandPath(found.path, signal);
+      return ok({
+        ...selected,
+        sha256: await this.#digestTool("rabin2", selected.resolvedPath, signal),
+      });
+    } catch (cause: unknown) {
+      return err(
+        new NativeCommandFailure(
+          "rabin2",
+          signal?.aborted ? "cancelled" : "io",
+          null,
+          { cause },
+        ),
+      );
+    }
   }
 
   async #digestTool(
@@ -408,7 +455,7 @@ const ALLOWED_TOOLS = new Set([
   "dyld_info",
   "dwarfdump",
   "file",
-  "lipo",
+  "rabin2",
   "nm",
   "plutil",
   "strings",

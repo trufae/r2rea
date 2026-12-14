@@ -170,7 +170,9 @@ export const translateNativeCommandFailure = (
   if (failure.reason === "unavailable") {
     const reason =
       presentation.unavailableMessage ??
-      `${failure.tool} is unavailable through xcrun.`;
+      (failure.tool === "rabin2"
+        ? "rabin2 is unavailable on PATH."
+        : `${failure.tool} is unavailable through xcrun.`);
     return bindCleanup(
       new AnalysisCapabilityUnavailableError(IDENTITY.id, operation, reason, {
         ...errorOptions,

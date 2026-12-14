@@ -33,23 +33,22 @@ import type { StableRegularFileDescriptor } from "../filesystem/RegularFile.js";
 import { readFileHandleRange } from "../filesystem/readFileHandleRange.js";
 import type { ArtifactIntegrityPolicyName } from "../domain/artifactIntegrityPolicy.js";
 import {
-  lipoDescribesCpu,
-  parseLipoOutputResult,
-  LipoFieldRetentionError,
-  type LipoArchitecture,
-} from "../domain/apple/lipo.js";
+  rabin2DescribesCpu,
+  parseRabin2OutputResult,
+  type Rabin2Architecture,
+} from "../domain/apple/rabin2.js";
 import { RetryableClose } from "../kernel/RetryableClose.js";
 
 type FatPlacedSlice = Parameters<typeof fatUnaccountedBytes>[2][number];
 
-/** lipo reports alignment in bytes; a FAT row declares its power of two. */
+/** The parsed alignment is in bytes; a FAT row declares its power of two. */
 const alignmentExponent = (alignment: number | null): number | null => {
   if (alignment === null || alignment <= 0) return null;
   const exponent = Math.log2(alignment);
   return Number.isInteger(exponent) ? exponent : null;
 };
 
-/** Read-only universal Mach-O slice reader backed by native lipo metadata. */
+/** Read-only universal Mach-O slice reader backed by rabin2 architecture metadata. */
 export class MachOSliceArtifactReader implements ArtifactReader {
   readonly format = "file" as const;
   #command: ArtifactCommand | undefined;
@@ -73,7 +72,7 @@ export class MachOSliceArtifactReader implements ArtifactReader {
       environment,
     ),
     source?: StableRegularFileDescriptor,
-    /** Caller choice when lipo's slice records disagree with the FAT table. */
+    /** Caller choice when rabin2's slice records disagree with the FAT table. */
     private readonly integrity: ArtifactIntegrityPolicyName = "fail",
   ) {
     this.#source = new ArtifactFileSource(path, "Universal Mach-O", source);
@@ -88,7 +87,7 @@ export class MachOSliceArtifactReader implements ArtifactReader {
     try {
       yield* enumeration;
       this.#assertOpen(signal);
-      // Every FAT slice is listed. A disagreement with lipo fails the
+      // Every FAT slice is listed. A disagreement with rabin2 fails the
       // traversal unless the caller chose to record it.
       options?.onCoverage?.({
         status: this.#coverage.status,
@@ -109,8 +108,8 @@ export class MachOSliceArtifactReader implements ArtifactReader {
     await this.#source.readSelectedPath();
     this.#assertOpen(signal);
     const command = this.runner.run(
-      "lipo",
-      ["-detailed_info", this.path],
+      "rabin2",
+      ["-Aj", this.path],
       signal === undefined ? {} : { signal },
     );
     const captured = await command;
@@ -118,8 +117,8 @@ export class MachOSliceArtifactReader implements ArtifactReader {
       throw new ArtifactReaderFailure(
         captured.error.reason === "cancelled" ? "cancelled" : "unavailable",
         captured.error.detail === null
-          ? "lipo could not enumerate universal Mach-O slices"
-          : `lipo could not enumerate universal Mach-O slices: ${captured.error.detail}`,
+          ? "rabin2 could not enumerate universal Mach-O slices"
+          : `rabin2 could not enumerate universal Mach-O slices: ${captured.error.detail}`,
         {
           cause: captured.error,
           ...(captured.error.cleanupFailure === null &&
@@ -138,7 +137,7 @@ export class MachOSliceArtifactReader implements ArtifactReader {
     this.#assertOpen(signal);
     this.#command = {
       tool: captured.value.tool,
-      arguments: ["-detailed_info", "$ARTIFACT"],
+      arguments: ["-Aj", "$ARTIFACT"],
       tool_version: captured.value.toolVersion,
       executable_sha256: captured.value.executableSha256,
       exit_code: captured.value.exitCode,
@@ -146,20 +145,14 @@ export class MachOSliceArtifactReader implements ArtifactReader {
     };
     await this.#source.readSelectedPath();
     const fileSize = source.initial.size;
-    const parsed = parseLipoOutputResult(captured.value.stdout, this.path);
+    const parsed = parseRabin2OutputResult(captured.value.stdout);
     if (!parsed.ok)
       throw new ArtifactReaderFailure(
-        parsed.error instanceof LipoFieldRetentionError ? "limit" : "io",
-        `lipo did not produce readable architecture records: ${parsed.error.message}`,
-        {
-          cause: parsed.error,
-          ...(parsed.error instanceof LipoFieldRetentionError
-            ? { boundary: "memory" as const }
-            : {}),
-        },
+        "io",
+        `rabin2 did not produce readable architecture records: ${parsed.error.message}`,
+        { cause: parsed.error },
       );
-    const lipo = parsed.value;
-    const { architectures } = lipo;
+    const { architectures } = parsed.value;
     const structural = await readStructuralSlices(
       source.handle,
       fileSize,
@@ -182,7 +175,7 @@ export class MachOSliceArtifactReader implements ArtifactReader {
         },
       );
     // A valid universal binary can hold slices REA cannot index, such as
-    // big-endian PowerPC. lipo's own ranges still inventory every slice.
+    // big-endian PowerPC. rabin2's own ranges still inventory every slice.
     if (
       structural.status === "failed" &&
       architectures.some(
@@ -193,7 +186,7 @@ export class MachOSliceArtifactReader implements ArtifactReader {
         "unavailable",
         `Mach-O structural slice index is unsupported: ${structural.failure.detail}`,
       );
-    // lipo is an independent witness of the FAT table. Under
+    // rabin2 is an independent witness of the FAT table. Under
     // record-and-continue a disagreement is recorded and REA's own FAT parse,
     // when available, is the authority for slice identity and ranges.
     const disagreements: string[] = [];
@@ -206,25 +199,7 @@ export class MachOSliceArtifactReader implements ArtifactReader {
     };
     const hiddenArchitectures = architectures.filter(({ hidden }) => hidden);
     const visibleArchitectures = architectures.filter(({ hidden }) => !hidden);
-    if (
-      lipo.hiddenArchitectureCount !== null &&
-      lipo.hiddenArchitectureCount !== hiddenArchitectures.length
-    )
-      disagree(
-        "lipo hidden architecture count disagrees with its architecture rows",
-      );
-    if (
-      lipo.declaredArchitectureCount !== null &&
-      lipo.declaredArchitectureCount !== visibleArchitectures.length
-    )
-      disagree(
-        "lipo declared architecture count disagrees with its visible rows",
-      );
-    if (
-      (hiddenArchitectures.length > 0 ||
-        (lipo.hiddenArchitectureCount ?? 0) > 0) &&
-      structural.status !== "parsed"
-    )
+    if (hiddenArchitectures.length > 0 && structural.status !== "parsed")
       throw new ArtifactReaderFailure(
         "unavailable",
         "Apple hidden ARM64 slice could not be verified against the FAT table",
@@ -233,22 +208,15 @@ export class MachOSliceArtifactReader implements ArtifactReader {
     const tableEnd = structural.fatTableEnd;
     const hiddenSlices =
       structural.status === "parsed" ? (structural.hiddenSlices ?? []) : [];
-    const matchingSlices = new Map<LipoArchitecture, MachoSlice>();
+    const matchingSlices = new Map<Rabin2Architecture, MachoSlice>();
     const unmatchedRowLimitations: string[] = [];
     if (slices !== null) {
       if (
         slices.length !== visibleArchitectures.length ||
-        hiddenSlices.length !== hiddenArchitectures.length ||
-        (hiddenArchitectures.length > 0 &&
-          (lipo.declaredArchitectureCount === null ||
-            lipo.hiddenArchitectureCount === null)) ||
-        (lipo.declaredArchitectureCount !== null &&
-          lipo.declaredArchitectureCount !== slices.length) ||
-        (lipo.hiddenArchitectureCount !== null &&
-          lipo.hiddenArchitectureCount !== hiddenSlices.length)
+        hiddenSlices.length !== hiddenArchitectures.length
       )
         disagree(
-          "lipo declared and hidden architecture counts disagree with the Mach-O FAT table",
+          "rabin2 declared and hidden architecture counts disagree with the Mach-O FAT table",
         );
       for (const [reportedRows, observedRows] of [
         [visibleArchitectures, slices],
@@ -257,14 +225,14 @@ export class MachOSliceArtifactReader implements ArtifactReader {
         const unmatched = [...observedRows];
         for (const reported of reportedRows) {
           const match = unmatched.findIndex((observed) =>
-            lipoMatchesSlice(reported, observed, observedRows.length === 1),
+            rabin2MatchesSlice(reported, observed, observedRows.length === 1),
           );
           if (match < 0) {
             disagree(
-              `lipo slice metadata disagrees with the Mach-O FAT table: ${reported.name} (cputype=${reported.cpu_type ?? "unknown"}, cpusubtype=${reported.cpu_subtype ?? "unknown"}, offset=${reported.file_offset ?? "unknown"}, size=${reported.size ?? "unknown"}, alignment=${reported.alignment ?? "unknown"})`,
+              `rabin2 slice metadata disagrees with the Mach-O FAT table: ${reported.name} (cputype=${reported.cpu_type ?? "unknown"}, cpusubtype=${reported.cpu_subtype ?? "unknown"}, offset=${reported.file_offset ?? "unknown"}, size=${reported.size ?? "unknown"}, alignment=${reported.alignment ?? "unknown"})`,
             );
             // The row has no slice to carry its retained field evidence.
-            unmatchedRowLimitations.push(...lipoRowEvidence(reported));
+            unmatchedRowLimitations.push(...reported.limitations);
             continue;
           }
           const [observed] = unmatched.splice(match, 1);
@@ -276,7 +244,7 @@ export class MachOSliceArtifactReader implements ArtifactReader {
       this.#coverage = {
         status: "complete",
         limitations: [
-          `Integrity limitation: lipo slice metadata disagrees with the Mach-O FAT table (${disagreements.join("; ")}). Slices were enumerated from REA's FAT table parse; lipo's ranges were not used.`,
+          `Integrity limitation: rabin2 slice metadata disagrees with the Mach-O FAT table (${disagreements.join("; ")}). Slices were enumerated from REA's FAT table parse; rabin2's ranges were not used.`,
           ...unmatchedRowLimitations,
         ],
       };
@@ -299,9 +267,9 @@ export class MachOSliceArtifactReader implements ArtifactReader {
           slice.slice_offset,
           slice.slice_size,
           fileSize,
-          // lipo's ranges are not used, but its retained field evidence for a
+          // rabin2's ranges are not used, but its retained field evidence for a
           // matched row still describes this slice.
-          reported === undefined ? [] : lipoRowEvidence(reported),
+          reported === undefined ? [] : reported.limitations,
         );
       }
       this.#recordUnaccountedBytes(
@@ -315,15 +283,6 @@ export class MachOSliceArtifactReader implements ArtifactReader {
       );
       return;
     }
-    // Without a FAT parse, lipo's rows are the only slice list; a count
-    // disagreement means a slice may be missing from them.
-    if (disagreements.length > 0)
-      this.#coverage = {
-        status: "unknown",
-        limitations: [
-          `Integrity limitation: lipo's architecture counts disagree with its own records (${disagreements.join("; ")}). No structural FAT parse was available, so slice ranges are based on lipo's records and the slice list may be incomplete.`,
-        ],
-      };
     const placed: FatPlacedSlice[] = [];
     for (const architecture of architectures) {
       this.#assertOpen(signal);
@@ -333,7 +292,7 @@ export class MachOSliceArtifactReader implements ArtifactReader {
       if (offset === undefined || sliceSize === undefined)
         throw new ArtifactReaderFailure(
           "integrity",
-          "lipo omitted a universal slice byte range",
+          "rabin2 omitted a universal slice byte range",
           { integrityCheck: "layout-consistency" },
         );
       placed.push({
@@ -347,22 +306,18 @@ export class MachOSliceArtifactReader implements ArtifactReader {
         ...architecture.limitations,
         ...(structural.status === "not-mach-o"
           ? [
-              "Structural Mach-O facts were unavailable; slice range is based on lipo output.",
+              "Structural Mach-O facts were unavailable; slice range is based on rabin2 output.",
             ]
           : structural.status === "failed"
             ? [
-                `Structural Mach-O facts were unsupported (${structural.failure.detail}); slice range is based on lipo output.`,
+                `Structural Mach-O facts were unsupported (${structural.failure.detail}); slice range is based on rabin2 output.`,
               ]
             : []),
         ...(architecture.file_offset === null || architecture.size === null
           ? [
-              architecture.fields.offset.kind === "uninterpretable" ||
-              architecture.fields.size.kind === "uninterpretable"
-                ? "Slice range was derived from structural Mach-O facts because lipo's range declarations could not all be interpreted."
-                : "Slice range was derived from structural Mach-O facts because lipo omitted it.",
+              "Slice range was derived from structural Mach-O facts because rabin2 omitted it.",
             ]
           : []),
-        ...lipoCpuSourceLimitations(architecture),
       ]);
     }
     this.#recordUnaccountedBytes(tableEnd, fileSize, placed);
@@ -496,7 +451,7 @@ export class MachOSliceArtifactReader implements ArtifactReader {
       if (coverage.bytes !== BigInt(size))
         return new ArtifactReaderFailure(
           "integrity",
-          `Mach-O slice size disagrees with lipo metadata: ${entry.path}`,
+          `Mach-O slice size disagrees with rabin2 metadata: ${entry.path}`,
           { integrityCheck: "declared-size" },
         );
       if (signal?.aborted)
@@ -692,30 +647,6 @@ export class MachOSliceArtifactReader implements ArtifactReader {
   }
 }
 
-/** lipo CPU declarations REA retained as text because it could not normalize them. */
-const lipoCpuSourceLimitations = (architecture: LipoArchitecture): string[] => [
-  ...(architecture.cpu_type !== null && architecture.cpu_type_code === null
-    ? [
-        `lipo CPU type is retained as unnormalized source text: ${architecture.cpu_type}`,
-      ]
-    : []),
-  ...(architecture.cpu_subtype !== null &&
-  architecture.cpu_subtype_code === null
-    ? [
-        `lipo CPU subtype is retained as unnormalized source text: ${architecture.cpu_subtype}${architecture.capabilities === null ? "" : `; capabilities ${architecture.capabilities}`}`,
-      ]
-    : []),
-];
-
-/**
- * Every source fact one lipo row carries beyond the ranges REA replaced:
- * its uninterpretable fields and its unnormalized CPU declarations.
- */
-const lipoRowEvidence = (architecture: LipoArchitecture): string[] => [
-  ...architecture.limitations,
-  ...lipoCpuSourceLimitations(architecture),
-];
-
 /** The most specific name a FAT slice's own CPU identity supports. */
 const structuralSliceName = (slice: MachoSlice): string =>
   ((slice.fat_cpu_type ?? slice.cpu_type) === 12
@@ -736,7 +667,7 @@ const uniqueSliceName = (
   return unique;
 };
 
-/** Compare lipo's independent ranges with structurally parsed slice identity. */
+/** Compare rabin2's independent ranges with structurally parsed slice identity. */
 const readStructuralSlices = async (
   file: FileHandle,
   size: number,
@@ -749,8 +680,8 @@ const readStructuralSlices = async (
   return readMachoImage(readAt, size);
 };
 
-const lipoMatchesSlice = (
-  reported: LipoArchitecture,
+const rabin2MatchesSlice = (
+  reported: Rabin2Architecture,
   observed: MachoSlice,
   structurallyUnique: boolean,
 ): boolean => {
@@ -763,20 +694,19 @@ const lipoMatchesSlice = (
     reported.cpu_subtype_code !== null;
   return (
     (hasPhysicalIdentity || structurallyUnique) &&
-    (reported.numericName !== undefined ||
-      lipoNameMatches(reported.name, observed)) &&
+    rabin2NameMatches(reported.name, observed) &&
     (reported.file_offset === null ||
       reported.file_offset === observed.slice_offset) &&
     (reported.size === null || reported.size === observed.slice_size) &&
-    lipoDescribesCpu(reported, observedCpuType, observedCpuSubtype) &&
+    rabin2DescribesCpu(reported, observedCpuType, observedCpuSubtype) &&
     (reported.alignment === null ||
       observed.fat_alignment_exponent === null ||
       reported.alignment === 2 ** observed.fat_alignment_exponent)
   );
 };
 
-/** Reconcile lipo's specific name with the structural reader's CPU family. */
-const lipoNameMatches = (reported: string, observed: MachoSlice): boolean => {
+/** Reconcile rabin2's specific name with the structural reader's CPU family. */
+const rabin2NameMatches = (reported: string, observed: MachoSlice): boolean => {
   if (reported === observed.architecture) return true;
   if (observed.cpu_type === 12 && observed.architecture === "arm") {
     const subtype = machoKnownArm32Subtype(
@@ -785,7 +715,7 @@ const lipoNameMatches = (reported: string, observed: MachoSlice): boolean => {
     return (reported === "armv5" ? "armv5tej" : reported) === subtype;
   }
   if (reported === machoArchitectureFamily(observed.architecture)) return true;
-  // Retain lipo's capability-variant spelling; physical identity is checked separately.
+  // Retain rabin2's capability-variant spelling; physical identity is checked separately.
   return (
     machoArchitectureFamily(observed.architecture) === "arm64e" &&
     /^arm64e\.[A-Za-z0-9_]+$/u.test(reported)

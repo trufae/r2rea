@@ -1,3 +1,4 @@
+import { fatImage } from "../../../src/artifacts/apple/MachoImage.fixture.js";
 import { join } from "node:path";
 import { readFile, writeFile } from "node:fs/promises";
 
@@ -63,7 +64,19 @@ describe.skipIf(process.platform !== "darwin")(
           "-o",
           x86,
         ]);
-        await run("/usr/bin/lipo", ["-create", x86, arm64, "-output", fat]);
+        const images = await Promise.all([readFile(x86), readFile(arm64)]);
+        await writeFile(
+          fat,
+          fatImage(
+            images.map((bytes) => ({
+              cpu: {
+                type: bytes.readUInt32LE(4),
+                subtype: bytes.readUInt32LE(8),
+              },
+              bytes,
+            })),
+          ),
+        );
         const otool = await run("/usr/bin/otool", [
           "-arch",
           "arm64",

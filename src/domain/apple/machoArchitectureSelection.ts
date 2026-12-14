@@ -11,7 +11,7 @@ import type {
   AdmittedMachoSlice,
   MachoSliceSelectionRefusal,
 } from "./machoSliceSelection.js";
-import type { LipoArchitecture } from "./lipo.js";
+import type { Rabin2Architecture } from "./rabin2.js";
 
 /** Apple tool names for the domain-owned host subtype preference. */
 const preferredSubtypes = <Subtype extends number>(
@@ -124,12 +124,12 @@ export const machoKnownCodeSignSelector = (
     : undefined;
 };
 
-/** Keep the selected lipo record, including its container coordinates. */
+/** Keep the selected rabin2 record, including its container coordinates. */
 const selectPreferredArchitecture = (
   policy: MachoArchitecturePolicy,
-  available: readonly LipoArchitecture[],
-): LipoArchitecture | undefined => {
-  let selected: LipoArchitecture | undefined;
+  available: readonly Rabin2Architecture[],
+): Rabin2Architecture | undefined => {
+  let selected: Rabin2Architecture | undefined;
   let bestRank = Number.POSITIVE_INFINITY;
   for (const architecture of available) {
     if (
@@ -146,7 +146,7 @@ const selectPreferredArchitecture = (
         architecture.cpu_subtype_base === null)
     )
       continue;
-    // Parsed identity is authoritative. Names support thin/partial lipo records.
+    // Parsed identity is authoritative. Names support thin/partial rabin2 records.
     const subtype = architecture.cpu_subtype_base ?? namedSubtype?.subtype;
     const rank =
       subtype === undefined
@@ -159,10 +159,10 @@ const selectPreferredArchitecture = (
   return selected;
 };
 
-/** lipo may label ARM64 V8 as arm64 even though tools select it as arm64v8. */
+/** rabin2 may label ARM64 V8 as arm64 even though tools select it as arm64v8. */
 const machoToolArchitectureName = (
   policy: MachoArchitecturePolicy,
-  architecture: LipoArchitecture,
+  architecture: Rabin2Architecture,
 ): string => {
   const named = subtypeNamed(policy, architecture.name);
   const actual = policy.subtypes.find(
@@ -174,7 +174,7 @@ const machoToolArchitectureName = (
 };
 
 /**
- * lipo appends the pointer-auth ABI version to arm64e (`arm64e.v1`). Only
+ * A caller may append the pointer-auth ABI version to arm64e (`arm64e.v1`). Only
  * dyld_info accepts that spelling; the other Apple tools select the slice by
  * its CPU-family name. Other variants are distinct subtypes (`arm64e.x1`)
  * that the tools address only by their exact name.
@@ -182,20 +182,20 @@ const machoToolArchitectureName = (
 export const architectureBaseName = (architecture: string): string =>
   architecture.replace(/\.v\d+$/u, "");
 
-/** The lipo record one request addresses, and the name tools select it by. */
-export interface SelectedLipoArchitecture {
-  readonly architecture: LipoArchitecture;
+/** The rabin2 record one request addresses, and the name tools select it by. */
+export interface SelectedRabin2Architecture {
+  readonly architecture: Rabin2Architecture;
   readonly toolName: string;
 }
 
 /**
- * Select the lipo record slice tools read, in the same modes as
+ * Select the rabin2 record slice tools read, in the same modes as
  * `selectMachoSlice`: an admitted universal slice by its file range, or a
- * caller's architecture by CPU policy (by lipo name when REA has no policy
+ * caller's architecture by CPU policy (by rabin2 name when REA has no policy
  * for it). A selector that tools would resolve to more than one record is
  * refused rather than associated with one record's offset.
  */
-export const selectLipoArchitecture = (
+export const selectRabin2Architecture = (
   request:
     | {
         readonly mode: "admitted";
@@ -203,10 +203,10 @@ export const selectLipoArchitecture = (
         readonly slice: AdmittedMachoSlice;
       }
     | { readonly mode: "architecture"; readonly architecture: string },
-  available: readonly LipoArchitecture[],
-): Result<SelectedLipoArchitecture, MachoSliceSelectionRefusal> => {
+  available: readonly Rabin2Architecture[],
+): Result<SelectedRabin2Architecture, MachoSliceSelectionRefusal> => {
   const policy = MACHO_ARCHITECTURE_POLICIES[request.architecture];
-  const toolName = (record: LipoArchitecture): string =>
+  const toolName = (record: Rabin2Architecture): string =>
     policy === undefined
       ? record.name
       : machoToolArchitectureName(policy, record);
@@ -217,17 +217,17 @@ export const selectLipoArchitecture = (
   ): Result<never, MachoSliceSelectionRefusal> =>
     err({
       kind,
-      message: `lipo did not list ${spelled}; refusing to read another slice`,
+      message: `rabin2 did not list ${spelled}; refusing to read another slice`,
     });
   const ambiguous = (
     selector: string,
   ): Result<never, MachoSliceSelectionRefusal> =>
     err({
       kind: "ambiguous_architecture",
-      message: `lipo listed multiple slices addressable as ${selector}; refusing to associate a slice offset with an ambiguous tool selection`,
+      message: `rabin2 listed multiple slices addressable as ${selector}; refusing to associate a slice offset with an ambiguous tool selection`,
     });
   const admitted = request.mode === "admitted";
-  let selected: LipoArchitecture | undefined;
+  let selected: Rabin2Architecture | undefined;
   if (admitted || policy === undefined) {
     const matches = available.filter(
       admitted

@@ -62,7 +62,7 @@ export const MACHO_CPU_TYPES = {
 export const machoSliceArchitectureSchema = z
   .enum(["x86", "x86_64", "arm", "arm64", "arm64e", "arm64e.x1"])
   .describe(
-    "Architecture of the slice to read from a universal (FAT) Mach-O. Required for universal files and rejected for every other image. A CPU family with one slice is selected by its family name; arm64e and arm64e.x1 each read only a slice of that subtype, as lipo -thin does. When several slices share a family, the value must name the slice's subtype: arm64 reads the arm64 or arm64v8 slice, and x86_64 the x86_64 slice but not x86_64h; capability bits are ignored. A value that matches no slice or several is refused.",
+    "Architecture of the slice to read from a universal (FAT) Mach-O. Required for universal files and rejected for every other image. A CPU family with one slice is selected by its family name; arm64e and arm64e.x1 each read only a slice of that subtype. When several slices share a family, the value must name the slice's subtype: arm64 reads the arm64 or arm64v8 slice, and x86_64 the x86_64 slice but not x86_64h; capability bits are ignored. A value that matches no slice or several is refused.",
   ) satisfies z.ZodType<keyof typeof MACHO_CPU_TYPES | "arm64e" | "arm64e.x1">;
 export type MachoSliceArchitecture = z.infer<
   typeof machoSliceArchitectureSchema
@@ -84,8 +84,8 @@ export const machoSliceFamily = (
   machoSliceNamesSubtypeOnly(architecture) ? "arm64" : architecture;
 
 /**
- * The architecture value that names a slice's subtype exactly, as
- * `lipo -thin` does, or undefined when no accepted value names it. Capability
+ * The architecture value that names a slice's subtype exactly, or
+ * undefined when no accepted value names it. Capability
  * bits are ignored, and `arm64v8` reads as `arm64`.
  */
 export const machoSliceSubtypeSelector = (

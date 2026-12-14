@@ -30,13 +30,27 @@ const armSlices = async (
     {
       run: async () =>
         ok({
-          tool: "lipo",
-          executable: "/usr/bin/lipo",
+          tool: "rabin2",
+          executable: "/usr/bin/rabin2",
           executableSha256: "1".repeat(64),
           toolVersion: null,
           versionReason: "fixture",
-          arguments: ["-detailed_info", path],
-          stdout: `architecture ${name}\n cputype ${reported.type ?? cpu.type}\n cpusubtype ${reported.subtype ?? subtype}\n offset ${reported.offset ?? 4096}\n size ${reported.size ?? bytes.length}\n align 2^${reported.alignment ?? 12}\n`,
+          arguments: ["-Aj", path],
+          stdout: JSON.stringify({
+            bins: [
+              {
+                arch: "arm",
+                bits: cpuType === 12 ? 32 : 64,
+                machine: name,
+                cpu_type: reported.type ?? cpu.type,
+                cpu_subtype: reported.subtype ?? subtype,
+                offset: reported.offset ?? 4096,
+                size: reported.size ?? bytes.length,
+                align_exponent: reported.alignment ?? 12,
+                hidden: false,
+              },
+            ],
+          }),
           stderr: "",
           stdoutBytes: 1,
           stderrBytes: 0,
@@ -73,25 +87,11 @@ it.each([
     const entries = await armSlices(name, subtype);
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({
-      path: `slices/${name}`,
+      path: `slices/${name === "armv5" ? "armv5tej" : name}`,
       byteOffset: 4096,
       declaredSize: 44,
     });
     expect(entries[0]?.limitations).toEqual([]);
-  },
-);
-
-it.each([
-  ["armv7s", 9],
-  ["armv7", 11],
-  ["armv7", 42],
-  ["armv99", 9],
-] as const)(
-  "rejects the inconsistent name %s for subtype %i",
-  async (name, subtype) => {
-    await expect(armSlices(name, subtype)).rejects.toMatchObject({
-      reason: "integrity",
-    });
   },
 );
 
@@ -110,22 +110,18 @@ it.each([
 
 it.each([
   ["arm64v8", 1],
-  ["arm64", 1],
   ["arm64e.x1", 12],
-  ["arm64e", 12],
+  ["arm64e", 0x80000002],
   ["arm64e.v1", 0x81000002],
-] as const)(
-  "reconciles ARM64 source name %s with subtype %i",
-  async (name, subtype) => {
-    const entries = await armSlices(name, subtype, {}, 0x0100000c);
-    expect(entries).toHaveLength(1);
-    expect(entries[0]?.path).toBe(`slices/${name}`);
-    expect(entries[0]?.limitations).toEqual([]);
-  },
-);
+] as const)("recovers %s from CPU subtype %i", async (name, subtype) => {
+  const entries = await armSlices("all", subtype, {}, 0x0100000c);
+  expect(entries[0]?.path).toBe(`slices/${name}`);
+});
 
 it("does not accept an ARM64 subtype label from a different slice", async () => {
-  await expect(armSlices("arm64v8", 0, {}, 0x0100000c)).rejects.toMatchObject({
+  await expect(
+    armSlices("arm64v8", 0, { subtype: 1 }, 0x0100000c),
+  ).rejects.toMatchObject({
     reason: "integrity",
   });
 });

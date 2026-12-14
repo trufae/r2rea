@@ -22,8 +22,7 @@ import { buildManagedPeFixture } from "../../../../src/dotnet/ManagedPe.fixture.
 import { artifactInspectionResultSchema } from "../../../../src/domain/artifactInspection.js";
 import { parseEvidence } from "../../../../src/domain/evidence.js";
 
-// Universal Mach-O slice inventory reads the host platform at call time, so a
-// test can select the macOS or another host's reader availability.
+// Simulate both host platforms with the same rabin2 executable.
 const host = vi.hoisted(() => ({ platform: process.platform }));
 vi.mock("../../../../src/platform/HostPlatform.js", () => ({
   HOST_PLATFORM: Object.freeze({
@@ -34,7 +33,9 @@ vi.mock("../../../../src/platform/HostPlatform.js", () => ({
   }),
 }));
 
-const { runProviderAnalysis } = createDirectAnalysis({});
+const { runProviderAnalysis } = createDirectAnalysis({
+  PATH: process.env.PATH,
+});
 
 // The complete execution-free reader list each native format proposes before
 // a deep provider. Consumer tests assert carrier ordering through
@@ -248,11 +249,10 @@ const universalInspection = async (platform: NodeJS.Platform) => {
   };
 };
 
-// Slice inventory runs native lipo, so it is observable only on a macOS host.
-it.runIf(process.platform === "darwin")(
-  "names each universal slice's architecture on macOS",
-  async () => {
-    const { occurrences } = await universalInspection("darwin");
+it.each(["darwin", "linux"] as const)(
+  "names each universal slice with rabin2 on %s",
+  async (platform) => {
+    const { occurrences } = await universalInspection(platform);
     expect(occurrences).toEqual([
       ["file", null],
       ["slice", "arm64"],
@@ -260,12 +260,6 @@ it.runIf(process.platform === "darwin")(
     ]);
   },
 );
-
-it("keeps universal slice inventory unknown without the macOS slice reader", async () => {
-  const { coverage, occurrences } = await universalInspection("linux");
-  expect(coverage).toEqual({ scope: "container-entries", status: "unknown" });
-  expect(occurrences).toEqual([["file", null]]);
-});
 
 it("keeps the carrier's architecture on its bytes, not on the embedded package subject", async () => {
   const pack = buildGodotPck(3, [

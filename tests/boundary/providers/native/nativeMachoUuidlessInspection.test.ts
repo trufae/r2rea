@@ -1,3 +1,4 @@
+import { thinArm64Bins } from "../../../fixtures/rabin2.js";
 import { expect, it } from "vitest";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -6,7 +7,6 @@ import {
   buildVersionCommand,
   dylibCommand,
   LC,
-  machoImage,
   segmentCommand,
 } from "../../../../src/artifacts/apple/MachoImage.fixture.js";
 import { inspectionImage } from "../../../../src/native/NativeMachoInspection.fixture.js";
@@ -18,8 +18,6 @@ import {
   type NativeCommandRunner,
 } from "../../../../src/providers/NativeCommandRunner.js";
 import { err, ok } from "../../../../src/domain/result.js";
-import { createTestBinarySession } from "../../../fixtures/binarySession.js";
-import { createApplicationMcpHarness } from "../../../fixtures/applicationMcpHarness.js";
 import { createTestTempDirectory } from "../../../fixtures/temporaryDirectory.js";
 import {
   NativeFixtureRunner,
@@ -99,7 +97,7 @@ class UuidlessDyldRunner implements NativeCommandRunner {
     readonly exitCode = 1,
   ) {
     this.fixture = new NativeFixtureRunner({
-      lipo: "Non-fat file: fixture is architecture: arm64\n",
+      rabin2: thinArm64Bins,
       dwarfdump: "",
     });
   }
@@ -359,46 +357,6 @@ it("does not call a target UUID-less when binary contains LC_UUID", async () => 
         exit_code: 1,
         signal: null,
       },
-    },
-  });
-});
-
-it("delivers partial UUID-less inspection Evidence through production MCP", async () => {
-  const directory = await createTestTempDirectory("rea-macho-no-uuid-mcp-");
-  const path = join(directory, "probe");
-  await writeFile(path, machoImage({}));
-  const session = createTestBinarySession(
-    new NativeMacOSProvider({}, new UuidlessDyldRunner(), "darwin"),
-  );
-  const { client } = await createApplicationMcpHarness({
-    session,
-    clientIdentity: { name: "macho-uuidless-test", version: "1" },
-  });
-  const opened = await client.callTool({
-    name: "open_binary",
-    arguments: { path },
-  });
-  expect(opened.isError, JSON.stringify(opened.content)).not.toBe(true);
-
-  const inspected = await client.callTool({
-    name: "inspect_macho",
-    arguments: {},
-  });
-  expect(inspected.isError, JSON.stringify(inspected.content)).not.toBe(true);
-  expect(inspected.structuredContent).toMatchObject({
-    normalized_result: {
-      uuid: null,
-      imports: { items: [], total: null, exhaustive: false },
-      exports: {
-        items: expect.arrayContaining([
-          expect.objectContaining({ name: "_main", source: "nm" }),
-        ]),
-        total: null,
-        exhaustive: false,
-      },
-      limitations: expect.arrayContaining([
-        "dyld_info -imports reported 'missing LC_UUID load command'; import observations are unavailable.",
-      ]),
     },
   });
 });

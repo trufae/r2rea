@@ -31,8 +31,8 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 const runner: NativeCommandRunner = {
   run: async () =>
     ok({
-      tool: "lipo",
-      executable: "/usr/bin/lipo",
+      tool: "rabin2",
+      executable: "/usr/bin/rabin2",
       executableSha256: "1".repeat(64),
       toolVersion: null,
       versionReason: "fixture",

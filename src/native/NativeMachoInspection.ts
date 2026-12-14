@@ -22,8 +22,8 @@ import type { NativeCommandCapture } from "../providers/NativeCommandRunner.js";
 import { chainedImportNames } from "../domain/apple/appleMachoFixups.js";
 import {
   architectureBaseName,
-  selectLipoArchitecture,
-  type SelectedLipoArchitecture,
+  selectRabin2Architecture,
+  type SelectedRabin2Architecture,
 } from "../domain/apple/machoArchitectureSelection.js";
 import {
   parseDyldExportAddressRow,
@@ -32,7 +32,7 @@ import {
   parseDyldImports,
 } from "./parsers/dyldInfo.js";
 
-import { parseLipoCapture } from "./parsers/lipo.js";
+import { parseRabin2Capture } from "./parsers/rabin2.js";
 import { withoutEchoedPathHeader } from "./parsers/echoedPath.js";
 import {
   projectMachoBinary,
@@ -61,9 +61,9 @@ import {
 import { invariantViolation } from "../domain/internalInvariant.js";
 import { NATIVE_COMMAND_OUTPUT_BUDGET_BYTES } from "../domain/native/nativeCommandOutput.js";
 import {
-  lipoDescribesCpu,
-  type LipoArchitecture,
-} from "../domain/apple/lipo.js";
+  rabin2DescribesCpu,
+  type Rabin2Architecture,
+} from "../domain/apple/rabin2.js";
 
 type ParsedDyldExport = ReturnType<typeof parseDyldExports>[number];
 
@@ -101,7 +101,7 @@ interface NativeMachoInspectionContext {
     capture: NativeCommandCapture,
   ) => NativeCommandInvocation;
   readonly resolveSlice: (
-    selected: LipoArchitecture,
+    selected: Rabin2Architecture,
   ) => Promise<ResolvedMachoSlice>;
   /** Read an exact selected-slice range from the same bytes as the tools. */
   readonly readSliceRange?: (
@@ -162,7 +162,7 @@ const readChainedImportNames = async (
 };
 
 const MH_DSYM = 10;
-const DISCOVERY_COMMANDS = [["lipo", ["-detailed_info"]]] as const;
+const DISCOVERY_COMMANDS = [["rabin2", ["-Aj"]]] as const;
 
 // llvm-nm's default dyld-info pass fakes up symbols the symbol table lacks
 // from dyld metadata. It takes seconds on large apps (Keynote arm64: 5.8 s
@@ -198,21 +198,17 @@ export const inspectNativeMacho = async (
     if (!captured.ok) return captured;
     captures.push(captured.value);
   }
-  const lipo = captures.find(({ tool }) => tool === "lipo");
-  if (lipo === undefined) throw invariantViolation("Missing lipo capture");
-  const parsedLipo = parseLipoCapture(
-    lipo,
-    "inspect_macho",
-    nativeCommandOperand(lipo) ?? context.target.path,
-  );
-  if (!parsedLipo.ok) return parsedLipo;
-  const { format, architectures } = parsedLipo.value;
-  const lipoSelection = selectArchitecture(context.target, architectures);
-  if (!lipoSelection.ok)
+  const rabin2 = captures.find(({ tool }) => tool === "rabin2");
+  if (rabin2 === undefined) throw invariantViolation("Missing rabin2 capture");
+  const parsedRabin2 = parseRabin2Capture(rabin2, "inspect_macho");
+  if (!parsedRabin2.ok) return parsedRabin2;
+  const { format, architectures } = parsedRabin2.value;
+  const rabin2Selection = selectArchitecture(context.target, architectures);
+  if (!rabin2Selection.ok)
     return err(
-      new AnalysisOutputError("inspect_macho", lipoSelection.error.message),
+      new AnalysisOutputError("inspect_macho", rabin2Selection.error.message),
     );
-  const selection = lipoSelection.value;
+  const selection = rabin2Selection.value;
   const selectedArchitecture = selection?.toolName ?? null;
   const runSliceCommand = ([tool, prefix]: readonly [
     string,
@@ -299,7 +295,7 @@ export const inspectNativeMacho = async (
     (selected!.file_offset === null || selected!.size === null)
   )
     limitations.push(
-      "Selected slice range was derived from the Mach-O FAT table because lipo did not provide an interpretable complete range.",
+      "Selected slice range was derived from the Mach-O FAT table because rabin2 did not provide an interpretable complete range.",
     );
   const { offset, size } = range;
   const binary = await context.readCommandNames(
@@ -507,7 +503,7 @@ const normalizeMacho = (
   exportNames: NativeCommandCapture,
   slices: {
     readonly format: "thin" | "fat";
-    readonly architectures: readonly LipoArchitecture[];
+    readonly architectures: readonly Rabin2Architecture[];
     readonly encryption: MachoEncryptionRead;
   },
   selectedArchitecture: {
@@ -651,14 +647,14 @@ const normalizeMacho = (
   });
 };
 
-/** Label each slice with the one lipo record sharing its physical identity. */
+/** Label each slice with the one rabin2 record sharing its physical identity. */
 const encryptionCoverage = ({
   format,
   architectures,
   encryption,
 }: {
   readonly format: "thin" | "fat";
-  readonly architectures: readonly LipoArchitecture[];
+  readonly architectures: readonly Rabin2Architecture[];
   readonly encryption: MachoEncryptionRead;
 }) => {
   if (encryption.status !== "parsed")
@@ -674,7 +670,7 @@ const encryptionCoverage = ({
     };
   const items = encryption.slices.map((slice) => {
     const matches = architectures.filter((architecture) =>
-      lipoDescribesSlice(architecture, slice, format),
+      rabin2DescribesSlice(architecture, slice, format),
     );
     return {
       ...slice,
@@ -684,8 +680,8 @@ const encryptionCoverage = ({
   return covered(items, true);
 };
 
-const lipoDescribesSlice = (
-  architecture: LipoArchitecture,
+const rabin2DescribesSlice = (
+  architecture: Rabin2Architecture,
   slice: MachoSliceEncryption,
   format: "thin" | "fat",
 ): boolean =>
@@ -693,7 +689,7 @@ const lipoDescribesSlice = (
     ? format === "thin" && slice.container_file_offset === 0
     : architecture.file_offset === slice.container_file_offset) &&
   (architecture.size === null || architecture.size === slice.size) &&
-  lipoDescribesCpu(architecture, slice.cpu_type, slice.cpu_subtype);
+  rabin2DescribesCpu(architecture, slice.cpu_type, slice.cpu_subtype);
 
 /** Slice output without the echoed operand path, which can contain any text. */
 const sliceOutput = (capture: NativeCommandCapture): string =>
@@ -870,18 +866,18 @@ const selectedArchitectureArguments = (
     : ["-arch", toolArchitecture];
 };
 
-/** The lipo record slice tools read; null when tools read the file unfiltered. */
+/** The rabin2 record slice tools read; null when tools read the file unfiltered. */
 const selectArchitecture = (
   target: BinaryTarget,
-  available: readonly LipoArchitecture[],
-): Result<SelectedLipoArchitecture | null, MachoSliceSelectionRefusal> =>
-  // BinaryTarget lists CPU families and lipo lists slices. A universal file
+  available: readonly Rabin2Architecture[],
+): Result<SelectedRabin2Architecture | null, MachoSliceSelectionRefusal> =>
+  // BinaryTarget lists CPU families and rabin2 lists slices. A universal file
   // can hold several slices of one family (arm64e and arm64e.x1), and slice
   // tools without -arch print every slice.
   target.kind !== "executable" ||
   (target.availableArchitectures.length < 2 && available.length < 2)
     ? ok(null)
-    : selectLipoArchitecture(
+    : selectRabin2Architecture(
         target.format === "mach-o-universal"
           ? {
               mode: "admitted",

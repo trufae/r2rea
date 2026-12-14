@@ -147,6 +147,12 @@ rabin2 -Aj ./universal
 
 Pass `next_offset` as `--member-offset` to read another page. The same
 workflow works for supported Apple resources and GNOME GResources.
+For a universal Mach-O, `r2rea inspect-artifact ./universal` lists the
+slices. Choose an occurrence ID and run
+`r2rea extract-artifact ./universal --occurrence-id ID --output-root ./selected`
+to copy just that slice. Keep `rabin2` on PATH. See the
+[Mach-O notes](R2FOLLOWUPS.md#universal-mach-o-slices) for version details.
+
 See [resource checks](R2FOLLOWUPS.md#binary-resources) for the formats tested.
 
 ## Ethereum contracts

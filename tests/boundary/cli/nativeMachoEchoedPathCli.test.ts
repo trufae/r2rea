@@ -73,10 +73,10 @@ cliTest.skipIf(process.platform !== "darwin")(
     );
     expect(selected.container_file_offset).toBeGreaterThan(0);
 
-    const lipoName = "tool\narchitecture forged\n    offset 123\n    size 32";
+    const rabin2Name = "tool\narchitecture forged\n    offset 123\n    size 32";
     for (const [description, name] of [
       ["load commands and symbols", FORGED_NAME],
-      ["FAT architecture records", lipoName],
+      ["FAT architecture records", rabin2Name],
       ["thin-file framing", "tool\nNon-fat file: forged"],
     ] as const) {
       const path = join(directory, name);
@@ -86,7 +86,7 @@ cliTest.skipIf(process.platform !== "darwin")(
       );
     }
     expect(
-      await observe("list-architectures", join(directory, lipoName)),
+      await observe("list-architectures", join(directory, rabin2Name)),
     ).toEqual(inventory);
   },
 );

@@ -1,0 +1,24 @@
+{
+  "bins": [
+    {
+      "arch": "x86",
+      "bits": 64,
+      "cpu_type": 16777223,
+      "cpu_subtype": 3,
+      "offset": 16384,
+      "size": 4096,
+      "align_exponent": 14,
+      "hidden": false
+    },
+    {
+      "arch": "arm",
+      "bits": 64,
+      "cpu_type": 16777228,
+      "cpu_subtype": 0,
+      "offset": 32768,
+      "size": 8192,
+      "align_exponent": 14,
+      "hidden": false
+    }
+  ]
+}

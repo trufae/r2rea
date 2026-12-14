@@ -19,7 +19,7 @@ const typeTables = {
 const inventory = {
   file_headers: "iIj",
   resources: "iuj",
-  slices: "iAj",
+  slices: "iaj",
   evm_interface: {
     command: "aeEj",
     base_address: "0x0",
@@ -109,7 +109,7 @@ export const radare2InspectionLimitations = (
     : []),
   ...(input.operation === "slices"
     ? [
-        "iAj reports the loader's architecture records. Offsets and sizes refer to slices within the input. Use rabin2 -Aj for an independent command-line view.",
+        "iaj reports the loader's architecture records. Offsets and sizes refer to slices within the input. Use rabin2 -Aj for an independent command-line view.",
       ]
     : []),
   ...(input.operation === "evm_interface"

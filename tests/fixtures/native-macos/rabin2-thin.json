@@ -1,0 +1,11 @@
+{
+  "bins": [
+    {
+      "arch": "arm",
+      "bits": 64,
+      "machine": "all",
+      "offset": 0,
+      "size": 4096
+    }
+  ]
+}

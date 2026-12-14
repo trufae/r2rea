@@ -93,7 +93,6 @@
   "src/native/elf/KernelBuildConfigProvider.ts": 1,
   "src/native/elf/KernelModuleProvider.ts": 1,
   "src/native/initializers/NativeInitializersProvider.ts": 1,
-  "src/native/parsers/lipo.ts": 1,
   "src/native/pe/PeCertificatesProvider.ts": 2,
   "src/native/pe/PeResourcesProvider.ts": 1,
   "src/native/windows/WindowsShortcutProvider.ts": 1,

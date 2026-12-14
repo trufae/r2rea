@@ -12,9 +12,9 @@ import {
 import type { MachoCommandNames } from "../domain/apple/machoCommandNames.js";
 import type { MachoTargetSource } from "../resources/index.js";
 import {
-  lipoDescribesCpu,
-  type LipoArchitecture,
-} from "../domain/apple/lipo.js";
+  rabin2DescribesCpu,
+  type Rabin2Architecture,
+} from "../domain/apple/rabin2.js";
 
 export interface ResolvedMachoSlice {
   readonly offset: number;
@@ -23,10 +23,10 @@ export interface ResolvedMachoSlice {
   readonly tableEnd: number;
 }
 
-/** Resolve a unique FAT declaration without replacing observed lipo facts. */
+/** Resolve a unique FAT declaration without replacing observed rabin2 facts. */
 export const resolveSelectedMachoSlice = async (
   source: MachoTargetSource,
-  selected: LipoArchitecture,
+  selected: Rabin2Architecture,
   maximumRecords: number,
 ): Promise<ResolvedMachoSlice> => {
   if (
@@ -83,7 +83,7 @@ export const resolveSelectedMachoSlice = async (
         (selected.file_offset !== null &&
           row.offset !== selected.file_offset) ||
         (selected.size !== null && row.size !== selected.size) ||
-        !lipoDescribesCpu(selected, row.cpuType, row.cpuSubtype) ||
+        !rabin2DescribesCpu(selected, row.cpuType, row.cpuSubtype) ||
         (selected.alignment !== null &&
           selected.alignment !== 2 ** row.alignmentExponent)
       )
@@ -94,7 +94,7 @@ export const resolveSelectedMachoSlice = async (
   if (matches.length !== 1)
     throw malformedInput(
       "macho",
-      "Selected lipo slice does not identify exactly one FAT entry",
+      "Selected rabin2 slice does not identify exactly one FAT entry",
     );
   const declaration = matches[0]!;
   if (

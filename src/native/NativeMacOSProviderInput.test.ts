@@ -1,3 +1,4 @@
+import { thinArm64Bins } from "../../tests/fixtures/rabin2.js";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -6,7 +7,6 @@ import { describe, expect, it, vi } from "vitest";
 import { nativeMacOSCapabilities } from "./NativeMacOSProviderMetadata.js";
 import { NativeMacOSProvider } from "./NativeMacOSProvider.js";
 import type { JsonValue } from "../domain/jsonValue.js";
-import { ok } from "../domain/result.js";
 import { projectAnalysisError } from "../domain/analysisErrorProjection.js";
 import {
   NativeFixtureRunner,
@@ -68,13 +68,13 @@ describe("native dispatch metadata input boundary", () => {
 });
 
 it.each(["inspect_macho", "list_architectures"] as const)(
-  "retains unreadable lipo output as an output failure for %s",
+  "retains unreadable rabin2 output as an output failure for %s",
   async (operation) => {
-    const root = await createTestTempDirectory("rea-macho-lipo-output-");
+    const root = await createTestTempDirectory("rea-macho-rabin2-output-");
     const path = join(root, "fixture.macho");
     await writeFile(path, inspectionImage());
     const runner = new NativeFixtureRunner({
-      lipo: "unrecognized slice record\n",
+      rabin2: "unrecognized slice record\n",
     });
     const run = vi.spyOn(runner, "run");
     const client = new NativeMacOSProvider({}, runner, "darwin").createClient(
@@ -83,8 +83,8 @@ it.each(["inspect_macho", "list_architectures"] as const)(
     try {
       const result = await client.execute(operation, {});
       expect(run).toHaveBeenCalledWith(
-        "lipo",
-        ["-detailed_info", path],
+        "rabin2",
+        ["-Aj", path],
         expect.any(Object),
       );
       expect(run).toHaveBeenCalledTimes(1);
@@ -105,10 +105,10 @@ it.each(["inspect_macho", "list_architectures"] as const)(
   },
 );
 
-it("refuses a missing Mach-O source before running lipo", async () => {
-  const root = await createTestTempDirectory("rea-native-lipo-missing-");
+it("refuses a missing Mach-O source before running rabin2", async () => {
+  const root = await createTestTempDirectory("rea-native-rabin2-missing-");
   const runner = new NativeFixtureRunner({
-    lipo: "unrecognized slice record\n",
+    rabin2: "unrecognized slice record\n",
   });
   const run = vi.spyOn(runner, "run");
   const client = new NativeMacOSProvider({}, runner, "darwin").createClient(
@@ -140,13 +140,13 @@ it.each(["inspect_signature", "inspect_macho", "inspect_plist"])(
 it.each(["before command", "during command"] as const)(
   "rejects architecture facts when the admitted target changes %s",
   async (phase) => {
-    const root = await createTestTempDirectory("rea-lipo-target-identity-");
+    const root = await createTestTempDirectory("rea-rabin2-target-identity-");
     const path = join(root, "fixture.macho");
     const original = inspectionImage();
     await writeFile(path, original);
     const target = await nativeMachoTargetForFile(path);
     const runner = new NativeFixtureRunner({
-      lipo: `Non-fat file: ${path} is architecture: arm64\n`,
+      rabin2: thinArm64Bins,
     });
     const run = runner.run.bind(runner);
     const capture = vi

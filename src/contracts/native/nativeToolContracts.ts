@@ -152,7 +152,7 @@ export const NATIVE_MACOS_TOOL_CONTRACTS = [
   native(
     "list_architectures",
     nativeEvidenceEffects,
-    "List thin/universal Mach-O slices with file offsets, sizes, alignment, coverage and native-tool provenance. native_command_timeout_ms bounds lipo, independently of output admission.",
+    "List thin/universal Mach-O slices with file offsets, sizes, alignment, coverage and native-tool provenance. native_command_timeout_ms bounds rabin2, independently of output admission.",
     z.object({
       native_command_timeout_ms: nativeCommandTimeoutField,
     }),

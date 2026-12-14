@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { selectLipoArchitecture } from "./machoArchitectureSelection.js";
-import type { LipoArchitecture } from "./lipo.js";
+import { selectRabin2Architecture } from "./machoArchitectureSelection.js";
+import type { Rabin2Architecture } from "./rabin2.js";
 
 const record = (
   name: string,
   file_offset: number | null,
   size: number | null = 4096,
-): LipoArchitecture => ({
+): Rabin2Architecture => ({
   name,
   hidden: false,
   cpu_type: null,
@@ -15,29 +15,23 @@ const record = (
   cpu_type_code: null,
   cpu_subtype_code: null,
   cpu_subtype_base: null,
-  capabilities: null,
   file_offset,
   size,
   alignment: null,
-  fields: {
-    offset: { kind: "absent" },
-    size: { kind: "absent" },
-    align: { kind: "absent" },
-  },
   limitations: [],
 });
 
-describe("selectLipoArchitecture", () => {
-  it("refuses a policy-less name lipo lists twice instead of taking the first", () => {
+describe("selectRabin2Architecture", () => {
+  it("refuses a policy-less name rabin2 lists twice instead of taking the first", () => {
     const available = [record("ppc", 4096), record("ppc", 8192)];
     expect(
-      selectLipoArchitecture(
+      selectRabin2Architecture(
         { mode: "architecture", architecture: "ppc" },
         available,
       ),
     ).toMatchObject({ ok: false, error: { kind: "ambiguous_architecture" } });
     expect(
-      selectLipoArchitecture({ mode: "architecture", architecture: "ppc" }, [
+      selectRabin2Architecture({ mode: "architecture", architecture: "ppc" }, [
         record("ppc", 4096),
         record("i386", 8192),
       ]),
@@ -47,7 +41,7 @@ describe("selectLipoArchitecture", () => {
   it("separates an absent caller architecture from an undeclared admitted slice", () => {
     const available = [record("arm64", 4096)];
     expect(
-      selectLipoArchitecture(
+      selectRabin2Architecture(
         { mode: "architecture", architecture: "x86" },
         available,
       ),
@@ -55,11 +49,11 @@ describe("selectLipoArchitecture", () => {
       ok: false,
       error: {
         kind: "architecture_not_present",
-        message: "lipo did not list i386; refusing to read another slice",
+        message: "rabin2 did not list i386; refusing to read another slice",
       },
     });
     expect(
-      selectLipoArchitecture(
+      selectRabin2Architecture(
         {
           mode: "admitted",
           architecture: "arm64",
@@ -70,9 +64,9 @@ describe("selectLipoArchitecture", () => {
     ).toMatchObject({ ok: false, error: { kind: "admitted_slice_mismatch" } });
   });
 
-  it("refuses an admitted range lipo lists twice", () => {
+  it("refuses an admitted range rabin2 lists twice", () => {
     expect(
-      selectLipoArchitecture(
+      selectRabin2Architecture(
         {
           mode: "admitted",
           architecture: "arm64",

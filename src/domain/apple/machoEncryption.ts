@@ -92,7 +92,7 @@ const sliceEncryptionFields = {
     .string()
     .nullable()
     .describe(
-      "lipo slice name matched by CPU type, subtype and offset; null when unmatched.",
+      "rabin2 slice name matched by CPU type, subtype and offset; null when unmatched.",
     ),
   cpu_type: offset.nullable(),
   cpu_subtype: offset.nullable(),

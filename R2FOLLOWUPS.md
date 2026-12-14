@@ -592,3 +592,18 @@ radare2-testbins. All four were identical.
 | `mach0/AppIOSEntitlements.ios` | 0 | 1888 |
 | `elf/gnome-extensions` | 0 | 18632 |
 | `elf/gnome-extensions` | 1 | 2984 |
+
+## Universal Mach-O slices
+
+Radare2 master commit `94decb38a4` adds FAT64 and swapped-endian FAT
+support and reports the full CPU type, subtype, alignment exponent and
+hidden-row flag in `iaj` and `rabin2 -Aj`. The latter runs from PATH
+without Xcode. Earlier builds can omit fields or miss a hidden ARM64
+entry. R2REA checks the rows against the FAT table and reports a conflict
+if they disagree. Keep the high subtype bits for ABI selection.
+
+I checked the three slices of macOS `/bin/ls` with `slices` and
+`inspect-artifact`. Both showed x86_64, arm64e and arm64e.x1.
+The extracted arm64e.x1 slice matched all 88,672 bytes starting at
+file offset 163,840. A synthetic one-slice file for a foreign architecture
+also passed through the CLI.

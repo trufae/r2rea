@@ -166,7 +166,7 @@ it.each([
 
 it.each([
   [{ operation: "resources" }, "iuj"],
-  [{ operation: "slices" }, "iAj"],
+  [{ operation: "slices" }, "iaj"],
   [{ operation: "resource_read", resource_index: 0 }, "b 4096;iurj 0 0"],
   [
     { operation: "resource_read", resource_index: 7, member_offset: 8192 },

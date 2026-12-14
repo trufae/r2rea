@@ -12,7 +12,7 @@ import { NativeCommandFailure } from "../providers/NativeCommandRunner.js";
 import { inspectMachoSchema } from "../domain/native/nativeInspection.js";
 import { err, ok } from "../domain/result.js";
 
-/** A FAT container whose arm64 row matches the canned lipo fixture. */
+/** A FAT container whose arm64 row matches the canned rabin2 fixture. */
 const parenthesizedFatTarget = () => {
   const bytes = Buffer.alloc(40_960);
   bytes.writeUInt32BE(0xcafebabe, 0);
@@ -71,7 +71,7 @@ describe("private otool operand lifecycle", () => {
       const report = inspectMachoSchema.parse(result.value.result);
       expect(
         report.provenance
-          .find((entry) => entry.tool === "lipo")
+          .find((entry) => entry.tool === "rabin2")
           ?.command.at(-1),
       ).toBe(alias);
       expect(calls.some(({ operand }) => operand === alias)).toBe(true);
@@ -136,7 +136,7 @@ describe("private otool operand lifecycle", () => {
         ]),
       );
       expect(
-        report.provenance.find((entry) => entry.tool === "lipo"),
+        report.provenance.find((entry) => entry.tool === "rabin2"),
       ).toMatchObject({ exit: { code: 0, signal: null } });
       expect(target.endsWith("app(foo)")).toBe(true);
     } finally {
@@ -194,13 +194,13 @@ describe("private otool operand cleanup", () => {
     "preserves exact failed output with cleanup failure %s",
     async (cleanupFails) => {
       const path = await mkdtemp(join(tmpdir(), "rea-macho-operand-test-"));
-      const message = `lipo failed for ${join(path, "artifact.macho")}\n`;
+      const message = `rabin2 failed for ${join(path, "artifact.macho")}\n`;
       const fixture = new NativeFixtureRunner();
       const runner = {
         async run(tool: string, args: readonly string[]) {
-          if (tool === "lipo")
+          if (tool === "rabin2")
             return err(
-              new NativeCommandFailure("lipo", "nonzero-exit", 1, undefined, {
+              new NativeCommandFailure("rabin2", "nonzero-exit", 1, undefined, {
                 stdout: "",
                 stderr: message,
                 stdoutBytes: 0,

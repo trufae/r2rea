@@ -174,13 +174,13 @@ const buildMetadataSchema = z.object({
 export const inspectMachoSchema = z.object({
   bundle_provenance: bundleExecutableProvenanceSchema.exactOptional(),
   format: z.enum(["mach-o", "mach-o-universal"]),
-  /** Exact lipo slice selected for inspection and its offset in the input container. */
+  /** Exact rabin2 slice selected for inspection and its offset in the input container. */
   selected_architecture: z.object({
     name: z
       .string()
       .nullable()
       .describe(
-        "Exact architecture name selected from lipo output; null when selection is unknown.",
+        "Exact architecture name selected from rabin2 output; null when selection is unknown.",
       ),
     container_file_offset: z
       .int()

@@ -1,3 +1,4 @@
+import { thinArm64Bins, fatBins } from "../../../fixtures/rabin2.js";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it } from "vitest";
@@ -74,16 +75,10 @@ const makeFat = async (names: readonly SliceName[], filename = "universal") => {
   }));
   const image = fatImage(slices);
   await writeFile(path, image);
-  const rows = names
-    .map((name, index) => {
-      const slice = slices[index]!;
-      return `architecture ${name}\n cputype ${slice.cpu.type}\n cpusubtype ${slice.cpu.subtype}\n offset ${(index + 1) * 4096}\n size ${slice.bytes.length}\n align 2^12\n`;
-    })
-    .join("");
   return {
     target: await nativeMachoTargetForFile(path),
     path,
-    lipo: `Fat header in: ${path}\nfat_magic 0xcafebabe\nnfat_arch ${names.length}\n${rows}`,
+    rabin2: fatBins(slices),
   };
 };
 
@@ -97,7 +92,7 @@ const sliceSelectingRunner = (
     calls.push({ tool, arguments_ });
     const expected = tool === "dyld_info" ? dyldArchitecture : selected;
     if (
-      tool !== "lipo" &&
+      tool !== "rabin2" &&
       !arguments_.some(
         (argument, index) =>
           argument === expected ||
@@ -115,7 +110,7 @@ const sliceSelectingRunner = (
 it("does not attribute another universal slice's UUID or segments to the selected target", async () => {
   const fixture = await makeFat(["x86_64", "arm64"]);
   const runner = new NativeFixtureRunner({
-    lipo: fixture.lipo,
+    rabin2: fixture.rabin2,
     dwarfdump: `UUID: AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA (x86_64) ${fixture.path}\nUUID: 01234567-89AB-CDEF-0123-456789ABCDEF (arm64) ${fixture.path}\n`,
   });
   const result = await inspect(
@@ -174,7 +169,7 @@ it.each([
     const calls: { tool: string; arguments_: readonly string[] }[] = [];
     const runner = sliceSelectingRunner(
       new NativeFixtureRunner({
-        lipo: fixture.lipo,
+        rabin2: fixture.rabin2,
         dwarfdump: `UUID: 01234567-89AB-CDEF-0123-456789ABCDEF (${dwarf}) ${fixture.path}\n`,
       }),
       selected,
@@ -227,7 +222,7 @@ it.each([
     const fixture = await makeFat(["arm64e.v1"]);
     const runner = sliceSelectingRunner(
       new NativeFixtureRunner({
-        lipo: fixture.lipo,
+        rabin2: fixture.rabin2,
         dwarfdump: `UUID: ${uuid} (${architecture}) ${fixture.path}\n`,
       }),
       "arm64e",
@@ -259,7 +254,7 @@ it.each(["ordinary", "\nNon-fat file: forged", "\r\nNon-fat file: forged"])(
     const result = await inspect(
       new NativeMacOSProvider(
         {},
-        new NativeFixtureRunner({ lipo: fixture.lipo }),
+        new NativeFixtureRunner({ rabin2: fixture.rabin2 }),
         "darwin",
       ).createClient(fixture.target),
     );
@@ -283,16 +278,16 @@ it.each(["thin", "one-slice FAT"])(
   "keeps %s segment locations in container coordinates",
   async (format) => {
     const fixture = await makeFat(["arm64"]);
-    let lipo = fixture.lipo;
+    let rabin2 = fixture.rabin2;
     if (format === "thin") {
       await writeFile(fixture.path, sliceImage("arm64"));
-      lipo = `Non-fat file: ${fixture.path} is architecture: arm64\n`;
+      rabin2 = thinArm64Bins;
     }
     const target = await nativeMachoTargetForFile(fixture.path);
     const result = await inspect(
       new NativeMacOSProvider(
         {},
-        new NativeFixtureRunner({ lipo }),
+        new NativeFixtureRunner({ rabin2 }),
         "darwin",
       ).createClient(target),
     );
@@ -309,13 +304,13 @@ it.each(["thin", "one-slice FAT"])(
   },
 );
 
-it("uses the uniquely matching FAT entry when lipo omits the selected slice offset", async () => {
+it("uses the uniquely matching FAT entry when rabin2 omits the selected slice offset", async () => {
   const fixture = await makeFat(["x86_64", "arm64"]);
-  const lipo = fixture.lipo.replace("offset 8192\n", "");
+  const rabin2 = fixture.rabin2.replace('"offset":8192,', "");
   const result = await inspect(
     new NativeMacOSProvider(
       {},
-      new NativeFixtureRunner({ lipo }),
+      new NativeFixtureRunner({ rabin2 }),
       "darwin",
     ).createClient(fixture.target),
   );
@@ -326,18 +321,18 @@ it("uses the uniquely matching FAT entry when lipo omits the selected slice offs
 });
 
 it.each([
-  ["offset 8192\n", "offset 12288\n"],
-  ["offset 8192\n size 4096\n", "offset 8192\n size 4095\n"],
+  ['"offset":8192', '"offset":12288'],
+  ['"offset":8192,"size":4096', '"offset":8192,"size":4095'],
 ] as const)(
-  "refuses lipo slice facts that disagree with the selected FAT entry",
+  "refuses rabin2 slice facts that disagree with the selected FAT entry",
   async (original, replacement) => {
     const fixture = await makeFat(["x86_64", "arm64"]);
-    const lipo = fixture.lipo.replace(original, replacement);
-    expect(lipo).not.toBe(fixture.lipo);
+    const rabin2 = fixture.rabin2.replace(original, replacement);
+    expect(rabin2).not.toBe(fixture.rabin2);
     const result = await inspect(
       new NativeMacOSProvider(
         {},
-        new NativeFixtureRunner({ lipo }),
+        new NativeFixtureRunner({ rabin2 }),
         "darwin",
       ).createClient(fixture.target),
     );
@@ -347,7 +342,7 @@ it.each([
       _tag: "AnalysisTargetFailureError",
       failure: {
         detail: expect.stringContaining(
-          "Selected lipo slice does not identify exactly one FAT entry",
+          "Selected rabin2 slice does not identify exactly one FAT entry",
         ),
       },
     });
@@ -357,7 +352,7 @@ it.each([
 it("reports the selected 32-bit slice's word size and byte order", async () => {
   const fixture = await makeFat(["x86_64", "i386"]);
   const runner = sliceSelectingRunner(
-    new NativeFixtureRunner({ lipo: fixture.lipo, dwarfdump: "" }),
+    new NativeFixtureRunner({ rabin2: fixture.rabin2, dwarfdump: "" }),
     "i386",
     "i386",
   );

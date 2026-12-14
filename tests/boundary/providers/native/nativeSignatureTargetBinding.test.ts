@@ -1,3 +1,4 @@
+import { parseRabin2Fixture } from "../../../fixtures/rabin2.js";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import {
@@ -41,11 +42,10 @@ const CONTENT = "registered executable bytes";
 const runFile = promisify(execFile);
 // Respect the caller's selected developer tools without passing the ambient environment.
 const realXcrunRunner = () =>
-  new XcrunCommandRunner(
-    process.env.DEVELOPER_DIR === undefined
-      ? {}
-      : { DEVELOPER_DIR: process.env.DEVELOPER_DIR },
-  );
+  new XcrunCommandRunner({
+    PATH: process.env.PATH,
+    DEVELOPER_DIR: process.env.DEVELOPER_DIR,
+  });
 const fixture = async () => {
   const directory = await createTestTempDirectory("rea-signature-binding-");
   const path = join(directory, "program");
@@ -525,11 +525,10 @@ it.skipIf(process.platform !== "darwin")(
     if (!result.ok) throw result.error;
     const parsed = inspectSignatureSchema.parse(result.value.result);
     expect(parsed).toMatchObject({ signed: false });
-    const { stdout: archOutput } = await runFile("/usr/bin/lipo", [
-      "-archs",
-      path,
-    ]);
-    const names = archOutput.trim().split(/\s+/u);
+    const { stdout: archOutput } = await runFile("rabin2", ["-Aj", path]);
+    const names = parseRabin2Fixture(archOutput).architectures.map(
+      (row) => row.name,
+    );
     const toolName = (architecture: string) => {
       const family = architecture === "x86" ? "i386" : architecture;
       const name =

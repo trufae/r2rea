@@ -572,7 +572,7 @@ export const identifyNativeToolchainInputSchema = z.strictObject({
   architecture: machoSliceArchitectureSchema
     .exactOptional()
     .describe(
-      "Slice to read from a universal Mach-O, by CPU family; arm64e and arm64e.x1 read only a slice of that subtype, as lipo -thin does. Required for universal files and rejected for every other image.",
+      "Slice to read from a universal Mach-O, by CPU family; arm64e and arm64e.x1 read only a slice of that subtype. Required for universal files and rejected for every other image.",
     ),
   max_structure_bytes: maxStructureBytesSchema,
   max_file_bytes: parameterBudgetSchema(NATIVE_TOOLCHAIN_FILE_BYTES).describe(

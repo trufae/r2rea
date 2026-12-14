@@ -31,16 +31,26 @@ it("keeps structural Mach-O slice inventory across short descriptor reads", asyn
       {
         run: async () =>
           ok({
-            tool: "lipo",
-            executable: "/usr/bin/lipo",
+            tool: "rabin2",
+            executable: "/usr/bin/rabin2",
             executableSha256: "1".repeat(64),
             toolVersion: null,
             versionReason: "fixture",
-            arguments: ["-detailed_info", fat],
+            arguments: ["-Aj", fat],
             // Omitting ranges requires successful structural parsing rather
             // than the fallback that accepts independently reported ranges.
-            stdout:
-              "architecture arm64\n cputype 16777228\n cpusubtype 0\n align 2^12 (4096)\n",
+            stdout: JSON.stringify({
+              bins: [
+                {
+                  arch: "arm",
+                  bits: 64,
+                  cpu_type: 16777228,
+                  cpu_subtype: 0,
+                  align_exponent: 12,
+                  hidden: false,
+                },
+              ],
+            }),
             stderr: "",
             stdoutBytes: 1,
             stderrBytes: 0,
@@ -58,7 +68,7 @@ it("keeps structural Mach-O slice inventory across short descriptor reads", asyn
       ]);
       expect(shortReads).toBeGreaterThan(4);
       expect(entries[0]?.limitations).toEqual([
-        expect.stringMatching(/structural Mach.O.*lipo.*omitted/iu),
+        expect.stringMatching(/structural Mach.O.*rabin2.*omitted/iu),
       ]);
     } finally {
       await reader.close();

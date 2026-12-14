@@ -1,3 +1,4 @@
+import { thinArm64Bins } from "../../tests/fixtures/rabin2.js";
 import { expect, it } from "vitest";
 
 import { AnalysisOutputError } from "../domain/analysisErrorCore.js";
@@ -22,9 +23,7 @@ const inspect = async (options: {
 }) => {
   const path = "/fixture/universal";
   const runner = new NativeFixtureRunner(
-    options.format === "thin"
-      ? { lipo: `Non-fat file: ${path} is architecture: arm64\n` }
-      : {},
+    options.format === "thin" ? { rabin2: thinArm64Bins } : {},
   );
   const context = inspectionFatContext();
   return inspectNativeMacho({

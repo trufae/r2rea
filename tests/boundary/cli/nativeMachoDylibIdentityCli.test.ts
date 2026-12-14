@@ -1,5 +1,6 @@
+import { fatImage } from "../../../src/artifacts/apple/MachoImage.fixture.js";
 import { join } from "node:path";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 
 import { describe, expect } from "vitest";
 import { z } from "zod";
@@ -50,13 +51,19 @@ describe.skipIf(process.platform !== "darwin")(
 
         // One architecture can still have a FAT container header.
         const universal = join(directory, "libprobe-universal.dylib");
-        const combined = await processes.run("/usr/bin/lipo", [
-          "-create",
-          library,
-          "-output",
+        const bytes = await readFile(library);
+        await writeFile(
           universal,
-        ]);
-        expect(combined.exitCode, combined.stderr).toBe(0);
+          fatImage([
+            {
+              cpu: {
+                type: bytes.readUInt32LE(4),
+                subtype: bytes.readUInt32LE(8),
+              },
+              bytes,
+            },
+          ]),
+        );
         const fatResult = await cli.run({
           arguments: ["inspect-macho", universal, "--json"],
           environment: { REA_LOG_LEVEL: "silent" },

@@ -1,3 +1,4 @@
+import { thinArm64Bins } from "../../tests/fixtures/rabin2.js";
 import { open, writeFile, type FileHandle } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it, onTestFinished, vi } from "vitest";
@@ -56,7 +57,7 @@ it.each(
     const client = new NativeMacOSProvider(
       {},
       new NativeFixtureRunner({
-        lipo: `Non-fat file: ${path} is architecture: arm64\n`,
+        rabin2: thinArm64Bins,
       }),
       "darwin",
     ).createClient(target);
@@ -152,9 +153,9 @@ it.each(
     const client = new NativeMacOSProvider(
       {},
       new NativeFixtureRunner({
-        lipo: producerFails
+        rabin2: producerFails
           ? "unrecognized producer output\n"
-          : `Non-fat file: ${path} is architecture: arm64\n`,
+          : thinArm64Bins,
       }),
       "darwin",
     ).createClient(target);
@@ -243,7 +244,7 @@ it("reports the projected load-command allowance for a bounded Mach-O read", asy
   const client = new NativeMacOSProvider(
     {},
     new NativeFixtureRunner({
-      lipo: `Non-fat file: ${path} is architecture: arm64\n`,
+      rabin2: thinArm64Bins,
     }),
     "darwin",
   ).createClient(target);
@@ -277,7 +278,7 @@ it("reports target mutation after a throwing binary reader and retains the produ
   const client = new NativeMacOSProvider(
     {},
     new NativeFixtureRunner({
-      lipo: `Non-fat file: ${path} is architecture: arm64\n`,
+      rabin2: thinArm64Bins,
     }),
     "darwin",
   ).createClient(await nativeMachoTargetForFile(path));
@@ -310,7 +311,7 @@ it("retains cancellation and a throwing reader's failure through final verificat
   const client = new NativeMacOSProvider(
     {},
     new NativeFixtureRunner({
-      lipo: `Non-fat file: ${path} is architecture: arm64\n`,
+      rabin2: thinArm64Bins,
     }),
     "darwin",
   ).createClient(await nativeMachoTargetForFile(path));
@@ -351,7 +352,7 @@ it("retains mutation and reader failure while descriptor cleanup is retried", as
   const client = new NativeMacOSProvider(
     {},
     new NativeFixtureRunner({
-      lipo: `Non-fat file: ${path} is architecture: arm64\n`,
+      rabin2: thinArm64Bins,
     }),
     "darwin",
   ).createClient(target);
@@ -406,7 +407,7 @@ it("retains a returned command failure and captured output when close fails", as
   await probe.close();
   const client = new NativeMacOSProvider(
     {},
-    new NativeFixtureRunner({ lipo: "unrecognized producer output\n" }),
+    new NativeFixtureRunner({ rabin2: "unrecognized producer output\n" }),
     "darwin",
   ).createClient(target);
   const state = { failing: true, attempts: 0 };
@@ -459,7 +460,7 @@ it("preserves a returned command failure and late cancellation through close ret
   await probe.close();
   const client = new NativeMacOSProvider(
     {},
-    new NativeFixtureRunner({ lipo: "unrecognized producer output\n" }),
+    new NativeFixtureRunner({ rabin2: "unrecognized producer output\n" }),
     "darwin",
   ).createClient(target);
   const controller = new AbortController();
@@ -531,7 +532,7 @@ it.each([
     const client = new NativeMacOSProvider(
       {},
       new NativeFixtureRunner({
-        lipo: `Non-fat file: ${path} is architecture: arm64\n`,
+        rabin2: thinArm64Bins,
       }),
       "darwin",
     ).createClient(await nativeMachoTargetForFile(path));
@@ -584,7 +585,7 @@ it.each(
     );
     const physical = new Error("physical command read failure");
     const failure = new NativeCommandFailure(
-      "lipo",
+      "rabin2",
       "io",
       1,
       { cause: physical, cleanupOwner: owner },

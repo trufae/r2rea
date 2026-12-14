@@ -502,12 +502,6 @@
       "reason": "The ELF dynamic table entry count is a resource policy; symbol-table excess already degrades to unresolved rows."
     }
   },
-  "src/native/parsers/lipo.ts": {
-    "\"The lipo field retention allowance\"": {
-      "class": "derived",
-      "reason": "lipo fields are sliced from its captured output, and their retention is bounded by the same native command output allowance; it changes only with that capture allowance."
-    }
-  },
   "src/native/parsers/plist.ts": {
     "\"The native plist input allowance\"": {
       "class": "pending",

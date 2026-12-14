@@ -12,7 +12,7 @@ import { artifactExtractionResultSchema } from "../../src/domain/artifactGraph.j
 import { artifactInspectionResultSchema } from "../../src/domain/artifactInspection.js";
 import { createTestTempDirectory } from "./temporaryDirectory.js";
 
-/** Self-owned Mach-O headers; lipo reads these bytes without executing the target. */
+/** Self-owned Mach-O headers; rabin2 reads these bytes without executing the target. */
 export const createArmSliceFixture = async () => {
   const root = await createTestTempDirectory("rea-arm-slices-");
   const path = join(root, "universal");
@@ -70,7 +70,7 @@ export const expectArmSliceInventory = (
   }
   expect(inventory.provenance).toEqual(
     expect.arrayContaining([
-      expect.objectContaining({ tool: "lipo", effects: ["read"] }),
+      expect.objectContaining({ tool: "rabin2", effects: ["read"] }),
     ]),
   );
   return inventory.manifest;
@@ -83,11 +83,11 @@ export const expectArmSliceExtraction = async (
 ) => {
   const extracted = artifactExtractionResultSchema.parse(value);
   expect(extracted.containment_verified).toBe(true);
-  // Inventory and materialization each acquire their own lipo observation.
+  // Inventory and materialization each acquire their own rabin2 observation.
   expect(extracted.provenance).toHaveLength(2);
   expect(extracted.provenance).toEqual(
     expect.arrayContaining([
-      expect.objectContaining({ tool: "lipo", effects: ["read"] }),
+      expect.objectContaining({ tool: "rabin2", effects: ["read"] }),
     ]),
   );
   expect(extracted.artifacts).toHaveLength(fixture.slices.length);

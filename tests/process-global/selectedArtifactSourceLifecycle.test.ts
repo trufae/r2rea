@@ -81,7 +81,30 @@ const machoCarrier = async () => {
   await writeFile(path, bytes);
   control.path = path;
   const runner = new NativeFixtureRunner({
-    lipo: `architecture x86_64\n cputype 16777223\n cpusubtype 3\n offset 4096\n size ${x86.length}\n align 2^12 (4096)\narchitecture arm64\n cputype 16777228\n cpusubtype 0\n offset 8192\n size ${arm.length}\n align 2^12 (4096)\n`,
+    rabin2: JSON.stringify({
+      bins: [
+        {
+          arch: "x86",
+          bits: 64,
+          cpu_type: 16777223,
+          cpu_subtype: 3,
+          offset: 4096,
+          size: x86.length,
+          align_exponent: 12,
+          hidden: false,
+        },
+        {
+          arch: "arm",
+          bits: 64,
+          cpu_type: 16777228,
+          cpu_subtype: 0,
+          offset: 8192,
+          size: arm.length,
+          align_exponent: 12,
+          hidden: false,
+        },
+      ],
+    }),
   });
   return {
     path,
@@ -131,7 +154,7 @@ const expectDescriptorUnchanged = async (
   });
 };
 
-it("joins late Mach-O admission before releasing its descriptor and dispatches no lipo after closure", async () => {
+it("joins late Mach-O admission before releasing its descriptor and dispatches no rabin2 after closure", async () => {
   const fixture = await machoCarrier();
   const admission = phaseGate();
   control.onOpen = async (handle) => {
@@ -271,11 +294,7 @@ it("rejects a replaced selected pathname without closing the borrowed Mach-O des
       reason: "integrity",
     });
     expect(run).toHaveBeenCalledOnce();
-    expect(run).toHaveBeenCalledWith(
-      "lipo",
-      ["-detailed_info", fixture.path],
-      {},
-    );
+    expect(run).toHaveBeenCalledWith("rabin2", ["-Aj", fixture.path], {});
     await reader.close();
     expect(close).not.toHaveBeenCalled();
     expect(handle.fd).toBeGreaterThanOrEqual(0);
