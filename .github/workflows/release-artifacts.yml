@@ -72,6 +72,7 @@ jobs:
       - name: Verify package version matches tag
         env:
           VERSION: ${{ needs.guard.outputs.version }}
+          ARCH: ${{ matrix.arch }}
         run: |
           actual="$(node -p "require('./package.json').version")"
           test "$actual" = "$VERSION" || {
