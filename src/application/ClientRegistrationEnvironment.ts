@@ -14,7 +14,6 @@ import type { SetupClient } from "./SupportedClients.js";
 import type { ClientRegistrationCommandLookup } from "./ClientRegistrationIdentity.js";
 import { HOST_PLATFORM } from "../platform/HostPlatform.js";
 
-import { launchAnalysisSetting } from "../config/analysisSettings.js";
 import { ConfigurationError } from "../domain/configurationErrors.js";
 import { err, ok, type Result } from "../domain/result.js";
 import {
@@ -62,7 +61,6 @@ interface ResolvedClientRegistrationEnvironmentDetails extends ClientRegistratio
 
 const TIMEOUT_INPUT_SETTINGS: ReadonlySet<string> = new Set([
   "REA_ANALYSIS_PROVIDER",
-  "REA_JEB_MCP_TIMEOUT_MS",
 ]);
 
 const environmentSchema = clientConfigurationRecordSchema.transform(
@@ -373,20 +371,6 @@ const validatedDetails = (
     : validated;
 };
 
-const registrationTimeoutInputs = (
-  environment: Readonly<Record<string, string>>,
-): Pick<McpToolTimeoutInputs, "jebMcpTimeoutMs"> => {
-  const jeb = launchAnalysisSetting("jeb.mcp_timeout_ms", environment);
-  return {
-    ...(jeb.ok &&
-    jeb.value.source === "setting" &&
-    jeb.value.value !== null &&
-    environment.REA_JEB_MCP_TIMEOUT_MS !== undefined
-      ? { jebMcpTimeoutMs: jeb.value.value }
-      : {}),
-  };
-};
-
 const environmentDetails = (
   environment: Readonly<Record<string, string>>,
   {
@@ -408,7 +392,6 @@ const environmentDetails = (
     ? undefined
     : {
         analysisProvider: configuration.REA_ANALYSIS_PROVIDER,
-        ...registrationTimeoutInputs(runtimeEnvironment),
       },
 });
 

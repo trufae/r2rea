@@ -199,10 +199,6 @@ export const CLI_COMMAND_REGISTRATIONS = {
     () => import("./apktoolCommands.js"),
     "registerApktoolCommands",
   ),
-  jeb: cliRegistrarWithEnvironment(
-    () => import("./jebCommands.js"),
-    "registerJebCommands",
-  ),
   adb: cliRegistrarWithEnvironment(
     () => import("./adbCommands.js"),
     "registerAdbCommands",

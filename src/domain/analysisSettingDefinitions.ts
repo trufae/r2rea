@@ -30,7 +30,6 @@ import {
   MAXIMUM_JAVASCRIPT_MEMBER_MUTATION_ALIAS_STATES,
   DEFAULT_DEBUGGER_COMMAND_DEADLINE_MS,
   MINIMUM_DEBUGGER_COMMAND_DEADLINE_MS,
-  DEFAULT_JEB_MCP_TIMEOUT_MS,
   DEFAULT_WINDOWS_CHANGE_TIME_DRIFT_MS,
   MAXIMUM_WINDOWS_CHANGE_TIME_DRIFT_MS,
   DEFAULT_WINDOWS_CHANGE_TIME_SETTLE_POLL_MS,
@@ -300,19 +299,6 @@ export const ANALYSIS_SETTINGS = {
     maximum: MAX_NODE_TIMER_DELAY_MS,
     provider: "radare2",
     operations: ["start_radare2_session", "radare2_command"],
-  },
-  "jeb.mcp_timeout_ms": {
-    updateMode: "runtime",
-    ...timer,
-    environment: "REA_JEB_MCP_TIMEOUT_MS",
-    defaultValue: DEFAULT_JEB_MCP_TIMEOUT_MS,
-    provider: "jeb",
-    operations: [
-      "inspect_jeb_client",
-      "open_jeb_project",
-      "list_jeb_units",
-      "decompile_jeb_item",
-    ],
   },
   // Session default for omitted producer_limits.output_bytes. Producers whose
   // own default or maximum differs keep that default until this setting is

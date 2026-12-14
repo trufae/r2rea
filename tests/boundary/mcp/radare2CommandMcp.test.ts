@@ -28,7 +28,7 @@ it("publishes the radare2 workflows without exposing retired tools through famil
       "binary_session",
     ]),
   );
-  expect(contractsForToolFamilies(new Set(["frida", "jeb"]))).toEqual([]);
+  expect(contractsForToolFamilies(new Set(["frida"]))).toEqual([]);
   expect(contractsForToolFamilies(new Set(["native", "frida"]))).toEqual(
     contractsForToolFamilies(new Set(["native"])),
   );

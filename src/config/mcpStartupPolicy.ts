@@ -23,7 +23,6 @@ export const mcpDoctorDeadlineRecovery = (budget: McpPhaseBudget): string =>
 /** Parsed startup and upstream request budgets affecting a client's tool deadline. */
 export interface McpToolTimeoutInputs {
   readonly analysisProvider: AnalysisProviderSelector;
-  readonly jebMcpTimeoutMs?: number;
   readonly providerRequestTimeoutMs?: number;
 }
 
@@ -31,10 +30,7 @@ export interface McpToolTimeoutInputs {
 export const mcpProviderDeadlineAllowanceMs = (
   inputs: McpToolTimeoutInputs,
 ): number => {
-  return Math.max(
-    inputs.jebMcpTimeoutMs ?? 0,
-    inputs.providerRequestTimeoutMs ?? 0,
-  );
+  return inputs.providerRequestTimeoutMs ?? 0;
 };
 
 /** The REA control behind the provider allowance, for a caller who must lower it. */
@@ -44,7 +40,6 @@ export const mcpProviderDeadlineControl = (
   const allowance = mcpProviderDeadlineAllowanceMs(inputs);
   if (inputs.providerRequestTimeoutMs === allowance)
     return "the selected provider's request timeout";
-  if (inputs.jebMcpTimeoutMs === allowance) return "jeb.mcp_timeout_ms";
   return "the client tool deadline";
 };
 

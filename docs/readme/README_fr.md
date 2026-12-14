@@ -248,7 +248,7 @@ des dépendances, les textes de licence conservés et les conditions des outils
 externes.
 
 **Vous devez obtenir légalement les outils commerciaux et être autorisé à les
-utiliser**, notamment IDA Pro / les décompilateurs Hex-Rays, Hopper et JEB,
+utiliser**, notamment IDA Pro / les décompilateurs Hex-Rays, Hopper,
 conformément à leurs licences. REA n'accorde aucune licence, clé ni droit
 d'activation pour ces outils. Les versions d'essai et de démonstration restent
 soumises aux conditions de leurs éditeurs, y compris les restrictions portant

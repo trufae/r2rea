@@ -12,7 +12,7 @@ client-verification electron-observation evm-bytecode firmware-analysis flutter-
 frida-instrumentation go-binaries harmony-analysis http3-capture-lab providers/ida-provider installation
 javascript-application-graph javascript-application-workflows javascript-artifact-reconstruction
 javascript-recovery javascript-runtime-observation javascript-runtime-reconciliation
-jeb-analysis managed-code-analysis mcp-contracts mcp-prompts migration-6.2
+managed-code-analysis mcp-contracts mcp-prompts migration-6.2
 native-investigation packet-captures pcap-analysis process-capture raw-binary reconstruction-obligation-ledgers
 reconstruction-readiness recorded-crashes releasing signal-recordings sqlite-databases
 testing tool-design wasm-artifacts web-network-captures web-runtime web-source-location

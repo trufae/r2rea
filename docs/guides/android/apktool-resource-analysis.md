@@ -1,10 +1,8 @@
 # Apktool resource decoding
 
-REA decodes Android resource tables and the binary manifest through the
-caller's Apktool launcher. This completes the static triad for Android
-targets: Java/Kotlin sources through the JADX family, engine-grade
-decompilation through JEB, and resources through this family. REA never
-installs Apktool or a Java runtime.
+R2REA uses your Apktool launcher for Android resource tables and the
+binary manifest. For DEX methods use radare2 with r2garlic. For JVM
+class files use radare2 with r2dq. R2REA never installs Apktool or Java.
 
 ## Supply tools
 

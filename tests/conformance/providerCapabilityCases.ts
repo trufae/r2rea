@@ -125,7 +125,6 @@ export const PROVIDER_CAPABILITY_CONFORMANCE: Readonly<
       "tests/acceptance/applications/javascriptNodeTargetReconciliationCli.test.ts",
     ],
   },
-  jeb: { cases: ["tests/boundary/cli/jebCli.test.ts"] },
   kernelBuildConfig: {
     cases: ["tests/acceptance/kernelBuildConfigCli.test.ts"],
   },

@@ -86,7 +86,7 @@ REA is not affiliated with or endorsed by the NSA.
 ## Commercial tools and bridges
 
 **You must legally obtain the tools and the rights needed for your use.** REA
-does not include an IDA Pro, Hex-Rays decompiler, Hopper, or JEB license, license
+does not include an IDA Pro, Hex-Rays decompiler, or Hopper license, license
 key, or activation entitlement. A permitted trial/demo may be used only within
 its official terms. Cracked copies, stolen keys, unauthorized sharing, and
 bypassing activation or license limits are not authorized by REA.
@@ -96,7 +96,6 @@ bypassing activation or license limits are not authorized by REA.
 | IDA Pro and Hex-Rays decompilers | Proprietary Hex-Rays software governed by the [EULA](https://hex-rays.com/eula), purchase agreement, and applicable license scheme. Obtain rights for the required product, user, machine, decompiler, and automation interfaces. Availability of an API or a bridge does not grant hosting, service, or additional-user rights.                                                                                                                           |
 | ida-pro-mcp                      | The bridge's [MIT license](https://github.com/mrexodia/ida-pro-mcp/blob/main/LICENSE) belongs to Duncan Ogilvie. It licenses the bridge code, not IDA or Hex-Rays products. Its [README](https://github.com/mrexodia/ida-pro-mcp#prerequisites) requires IDA Pro and explicitly states that IDA Free is unsupported. Follow the prerequisites for the version you actually install. The bridge is separately supplied, not bundled by REA.                 |
 | Hopper Disassembler              | Proprietary Cryptic Apps software under its [license agreement](https://www.hopperapp.com/license_agreement.html). Personal and computer licenses have different permitted-user and installation rules; an official evaluation trial is available. REA setup may obtain the official installer after approval, but this grants no paid license or activation entitlement.                                                                                  |
-| JEB                              | Proprietary PNF Software product under its [EULA](https://www.pnfsoftware.com/jeb/LICENSE.TXT) and edition-specific agreement. Check user/seat/server rights and whether your edition permits automation, backend/service integration, and disclosure of generated output. The published EULA restricts public or third-party disclosure of decompiled code, reconstructed artifacts, and analysis reports unless expressly permitted by the license type. |
 
 The vendor's applicable agreement controls. These summaries do not interpret
 your individual contract or expand the rights it grants. Verify permissions

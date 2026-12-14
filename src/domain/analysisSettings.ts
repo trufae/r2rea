@@ -15,7 +15,6 @@ export interface AnalysisSettingValues {
   readonly "native.matching_representation_bytes": number;
   readonly "browser.timeline_retained_bytes": number;
   readonly "debugger.command_deadline_ms": number;
-  readonly "jeb.mcp_timeout_ms": number;
   readonly "producer.output_bytes": number;
   readonly "windows.change_time_drift_ms": number;
   readonly "windows.change_time_settle_poll_ms": number;

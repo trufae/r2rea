@@ -245,7 +245,7 @@ memakai lisensi dan pemberitahuan hak ciptanya sendiri; lihat
 teks lisensi yang disertakan, dan ketentuan alat eksternal.
 
 **Anda harus memperoleh alat komersial secara sah dan berhak menggunakannya**,
-termasuk dekompiler IDA Pro / Hex-Rays, Hopper, dan JEB, sesuai lisensi yang
+termasuk dekompiler IDA Pro / Hex-Rays, Hopper, sesuai lisensi yang
 berlaku. REA tidak memberikan lisensi alat, kunci, atau hak aktivasi apa pun.
 Versi uji coba dan demo tetap tunduk pada ketentuan vendor, termasuk batasan
 pengguna, fitur, otomatisasi, dan berbagi keluaran. Salinan bajakan, kunci curian,

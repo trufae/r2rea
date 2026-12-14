@@ -212,30 +212,6 @@ DEX types used by mapping lookups, and the existing cold-metadata regressions. I
 execution behavior. The broader `verify:android` lane checks CLI/MCP parity;
 neither lane runs the APK.
 
-`verify:jeb` requires a caller-started JEB client serving MCP at
-`REA_JEB_MCP_URL` (default `http://127.0.0.1:8425/mcp`) with a project
-already open, and exercises shared application/provider client inspection, unit listing coverage,
-and method decompilation. The script records the engine's exact response to
-`open_jeb_project`; the earlier licensed 5.48.0 headless verification did not
-advertise that tool.
-REA does not install or launch JEB; see [JEB analysis](providers/jeb-analysis.md) for
-the bring-your-own boundary. The earlier licensed build was verified against JEB 5.48.0 serving
-`jeb-mcp-server` 1.3.0 at four scales: a compiled Java class fixture, a
-locally built signed probe APK with a launcher activity (manifest, v1/v2/v3
-certificates, dex bytecode, filtered and paginated listing), the published
-Signal 8.30.3 universal release APK (109 MB, R8-processed Kotlin/Compose,
-four signature schemes, native arm64 ELF units) with MainActivity method
-decompilation through both CLI and MCP, and the official Flutter Gallery
-2.9.2 release APK (112 MB): per-ABI `libapp.so` Dart AOT snapshot images
-analyzed as native code (75k methods on arm64) and decompiled through both
-CLI and MCP with explicit unit selection, plus the thin Java wrapper and
-decoded manifest. The dedicated Dart snapshot processor and `run_script`
-remained GUI-only surfaces in that headless build.
-The separate [Linux CE native audit](https://github.com/morluto/rea/blob/42e1a17d6e6c0487f17be0bae248553c4caba7f7/experiments/analysis-efficiency/jeb-linux-native.md)
-uses the official CE `5.48.0.202610071539` direct CLI launcher and real
-CLI/stdio MCP ELF workflows. That audit does not qualify CE Java/Android
-decompilation or GUI project opening, and it does not replace the licensed
-verification above.
 Authenticated IPA and macOS application inventory projection is documented in
 [Apple application analysis](guides/apple/apple-application-analysis.md).
 

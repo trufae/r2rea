@@ -111,11 +111,6 @@ export const TOOL_FAMILY_DEFINITIONS = [
     contracts: TOOL_CONTRACT_GROUPS.APKTOOL_TOOL_CONTRACTS,
   },
   {
-    id: "jeb",
-    surface: "jeb-provider",
-    contracts: TOOL_CONTRACT_GROUPS.JEB_TOOL_CONTRACTS,
-  },
-  {
     id: "adb",
     surface: "adb-provider",
     contracts: TOOL_CONTRACT_GROUPS.ADB_TOOL_CONTRACTS,

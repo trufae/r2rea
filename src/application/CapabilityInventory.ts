@@ -51,7 +51,6 @@ import type {
   AnalysisOperation,
   ProviderAvailability,
 } from "../ports/AnalysisProvider.js";
-import type { JebAnalysisAvailability } from "../ports/jeb/JebAnalysisPort.js";
 import { FRIDA_TOOL_CONTRACTS } from "../contracts/fridaToolContracts.js";
 import { TOOL_CONTRACTS } from "../contracts/toolContracts.js";
 import { compareUnicodeCodePoints } from "../domain/unicodeCodePointOrder.js";
@@ -97,7 +96,6 @@ export type AvailabilityPolicy = {
   readonly androidAnalysisAvailability?: ProviderAvailability;
   readonly adbAnalysisAvailability?: ProviderAvailability;
   readonly apktoolAnalysisAvailability?: ProviderAvailability;
-  readonly jebAnalysisAvailability?: JebAnalysisAvailability;
   readonly javascriptRecoveryEnabled?: boolean;
   readonly webModuleResolutionEnabled?: boolean;
   readonly browserObservationEnabled?: boolean;
@@ -623,25 +621,6 @@ const workflowAvailabilityFor = (
         "Set REA_APKTOOL_COMMAND to a caller-supplied Apktool executable or make Apktool 2.7.0 or newer available on PATH.",
       ),
     );
-  if (kind === "jeb-provider") {
-    const availability = policy.jebAnalysisAvailability;
-    if (availability?.status === "available")
-      return availability.supportedOperations.some(
-        (operation) => operation === name,
-      )
-        ? { reason: "available", remediation: null }
-        : {
-            reason: "provider_unavailable",
-            remediation: `The running JEB endpoint does not advertise support for ${name}. Use a JEB client build that provides this operation.`,
-          };
-    return ownerProbeAvailability(
-      availability,
-      toolSetupRemediation(
-        "jeb",
-        "Start a JEB client serving MCP (GUI client, or headless via its programmatic launcher) and point REA_JEB_MCP_URL at it (default http://127.0.0.1:8425/mcp). REA does not install or launch JEB.",
-      ),
-    );
-  }
   const browser = browserProviderAvailability(name, kind, policy);
   if (browser !== null) return browser;
   if (name === "capture_process_scenario" && !policy.processCaptureEnabled)

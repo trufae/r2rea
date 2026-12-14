@@ -239,7 +239,7 @@ materyaller kendi lisanslarını ve telif hakkı bildirimlerini korur; bağıml�
 envanteri, korunan lisans metinleri ve harici araç koşulları için [Üçüncü taraf
 bildirimleri](../../THIRD_PARTY_NOTICES.md) dosyasına bakın.
 
-**IDA Pro / Hex-Rays decompiler'ları, Hopper ve JEB dahil olmak üzere ticari
+**IDA Pro / Hex-Rays decompiler'ları, Hopper dahil olmak üzere ticari
 araçları yasal olarak edinmeli ve ilgili lisanslar kapsamında kullanma
 yetkiniz olmalıdır.** REA hiçbir araç lisansı, anahtarı veya etkinleştirme hakkı
 vermez. Deneme sürümleri ve demolar; kullanıcı, özellik, otomasyon ve çıktı

@@ -212,7 +212,6 @@
     "verify:esp-flash": "npm run build:cached && node scripts/verify/firmware/esp-flash.mjs",
     "fixtures:firmware": "node scripts/fixtures/firmware/generate.mjs",
     "verify:android": "npm run build:cached && node scripts/verify/android/analysis.mjs",
-    "verify:jeb": "npm run build:cached && node scripts/verify-jeb.mjs",
     "fixtures:android": "node scripts/fixtures/android/fetch.mjs",
     "verify:harmony": "npm run build:cached && node scripts/verify/harmony/analysis.mjs",
     "fixtures:harmony": "node scripts/fixtures/harmony/fetch.mjs",

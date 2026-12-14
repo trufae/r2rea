@@ -43,7 +43,6 @@ const environmentSchemas: Readonly<Record<string, z.ZodType<number, string>>> =
     REA_JAVASCRIPT_MEMBER_MUTATION_ALIAS_STATES:
       javaScriptMemberMutationAliasStatesSchema,
     REA_DEBUGGER_COMMAND_DEADLINE_MS: debuggerCommandDeadlineMsSchema,
-    REA_JEB_MCP_TIMEOUT_MS: providerStartupTimeoutSchema,
     REA_PRODUCER_OUTPUT_BYTES: producerOutputBytesSchema,
     REA_WINDOWS_CHANGE_TIME_DRIFT_MS: windowsChangeTimeDriftMsSchema,
     REA_WINDOWS_CHANGE_TIME_SETTLE_POLL_MS: windowsChangeTimeSettlePollMsSchema,

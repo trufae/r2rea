@@ -249,7 +249,7 @@ Abhängigkeiten, die beibehaltenen Lizenztexte und die Bedingungen externer
 Werkzeuge.
 
 **Kommerzielle Werkzeuge musst du rechtmäßig erwerben und zu ihrer Nutzung
-berechtigt sein**, darunter IDA Pro / Hex-Rays-Decompiler, Hopper und JEB, gemäß
+berechtigt sein**, darunter IDA Pro / Hex-Rays-Decompiler, Hopper, gemäß
 ihren jeweiligen Lizenzen. REA gewährt keine Werkzeuglizenz, keinen Schlüssel
 und keinen Anspruch auf Aktivierung. Test- und Demoversionen unterliegen
 weiterhin den Bedingungen der Hersteller, einschließlich Einschränkungen bei

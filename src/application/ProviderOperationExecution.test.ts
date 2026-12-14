@@ -18,11 +18,11 @@ import { releaseOwnedCleanup } from "../../tests/support/cleanupRelease.js";
 it("projects request-schema issues without exposing the request envelope", async () => {
   const execute = vi.fn();
   const result = await executeProviderOperation(
-    "list_jeb_units",
+    "list_example_units",
     { parent_unit_path: "" },
     undefined,
     z.strictObject({
-      operation: z.literal("list_jeb_units"),
+      operation: z.literal("list_example_units"),
       input: z.strictObject({ parent_unit_path: z.string().min(1) }),
     }),
     { execute },

@@ -671,7 +671,6 @@ cliTest(
       REA_BRIDGE_MAX_REQUEST_BYTES: "33554432",
       REA_GHIDRA_STARTUP_TIMEOUT_MS: "2700001",
       REA_HOPPER_STARTUP_TIMEOUT_MS: "2800002",
-      REA_JEB_MCP_TIMEOUT_MS: "2900003",
       REA_MCP_INPUT_SCHEMA_PROFILE: "compact",
       REA_CAPTURE_DECODER_OLD_GENERATION_MIB: "256",
       REA_REGEX_MATCHING_DEADLINE_MS: "10000",
@@ -1225,7 +1224,6 @@ for (const [client, provider] of [
 for (const invalidSetting of [
   { setting: "REA_MCP_INPUT_SCHEMA_PROFILE", value: "unknown" },
   { setting: "REA_GHIDRA_STARTUP_TIMEOUT_MS", value: "0" },
-  { setting: "REA_JEB_MCP_TIMEOUT_MS", value: "1.5" },
 ] as const)
   cliTest(
     `setup rejects malformed selected ${invalidSetting.setting} before writing`,

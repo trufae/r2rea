@@ -69,7 +69,6 @@ import type { WebNetworkCaptureService } from "../application/WebNetworkCaptureS
 import type { JavaScriptRecoveryPort } from "../ports/javascript/JavaScriptRecoveryPort.js";
 import type { FirmwareAnalysisPort } from "../ports/firmware/FirmwareAnalysisPort.js";
 import type { AndroidAnalysisPort } from "../ports/android/AndroidAnalysisPort.js";
-import type { JebAnalysisPort } from "../ports/jeb/JebAnalysisPort.js";
 import type { BuildSettle } from "../application/desktop/DesktopBuildSettle.js";
 import type { BuildComputerDefaults } from "../desktop/BuildComputerEnvironment.js";
 import type { ComputerStartTiming } from "../desktop/AgentEnvComputer.js";
@@ -108,7 +107,6 @@ export interface CapabilityServiceOptions {
   readonly apktoolAnalysis?: RequestAnalysisPort<ApktoolRequest>;
   readonly pcapAnalysis?: RequestAnalysisPort<PcapRequest>;
   readonly flutterAnalysis?: RequestAnalysisPort<FlutterRequest>;
-  readonly jebAnalysis?: JebAnalysisPort;
   readonly adbDeviceAnalysis?: RequestAnalysisPort<AdbRequest>;
   readonly browserObservation?: BrowserObservationPort;
   readonly browserScenarioCapture?: BrowserScenarioCapturePort;

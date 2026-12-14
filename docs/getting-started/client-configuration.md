@@ -502,8 +502,7 @@ headroom. The default is 450000 ms, covering the default 330-second Ghidra
 startup; an explicit Ghidra startup timeout of 2700000 ms produces a 2820000 ms
 tool timeout. The startup allowance follows an explicitly selected Ghidra or
 Hopper provider, and otherwise uses the larger known Ghidra/Hopper deadline.
-An explicit `REA_JEB_MCP_TIMEOUT_MS` deadline, shared by catalog discovery and
-each tools/call, also contributes to that maximum. An explicit `REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS` is added to the Ghidra startup allowance, because a single-decompile call can import the target and then decompile up to that limit; setup forwards it into the registration. For `ida` or `auto` selection, a valid IDA registration's parsed
+An explicit `REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS` is added to the Ghidra startup allowance, because a single-decompile call can import the target and then decompile up to that limit; setup forwards it into the registration. For `ida` or `auto` selection, a valid IDA registration's parsed
 `timeoutMs` also contributes to that maximum; its default is 300000 ms.
 The derived value is a single-decompile estimate, not a deadline for an
 unbounded batch. For example, startup 330 seconds plus two 600-second
@@ -778,8 +777,7 @@ default or the setting, the default, the floor, and the maximum. REA does
 not enforce Codex's 30 seconds as the doctor deadline. The 120000 ms
 tool-operation headroom and the 64 KiB doctor stderr cap stay fixed. Setup keeps
 longer caller-selected timeout values in the REA entry and raises shorter ones;
-doctor reports a shorter value as needing a refresh. An explicitly selected
-JEB request budget also contributes to the allowance, and an explicit
+doctor reports a shorter value as needing a refresh. An explicit
 `REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS` is added to the Ghidra startup
 allowance. A configured IDA
 registration's parsed `timeoutMs` contributes for `ida` or `auto` selection.

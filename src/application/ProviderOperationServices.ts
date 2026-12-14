@@ -1,5 +1,4 @@
 import type { RequestAnalysisPort } from "../ports/AnalysisProvider.js";
-import type { JebAnalysisPort } from "../ports/jeb/JebAnalysisPort.js";
 import type { UefiAnalysisPort } from "../ports/uefi/UefiAnalysisPort.js";
 import {
   apktoolRequestSchema,
@@ -11,11 +10,6 @@ import {
   type FlutterOperation,
   type FlutterRequest,
 } from "../domain/flutter/flutterBuildAnalysis.js";
-import {
-  jebRequestSchema,
-  type JebOperation,
-  type JebRequest,
-} from "../domain/jeb/jebAnalysis.js";
 import {
   pcapRequestSchema,
   type PcapOperation,
@@ -41,12 +35,6 @@ export type FlutterBuildAnalysisService = ProviderOperationService<
   RequestAnalysisPort<FlutterRequest>
 >;
 
-export type JebAnalysisService = ProviderOperationService<
-  JebOperation,
-  JebRequest,
-  JebAnalysisPort
->;
-
 export type UefiAnalysisService = ProviderOperationService<
   UefiOperation,
   UefiRequest,
@@ -68,13 +56,6 @@ export const createFlutterBuildAnalysisService = (
   provider: RequestAnalysisPort<FlutterRequest>,
 ): FlutterBuildAnalysisService =>
   new ProviderOperationService(provider, flutterRequestSchema, "observed");
-
-export const createJebAnalysisService = (
-  provider: JebAnalysisPort,
-): JebAnalysisService =>
-  new ProviderOperationService(provider, jebRequestSchema, (operation) =>
-    operation === "decompile_jeb_item" ? "derived" : "observed",
-  );
 
 export const createUefiAnalysisService = (
   provider: UefiAnalysisPort,

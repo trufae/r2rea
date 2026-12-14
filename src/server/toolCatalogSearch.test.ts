@@ -77,7 +77,7 @@ describe("rankCatalogToolMatches", () => {
             "Export pseudocode for every procedure.",
           ),
           createSearchableCatalogTool(
-            "decompile_jeb_item",
+            "decompile_method",
             "Decompile one type or method.",
           ),
         ],
@@ -85,7 +85,7 @@ describe("rankCatalogToolMatches", () => {
         "all",
         true,
       ),
-    ).toEqual(["decompile_all", "decompile_jeb_item"]);
+    ).toEqual(["decompile_all", "decompile_method"]);
     // Name match must still outrank a lead-sentence description match that sorts earlier alphabetically.
     expect(
       rankCatalogToolMatches(

@@ -2,7 +2,6 @@ import type {
   UefiAnalysisService,
   ApktoolResourceAnalysisService,
   FlutterBuildAnalysisService,
-  JebAnalysisService,
   PcapAnalysisService,
 } from "../application/ProviderOperationServices.js";
 import type { AdbDeviceAnalysisService } from "../application/adb/AdbDeviceAnalysisService.js";
@@ -352,13 +351,6 @@ const SERVICE_TOOL_BINDINGS = {
         ),
     },
   })) satisfies Bind<ApktoolResourceAnalysisService>,
-  jebAnalysis: ((service) =>
-    contractServiceBindings(service, [
-      "inspect_jeb_client",
-      "open_jeb_project",
-      "list_jeb_units",
-      "decompile_jeb_item",
-    ])) satisfies Bind<JebAnalysisService>,
   adbDeviceAnalysis: ((service) =>
     contractServiceBindings(service, [
       "inspect_adb_client",

@@ -236,7 +236,7 @@ de eigen licenties en copyrightvermeldingen; zie
 afhankelijkheden, bewaarde licentieteksten en de voorwaarden voor externe tools.
 
 **Je moet commerciële tools legaal verkrijgen en gemachtigd zijn om ze te gebruiken**,
-waaronder de decompilers van IDA Pro / Hex-Rays, Hopper en JEB, volgens hun
+waaronder de decompilers van IDA Pro / Hex-Rays, Hopper, volgens hun
 toepasselijke licenties. REA verleent geen licentie, sleutel of activeringsrecht
 voor deze tools. Proef- en demoversies blijven onderworpen aan de voorwaarden van de
 leverancier, inclusief beperkingen voor gebruikers, functies, automatisering en het

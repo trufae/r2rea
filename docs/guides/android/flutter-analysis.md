@@ -195,8 +195,7 @@ server; older servers keep the complete request after schema discovery.
   cluster semantics**: typed class and function recovery requires an
   SDK-specific parser (the snapshot layout changes per release — exactly
   why the hash is the key), and `class_like_tokens` include incidental
-  matches. JEB's GUI Dart unit and native analysis of `libapp.so` cover
-  some ground today.
+  matches.
 
 ## Real verification
 

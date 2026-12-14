@@ -246,7 +246,7 @@ ke apne licenses aur copyright notices barqarar rehte hain. Dependency
 inventory, preserved license texts aur external tools ki terms ke liye
 [Third-party notices](../../THIRD_PARTY_NOTICES.md) dekhein.
 
-IDA Pro / Hex-Rays decompilers, Hopper aur JEB samet **commercial tools qanooni
+IDA Pro / Hex-Rays decompilers, Hopper samet **commercial tools qanooni
 tareeqe se hasil karna aur unke applicable licenses ke mutabiq use karne ki
 ijazat rakhna zaroori hai**. REA koi tool license, key ya activation ka haq
 nahi deta. Trials aur demos vendor ki terms ke tehat rehte hain, jin mein user,

@@ -13,22 +13,6 @@ import { DEFAULT_REGEX_MATCHING_DEADLINE } from "./regexMatchingDeadline.js";
 import { DEFAULT_REGEX_WORKER_HEAP_REQUEST } from "./regexWorkerHeapRequest.js";
 import { DEFAULT_MCP_TOOLS_LIST_PAGE_BUDGET } from "./mcpToolsListPageBudget.js";
 import type { AppConfig } from "./types.js";
-/**
- * Environment native analysis admits. JEB validates its own settings during
- * optional provider composition; that setting must not block unrelated
- * CLI/MCP startup. Registration validation still checks it directly.
- */
-const nativeAnalysisEnvironment = (
-  environment: Readonly<Record<string, string | undefined>>,
-): Readonly<Record<string, string | undefined>> => {
-  const {
-    REA_JEB_MCP_TIMEOUT_MS: _jebTimeout,
-    REA_JEB_MCP_URL: _jebUrl,
-    ...appEnvironment
-  } = environment;
-  return appEnvironment;
-};
-
 /** Launch settings rejected by native configuration. */
 export interface NativeAnalysisConfigurationInspection {
   readonly issues: readonly ConfigurationSettingIssue[];
@@ -38,11 +22,10 @@ export interface NativeAnalysisConfigurationInspection {
 export const inspectNativeAnalysisConfiguration = (
   environment: Readonly<Record<string, string | undefined>>,
 ): NativeAnalysisConfigurationInspection => {
-  const native = nativeAnalysisEnvironment(environment);
-  const parsed = parseEnvironment(native);
+  const parsed = parseEnvironment(environment);
   const issues = [
     ...(parsed.ok ? [] : parsed.error.settings),
-    ...inspectAnalysisSettingSeeds(native),
+    ...inspectAnalysisSettingSeeds(environment),
   ];
   return { issues };
 };
@@ -51,7 +34,7 @@ export const inspectNativeAnalysisConfiguration = (
 export const parseConfig = (
   environment: Readonly<Record<string, string | undefined>>,
 ): Result<AppConfig, ConfigurationError> => {
-  const parsed = parseEnvironment(nativeAnalysisEnvironment(environment));
+  const parsed = parseEnvironment(environment);
   if (!parsed.ok) return parsed;
   const env = parsed.value;
   const invalidRuntimeSeeds: Partial<

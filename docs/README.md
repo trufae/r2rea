@@ -210,7 +210,6 @@ or the connected MCP server's tool list for the current interface.
 ## Upstream provider references
 
 - [Headerless raw-binary analysis with Ghidra](providers/raw-binary.md)
-- [JEB instrumentation and analysis](providers/jeb-analysis.md)
 - [GameCube DOL analysis through Ghidra](ghidra-dol.md)
 - [PowerPC ELF analysis through Ghidra](ghidra-ppc.md)
 - [Reverse-engineering tool integrations](reverse-engineering-tools.md)

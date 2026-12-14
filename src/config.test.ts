@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { launchAnalysisSetting } from "./config/analysisSettings.js";
-import { ConfigurationError } from "./domain/configurationErrors.js";
 import {
   inspectNativeAnalysisConfiguration,
   parseConfig,
 } from "./config/parseConfig.js";
-import {
-  parseEnvironmentValues,
-  parseJebMcpTimeoutMs,
-} from "./config/environment.js";
+import { parseEnvironmentValues } from "./config/environment.js";
 import { projectAnalysisError } from "./domain/analysisErrorProjection.js";
 
 it("still rejects a NUL in an unresolved expression", () => {
@@ -134,12 +130,8 @@ describe("runtime configuration", () => {
 });
 
 describe("native configuration diagnostics", () => {
-  it("reports invalid native launch seeds while ignoring the JEB-only timeout", () => {
+  it("reports invalid native launch seeds", () => {
     expect(inspectNativeAnalysisConfiguration({})).toEqual({ issues: [] });
-    expect(
-      inspectNativeAnalysisConfiguration({ REA_JEB_MCP_TIMEOUT_MS: "abc" }),
-    ).toEqual({ issues: [] });
-    expect(parseConfig({ REA_JEB_MCP_TIMEOUT_MS: "abc" }).ok).toBe(true);
     const rejected = inspectNativeAnalysisConfiguration({
       REA_ANALYSIS_PROVIDER: "Radare2",
       REA_REGEX_MATCHING_DEADLINE_MS: "abc",
@@ -268,38 +260,4 @@ describe("configuration failure diagnostics", () => {
         },
       });
   });
-});
-
-describe("JEB MCP timeout configuration", () => {
-  it("stays optional and validates the caller-selected environment value", () => {
-    expect(parseJebMcpTimeoutMs(undefined)).toEqual({
-      ok: true,
-      value: undefined,
-    });
-    expect(parseJebMcpTimeoutMs("900000")).toEqual({
-      ok: true,
-      value: 900_000,
-    });
-    expect(
-      parseEnvironmentValues({ REA_JEB_MCP_TIMEOUT_MS: "900000" }).ok,
-    ).toBe(true);
-  });
-
-  it.each(["", "0", "-1", "1.5", "1e3", "invalid", "2147483648"])(
-    "rejects malformed timeout %j with its setting",
-    (value) => {
-      const result = parseJebMcpTimeoutMs(value);
-      if (result.ok) throw new Error("Expected invalid JEB MCP timeout");
-      expect(projectAnalysisError(result.error)).toMatchObject({
-        details: {
-          settings: [
-            {
-              setting: "REA_JEB_MCP_TIMEOUT_MS",
-              constraint: expect.any(String),
-            },
-          ],
-        },
-      });
-    },
-  );
 });

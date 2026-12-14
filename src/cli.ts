@@ -54,7 +54,6 @@ import * as pcapModule from "./cli/pcapCommands.js";
 import * as flutterModule from "./cli/flutterCommands.js";
 import * as fridaModule from "./cli/fridaCommands.js";
 import * as apktoolModule from "./cli/apktoolCommands.js";
-import * as jebModule from "./cli/jebCommands.js";
 import * as adbModule from "./cli/adbCommands.js";
 import * as browserModule from "./cli/browserCommands.js";
 import * as webRuntimeModule from "./cli/webRuntimeCommands.js";
@@ -125,7 +124,6 @@ const CLI_COMMAND_MODULES: CliCommandModules = {
   flutter: flutterModule,
   frida: fridaModule,
   apktool: apktoolModule,
-  jeb: jebModule,
   adb: adbModule,
   browser: browserModule,
   webRuntime: webRuntimeModule,

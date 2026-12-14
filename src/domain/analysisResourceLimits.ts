@@ -219,9 +219,6 @@ export const DEFAULT_DEBUGGER_COMMAND_DEADLINE_MS = 120_000;
 /** Smallest command deadline. Zero is not a deadline; the maximum is MAX_NODE_TIMER_DELAY_MS. */
 export const MINIMUM_DEBUGGER_COMMAND_DEADLINE_MS = 1;
 
-/** MCP client SDK default request timeout. JEB uses it when the setting is unset. */
-export const DEFAULT_JEB_MCP_TIMEOUT_MS = 60_000;
-
 /**
  * Packet-capture `tshark -T json` expansion budget: the conservative estimate
  * of the object graph `JSON.parse` would build, checked before parsing. The

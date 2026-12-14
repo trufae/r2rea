@@ -122,11 +122,7 @@ export const documentationSections = [
         "guides/native/",
       ),
       guideAtRoute("UniFFI libraries", "/uniffi-libraries", "guides/native/"),
-      guideAtRoute(
-        "Saved ELF cores",
-        "/recorded-crashes",
-        "guides/native/",
-      ),
+      guideAtRoute("Saved ELF cores", "/recorded-crashes", "guides/native/"),
       guideAtRoute(
         "Windows Shell Link shortcuts",
         "/windows-shortcut",
@@ -557,11 +553,6 @@ export const documentationSections = [
       guideAtRoute(
         "Headerless raw-binary analysis with Ghidra",
         "/raw-binary",
-        "providers/",
-      ),
-      guideAtRoute(
-        "JEB instrumentation and analysis",
-        "/jeb-analysis",
         "providers/",
       ),
       guideAtRoute("GameCube DOL analysis through Ghidra", "/ghidra-dol"),

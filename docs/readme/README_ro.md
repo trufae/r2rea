@@ -243,7 +243,7 @@ propriile licențe și mențiuni privind drepturile de autor; consultă
 dependențelor, textele licențelor păstrate și condițiile aplicabile uneltelor externe.
 
 **Trebuie să obții legal uneltele comerciale și să ai dreptul să le folosești**,
-inclusiv decompilatoarele IDA Pro / Hex-Rays, Hopper și JEB, în condițiile
+inclusiv decompilatoarele IDA Pro / Hex-Rays, Hopper, în condițiile
 licențelor aplicabile. REA nu îți acordă nicio licență, cheie sau drept de activare
 pentru aceste unelte. Versiunile de evaluare și demonstrative rămân supuse
 condițiilor furnizorilor, inclusiv restricțiilor privind utilizatorii,

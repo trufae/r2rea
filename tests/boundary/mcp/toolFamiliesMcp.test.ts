@@ -133,7 +133,6 @@ it.each([
       androidAnalysisAvailability: probe("android"),
       adbAnalysisAvailability: probe("adb"),
       apktoolAnalysisAvailability: probe("apktool"),
-      jebAnalysisAvailability: probe("jeb"),
       evmLimiterAvailability: probe("evm"),
     });
     await withClient(server, async (client) => {

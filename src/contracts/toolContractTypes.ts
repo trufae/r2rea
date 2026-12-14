@@ -21,7 +21,6 @@ export const TOOL_KINDS = [
   "android-provider",
   "apktool-provider",
   "flutter-provider",
-  "jeb-provider",
   "adb-provider",
   "firmware-provider",
   "browser-provider",

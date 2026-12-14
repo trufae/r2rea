@@ -54,11 +54,6 @@ it.each([
     deadline: 205_000,
   },
   {
-    platform: "win32",
-    env: { rea_jeb_mcp_timeout_ms: "800000" },
-    deadline: 920_000,
-  },
-  {
     platform: "linux",
     env: {
       rea_analysis_provider: "hopper",
@@ -567,51 +562,11 @@ it.each(["linux", "win32"] as const)(
   },
 );
 
-it("retains an unresolved JEB endpoint expression until a selected literal replaces it", async () => {
-  const parsed = expectResultValue(
-    parseClientConfiguration(
-      `- insert:
-    - id: r2rea-mcp
-      name: "@deepseek-ai/dsh-mcp-client"
-      config:
-        env:
-          REA_JEB_MCP_URL: !!js caller.endpoint
-`,
-      "dsh",
-    ),
-  );
-  const unresolved = await clientRegistrationEnvironmentDetailsWithBudget(
-    parsed,
-    undefined,
-    {},
-    "effective",
-    undefined,
-    HOST_PLATFORM.platform,
-  );
-  if (!unresolved.ok) throw unresolved.error;
-  expect(unresolved.value.unresolvedSettings).toEqual(
-    new Set(["REA_JEB_MCP_URL"]),
-  );
-  const endpoint = "http://127.0.0.1:8426/mcp/";
-  const selected = clientRegistrationEnvironmentDetails(
-    parsed,
-    undefined,
-    HOST_PLATFORM.platform,
-    {
-      REA_JEB_MCP_URL: endpoint,
-    },
-  );
-  if (!selected.ok) throw selected.error;
-  expect(selected.value.values.REA_JEB_MCP_URL).toBe(endpoint);
-  expect(selected.value.unresolvedSettings.size).toBe(0);
-});
-
 it.each(
   [
     "REA_ANALYSIS_PROVIDER",
     "REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS",
     "REA_GHIDRA_STARTUP_TIMEOUT_MS",
-    "REA_JEB_MCP_TIMEOUT_MS",
   ].flatMap((setting) =>
     (["linux", "win32"] as const).map((platform) => ({ setting, platform })),
   ),
@@ -696,7 +651,6 @@ it.each(
           ...defaults,
           ghidraStartupTimeoutMs: 17_000,
         },
-        REA_JEB_MCP_TIMEOUT_MS: { ...defaults, jebMcpTimeoutMs: 17_000 },
       }[setting],
     );
   },
@@ -788,43 +742,6 @@ it("does not resolve a provider budget from an expression omitted from literal v
     value: { timeoutInputs: { providerRequestTimeoutMs: 17 } },
   });
   expect(observations).toEqual(["ida", "/selected/ida.json/"]);
-});
-
-it("does not hide an invalid JEB endpoint in an untouched configuration layer", async () => {
-  const root = await createTestTempDirectory("rea-jeb-layer-validation-");
-  const lower = join(root, "lower.json");
-  const configPath = join(root, "opencode.json");
-  const bad = JSON.stringify({
-    mcp: {
-      r2rea: clientRegistrationEntry("opencode", staleOwnedCommand, {
-        REA_JEB_MCP_URL: "https://example.com/mcp",
-      }),
-    },
-  });
-  await writeFile(lower, bad);
-  await writeFile(configPath, "{}\n");
-  const client = {
-    name: "opencode",
-    registrationProfile: supportedClientRegistrationProfile("opencode"),
-    format: "opencode",
-    configPath,
-    configPaths: [lower, configPath],
-  } as const;
-  const selected = { REA_JEB_MCP_URL: "http://127.0.0.1:8426/mcp" };
-  expect(
-    await inspectClientConfiguration(client, selected, staleOwnedCommand),
-  ).toMatchObject({
-    status: "invalid",
-    remediation: expect.stringContaining(lower),
-  });
-  expect(
-    await configureClientConfiguration(client, selected, staleOwnedCommand),
-  ).toEqual({
-    status: "failed",
-    reason: "readback",
-  });
-  expect(await readFile(lower, "utf8")).toBe(bad);
-  expect(await readFile(configPath, "utf8")).toBe("{}\n");
 });
 
 it("retains legacy OpenCode environment when migrating into a native server table", async () => {

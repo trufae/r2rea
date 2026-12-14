@@ -797,7 +797,6 @@ export const MANUAL_VERIFIERS = [
   "scripts/verify-real-electron.mjs",
   "scripts/verify-*-client.mjs",
   "scripts/verify-native-agent-client.mjs",
-  "scripts/verify-jeb.mjs",
   "scripts/verify-apktool.mjs",
   "scripts/verify-adb.mjs",
   "scripts/verify-agent-experience.mjs",

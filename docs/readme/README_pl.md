@@ -249,7 +249,7 @@ znajdziesz wykaz zależności, zachowane teksty licencji i warunki narzędzi
 zewnętrznych.
 
 **Musisz legalnie uzyskać narzędzia komercyjne i mieć prawo do ich używania**,
-w tym dekompilatorów IDA Pro / Hex-Rays, Hoppera i JEB, zgodnie z mającymi
+w tym dekompilatorów IDA Pro / Hex-Rays, Hoppera, zgodnie z mającymi
 zastosowanie licencjami. REA nie udziela żadnej licencji na narzędzia, klucza
 ani uprawnienia do aktywacji. Wersje próbne i demonstracyjne podlegają
 warunkom dostawców, w tym ograniczeniom dotyczącym użytkowników, funkcji,

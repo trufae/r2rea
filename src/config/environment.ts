@@ -26,7 +26,6 @@ import { mcpToolsListPageBytesSchema } from "./mcpToolsListPageBudget.js";
 import { mcpToolFamiliesSchema } from "./mcpToolFamilies.js";
 import { parseStringArray } from "./parsers.js";
 import { processStartConfigurationSchema } from "./processStart.js";
-import { parseJebMcpEndpoint } from "./jebMcpEndpoint.js";
 
 const environmentSchema = z.object({
   REA_ANALYSIS_PROVIDER: analysisProviderSelectorSchema.default("auto"),
@@ -41,20 +40,6 @@ const environmentSchema = z.object({
   REA_MCP_TOOL_FAMILIES: mcpToolFamiliesSchema.optional(),
   REA_MCP_OUTPUT_SCHEMA_PROFILE: mcpOutputSchemaProfileSchema.optional(),
   REA_MCP_TOOL_CATALOG_PROFILE: mcpToolCatalogProfileSchema.optional(),
-  REA_JEB_MCP_URL: z
-    .string()
-    .superRefine((value, context) => {
-      const parsed = parseJebMcpEndpoint(value);
-      if (!parsed.ok)
-        context.addIssue({
-          code: "custom",
-          message:
-            typeof parsed.error.cause === "string"
-              ? parsed.error.cause
-              : parsed.error.message,
-        });
-    })
-    .optional(),
   JAVA_HOME: z
     .string()
     .min(1)
@@ -91,27 +76,6 @@ const configurationSettingFromIssue = (issue: {
       ? { pending_restart: pendingRestart }
       : {}),
   };
-};
-
-/** Parse the JEB-only timeout at its isolated provider-composition boundary. */
-export const parseJebMcpTimeoutMs = (
-  value: string | undefined,
-): Result<number | undefined, ConfigurationError> => {
-  if (value === undefined) return ok(undefined);
-  const parsed = providerStartupTimeoutSchema.safeParse(value);
-  if (parsed.success) return ok(parsed.data);
-  return err(
-    new ConfigurationError("Invalid REA environment configuration", {
-      cause: parsed.error,
-      settings: [
-        {
-          setting: "REA_JEB_MCP_TIMEOUT_MS",
-          constraint:
-            parsed.error.issues[0]?.message ?? "must be a valid timeout",
-        },
-      ],
-    }),
-  );
 };
 
 export type Environment = Omit<

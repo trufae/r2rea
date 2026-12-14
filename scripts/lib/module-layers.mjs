@@ -70,7 +70,6 @@ export const UNIT_LAYERS = Object.freeze(
       "inspector",
       "javascript",
       "java",
-      "jeb",
       "model",
       "native",
       "nuget",
@@ -344,7 +343,6 @@ export const ENTRY_FILES = Object.freeze(
         "recovery/WakaruProviderIdentity.ts",
         "sourceMaps/SourceMapDecoder.ts",
       ],
-      jeb: ["JebMcpConnection.ts", "JebProvider.ts", "JebProviderIdentity.ts"],
       model: ["ModelArtifactProvider.ts", "ModelArtifactProviderIdentity.ts"],
       native: [
         "NativeMacOSProvider.ts",

@@ -83,7 +83,6 @@ import { GPU_CODE_OBJECTS_PROVIDER_IDENTITY } from "../gpu/GpuCodeObjectsProvide
 import { IL2CPP_METADATA_PROVIDER_IDENTITY } from "../il2cpp/Il2CppMetadataProviderIdentity.js";
 import { V8_INSPECTOR_PROVIDER_IDENTITY } from "../inspector/providerIdentity.js";
 import { WAKARU_PROVIDER_IDENTITY } from "../javascript/recovery/WakaruProviderIdentity.js";
-import { JEB_PROVIDER_IDENTITY } from "../jeb/JebProviderIdentity.js";
 import { MODEL_ARTIFACT_PROVIDER_IDENTITY } from "../model/ModelArtifactProviderIdentity.js";
 import { NATIVE_MACOS_PROVIDER_IDENTITY } from "../native/NativeMacosProviderIdentity.js";
 import { NATIVE_UI_PROVIDER_IDENTITY } from "../native/NativeUiProviderIdentity.js";
@@ -353,11 +352,6 @@ export const CAPABILITY_DECLARATIONS = {
     JAVASCRIPT_RUNTIME_RECONCILIATION_PROVIDER,
     "reconcile_javascript_runtime",
   ),
-  jeb: {
-    providers: [
-      providerBinding(JEB_PROVIDER_IDENTITY, { group: "JEB_TOOL_CONTRACTS" }),
-    ],
-  },
   kernelBuildConfig: singleOperation(
     KERNEL_BUILD_CONFIG_PROVIDER,
     "inspect_kernel_build_config",

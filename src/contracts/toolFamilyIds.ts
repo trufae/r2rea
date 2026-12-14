@@ -18,7 +18,6 @@ export const TOOL_FAMILY_IDS = [
   "flutter",
   "frida",
   "apktool",
-  "jeb",
   "adb",
   "browser",
   "electron",

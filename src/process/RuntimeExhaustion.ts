@@ -45,7 +45,7 @@ export const JVM_EXHAUSTION_DETAILS: readonly (readonly [
  * names it in recovery advice.
  */
 export interface ExternalJvm {
-  /** Possessive name of the program, such as "JEB's". */
+  /** Possessive name of the program, such as "radare2's". */
   readonly program: string;
   /** What the JVM does for REA, such as "engine" or "decoder". */
   readonly role: string;

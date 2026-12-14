@@ -2,7 +2,6 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { afterAll, expect, it } from "vitest";
-import { phaseGate } from "../../support/lifecycleHarness.js";
 
 import { toolContract } from "../../../src/contracts/toolContracts.js";
 import {
@@ -10,7 +9,6 @@ import {
   toolAvailabilityInventory,
 } from "../../../src/contracts/toolOutputSchemaPrimitives.js";
 import { createApplicationMcpHarness } from "../../fixtures/applicationMcpHarness.js";
-import { startJebMcpFixture } from "../../fixtures/jebMcp.js";
 import { createMcpSchemaValidation } from "../../fixtures/mcpSchemaValidation.js";
 import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
@@ -43,41 +41,6 @@ const discoverTools = async (environment: NodeJS.ProcessEnv) => {
     await close();
   }
 };
-
-it("names the JEB discovery deadline setting instead of repeating the expired deadline", async () => {
-  const toolListing = phaseGate();
-  const fixture = await startJebMcpFixture(
-    () => null,
-    async () => {
-      await toolListing.hold();
-      return { tools: [] };
-    },
-  );
-  try {
-    const tools = await discoverTools({
-      REA_JEB_MCP_URL: fixture.endpoint,
-      REA_JEB_MCP_TIMEOUT_MS: "100",
-    });
-    const entry = tools.get("inspect_jeb_client");
-    expect(entry).toMatchObject({
-      available: false,
-      reason: "provider_unavailable",
-    });
-    expect(entry?.remediation).toMatch(
-      /jeb\.mcp_timeout_ms.*update_analysis_settings.*REA_JEB_MCP_TIMEOUT_MS/iu,
-    );
-    expect(entry?.remediation).toMatch(
-      /catalog discovery.*tools\/call.*cleanup.*headroom/iu,
-    );
-    expect(entry?.remediation).toMatch(
-      /confirm outstanding work and cleanup before retrying/iu,
-    );
-    expect(entry?.remediation).not.toContain("deadlineExpired");
-  } finally {
-    toolListing.release();
-    await fixture.close();
-  }
-});
 
 it.skipIf(process.platform === "win32").each([
   {

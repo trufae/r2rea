@@ -240,7 +240,7 @@ phần phụ thuộc, các văn bản giấy phép được giữ nguyên và đ
 bên ngoài.
 
 **Bạn phải có được hợp pháp và được phép sử dụng các công cụ thương mại**, bao
-gồm IDA Pro / trình dịch ngược Hex-Rays, Hopper và JEB, theo giấy phép áp dụng
+gồm IDA Pro / trình dịch ngược Hex-Rays, Hopper, theo giấy phép áp dụng
 của chúng. REA không cấp giấy phép, khóa hay quyền kích hoạt cho bất kỳ công cụ
 nào. Bản dùng thử và bản demo vẫn tuân theo điều khoản của nhà cung cấp, bao gồm
 các giới hạn về người dùng, tính năng, tự động hóa và chia sẻ kết quả. Không

@@ -29,7 +29,6 @@ const OWNERS = [
   "evm",
   "firmware",
   "flutter",
-  "jeb",
   "pcap",
   "sqlite",
   "wasm",
@@ -98,6 +97,7 @@ const BRIDGE_OWNERS = [
   },
   {
     patterns: ["bridge/nativeaot/*.java"],
+    explicitTests: ["tests/evaluation/package/nativeAotDiagnostics.test.ts"],
     ownerGlobs: ["tests/**/nativeAot*.test.ts"],
   },
 ];

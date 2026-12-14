@@ -122,25 +122,6 @@ it("runs the inventory owner, not the complete suite, when a change only removes
   );
 });
 
-it("selects a leaf adapter's tests by its name and directory across test projects", () => {
-  const sources = {
-    "src/jeb/JebMcpDeadline.ts": "",
-    "tests/boundary/providers/jebMcpTimeout.test.ts": "",
-    "tests/boundary/mcp/jebMcp.test.ts": "",
-    "tests/acceptance/providers/jebConfigurationIsolation.test.ts": "",
-    "tests/boundary/providers/adb/adbBugreport.test.ts": "",
-    "tests/boundary/providers/ghidraJava.test.ts": "",
-  };
-  expect(selectedFiles(plan(["src/jeb/JebMcpDeadline.ts"], sources))).toEqual([
-    "tests/acceptance/providers/jebConfigurationIsolation.test.ts",
-    "tests/boundary/mcp/jebMcp.test.ts",
-    "tests/boundary/providers/jebMcpTimeout.test.ts",
-  ]);
-  expect(selectedFiles(plan(["src/adb/AdbProvider.ts"], sources))).toEqual([
-    "tests/boundary/providers/adb/adbBugreport.test.ts",
-  ]);
-});
-
 it("selects tests that start the built runtime beside a changed presentation owner", () => {
   const sources = {
     "src/server/Core.ts": "",
@@ -277,13 +258,6 @@ it("selects adapter and packaging tests for every owned bridge group and fails c
     "tests/conformance/package/packedTarListing.test.ts",
   ];
   const sources: Record<string, string> = {
-    "src/ghidra/GhidraRawProfileDigest.test.ts": "",
-    "tests/boundary/providers/ghidra/ghidraLauncher.test.ts": "",
-    "tests/boundary/filesystem/ghidraBridgeSources.test.ts": "",
-    "tests/boundary/providers/hopper/hopperBridgeFacade.test.ts": "",
-    "tests/boundary/providers/hopper/hopperBookmarks.test.ts": "",
-    "src/ida/IdaHexRaysProtocol.test.ts": "",
-    "tests/boundary/providers/ida/idaQuery.test.ts": "",
     "src/android/AndroidMetadata.test.ts": "",
     "tests/boundary/android/jadxBridge.test.ts": "",
     "src/desktop/BuildComputerController.test.ts": "",
@@ -298,38 +272,6 @@ it("selects adapter and packaging tests for every owned bridge group and fails c
     "tests/boundary/providers/adb/adbBugreport.test.ts": "",
   };
   const cases: ReadonlyArray<readonly [string, readonly string[]]> = [
-    [
-      "bridge/ghidra/ReaGhidraBridge.java",
-      [
-        ...packagedTests,
-        "src/ghidra/GhidraRawProfileDigest.test.ts",
-        "tests/boundary/filesystem/ghidraBridgeSources.test.ts",
-        "tests/boundary/providers/ghidra/ghidraLauncher.test.ts",
-      ],
-    ],
-    [
-      "bridge/hopper_bridge.py",
-      [
-        ...packagedTests,
-        "tests/boundary/providers/hopper/hopperBookmarks.test.ts",
-        "tests/boundary/providers/hopper/hopperBridgeFacade.test.ts",
-      ],
-    ],
-    [
-      "bridge/test_hopper_bridge.py",
-      [
-        "tests/boundary/providers/hopper/hopperBookmarks.test.ts",
-        "tests/boundary/providers/hopper/hopperBridgeFacade.test.ts",
-      ],
-    ],
-    [
-      "bridge/ida/hexrays_queries.py",
-      [
-        ...packagedTests,
-        "src/ida/IdaHexRaysProtocol.test.ts",
-        "tests/boundary/providers/ida/idaQuery.test.ts",
-      ],
-    ],
     [
       "bridge/android/ReaJadxBridge.java",
       [
@@ -367,11 +309,7 @@ it("selects adapter and packaging tests for every owned bridge group and fails c
     ],
     [
       "bridge/nativeaot/NativeAotDirectory.java",
-      [
-        "tests/boundary/filesystem/ghidraBridgeSources.test.ts",
-        "tests/boundary/providers/ghidra/ghidraLauncher.test.ts",
-        "tests/evaluation/package/nativeAotDiagnostics.test.ts",
-      ],
+      ["tests/evaluation/package/nativeAotDiagnostics.test.ts"],
     ],
   ];
   for (const [bridgeFile, expected] of cases)
@@ -386,10 +324,10 @@ it("selects adapter and packaging tests for every owned bridge group and fails c
   // Missing a declared packaging owner fails closed to the full suite.
   expectFullPlan(
     plan(
-      ["bridge/ghidra/ReaGhidraBridge.java"],
+      ["bridge/android/ReaJadxBridge.java"],
       omit("tests/boundary/process/packedBridgeVerification.test.ts"),
     ),
-    "Missing test owner tests/boundary/process/packedBridgeVerification.test.ts for bridge/ghidra/ReaGhidraBridge.java",
+    "Missing test owner tests/boundary/process/packedBridgeVerification.test.ts for bridge/android/ReaJadxBridge.java",
   );
   // Missing a declared non-packaging owner also fails closed to the full suite.
   expectFullPlan(
@@ -401,8 +339,8 @@ it("selects adapter and packaging tests for every owned bridge group and fails c
   );
   // Unowned or non-code bridge inputs remain untraced and fail closed.
   expectFullPlan(
-    plan(["bridge/ghidra/notes.txt"], sources),
-    "Input is not traced to tests: bridge/ghidra/notes.txt",
+    plan(["bridge/android/notes.txt"], sources),
+    "Input is not traced to tests: bridge/android/notes.txt",
   );
   expectFullPlan(
     plan(["bridge/unknown/helper.py"], sources),

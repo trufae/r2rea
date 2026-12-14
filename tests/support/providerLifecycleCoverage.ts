@@ -443,46 +443,6 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
       ),
     },
   },
-  jeb: {
-    ownership: "connection",
-    stages: {
-      launch: ATTACH_ONLY,
-      handshake: covered(
-        test(
-          "tests/boundary/providers/jebMcpCatalog.test.ts",
-          "uses the selected discovery budget across handshake and catalog pages",
-        ),
-        test(
-          "tests/boundary/providers/jebMcpConnection.test.ts",
-          "reconnects after a catalog refresh loses its session without replaying the refresh",
-        ),
-      ),
-      operation: covered(
-        test(
-          "tests/boundary/providers/jebMcpReplies.test.ts",
-          "retains own structured fields through the JEB SDK transport",
-        ),
-      ),
-      cancel: covered(
-        test(
-          "src/jeb/JebProvider.test.ts",
-          "forwards in-flight cancellation to the MCP call",
-        ),
-      ),
-      cleanup: covered(
-        test(
-          "tests/boundary/providers/jebMcpConnection.test.ts",
-          "retains failed cleanup ownership and does not reuse the invalid session before cleanup succeeds",
-        ),
-      ),
-      retry: covered(
-        test(
-          "tests/boundary/providers/jebMcpConnection.test.ts",
-          "retains the typed timeout when disposal fails and retries owned cleanup before reconnecting",
-        ),
-      ),
-    },
-  },
   "mitmproxy-native-tnetstring": historicalCapture(
     covered(
       test(
