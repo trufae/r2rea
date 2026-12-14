@@ -83,13 +83,11 @@ import { digestCanonicalValue } from "../canonicalDigest.js";
 import { prefixedDigestSchema } from "../digests.js";
 import { err, ok, type Result } from "../result.js";
 import type { AnalysisError } from "../analysisErrorBase.js";
-import { safeParseOwnedBinaryLayout } from "../native/binaryLayout.js";
 import { functionDossierSchema } from "../native/functionDossier.js";
 import {
   parseOwnedJavaScriptApplicationAnalysisSteps,
   type JavaScriptApplicationAnalysisResult,
 } from "../javascript/javascriptApplicationAnalysis.js";
-import { projectBinaryLayoutView } from "./binaryLayoutView.js";
 import { projectJavaScriptApplicationView } from "./javascriptApplicationView.js";
 import {
   createApiSurfaceAccumulator,
@@ -212,10 +210,6 @@ const retainedViewProjectors: {
   readonly [Operation in RetainedViewOperationName]: RetainedViewProjector;
 } = {
   inspect_byte_entropy: parsed(byteEntropySchema, projectByteEntropyView),
-  inspect_binary_layout: parsed(
-    { safeParse: safeParseOwnedBinaryLayout },
-    projectBinaryLayoutView,
-  ),
   analyze_javascript_application: parsed(
     { safeParse: safeParseJavaScriptParent },
     projectJavaScriptApplicationView,

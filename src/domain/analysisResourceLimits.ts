@@ -255,10 +255,6 @@ export const MAXIMUM_BRIDGE_MAX_REPLY_BYTES = NODE_MAX_STRING_LENGTH;
 /** MCP client SDK default request timeout. JEB uses it when the setting is unset. */
 export const DEFAULT_JEB_MCP_TIMEOUT_MS = 60_000;
 
-/** Pwntools artifact admission when producer_limits.input_bytes is omitted. */
-export const DEFAULT_PWNTOOLS_MAX_INPUT_BYTES = 32 * 1024 * 1024;
-export const MAXIMUM_PWNTOOLS_MAX_INPUT_BYTES = 1024 * 1024 * 1024;
-
 /**
  * Packet-capture `tshark -T json` expansion budget: the conservative estimate
  * of the object graph `JSON.parse` would build, checked before parsing. The

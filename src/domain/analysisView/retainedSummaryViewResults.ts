@@ -22,7 +22,6 @@ import { artifactFamilyClusteringSummaryViewResultSchema } from "./summarySchema
 import { artifactInventorySummaryViewResultSchema } from "./summarySchemas/artifactInventorySummarySchema.js";
 import { bamlDocumentSummaryViewResultSchema } from "./summarySchemas/bamlDocumentSummarySchema.js";
 import { batchDecompileSummaryViewResultSchema } from "./summarySchemas/batchDecompileSummarySchema.js";
-import { binaryLayoutSummaryViewResultSchema } from "./summarySchemas/binaryLayoutSummarySchema.js";
 import { browserScenarioSummaryViewResultSchema } from "./summarySchemas/browserScenarioSummarySchema.js";
 import { byteEntropySummaryViewResultSchema } from "./summarySchemas/byteEntropySummarySchema.js";
 import { dartAotSummaryViewResultSchema } from "./summarySchemas/dartAotSummarySchema.js";
@@ -133,7 +132,6 @@ const retainedSummaryViewResultSchemas = {
   frida_session_status: fridaSessionStatusSummaryViewResultSchema,
   inspect_go_binary: goBinarySummaryViewResultSchema,
   inspect_rust_binary: rustBinarySummaryViewResultSchema,
-  inspect_binary_layout: binaryLayoutSummaryViewResultSchema,
   inspect_desktop_application: desktopApplicationSummaryViewResultSchema,
   analyze_javascript_application: javascriptApplicationSummaryViewResultSchema,
   inspect_artifact: artifactInventorySummaryViewResultSchema,

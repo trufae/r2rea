@@ -26,7 +26,7 @@ import type { JsonValue } from "../../../src/domain/jsonValue.js";
 import { err, ok } from "../../../src/domain/result.js";
 import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
-import { connectBudgetedLayout } from "./budgetedLayout.js";
+import { connectBudgetedEntropy } from "./budgetedEntropy.js";
 
 type Delivery = {
   readonly kind: string;
@@ -94,12 +94,12 @@ const pageText = (evidence: Evidence) => {
 
 it("delivers an over-budget partial observation as its summary with a cursor on MCP, never budgeting the failure facts", async () => {
   let partial: Evidence | undefined;
-  const { client, target } = await connectBudgetedLayout(
+  const { client, target } = await connectBudgetedEntropy(
     "partial-observation-budget",
-    (layout) =>
+    (evidence) =>
       partial === undefined
-        ? ok(layout)
-        : err(stoppedWith(partial, "inspect_binary_layout")),
+        ? ok(evidence)
+        : err(stoppedWith(partial, "inspect_byte_entropy")),
   );
   const setBudget = async (value: number) => {
     const updated = await client.callTool({
@@ -112,19 +112,19 @@ it("delivers an over-budget partial observation as its summary with a cursor on 
     });
     expect(updated.isError).not.toBe(true);
   };
-  await setBudget(MINIMUM_AGENT_RESULT_BUDGET_BYTES);
+  // Leave room for the entropy summary alongside the failure details.
+  const budget = 2 * MINIMUM_AGENT_RESULT_BUDGET_BYTES;
+  await setBudget(budget);
   const complete = await client.callTool({
-    name: "inspect_binary_layout",
+    name: "inspect_byte_entropy",
     arguments: { ...target, detail: "complete" },
   });
   partial = parseEvidence(complete.structuredContent);
   const completeText = JSON.stringify(complete.structuredContent);
-  expect(Buffer.byteLength(completeText)).toBeGreaterThan(
-    MINIMUM_AGENT_RESULT_BUDGET_BYTES,
-  );
+  expect(Buffer.byteLength(completeText)).toBeGreaterThan(budget);
 
   const budgetedResult = await client.callTool({
-    name: "inspect_binary_layout",
+    name: "inspect_byte_entropy",
     arguments: target,
   });
   const budgeted = parseMcpToolError(budgetedResult)
@@ -138,7 +138,7 @@ it("delivers an over-budget partial observation as its summary with a cursor on 
   const delivery = budgeted.details[PARTIAL_OBSERVATION_DELIVERY] as Delivery;
   expect(delivery).toMatchObject({
     kind: "agent-budget-summary",
-    budget_bytes: MINIMUM_AGENT_RESULT_BUDGET_BYTES,
+    budget_bytes: budget,
     complete_bytes: Buffer.byteLength(completeText),
     evidence_id: partial.evidence_id,
     retained: "session",
@@ -175,13 +175,13 @@ it("delivers an over-budget partial observation as its summary with a cursor on 
   // was: the session's retained reference.
   const explicit = parseMcpToolError(
     await client.callTool({
-      name: "inspect_binary_layout",
+      name: "inspect_byte_entropy",
       arguments: { ...target, detail: "complete" },
     }),
   ).error as unknown as Failure;
   await setBudget(MAXIMUM_AGENT_RESULT_BUDGET_BYTES);
   const fitting = parseMcpToolError(
-    await client.callTool({ name: "inspect_binary_layout", arguments: target }),
+    await client.callTool({ name: "inspect_byte_entropy", arguments: target }),
   ).error as unknown as Failure;
   for (const unchanged of [explicit, fitting])
     expect(unchanged.details).toMatchObject({
@@ -202,10 +202,10 @@ it("delivers an over-budget partial observation as its summary with a cursor on 
     retry_class: "same_call",
     // Guidance is delivered as its owning projection words it.
     remediation: projectAnalysisError(
-      stoppedWith(undefined, "inspect_binary_layout"),
+      stoppedWith(undefined, "inspect_byte_entropy"),
     ).remediation,
     details: {
-      operation: "inspect_binary_layout",
+      operation: "inspect_byte_entropy",
       resource: "capacity",
       reason: "The fixture stopped after completing its observation.",
       reported_limits: { fixture_rows: 1 },

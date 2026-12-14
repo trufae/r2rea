@@ -875,7 +875,7 @@ it("refuses a CycloneDX view of a parent that is neither Go nor Rust", () => {
     unknownTarget("not-observed"),
     { id: "layout", name: "Layout", version: "1" },
     {
-      operation: "inspect_binary_layout",
+      operation: "inspect_with_radare2",
       parameters: {},
       result: { artifact: { path: "/artifacts/other" } },
       confidence: "observed",
@@ -1233,7 +1233,7 @@ it("names the parent input path when CycloneDX has no artifact path", () => {
     unknownTarget("not-observed"),
     { id: "layout", name: "Layout", version: "1" },
     {
-      operation: "inspect_binary_layout",
+      operation: "inspect_with_radare2",
       parameters: {},
       result: { input_path: "/artifacts/layout-input" },
       confidence: "observed",

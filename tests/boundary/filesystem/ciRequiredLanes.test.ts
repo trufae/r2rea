@@ -1,11 +1,10 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { minVersion, subset } from "semver";
 import { parse } from "yaml";
 import { z } from "zod";
-import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import {
   executeWorkflowFixture,
   scopeFlags,
@@ -29,210 +28,6 @@ const workflow = async (filename = "ci.yml") =>
       ),
     })
     .parse(parse(await readRepoFile(`../../../.github/workflows/${filename}`)));
-
-it("opts only the Noble binary-layout toolchain into the Ubuntu Azure archive fallback", async () => {
-  const archive = "./.github/actions/ubuntu-archive";
-  const input = "noble-azure-fallback";
-  const steps = z.array(
-    z.object({
-      uses: z.string().optional(),
-      with: z.record(z.string(), z.unknown()).optional(),
-    }),
-  );
-  const action = async (name: string) =>
-    parse(await readRepoFile(`../../../.github/actions/${name}/action.yml`));
-  const archiveSteps = z
-    .object({
-      runs: z.object({ steps: z.array(z.object({ run: z.string() })) }),
-    })
-    .parse(await action("ubuntu-archive")).runs.steps;
-  expect(archiveSteps.map(({ run }) => run).join("\n")).toContain(
-    "apt-get -o Acquire::Retries=2 -o Acquire::Languages=none --error-on=any update",
-  );
-  const layout = (await workflow("real-binary-layout.yml")).jobs[
-    "real-binary-layout"
-  ];
-  expect(layout?.["runs-on"]).toBe("ubuntu-24.04");
-  const jobMinutes = z
-    .number()
-    .int()
-    .positive()
-    .parse(layout?.["timeout-minutes"]);
-  const toolchain = steps
-    .parse(layout?.steps)
-    .find((step) => step.uses === "./.github/actions/host-apt-packages");
-  expect(toolchain?.with).toMatchObject({ "install-recommends": "false" });
-  // Three attempts, each with its kill grace, plus 15 s of backoff must leave
-  // the job five minutes to build and verify the fixtures.
-  const attemptSeconds = Number(toolchain?.with?.["download-timeout-seconds"]);
-  expect(attemptSeconds).toBeGreaterThan(0);
-  expect(3 * (attemptSeconds + 5) + 15).toBeLessThanOrEqual(
-    jobMinutes * 60 - 300,
-  );
-  expect(
-    steps.parse(layout?.steps).filter((step) => step.uses === archive),
-  ).toEqual([{ uses: archive, with: { [input]: "true" } }]);
-  expect(
-    z
-      .object({ runs: z.object({ steps }) })
-      .parse(await action("windows-cross-compiler"))
-      .runs.steps.filter((step) => step.uses === archive),
-  ).toEqual([{ uses: archive }]);
-  expect(
-    steps
-      .parse((await workflow("real-signal-recording.yml")).jobs.sigrok?.steps)
-      .filter((step) => step.uses === archive),
-  ).toEqual([{ uses: archive }]);
-  expect(
-    z
-      .object({
-        inputs: z.record(z.string(), z.object({ default: z.string() })),
-      })
-      .parse(await action("ubuntu-archive")).inputs[input]?.default,
-  ).toBe("false");
-});
-
-const recordedCrashRefresh = "refresh --kill-after=5s 150s";
-const recordedCrashNobleRefresh = "refresh --kill-after=5s 75s";
-const recordedCrashDownload = "download --kill-after=5s 180s";
-
-it.skipIf(process.platform === "win32").each([
-  [
-    "ok",
-    "debian",
-    0,
-    [recordedCrashRefresh, recordedCrashDownload, "install untimed"],
-  ],
-  ["refresh", "debian", 100, [recordedCrashRefresh]],
-  ["download", "debian", 124, [recordedCrashRefresh, recordedCrashDownload]],
-  [
-    "noble-fallback",
-    "noble",
-    0,
-    [
-      recordedCrashNobleRefresh,
-      recordedCrashNobleRefresh,
-      recordedCrashDownload,
-      "install untimed",
-    ],
-  ],
-  [
-    "noble-refresh-fail",
-    "noble",
-    124,
-    [recordedCrashNobleRefresh, recordedCrashNobleRefresh],
-  ],
-] as const)(
-  "recorded-crash APT runs the expected stages and deadlines for the %s outcome",
-  async (mode, distro, code, expected) => {
-    const root = await createTestTempDirectory("rea-recorded-crash-apt-");
-    const osRelease = join(root, "os-release");
-    const aptRoot = join(root, "apt");
-    const sourcesDir = join(aptRoot, "sources.list.d");
-    const ubuntuSources = join(sourcesDir, "ubuntu.sources");
-    await mkdir(sourcesDir, { recursive: true });
-    await writeFile(
-      osRelease,
-      distro === "noble"
-        ? "ID=ubuntu\nVERSION_CODENAME=noble\n"
-        : "ID=debian\nVERSION_CODENAME=trixie\n",
-    );
-    await writeFile(
-      ubuntuSources,
-      [
-        "Types: deb",
-        "URIs: http://archive.ubuntu.com/ubuntu/",
-        "Suites: noble noble-updates",
-        "Components: main universe",
-        "",
-        "Types: deb",
-        "URIs: http://security.ubuntu.com/ubuntu/",
-        "Suites: noble-security",
-        "Components: main universe",
-        "",
-      ].join("\n"),
-    );
-    const steps = z
-      .array(z.object({ run: z.string().optional() }))
-      .parse(
-        (await workflow("real-recorded-crash.yml")).jobs["real-recorded-crash"]
-          ?.steps,
-      );
-    const provision = steps.find((step) =>
-      step.run?.includes("python3-venv gcc libc6-dev strace gdb"),
-    )?.run;
-    if (!provision) throw new Error("Missing recorded-crash APT step");
-    const mock = `
-      mode=$1
-      REA_OS_RELEASE=$2
-      REA_APT_SOURCES_ROOT=$3
-      refresh_calls=0
-      timeout() {
-        local args="$1 $2"
-        shift 2
-        apt_timeout="$args" "$@"
-      }
-      record_stage() { printf '%s %s\\n' "$1" "\${apt_timeout:-untimed}"; }
-      apt-get() {
-        case " $* " in
-          *" update "*)
-            refresh_calls=$((refresh_calls + 1))
-            record_stage refresh
-            [[ " $* " == *" Acquire::Languages=none "* ]] || return 98
-            [[ " $* " != *" -qq "* ]] || return 99
-            if [[ $mode == refresh && " $* " == *" --error-on=any "* ]]; then
-              return 100
-            fi
-            if [[ $mode == noble-fallback && $refresh_calls -eq 1 ]]; then
-              return 124
-            fi
-            if [[ $mode == noble-refresh-fail ]]; then
-              return 124
-            fi
-            ;;
-          *" --download-only "*)
-            record_stage download
-            if [[ $mode == download ]]; then return 124; fi
-            ;;
-          *" --no-download "*) record_stage install ;;
-          *) record_stage unexpected-install ;;
-        esac
-      }
-    `;
-    const outcome = await executeWorkflowFixture("bash", [
-      "-e",
-      "-c",
-      mock + provision,
-      "fixture",
-      mode,
-      osRelease,
-      aptRoot,
-    ])
-      .then(({ stdout }) => ({ code: 0, stdout }))
-      .catch((cause: unknown) =>
-        z.object({ code: z.number(), stdout: z.string() }).parse(cause),
-      );
-    expect(outcome.code).toBe(code);
-    const lines = outcome.stdout.trim().split("\n");
-    expect(lines.filter((line) => !line.startsWith("::error::"))).toEqual(
-      expected,
-    );
-    if (mode === "noble-fallback" || mode === "noble-refresh-fail") {
-      const rewritten = await readFile(ubuntuSources, "utf8");
-      expect(rewritten).toContain(
-        "URIs: http://azure.archive.ubuntu.com/ubuntu/",
-      );
-      expect(rewritten).not.toContain("http://archive.ubuntu.com/ubuntu/");
-      expect(rewritten).not.toContain("http://security.ubuntu.com/ubuntu/");
-    }
-    if (code !== 0)
-      expect(lines.at(-1)).toContain(
-        mode === "refresh" || mode === "noble-refresh-fail"
-          ? "index refresh failed"
-          : "package download failed",
-      );
-  },
-);
 
 it("uses bounded APT provisioning before verifying packet captures", async () => {
   const job = (await workflow("real-packet-capture.yml")).jobs.tshark;
@@ -643,11 +438,9 @@ it("binds provider build reuse to the current run while keeping standalone dispa
   });
   const consumers = [
     "browser",
-    "binary_layout",
     "evm",
     "apk_signature",
     "javascript_recovery",
-    "recorded_crash",
     "web_network",
     "web_runtime",
     "web_source_map",
@@ -1187,11 +980,9 @@ it("binds each canonical lane to its explicit fast and full workflow jobs", asyn
         "packet_capture",
         "signal_recording",
         "browser",
-        "binary_layout",
         "evm",
         "apk_signature",
         "javascript_recovery",
-        "recorded_crash",
         "web_network",
         "web_runtime",
         "web_source_map",

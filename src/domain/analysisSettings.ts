@@ -23,7 +23,6 @@ export interface AnalysisSettingValues {
   readonly "debugger.command_deadline_ms": number;
   readonly "hopper.caller_scan_budget_ms": number;
   readonly "jeb.mcp_timeout_ms": number;
-  readonly "pwntools.max_input_bytes": number;
   readonly "producer.output_bytes": number;
   readonly "windows.change_time_drift_ms": number;
   readonly "windows.change_time_settle_poll_ms": number;

@@ -48,7 +48,7 @@ import {
   serializeEvidenceBundle,
   isImmutableEvidenceBundle,
 } from "../../../src/domain/evidenceBundle.js";
-import { analysisViewLayoutEvidence } from "../../fixtures/analysisView.js";
+import { analysisViewNativeEvidence } from "../../fixtures/analysisView.js";
 import { publishCliAnalysisEvidence } from "../../../src/cli/analysisEvidenceDelivery.js";
 import { EMPTY_PROCESS_CAPTURE_EXAMPLE } from "../../../src/domain/process/processCaptureExample.js";
 import { PROCESS_PROVIDER } from "../../../src/domain/process/processEvidenceProvider.js";
@@ -307,7 +307,7 @@ it.each([undefined, "../selected-link/./artifact"])(
   async (callerInputPath) => {
     const root = await createTestTempDirectory("rea-delivery-input-path-");
     const path = join(root, "bundle.json");
-    const original = analysisViewLayoutEvidence();
+    const original = analysisViewNativeEvidence();
     const parent =
       callerInputPath === undefined
         ? original
@@ -482,7 +482,7 @@ it("preserves the failed-close owner when import is also cancelled", async () =>
 describe("evidence bundle export cancellation", () => {
   it("retains the completed parent and exact reason when delivery is cancelled before publication", async () => {
     const root = await createTestTempDirectory("rea-delivery-cancel-");
-    const parent = analysisViewLayoutEvidence();
+    const parent = analysisViewNativeEvidence();
     const controller = new AbortController();
     const reason = new Error("cancel before bundle publication");
     controller.abort(reason);
@@ -618,7 +618,7 @@ it.each([1, 2])(
   "reports only unresolved cancellation cleanup after %s failed close attempts",
   async (failedAttempts) => {
     const root = await createTestTempDirectory("rea-delivery-cleanup-retry-");
-    const parent = analysisViewLayoutEvidence();
+    const parent = analysisViewNativeEvidence();
     const controller = new AbortController();
     const reason = new Error("cancel before bundle publication");
     const cleanupCause = new Error("fixture staged-output close failure");
@@ -715,7 +715,7 @@ describe("evidence bundle publication", () => {
       "rea-delivery-published-cancel-",
     );
     const path = join(root, "bundle.json");
-    const parent = analysisViewLayoutEvidence();
+    const parent = analysisViewNativeEvidence();
     const controller = new AbortController();
     const reason = new Error("cancel after actual staged-output cleanup");
     const close = OwnedStagedOutput.prototype.close;

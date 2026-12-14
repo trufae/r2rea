@@ -2,7 +2,7 @@ import { targetFailureReaders } from "../registry.js";
 
 /**
  * Adapters whose worker or engine owns the format. The SQLite engine reads
- * every selected database here; the pwntools and EVM workers need external
+ * every selected database here; the EVM worker needs external
  * runtimes and are covered by their provider boundary tests.
  */
 export default targetFailureReaders([

@@ -20,9 +20,6 @@ export const DEFAULT_NATIVE_COMMAND_TIMEOUT_MS = 60_000;
 /** Omitted `native_ui_deadline_ms` for one UI observation or scenario. */
 export const DEFAULT_NATIVE_UI_DEADLINE_MS = 180_000;
 
-/** Omitted `pwntools_timeout_ms` for one owned pwntools command. */
-export const DEFAULT_PWNTOOLS_TIMEOUT_MS = 30_000;
-
 /**
  * One scenario wait step. The operation deadline is separate and adjustable;
  * this step cap stays fixed.
@@ -40,11 +37,6 @@ export const nativeCommandTimeoutField = deadlineField(
 /** Per-call native UI observation deadline. Omitted means 180000 ms. */
 export const nativeUiDeadlineField = deadlineField(
   `Deadline in milliseconds for this UI observation or scenario, including helper preparation and captures. Omitted means 180000. Integer from 1 to ${String(MAX_NODE_TIMER_DELAY_MS)}. Applies on the next call. Does not raise the fixed 67108864-byte scenario output allowance or the 180000 ms cap on one wait step. A partial observation may already be retained when this deadline expires.`,
-);
-
-/** Per-call pwntools command deadline. Omitted means 30000 ms. */
-export const pwntoolsTimeoutField = deadlineField(
-  `Deadline in milliseconds for each owned pwntools command in this call. Omitted means 30000, range 1..${String(MAX_NODE_TIMER_DELAY_MS)}; applies on the next call. Independent CPU, output, diagnostic, file and address-space allowances are selected in producer_limits. input_bytes overrides REA_PWNTOOLS_MAX_INPUT_BYTES; otherwise that launch default applies.`,
 );
 
 type NativeDeadlineRead =

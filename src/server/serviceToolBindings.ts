@@ -84,7 +84,6 @@ import {
   type ApplicationWorkflowToolOptions,
   type SessionDerivedToolOptions,
 } from "./sessionToolBindings.js";
-import type { BinaryLayoutService } from "../application/binaryDiagnostics/BinaryLayoutService.js";
 import { accessGuidedWorkflows } from "../application/GuidedWorkflowAccess.js";
 import type { PromptContract } from "../contracts/promptContracts.js";
 import { matchNativeFunctions } from "../application/native/NativeFunctionMatchingService.js";
@@ -763,33 +762,6 @@ const SERVICE_TOOL_BINDINGS = {
       },
     };
   }) satisfies Bind<NativeFunctionMatchingToolOptions>,
-  // Layout inspection validates its own request so a refusal names the
-  // field, and retains the complete Evidence behind a requested summary.
-  binaryLayout: ((service, retention) => {
-    const contract = toolContract("inspect_binary_layout");
-    const delivery = retainedSummaryDelivery(contract.name, retention);
-    return {
-      inspect_binary_layout: {
-        admission: "application",
-        run: async (rawInput, options) => {
-          const parsed = parseAnalysisInput(
-            contract.name,
-            rawInput,
-            contract.inputSchema,
-          );
-          if (!parsed.ok) return parsed;
-          const { detail, ...input } = parsed.value;
-          const parameters = detail === undefined ? {} : { detail };
-          const ready = delivery.preflight(parameters);
-          if (!ready.ok) return ready;
-          const inspected = await service.inspect(input, options);
-          return inspected.ok
-            ? delivery.projectEvidence(parameters, inspected.value)
-            : inspected;
-        },
-      },
-    };
-  }) satisfies Bind<Pick<BinaryLayoutService, "inspect">>,
   // The SDK admits the advertised structure; the scenario's own parser owns
   // field-path diagnostics, shared with the CLI. A provider that failed to
   // load is reported after the request is validated.

@@ -8,13 +8,8 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
 
-import { BinaryLayoutService } from "../../../src/application/binaryDiagnostics/BinaryLayoutService.js";
 import { toolContract } from "../../../src/contracts/toolContracts.js";
-import { ok } from "../../../src/domain/result.js";
 import { createServer } from "../../../src/server/createServer.js";
-import { analysisViewLayoutFixture } from "../../fixtures/analysisView.js";
-import { BINARY_LAYOUT_TEST_PROVIDER } from "../../fixtures/binaryDiagnostics/layout.js";
-import { inspectionTestProvider } from "../../fixtures/binaryDiagnostics/inspectionProvider.js";
 import { createTestBinarySession } from "../../fixtures/binarySession.js";
 import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
@@ -22,10 +17,7 @@ import { connectFixtureClient } from "../../support/mcp/mcpFixture.js";
 
 const contract = toolContract("analyze_javascript_application");
 
-const connect = async (
-  retainsEvidence: boolean,
-  binaryLayout?: BinaryLayoutService,
-) => {
+const connect = async (retainsEvidence: boolean) => {
   const session = createTestBinarySession(() => {
     throw new Error("JavaScript analysis must not start a deep provider");
   });
@@ -40,7 +32,6 @@ const connect = async (
             },
           },
         },
-    binaryLayout === undefined ? {} : { binaryLayout },
   );
   const resources: Array<{ close(): Promise<void> }> = [];
   onTestFinished(async () => {
@@ -143,60 +134,6 @@ it("refuses summary detail when the server cannot retain the complete Evidence",
   expect(failure.error).toMatchObject({
     code: "capability_unavailable",
     message: expect.stringContaining("detail complete"),
-  });
-});
-
-it("returns the summary of retained binary layout Evidence", async () => {
-  const layout = analysisViewLayoutFixture();
-  const client = await connect(
-    true,
-    new BinaryLayoutService(
-      inspectionTestProvider(BINARY_LAYOUT_TEST_PROVIDER, () =>
-        Promise.resolve(ok(layout)),
-      ),
-    ),
-  );
-  const layoutContract = toolContract("inspect_binary_layout");
-  const summary = await client.callTool({
-    name: layoutContract.name,
-    arguments: { path: layout.artifact.path, detail: "summary" },
-  });
-  expect(summary.isError).not.toBe(true);
-  const evidence = layoutContract.outputSchema.parse(summary.structuredContent);
-  expect(evidence).toMatchObject({
-    operation: "inspect_analysis_view",
-    normalized_result: {
-      kind: "summary",
-      parent_operation: "inspect_binary_layout",
-    },
-  });
-  const [parentId] = evidence.evidence_links;
-  const sections = await readRetainedView(client, parentId, {
-    kind: "page",
-    collection: "sections",
-    offset: 0,
-    limit: 8,
-  });
-  expect(sections.isError).not.toBe(true);
-  expect(sections.structuredContent).toMatchObject({
-    normalized_result: {
-      kind: "page",
-      parent_evidence_id: parentId,
-      items: [
-        expect.objectContaining({
-          index: 0,
-          name: expect.objectContaining({ display: ".text" }),
-        }),
-        expect.objectContaining({
-          index: 1,
-          name: expect.objectContaining({ display: ".text" }),
-        }),
-        expect.objectContaining({
-          index: 2,
-          name: expect.objectContaining({ display: ".data" }),
-        }),
-      ],
-    },
   });
 });
 

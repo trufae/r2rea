@@ -922,7 +922,7 @@ const parseElfDependenciesCore = function* (
     );
   if (type === ET_CORE)
     fail(
-      "Core dump images are not a loadable dynamic-dependency inventory. Use inspect_recorded_crash for recorded crashes.",
+      "Core dump images are not a loadable dynamic-dependency inventory. Use inspect_elf_notes for recorded crashes.",
     );
   if (type !== ET_EXEC && type !== ET_DYN)
     fail(`ELF type ${String(type)} is not a loadable ET_EXEC or ET_DYN image.`);

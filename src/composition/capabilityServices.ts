@@ -57,8 +57,6 @@ import type { YaraMatchesService } from "../application/yara/YaraMatchesService.
 import type { BeamService } from "../application/erlang/BeamService.js";
 import type { V8CodeCacheService } from "../application/v8CodeCache/V8CodeCacheService.js";
 import type { MavenGradleMetadataService } from "../application/java/MavenGradleMetadataService.js";
-import type { RecordedCrashService } from "../application/binaryDiagnostics/RecordedCrashService.js";
-import type { BinaryLayoutService } from "../application/binaryDiagnostics/BinaryLayoutService.js";
 import type { BrowserObservationPort } from "../ports/BrowserObservationPort.js";
 import type { BrowserScenarioCapturePort } from "../ports/BrowserScenarioCapturePort.js";
 import type { ElectronActiveObservationPort } from "../ports/javascript/ElectronActiveObservationPort.js";
@@ -85,7 +83,6 @@ export interface CapabilityServiceOptions {
   readonly apkSignature?: ApkSignatureService;
   readonly evmInterface?: EvmInterfaceService;
   readonly sqliteDatabase?: SqliteDatabaseService;
-  readonly binaryLayout?: BinaryLayoutService;
   readonly goBinary?: GoBinaryService;
   readonly il2cppMetadata?: Il2cppMetadataService;
   readonly rustBinary?: RustBinaryService;
@@ -102,7 +99,6 @@ export interface CapabilityServiceOptions {
   readonly v8CodeCache?: V8CodeCacheService;
   readonly mavenGradleMetadata?: MavenGradleMetadataService;
   readonly electronFuses?: ElectronFuseService;
-  readonly recordedCrash?: RecordedCrashService;
   readonly uefiAnalysis?: UefiAnalysisPort;
   readonly firmwareAnalysis?: FirmwareAnalysisPort;
   readonly javascriptRecovery?: JavaScriptRecoveryPort;

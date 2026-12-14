@@ -98,26 +98,6 @@ const BRIDGE_OWNERS = [
     ownerGlobs: [],
   },
   {
-    patterns: ["bridge/pwndbg/*.py"],
-    explicitTests: [
-      ...PACKAGED_BRIDGE_TESTS,
-      "tests/boundary/native/PwndbgCoreContext.test.ts",
-    ],
-    ownerGlobs: ["tests/**/pwndbg*.test.ts", "tests/**/recordedCrash*.test.ts"],
-  },
-  {
-    patterns: ["bridge/pwntools/*.py"],
-    explicitTests: [
-      ...PACKAGED_BRIDGE_TESTS,
-      "tests/boundary/binaryDiagnostics/pwntoolsDecoderOwnership.test.ts",
-    ],
-    ownerGlobs: [
-      "tests/**/pwntools*.test.ts",
-      "tests/**/binaryLayout*.test.ts",
-      "tests/**/recordedCrash*.test.ts",
-    ],
-  },
-  {
     patterns: ["bridge/nativeaot/*.java"],
     ownerGlobs: ["tests/**/nativeAot*.test.ts"],
   },

@@ -1,15 +1,8 @@
-import {
-  boundedViewMessages,
-  completeWithinViewCoverage,
-  pageViewCoverage,
-} from "./analysisViewCoverage.js";
+import { boundedViewMessages } from "./analysisViewCoverage.js";
 import { expect, it, vi } from "vitest";
 import { completeSteps } from "../../../tests/support/completeSteps.js";
 
-import {
-  freezeJsonSnapshot,
-  isImmutableJsonSnapshot,
-} from "../immutableJson.js";
+import { freezeJsonSnapshot } from "../immutableJson.js";
 import { byteEntropySchema } from "../native/byteEntropy.js";
 import * as jsApplicationAnalysis from "../javascript/javascriptApplicationAnalysis.js";
 import {
@@ -24,8 +17,6 @@ import {
   analysisViewBindJavaScriptGraphs,
   analysisViewJavaScriptAnalysis,
   analysisViewJavaScriptAnalysisWithSource,
-  analysisViewLayoutEvidence,
-  analysisViewLayoutFixture,
 } from "../../../tests/fixtures/analysisView.js";
 import {
   createJavaScriptApplicationGraph,
@@ -42,7 +33,6 @@ import {
   inspectAnalysisViewInputSchema,
   type AnalysisViewRequest,
 } from "./analysisViewRequest.js";
-import { ANALYSIS_VIEW_PAGE_BYTES } from "./analysisViewErrors.js";
 import { projectAnalysisView } from "./analysisView.js";
 import { AnalysisInputError } from "../analysisErrorCore.js";
 import { RETAINED_VIEW_OPERATIONS } from "./retainedViewOperations.js";
@@ -52,17 +42,6 @@ import {
 } from "../native/nativeOperations.js";
 import type { AnalysisViewParent } from "./analysisViewParent.js";
 import { analysisViewResultSchema } from "./analysisViewResult.js";
-
-const layoutParent = (): AnalysisViewParent => {
-  const evidence = analysisViewLayoutEvidence();
-  return {
-    predicateType: evidence.predicate_type,
-    evidenceId: evidence.evidence_id,
-    operation: evidence.operation,
-    normalizedResult: evidence.normalized_result,
-    limitations: evidence.limitations,
-  };
-};
 
 const javascriptParent = (
   analysis = analysisViewJavaScriptAnalysis(),
@@ -90,15 +69,6 @@ const nativePage = (
   offset: number,
   limit: number,
 ) => ({ kind: "native", facet, offset, limit }) as const;
-
-type LayoutItemRequest = Extract<
-  AnalysisViewRequest,
-  { kind: "item"; collection: "sections" | "symbols" }
->;
-const layoutItem = (
-  collection: LayoutItemRequest["collection"],
-  selector: LayoutItemRequest["selector"],
-) => ({ kind: "item", collection, selector }) as const;
 
 type ModuleItemRequest = Extract<
   AnalysisViewRequest,
@@ -390,7 +360,7 @@ it("rejects invalid native parents, unsupported source operations and singleton 
     ok: false,
     error: { _tag: "AnalysisInputError" },
   });
-  expect(projectAnalysisView(layoutParent(), view)).toMatchObject({
+  expect(projectAnalysisView(javascriptParent(), view)).toMatchObject({
     ok: false,
     error: { _tag: "AnalysisInputError" },
   });
@@ -543,12 +513,12 @@ it("reports the malformed native dossier field", () => {
   });
 });
 
-it.each(["inspect_binary_layout", "inspect_byte_entropy"] as const)(
+it.each(["inspect_byte_entropy"] as const)(
   "retains owning field correction paths for empty %s parents",
   (operation) => {
     expect(
       projectAnalysisView(
-        { ...layoutParent(), operation, normalizedResult: {} },
+        { ...javascriptParent(), operation, normalizedResult: {} },
         { kind: "summary" },
       ),
     ).toMatchObject({
@@ -580,7 +550,7 @@ it("native pseudocode pages do not split surrogate pairs", () => {
 });
 
 it.each([
-  { kind: "page", collection: "sections", offset: 0, limit: 500 },
+  { kind: "page", collection: "modules", offset: 0, limit: 500 },
   nativePage("assembly", 0, 500),
 ])(
   "accepts caller-selected page sizes and rejects malformed bounds: $kind",
@@ -602,183 +572,6 @@ it.each([
       ).toBe(false);
   },
 );
-
-it("projects layout summary, facet, item, and stable pages", () => {
-  const parent = layoutParent();
-  const layout = analysisViewLayoutFixture();
-  const summary = projectAnalysisView(parent, { kind: "summary" });
-  if (!summary.ok) throw summary.error;
-  expect(summary.value).toMatchObject({
-    kind: "summary",
-    parent_operation: "inspect_binary_layout",
-    summary: {
-      format: "elf",
-      counts: { sections: 3, symbols: 3, segments: 0, relocations: 0 },
-    },
-    coverage: completeWithinViewCoverage(6),
-  });
-  const mitigations = projectAnalysisView(parent, {
-    kind: "facet",
-    facet: "mitigations",
-  });
-  if (!mitigations.ok) throw mitigations.error;
-  if (mitigations.value.kind !== "facet")
-    throw new Error("expected facet view");
-  expect(mitigations.value.facet).toEqual(layout.mitigations);
-  const data = projectAnalysisView(
-    parent,
-    layoutItem("sections", { name: ".data" }),
-  );
-  if (!data.ok) throw data.error;
-  if (data.value.kind !== "item") throw new Error("expected item view");
-  expect(data.value.item).toMatchObject({
-    index: 2,
-    name: { display: ".data" },
-  });
-  const indexed = projectAnalysisView(
-    parent,
-    layoutItem("sections", { index: 0 }),
-  );
-  if (!indexed.ok) throw indexed.error;
-  expect(indexed.value.view_digest).not.toBe(data.value.view_digest);
-  expect(indexed.value.view_digest).not.toBe(parent.evidenceId.slice(3));
-  const page = projectAnalysisView(parent, {
-    kind: "page",
-    collection: "sections",
-    offset: 0,
-    limit: 2,
-  });
-  if (!page.ok) throw page.error;
-  expect(page.value).toMatchObject({
-    kind: "page",
-    coverage: {
-      status: "page",
-      examined: 2,
-      total: 3,
-      next_offset: 2,
-      exhausted: false,
-    },
-  });
-  if (page.value.kind !== "page") throw new Error("expected page view");
-  expect(page.value.items).toHaveLength(2);
-  const exhausted = projectAnalysisView(parent, {
-    kind: "page",
-    collection: "symbols",
-    offset: 3,
-    limit: 8,
-  });
-  if (!exhausted.ok) throw exhausted.error;
-  expect(exhausted.value).toMatchObject({
-    items: [],
-    coverage: pageViewCoverage(3, 0, 3),
-  });
-});
-
-it.each(["sections", "symbols"] as const)(
-  "selects %s by exact source bytes and preserves opaque names by index",
-  (collection) => {
-    const layout = analysisViewLayoutFixture();
-    const rows = layout[collection];
-    const original = rows[0];
-    if (original === undefined) throw new Error("missing layout row");
-    const opaque = {
-      ...original,
-      name: {
-        ...original.name,
-        display: "�name",
-        bytes_base64: Buffer.from([0xff, ...Buffer.from("name")]).toString(
-          "base64",
-        ),
-      },
-    };
-    const valid = {
-      ...rows[1],
-      name: {
-        ...original.name,
-        display: "provider-formatted-name",
-        bytes_base64: Buffer.from("�name").toString("base64"),
-      },
-    };
-    const parent = {
-      ...layoutParent(),
-      normalizedResult: {
-        ...layout,
-        [collection]: [opaque, valid],
-      },
-    };
-    const selected = projectAnalysisView(
-      parent,
-      layoutItem(collection, { name: "�name" }),
-    );
-    expect(selected).toMatchObject({ ok: true, value: { item: valid } });
-    expect(
-      projectAnalysisView(
-        parent,
-        layoutItem(collection, { name: "\ud800name" }),
-      ).ok,
-    ).toBe(false);
-    expect(
-      projectAnalysisView(
-        parent,
-        layoutItem(collection, { name: "provider-formatted-name" }),
-      ).ok,
-    ).toBe(false);
-    expect(
-      projectAnalysisView(parent, layoutItem(collection, { index: 0 })),
-    ).toMatchObject({ ok: true, value: { item: opaque } });
-    expect(parent.normalizedResult[collection]).toEqual([opaque, valid]);
-  },
-);
-
-it.each([
-  { collection: "sections", name: ".data", ambiguous: ".text" },
-  { collection: "symbols", name: "start", ambiguous: "main" },
-] as const)(
-  "reuses sealed $collection for exact-name selections",
-  ({ collection, name, ambiguous }) => {
-    const layout = freezeJsonSnapshot(analysisViewLayoutFixture());
-    const parent = {
-      ...layoutParent(),
-      normalizedResult: layout,
-      sealedResult: true,
-    };
-    expect(isImmutableJsonSnapshot(layout[collection])).toBe(false);
-    const select = (name: string) =>
-      projectAnalysisView(parent, layoutItem(collection, { name }));
-
-    const first = select(name);
-    expect(first).toMatchObject({
-      ok: true,
-      value: { item: layout[collection][2] },
-    });
-    expect(isImmutableJsonSnapshot(layout[collection])).toBe(true);
-    expect(select(ambiguous)).toMatchObject({
-      ok: false,
-      error: { issues: [{ expected: [{ index: 0 }, { index: 1 }] }] },
-    });
-    expect(select(name)).toEqual(first);
-  },
-);
-
-it("rejects ambiguous layout names with candidate indexes", () => {
-  const parent = layoutParent();
-  const result = projectAnalysisView(
-    parent,
-    layoutItem("sections", { name: ".text" }),
-  );
-  expect(result).toMatchObject({
-    ok: false,
-    error: {
-      _tag: "AnalysisInputError",
-      issues: [
-        {
-          path: ["view", "selector", "name"],
-          expected: [{ index: 0 }, { index: 1 }],
-        },
-      ],
-    },
-  });
-});
 
 it("counts JavaScript summary coverage in module units", () => {
   const analysis = analysisViewJavaScriptAnalysisWithSource();
@@ -1041,7 +834,7 @@ it("validates typed module selectors without coercing null or empty paths", () =
       }).success,
     ).toBe(false);
   expect(
-    projectAnalysisView(layoutParent(), {
+    projectAnalysisView(nativeParent(), {
       ...view,
       kind: "javascript",
       collection: "modules",
@@ -1459,7 +1252,7 @@ it("retains semantic coverage and limitations in a summary", () => {
 });
 
 it.each([63, 64, 65, 10_000])(
-  "bounds and deduplicates %i messages in JavaScript and layout views",
+  "bounds and deduplicates %i messages in JavaScript views",
   (count) => {
     const messages = Array.from(
       { length: count },
@@ -1515,33 +1308,6 @@ it.each([63, 64, 65, 10_000])(
             count + 1 - unknowns.length + 1,
             "unknowns",
             parent.evidenceId,
-          ),
-        );
-      }
-    }
-    const layout = layoutParent();
-    const layoutWithMessages = {
-      ...layout,
-      limitations: messages,
-      normalizedResult: {
-        ...analysisViewLayoutFixture(),
-        limitations: messages,
-      },
-    };
-    for (const view of [
-      { kind: "summary" },
-      { kind: "page", collection: "sections", offset: 0, limit: 1 },
-    ] as const) {
-      const result = projectAnalysisView(layoutWithMessages, view);
-      if (!result.ok) throw result.error;
-      if (count <= 65) expect(result.value.limitations).toEqual(messages);
-      else {
-        expect(result.value.limitations.length).toBeGreaterThan(65);
-        expect(result.value.limitations.at(-1)).toBe(
-          notice(
-            count - result.value.limitations.length + 1,
-            "limitations",
-            layout.evidenceId,
           ),
         );
       }
@@ -1622,38 +1388,9 @@ it.each(["partial", "unknown"] as const)(
   },
 );
 
-it("does not match unavailable layout names using a display placeholder", () => {
-  const layout = analysisViewLayoutFixture();
-  const section = layout.sections[2];
-  if (section === undefined) throw new Error("missing section");
-  const result = projectAnalysisView(
-    {
-      ...layoutParent(),
-      normalizedResult: {
-        ...layout,
-        sections: [
-          ...layout.sections.slice(0, 2),
-          {
-            ...section,
-            name: {
-              ...section.name,
-              display: "<unavailable>",
-              unknown_reason: "Name bytes unavailable",
-              bytes_base64: null,
-              location: null,
-            },
-          },
-        ],
-      },
-    },
-    layoutItem("sections", { name: "<unavailable>" }),
-  );
-  expect(result.ok).toBe(false);
-});
-
 it("rejects unsupported parent operations and incompatible collections", () => {
   expect(
-    projectAnalysisView(layoutParent(), {
+    projectAnalysisView(javascriptParent(), {
       kind: "managed",
       collection: "attributes",
       offset: 0,
@@ -1664,7 +1401,7 @@ it("rejects unsupported parent operations and incompatible collections", () => {
     {
       predicateType: "rea.analysis",
       evidenceId: `ev_${"d".repeat(64)}`,
-      operation: "inspect_recorded_crash",
+      operation: "inspect_elf_notes",
       normalizedResult: { path: "/artifacts/crash.core" },
       limitations: [],
     },
@@ -1673,24 +1410,6 @@ it("rejects unsupported parent operations and incompatible collections", () => {
   expect(unsupported).toMatchObject({
     ok: false,
     error: { _tag: "AnalysisInputError", conformsToInputContract: true },
-  });
-  const modulesOnLayout = projectAnalysisView(layoutParent(), {
-    kind: "page",
-    collection: "modules",
-    offset: 0,
-    limit: 1,
-  });
-  expect(modulesOnLayout).toMatchObject({
-    ok: false,
-    error: { _tag: "AnalysisInputError" },
-  });
-  const sectionsOnJs = projectAnalysisView(
-    javascriptParent(),
-    layoutItem("sections", { name: ".text" }),
-  );
-  expect(sectionsOnJs).toMatchObject({
-    ok: false,
-    error: { _tag: "AnalysisInputError" },
   });
 });
 
@@ -2677,46 +2396,4 @@ it("caches sealed inspect_byte_entropy and analyze_function parents across repea
     entropySpy.mockRestore();
     dossierSpy.mockRestore();
   }
-});
-
-it("continues byte-bounded binary layout pages without losing symbol names", () => {
-  const layout = analysisViewLayoutFixture();
-  const template = layout.symbols[0]!;
-  const symbols = Array.from({ length: 16 }, (_, index) => {
-    const name = String(index) + ":" + "x".repeat(45_000);
-    return {
-      ...template,
-      name: {
-        ...template.name,
-        display: name,
-        bytes_base64: Buffer.from(name).toString("base64"),
-      },
-    };
-  });
-  const parent = {
-    ...layoutParent(),
-    normalizedResult: { ...layout, symbols },
-  };
-  const read = (offset: number) => {
-    const result = projectAnalysisView(parent, {
-      kind: "page",
-      collection: "symbols",
-      offset,
-      limit: symbols.length,
-    });
-    if (!result.ok) throw result.error;
-    if (result.value.kind !== "page") throw new Error("Expected a layout page");
-    expect(Buffer.byteLength(JSON.stringify(result.value))).toBeLessThanOrEqual(
-      ANALYSIS_VIEW_PAGE_BYTES,
-    );
-    expect(result.value.coverage.total).toBe(symbols.length);
-    return result.value;
-  };
-  const first = read(0);
-  const next = first.coverage.next_offset;
-  if (next === null) throw new Error("Expected a second layout page");
-  expect(next).toBe(first.items.length);
-  const second = read(next);
-  expect(second.coverage.next_offset).toBeNull();
-  expect([...first.items, ...second.items]).toEqual(symbols);
 });

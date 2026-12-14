@@ -4,8 +4,6 @@ export const HOST_RESTRICTED_FEATURES = [
   "pcapCapture",
   "signalRecording",
   "evmInterface",
-  "binaryLayout",
-  "recordedCrash",
   "firmwareInspection",
   "firmwareExtraction",
   "javascriptRecovery",

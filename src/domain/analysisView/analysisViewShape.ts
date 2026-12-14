@@ -16,20 +16,6 @@ export const indexedValueRowSchema = <Value extends z.ZodType>(value: Value) =>
   z.strictObject({ source_index: z.int().nonnegative(), value });
 
 export const summaryViewSchema = z.strictObject({ kind: z.literal("summary") });
-export const facetViewSchema = z.strictObject({
-  kind: z.literal("facet"),
-  facet: z.enum(["mitigations", "linkage"]),
-});
-const indexSelectorSchema = z.strictObject({
-  index: z.int().nonnegative(),
-});
-const nameSelectorSchema = z.strictObject({
-  name: z
-    .string()
-    .describe(
-      "Exact UTF-8 section or symbol name, matched against retained source bytes. Use index for non-UTF-8 names or unresolved name bytes.",
-    ),
-});
 const pathSelectorSchema = z.strictObject({
   path: z
     .string()
@@ -40,31 +26,14 @@ const pathSelectorSchema = z.strictObject({
 const nodeIdSelectorSchema = z.strictObject({
   node_id: prefixedDigestSchema("jag_node"),
 });
-const moduleItemViewSchema = z.strictObject({
+export const itemViewSchema = z.strictObject({
   kind: z.literal("item"),
   collection: z.literal("modules"),
   selector: z.union([pathSelectorSchema, nodeIdSelectorSchema]),
 });
-const sectionOrSymbolItemViewSchema = z.strictObject({
-  kind: z.literal("item"),
-  collection: z.enum(["sections", "symbols"]),
-  selector: z.union([indexSelectorSchema, nameSelectorSchema]),
-});
-/**
- * The collection-specific selector alternatives are expressed in the owning
- * contract so the advertised JSON Schema preserves them: modules accept
- * path/node_id, sections and symbols accept index/name. Refinement-only
- * constraints do not survive JSON Schema conversion, so the advertised
- * schema previously accepted combinations that runtime input validation
- * rejects.
- */
-export const itemViewSchema = z.discriminatedUnion("collection", [
-  moduleItemViewSchema,
-  sectionOrSymbolItemViewSchema,
-]);
 export const pageViewSchema = z.strictObject({
   kind: z.literal("page"),
-  collection: z.enum(["sections", "symbols", "modules"]),
+  collection: z.literal("modules"),
   offset: z.int().nonnegative(),
   limit: z.int().positive(),
 });
@@ -100,7 +69,6 @@ export const nativeViewSchema = z.strictObject({
 });
 
 export type SummaryAnalysisView = z.output<typeof summaryViewSchema>;
-export type FacetAnalysisView = z.output<typeof facetViewSchema>;
 export type ItemAnalysisView = z.output<typeof itemViewSchema>;
 export type PageAnalysisView = z.output<typeof pageViewSchema>;
 export type NativeFacetAnalysisView = z.output<typeof nativeViewSchema>;

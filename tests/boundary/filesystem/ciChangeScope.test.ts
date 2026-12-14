@@ -10,7 +10,7 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
-import { dirname, join, matchesGlob, posix, relative, sep } from "node:path";
+import { dirname, join, matchesGlob, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import ts from "typescript6";
@@ -203,24 +203,17 @@ it.each([
   ["src/resources/AnalysisCleanupLease.ts", "apk_signature"],
   ["src/resources/readStableArtifact.ts", "sqlite"],
   ["src/resources/readStableArtifact.ts", "browser"],
-  ["src/resources/readStableArtifact.ts", "binary_layout"],
   ["src/resources/readStableArtifact.ts", "evm"],
-  ["src/resources/readStableArtifact.ts", "recorded_crash"],
   ["src/resources/readStableArtifact.ts", "web_network"],
   ["src/resources/readStableArtifact.ts", "web_source_map"],
   ["src/resources/ArtifactResourceScope.ts", "sqlite"],
   ["src/resources/ArtifactResourceScope.ts", "agentenv"],
   ["src/resources/ArtifactReader.ts", "sqlite"],
-  ["src/resources/ArtifactReader.ts", "binary_layout"],
   ["src/resources/ArtifactReader.ts", "evm"],
   ["src/resources/ArtifactReader.ts", "web_network"],
   // Hopper launcher discovery moved out of config; the packaged Hopper
   // baseline still checks the launcher it selects.
   ["src/hopperPaths/HopperLauncherDiscovery.ts", "package"],
-  // The pwntools input bound moved from src/native/pwntools to src/config.
-  ["src/config/pwntoolsInputLimit.ts", "binary_layout"],
-  ["src/config/pwntoolsInputLimit.ts", "recorded_crash"],
-  ["bridge/pwndbg/test_core_context.py", "python"],
   ["tests/support/analysis-efficiency/test_catalog_eval.py", "python"],
   ["scripts/run-python-tests.py", "python"],
   ["scripts/verify-browser-request.mjs", "browser"],
@@ -266,8 +259,6 @@ it.each([
   ["src/ports/sqlite/SqliteDatabasePort.ts", "sqlite"],
   ["src/ports/BrowserScenarioCapturePort.ts", "browser"],
   ["src/ports/WebModulePorts.ts", "browser"],
-  ["src/ports/binaryDiagnostics/ElfNotesPort.ts", "binary_layout"],
-  ["src/ports/binaryDiagnostics/RecordedCrashPort.ts", "recorded_crash"],
   ["src/ports/evm/EvmInterfacePort.ts", "evm"],
   ["src/ports/apkSignature/ApkSignaturePort.ts", "apk_signature"],
   ["src/ports/javascript/JavaScriptRecoveryPort.ts", "javascript_recovery"],
@@ -1468,7 +1459,7 @@ it.each([
   ),
   [
     ".github/actions/ubuntu-archive/action.yml",
-    { code: true, runtime: true, package: true, binary_layout: true },
+    { code: true, runtime: true, package: true },
   ],
   [
     ".github/actions/ubuntu-archive/action.yaml",
@@ -1476,7 +1467,6 @@ it.each([
       code: true,
       runtime: true,
       package: true,
-      binary_layout: true,
       signal_recording: true,
       workflows: true,
     },
@@ -1486,10 +1476,8 @@ it.each([
       code: true,
       runtime: true,
       package: true,
-      binary_layout: true,
       signal_recording: true,
       packet_capture: true,
-      recorded_crash: false,
       workflows: true,
     },
     ".github/actions/host-apt-packages/action.yml",
@@ -1654,7 +1642,6 @@ it.each([
       runtime: true,
       agentenv: true,
       javascript_recovery: false,
-      recorded_crash: false,
       web_source_map: false,
       package: false,
     },
@@ -1834,11 +1821,9 @@ it.each([
 
 it.each([
   ["browser", "real-browser"],
-  ["binary_layout", "real-binary-layout"],
   ["evm", "real-evm-interface"],
   ["apk_signature", "real-apk-signature"],
   ["javascript_recovery", "real-javascript-recovery"],
-  ["recorded_crash", "real-recorded-crash"],
   ["web_network", "real-web-network-captures"],
   ["web_runtime", "real-web-runtime"],
   ["web_source_map", "real-web-source-map"],

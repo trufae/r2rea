@@ -961,8 +961,6 @@ const HOST_RESTRICTED_TOOLS = [
   ["decode_signal_recording", "signalRecording", "signalRecordingEnabled"],
   ["inspect_signal_decoders", "signalRecording", "signalRecordingEnabled"],
   ["inspect_evm_interface", "evmInterface", "evmInterfaceEnabled"],
-  ["inspect_binary_layout", "binaryLayout", "binaryLayoutEnabled"],
-  ["inspect_recorded_crash", "recordedCrash", "recordedCrashEnabled"],
   [
     "inspect_firmware_regions",
     "firmwareInspection",

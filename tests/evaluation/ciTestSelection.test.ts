@@ -291,10 +291,6 @@ it("selects adapter and packaging tests for every owned bridge group and fails c
     "tests/boundary/web/mitmproxyCapture.test.ts": "",
     "src/native/NativeUi.test.ts": "",
     "tests/boundary/process/darwinProcessRunTokenReader.test.ts": "",
-    "tests/boundary/native/PwndbgCoreContext.test.ts": "",
-    "tests/boundary/mcp/recordedCrashMcp.test.ts": "",
-    "tests/boundary/binaryDiagnostics/pwntoolsDecoderOwnership.test.ts": "",
-    "tests/boundary/binaryDiagnostics/binaryLayoutCli.test.ts": "",
     "tests/evaluation/package/nativeAotDiagnostics.test.ts": "",
     "tests/boundary/process/packedBridgeVerification.test.ts": "",
     "tests/boundary/process/packageTarListing.test.ts": "",
@@ -359,7 +355,6 @@ it("selects adapter and packaging tests for every owned bridge group and fails c
       [
         ...packagedTests,
         "src/native/NativeUi.test.ts",
-        "tests/boundary/native/PwndbgCoreContext.test.ts",
         "tests/evaluation/package/nativeAotDiagnostics.test.ts",
       ],
     ],
@@ -368,23 +363,6 @@ it("selects adapter and packaging tests for every owned bridge group and fails c
       [
         ...packagedTests,
         "tests/boundary/process/darwinProcessRunTokenReader.test.ts",
-      ],
-    ],
-    [
-      "bridge/pwndbg/core_context.py",
-      [
-        ...packagedTests,
-        "tests/boundary/mcp/recordedCrashMcp.test.ts",
-        "tests/boundary/native/PwndbgCoreContext.test.ts",
-      ],
-    ],
-    [
-      "bridge/pwntools/layout.py",
-      [
-        ...packagedTests,
-        "tests/boundary/binaryDiagnostics/binaryLayoutCli.test.ts",
-        "tests/boundary/binaryDiagnostics/pwntoolsDecoderOwnership.test.ts",
-        "tests/boundary/mcp/recordedCrashMcp.test.ts",
       ],
     ],
     [

@@ -661,7 +661,7 @@ it("reports RPATH entries and ${} search tokens as written", async () => {
 it("refuses non-loadable inputs with their corresponding format guidance", async () => {
   for (const [bytes, kind, detail] of [
     [elfDependencyFixture({ type: 1 }), "malformed", "inspect_kernel_module"],
-    [elfDependencyFixture({ type: 4 }), "malformed", "inspect_recorded_crash"],
+    [elfDependencyFixture({ type: 4 }), "malformed", "inspect_elf_notes"],
     [Buffer.from("\x7fEL"), "malformed", "ELF identification is truncated"],
     [Buffer.from("not an elf"), "unrecognized", "not an ELF image"],
   ] as const) {

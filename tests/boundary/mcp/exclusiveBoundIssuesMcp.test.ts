@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { createServer } from "../../../src/server/createServer.js";
 import { createTestBinarySession } from "../../fixtures/binarySession.js";
 import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
-import { analysisViewLayoutEvidence } from "../../fixtures/analysisView.js";
+import { analysisViewJavaScriptEvidence } from "../../fixtures/analysisView.js";
 import { createMcpSchemaValidation } from "../../fixtures/mcpSchemaValidation.js";
 
 const pageViewError = async (page: { offset: number; limit: number }) => {
@@ -25,8 +25,11 @@ const pageViewError = async (page: { offset: number; limit: number }) => {
       await client.callTool({
         name: "inspect_analysis_view",
         arguments: {
-          source: { kind: "inline", evidence: analysisViewLayoutEvidence() },
-          view: { kind: "page", collection: "sections", ...page },
+          source: {
+            kind: "inline",
+            evidence: analysisViewJavaScriptEvidence(),
+          },
+          view: { kind: "page", collection: "modules", ...page },
         },
       }),
     ).error;

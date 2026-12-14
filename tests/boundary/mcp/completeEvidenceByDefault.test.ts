@@ -47,7 +47,6 @@ it("adds --detail complete to budgeted CLI commands under the same rule", async 
     ["inspect-byte-entropy", "/f", "--detail", "summary", "--json"],
     ["inspect-byte-entropy", "/f", "--detail=summary"],
     ["inspect-rust-binary", "/f", "--view", "{}"],
-    ["inspect-binary-layout", "/f", "--json"],
     ["doctor"],
   ])
     expect(await completeEvidenceCliArguments(argv)).toBe(argv);

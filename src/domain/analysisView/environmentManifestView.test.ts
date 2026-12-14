@@ -5,7 +5,7 @@ import {
 } from "../../../tests/fixtures/evidenceSubject.js";
 import {
   analysisViewCaptureEvidence,
-  analysisViewLayoutEvidence,
+  analysisViewNativeEvidence,
   environmentManifestCaptureFixture,
 } from "../../../tests/fixtures/analysisView.js";
 import { projectAnalysisView } from "./analysisView.js";
@@ -838,7 +838,7 @@ it("refuses non-HAR formats, sensitive parents, unsupported parents and malforme
         },
       },
     });
-  const layout = analysisViewLayoutEvidence();
+  const layout = analysisViewNativeEvidence();
   expect(
     projectAnalysisView(
       {

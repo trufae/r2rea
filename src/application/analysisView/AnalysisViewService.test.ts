@@ -11,10 +11,8 @@ import {
   environmentStateCaptureFixture,
   analysisViewJavaScriptAnalysisWithSource,
   analysisViewJavaScriptEvidence,
-  analysisViewLayoutEvidence,
-  analysisViewLayoutFixture,
+  analysisViewNativeEvidence,
 } from "../../../tests/fixtures/analysisView.js";
-import { BINARY_LAYOUT_TEST_PROVIDER } from "../../../tests/fixtures/binaryDiagnostics/layout.js";
 import { describe, expect, it, vi } from "vitest";
 
 import { JAVASCRIPT_APPLICATION_EVIDENCE_EXAMPLE } from "../../contracts/javascript/javascriptRuntimeReconciliationExample.js";
@@ -156,7 +154,7 @@ it("projects retained GPU source facts while delivering the caller's rebound sub
 it.each(["inline", "retained-evidence", "invalid"] as const)(
   "refuses an already cancelled %s view before source admission",
   async (kind) => {
-    const parent = analysisViewLayoutEvidence();
+    const parent = analysisViewNativeEvidence();
     const ledger = new EvidenceLedger();
     expect(ledger.record(parent).ok).toBe(true);
     const retained = ledger.forAnalysis(parent.evidence_id);
@@ -272,38 +270,32 @@ it("keeps retained admission and payload ownership for a large capture when only
   });
 });
 
-it.each(["layout", "javascript"])(
-  "carries the retained %s source snapshot into repeatable shared views",
-  async (kind) => {
-    const parent =
-      kind === "layout"
-        ? analysisViewLayoutEvidence()
-        : analysisViewJavaScriptEvidence();
-    const ledger = new EvidenceLedger();
-    const recorded = ledger.record(parent);
-    if (!recorded.ok) throw recorded.error;
-    const borrowed = ledger.forAnalysis(parent.evidence_id)!;
-    const original = JSON.stringify(borrowed);
-    const input = {
-      source: { kind: "retained-evidence", evidence_id: parent.evidence_id },
-      view: { kind: "summary" },
-    } as const;
-    const first = await inspectAnalysisView(input, (id) =>
-      ledger.forAnalysis(id),
-    );
-    if (!first.ok) throw first.error;
-    const repeated = await inspectAnalysisView(input, (id) =>
-      ledger.forAnalysis(id),
-    );
-    if (!repeated.ok) throw repeated.error;
-    expect(repeated.value.normalized_result).toEqual(
-      first.value.normalized_result,
-    );
-    expect(isImmutableJsonSnapshot(borrowed.normalized_result)).toBe(true);
-    expect(JSON.stringify(borrowed)).toBe(original);
-    expect(ledger.forAnalysis(parent.evidence_id)).toBe(borrowed);
-  },
-);
+it("carries a retained source snapshot into repeatable shared views", async () => {
+  const parent = analysisViewJavaScriptEvidence();
+  const ledger = new EvidenceLedger();
+  const recorded = ledger.record(parent);
+  if (!recorded.ok) throw recorded.error;
+  const borrowed = ledger.forAnalysis(parent.evidence_id)!;
+  const original = JSON.stringify(borrowed);
+  const input = {
+    source: { kind: "retained-evidence", evidence_id: parent.evidence_id },
+    view: { kind: "summary" },
+  } as const;
+  const first = await inspectAnalysisView(input, (id) =>
+    ledger.forAnalysis(id),
+  );
+  if (!first.ok) throw first.error;
+  const repeated = await inspectAnalysisView(input, (id) =>
+    ledger.forAnalysis(id),
+  );
+  if (!repeated.ok) throw repeated.error;
+  expect(repeated.value.normalized_result).toEqual(
+    first.value.normalized_result,
+  );
+  expect(isImmutableJsonSnapshot(borrowed.normalized_result)).toBe(true);
+  expect(JSON.stringify(borrowed)).toBe(original);
+  expect(ledger.forAnalysis(parent.evidence_id)).toBe(borrowed);
+});
 
 it.each(["/fixtures/unknown.exe", ""])(
   "preserves recorded empty native identity fields: path=%j",
@@ -347,7 +339,7 @@ it.each(["/fixtures/unknown.exe", ""])(
 );
 
 it("reports inline Evidence identity failures at the complete source path", async () => {
-  const parent = analysisViewLayoutEvidence();
+  const parent = analysisViewNativeEvidence();
   const input = {
     source: {
       kind: "inline",
@@ -435,57 +427,30 @@ it("projects a small native view from an authenticated >10 MiB retained dossier"
   });
 });
 
-it("projects inline layout Evidence and retains a derived view record", async () => {
-  const parent = analysisViewLayoutEvidence();
-  const result = await inspectAnalysisView({
-    source: { kind: "inline", evidence: parent },
-    view: {
-      kind: "item",
-      collection: "sections",
-      selector: { index: 2 },
-    },
-  });
-  if (!result.ok) throw result.error;
-  const evidence = parseEvidence(result.value);
-  expect(evidence.operation).toBe("inspect_analysis_view");
-  expect(evidence.predicate_type).toBe("rea.analysis-view");
-  expect(evidence.confidence).toBe("derived");
-  expect(evidence.evidence_links).toEqual([parent.evidence_id]);
-  expect(evidence.normalized_result).toMatchObject({
-    kind: "item",
-    parent_evidence_id: parent.evidence_id,
-    item: { name: { display: ".data" } },
-  });
-});
-
 it("never seals a view as more certain than its parent Evidence", async () => {
-  const layout = analysisViewLayoutFixture();
+  const source = analysisViewJavaScriptEvidence();
   for (const [confidence, expected] of [
     ["observed", "derived"],
     ["derived", "derived"],
     ["inferred", "inferred"],
   ] as const) {
     const parent = createEvidence(
+      unknownTarget("not-observed"),
+      source.provider,
       {
-        path: layout.artifact.path,
-        format: "elf",
-        architecture: "x86_64",
-        sha256: layout.artifact.sha256,
-      },
-      BINARY_LAYOUT_TEST_PROVIDER,
-      {
-        operation: "inspect_binary_layout",
-        parameters: { path: layout.artifact.path },
-        result: layout,
+        predicateType: source.predicate_type,
+        operation: source.operation,
+        parameters: source.parameters,
+        result: source.normalized_result,
         confidence,
-        limitations: layout.limitations,
+        limitations: source.limitations,
       },
     );
     // Inline CLI/MCP views and retained summary delivery share one sealing owner.
     const views = [
       await inspectAnalysisView({
         source: { kind: "inline", evidence: parent },
-        view: { kind: "item", collection: "sections", selector: { index: 2 } },
+        view: { kind: "summary" },
       }),
       projectRetainedAnalysis(
         parent,
@@ -497,15 +462,6 @@ it("never seals a view as more certain than its parent Evidence", async () => {
         { kind: "summary" },
       ),
     ];
-    // The item view returns one selected section, not the whole collection.
-    expect(views[0]).toMatchObject({
-      ok: true,
-      value: {
-        normalized_result: {
-          coverage: { examined: 1, total: 1, exhausted: true },
-        },
-      },
-    });
     for (const view of views) {
       if (!view.ok) throw view.error;
       expect(view.value.confidence).toBe(expected);
@@ -592,7 +548,7 @@ it("rejects stale retained IDs and unsupported parent operations", async () => {
     unknownTarget("not-observed"),
     { id: "fixture", name: "Fixture", version: "1" },
     {
-      operation: "inspect_recorded_crash",
+      operation: "inspect_elf_notes",
       parameters: {},
       result: { path: "/artifacts/crash.core" },
     },
@@ -607,7 +563,7 @@ it("rejects stale retained IDs and unsupported parent operations", async () => {
   });
   expect(
     await inspectAnalysisView({
-      source: { kind: "inline", evidence: analysisViewLayoutEvidence() },
+      source: { kind: "inline", evidence: analysisViewNativeEvidence() },
       view: { kind: "summary", approval: true },
     }),
   ).toMatchObject({
@@ -718,7 +674,7 @@ describe("summarizeRetainedAnalysis", () => {
   it("still rejects missing or mismatched retained identities after a successful writer reply", () => {
     for (const [retained, reason] of [
       [undefined, "missing"],
-      [analysisViewLayoutEvidence(), "identity_mismatch"],
+      [analysisViewNativeEvidence(), "identity_mismatch"],
     ] as const) {
       expect(
         summarizeRetainedAnalysis(parent, {
@@ -753,7 +709,7 @@ it("seals inferred and literal HAR pages, including a null artifact digest", asy
   }
   expect(
     await inspectAnalysisView({
-      source: { kind: "inline", evidence: analysisViewLayoutEvidence() },
+      source: { kind: "inline", evidence: analysisViewNativeEvidence() },
       view: { kind: "api-surface" },
     }),
   ).toMatchObject({
@@ -861,7 +817,7 @@ it("seals an inferred environment manifest and a derived manifest without templa
   });
   expect(
     await inspectAnalysisView({
-      source: { kind: "inline", evidence: analysisViewLayoutEvidence() },
+      source: { kind: "inline", evidence: analysisViewNativeEvidence() },
       view: { kind: "environment-manifest" },
     }),
   ).toMatchObject({
@@ -1673,7 +1629,7 @@ it.each(["file", "bundle"] as const)(
       unknownTarget("not-observed"),
       { id: "fixture", name: "Fixture", version: "1" },
       {
-        operation: "inspect_recorded_crash",
+        operation: "inspect_elf_notes",
         parameters: {},
         result: { path: "/artifacts/crash.core" },
       },

@@ -8,20 +8,9 @@ import {
   webSourceMapDecoderFixture,
 } from "../fixtures/webSourceLocation.js";
 import { historicalHar } from "../fixtures/historicalHar.js";
-import { BinaryLayoutService } from "../../src/application/binaryDiagnostics/BinaryLayoutService.js";
-import {
-  binaryLayoutFixture,
-  BINARY_LAYOUT_TEST_PROVIDER,
-} from "../fixtures/binaryDiagnostics/layout.js";
-import { inspectionTestProvider } from "../fixtures/binaryDiagnostics/inspectionProvider.js";
 import { PeResourcesService } from "../../src/application/binaryDiagnostics/PeResourcesService.js";
 import { PE_RESOURCES_PROVIDER } from "../../src/domain/investigationProviders.js";
 import { peResourceReportFixture } from "../fixtures/binaryDiagnostics/peResources.js";
-import { RecordedCrashService } from "../../src/application/binaryDiagnostics/RecordedCrashService.js";
-import {
-  recordedCrashFixture,
-  RECORDED_CRASH_TEST_PROVIDER,
-} from "../fixtures/binaryDiagnostics/recordedCrash.js";
 import { EvmInterfaceService } from "../../src/application/evm/EvmInterfaceService.js";
 import {
   evmInterfaceExecution,
@@ -134,44 +123,6 @@ it("retains valid source-map traces and preserves malformed decoder output over 
   });
 });
 
-it("retains valid binary-layout Evidence while preserving malformed output precedence", async () => {
-  const controller = new AbortController();
-  const layoutInspect = () => {
-    controller.abort();
-    return Promise.resolve(ok(binaryLayoutFixture()));
-  };
-  const valid = await new BinaryLayoutService(
-    inspectionTestProvider(BINARY_LAYOUT_TEST_PROVIDER, layoutInspect),
-  ).inspect(
-    { path: "/artifacts/source-owned.elf" },
-    { signal: controller.signal },
-  );
-  expect(valid).toMatchObject({
-    ok: false,
-    error: {
-      _tag: "AnalysisCancelledError",
-      partialObservation: { operation: "inspect_binary_layout" },
-    },
-  });
-  const invalidController = new AbortController();
-  const malformed = binaryLayoutFixture();
-  malformed.artifact.path = "/other.elf";
-  const malformedLayoutInspect = () => {
-    invalidController.abort();
-    return Promise.resolve(ok(malformed));
-  };
-  const invalid = await new BinaryLayoutService(
-    inspectionTestProvider(BINARY_LAYOUT_TEST_PROVIDER, malformedLayoutInspect),
-  ).inspect(
-    { path: "/artifacts/source-owned.elf" },
-    { signal: invalidController.signal },
-  );
-  expect(invalid).toMatchObject({
-    ok: false,
-    error: { _tag: "AnalysisOutputError" },
-  });
-});
-
 it("retains valid PE-resource Evidence and preserves malformed output precedence", async () => {
   const controller = new AbortController();
   const valid = await new PeResourcesService({
@@ -199,44 +150,6 @@ it("retains valid PE-resource Evidence and preserves malformed output precedence
     },
   }).inspect(
     { path: "/fixtures/example.exe" },
-    { signal: invalidController.signal },
-  );
-  expect(invalid).toMatchObject({
-    ok: false,
-    error: { _tag: "AnalysisOutputError" },
-  });
-});
-
-it("retains valid recorded-crash Evidence and preserves malformed output precedence", async () => {
-  const controller = new AbortController();
-  const crashInspect = () => {
-    controller.abort();
-    return Promise.resolve(ok(recordedCrashFixture()));
-  };
-  const valid = await new RecordedCrashService(
-    inspectionTestProvider(RECORDED_CRASH_TEST_PROVIDER, crashInspect),
-  ).inspect(
-    { path: "/artifacts/source-owned.core", include_debugger_context: false },
-    { signal: controller.signal },
-  );
-  expect(valid).toMatchObject({
-    ok: false,
-    error: {
-      _tag: "AnalysisCancelledError",
-      partialObservation: { operation: "inspect_recorded_crash" },
-    },
-  });
-  const invalidController = new AbortController();
-  const malformed = recordedCrashFixture();
-  malformed.artifact.path = "/other.core";
-  const malformedCrashInspect = () => {
-    invalidController.abort();
-    return Promise.resolve(ok(malformed));
-  };
-  const invalid = await new RecordedCrashService(
-    inspectionTestProvider(RECORDED_CRASH_TEST_PROVIDER, malformedCrashInspect),
-  ).inspect(
-    { path: "/artifacts/source-owned.core", include_debugger_context: false },
     { signal: invalidController.signal },
   );
   expect(invalid).toMatchObject({

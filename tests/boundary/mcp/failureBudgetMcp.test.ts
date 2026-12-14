@@ -16,7 +16,7 @@ import {
   structuredOnlyProjection,
   textOnlyProjection,
 } from "../../fixtures/mcpClientProjection.js";
-import { connectBudgetedLayout } from "./budgetedLayout.js";
+import { connectBudgetedEntropy } from "./budgetedEntropy.js";
 
 const BUDGET = MINIMUM_AGENT_RESULT_BUDGET_BYTES;
 
@@ -28,7 +28,7 @@ interface FailureShape {
 
 const failureOf = ({ messageLength, rows }: FailureShape) =>
   new AnalysisResourceConstraintError(
-    "inspect_binary_layout",
+    "inspect_byte_entropy",
     "capacity",
     `stopped ${"x".repeat(messageLength)}`,
     {
@@ -52,8 +52,9 @@ const received = (result: CallToolResult): Received => {
 
 const connect = async () => {
   let shape: FailureShape = { messageLength: 0, rows: 0 };
-  const { client, target } = await connectBudgetedLayout("failure-budget", () =>
-    err(failureOf(shape)),
+  const { client, target } = await connectBudgetedEntropy(
+    "failure-budget",
+    () => err(failureOf(shape)),
   );
   const updated = await client.callTool({
     name: "update_analysis_settings",
@@ -70,7 +71,7 @@ const connect = async () => {
     fail: async (next: FailureShape, detail?: "complete") => {
       shape = next;
       return (await client.callTool({
-        name: "inspect_binary_layout",
+        name: "inspect_byte_entropy",
         arguments: detail === undefined ? target : { ...target, detail },
       })) as CallToolResult;
     },
@@ -228,8 +229,8 @@ it("summarizes an over-budget input refusal the same way", async () => {
   );
   const reply = received(
     (await client.callTool({
-      name: "inspect_binary_layout",
-      arguments: { ...target, ...unknown },
+      name: "inspect_native_exports",
+      arguments: { path: target.path, ...unknown },
     })) as CallToolResult,
   );
   expect(reply.error).toMatchObject({ code: "invalid_request" });

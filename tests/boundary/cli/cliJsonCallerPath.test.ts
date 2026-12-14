@@ -22,7 +22,7 @@ import { parseEvidence } from "../../../src/domain/evidence.js";
 import { err } from "../../../src/domain/result.js";
 import {
   analysisViewJavaScriptEvidence,
-  analysisViewLayoutEvidence,
+  analysisViewNativeEvidence,
 } from "../../fixtures/analysisView.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 
@@ -179,7 +179,7 @@ it.skipIf(process.platform === "win32")(
       await mkdir(join(root, "real/inner"), { recursive: true });
       await symlink(join(root, "real/inner"), join(root, "link"));
       process.chdir(root);
-      const selectedEvidence = analysisViewLayoutEvidence();
+      const selectedEvidence = analysisViewNativeEvidence();
       const siblingEvidence = analysisViewJavaScriptEvidence();
       await mkdir(join(root, "real"), { recursive: true });
       await writeFile(

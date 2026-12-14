@@ -40,8 +40,6 @@ import {
   DEFAULT_HOPPER_CALLER_SCAN_BUDGET_MS,
   MINIMUM_HOPPER_CALLER_SCAN_BUDGET_MS,
   DEFAULT_JEB_MCP_TIMEOUT_MS,
-  DEFAULT_PWNTOOLS_MAX_INPUT_BYTES,
-  MAXIMUM_PWNTOOLS_MAX_INPUT_BYTES,
   DEFAULT_WINDOWS_CHANGE_TIME_DRIFT_MS,
   MAXIMUM_WINDOWS_CHANGE_TIME_DRIFT_MS,
   DEFAULT_WINDOWS_CHANGE_TIME_SETTLE_POLL_MS,
@@ -129,8 +127,6 @@ const windowsChangeTimeOperations = [
   "inventory_artifact",
   "inspect_artifact",
   "extract_artifact",
-  "inspect_binary_layout",
-  "inspect_recorded_crash",
 ] as const;
 
 /** Hopper operations that use the bridge line reader. */
@@ -469,18 +465,6 @@ export const ANALYSIS_SETTINGS = {
       "list_jeb_units",
       "decompile_jeb_item",
     ],
-  },
-  "pwntools.max_input_bytes": {
-    updateMode: "runtime",
-    environment: "REA_PWNTOOLS_MAX_INPUT_BYTES",
-    defaultValue: DEFAULT_PWNTOOLS_MAX_INPUT_BYTES,
-    minimum: 1,
-    maximum: MAXIMUM_PWNTOOLS_MAX_INPUT_BYTES,
-    unit: "bytes",
-    appliesAt: "next_operation",
-    provider: "pwntools",
-    operations: ["inspect_binary_layout", "inspect_recorded_crash"],
-    parameter: "producer_limits.input_bytes",
   },
   // Session default for omitted producer_limits.output_bytes. Producers whose
   // own default or maximum differs keep that default until this setting is

@@ -10,8 +10,6 @@ import { WasmArtifactService } from "../../src/application/wasm/WasmArtifactServ
 import { registerAnalysisViewCommands } from "../../src/cli/analysisViewCommands.js";
 import { registerWasmCommands } from "../../src/cli/wasmCommands.js";
 import { wasmArtifactModule } from "../../src/composition/wasm.js";
-import { analysisErrorProjectionSchema } from "../../src/domain/analysisErrorProjectionSchema.js";
-import { toolContract } from "../../src/contracts/toolContracts.js";
 import { AnalysisOutputError } from "../../src/domain/analysisErrorCore.js";
 import * as analysisView from "../../src/domain/analysisView/analysisView.js";
 import { parseEvidence } from "../../src/domain/evidence.js";
@@ -20,7 +18,7 @@ import { ProviderCleanupError } from "../../src/domain/providerCleanupError.js";
 import { err, ok } from "../../src/domain/result.js";
 import { OwnedFileHandle } from "../../src/filesystem/OwnedFileHandle.js";
 import { silentLogger } from "../../src/logger.js";
-import { analysisViewLayoutEvidence } from "../fixtures/analysisView.js";
+import { analysisViewNativeEvidence } from "../fixtures/analysisView.js";
 import { createTestTempDirectory } from "../fixtures/temporaryDirectory.js";
 import {
   wasmArtifactExecution,
@@ -185,7 +183,7 @@ const expectRetainedProjection = (
   observation: unknown,
   reference: Awaited<ReturnType<typeof referenceViewEvidence>>,
   projected: ReturnType<PreparedView["project"]> | undefined,
-  parent: ReturnType<typeof analysisViewLayoutEvidence>,
+  parent: ReturnType<typeof analysisViewNativeEvidence>,
 ) => {
   if (!projected?.ok || reference === undefined)
     throw new Error("Expected a completed page and reference Evidence");
@@ -219,7 +217,7 @@ it.each([
   "preserves the analysis-view result and exit status for %s: %s during %s",
   async (source, signal, phase) => {
     const root = await createTestTempDirectory("rea-analysis-view-signal-");
-    const parent = analysisViewLayoutEvidence();
+    const parent = analysisViewNativeEvidence();
     const filename = `${source}.json`;
     const path = join(root, filename);
     const request = {

@@ -7,10 +7,6 @@ import {
   environmentStateHar,
 } from "./historicalHar.js";
 import { webNetworkCaptureSchema } from "../../src/domain/webNetworkCapture.js";
-import {
-  BINARY_LAYOUT_TEST_PROVIDER,
-  binaryLayoutFixture,
-} from "./binaryDiagnostics/layout.js";
 import { JAVASCRIPT_APPLICATION_EVIDENCE_EXAMPLE } from "../../src/contracts/javascript/javascriptRuntimeReconciliationExample.js";
 import { createEvidence, type Evidence } from "../../src/domain/evidence.js";
 import { JAVASCRIPT_APPLICATION_PROVIDER } from "../../src/domain/investigationProviders.js";
@@ -21,8 +17,6 @@ import {
   createJavaScriptApplicationNode,
 } from "../../src/domain/javascript/javascriptApplicationGraph.js";
 import { createJavaScriptSemanticGraph } from "../../src/domain/javascript/javascriptSemanticGraph.js";
-import type { BinaryLayout } from "../../src/domain/native/binaryLayout.js";
-import { binaryLayoutSchema } from "../../src/domain/native/binaryLayout.js";
 import { ghidraFunctionDossier } from "../../src/domain/ghidraValues.fixture.js";
 import { functionDossierSchema } from "../../src/domain/native/functionDossier.js";
 import type { RelationshipCoverage } from "../../src/domain/relationshipCoverage.js";
@@ -42,100 +36,6 @@ export const analysisViewNativeEvidence = (
         limitations: ["Fixture dossier caveat"],
       },
       ...(relationshipCoverage === undefined ? {} : { relationshipCoverage }),
-    },
-  );
-
-const hex = (value: number): string =>
-  value === 0 ? "0x0" : `0x${value.toString(16)}`;
-
-const layoutName = (display: string, offset: number) => ({
-  display,
-  bytes_base64: Buffer.from(display, "utf8").toString("base64"),
-  location: { offset: hex(offset), bytes: hex(display.length + 1) },
-  unknown_reason: null,
-});
-
-const layoutSection = (
-  index: number,
-  display: string,
-  nameOffset: number,
-): BinaryLayout["sections"][number] => ({
-  index,
-  name: layoutName(display, nameOffset),
-  name_offset: hex(nameOffset),
-  type: 1,
-  header_location: { offset: hex(index * 16), bytes: "0x10" },
-  address: "0x0",
-  offset: hex(64 + index * 16),
-  size: "0x10",
-  alignment: "0x1",
-  flags: "0x6",
-  link: 0,
-  info: 0,
-  entry_size: "0x0",
-  file_backing: "file",
-});
-
-const layoutSymbol = (
-  entryIndex: number,
-  display: string,
-  nameOffset: number,
-): BinaryLayout["symbols"][number] => ({
-  table_index: 0,
-  entry_index: entryIndex,
-  name: layoutName(display, nameOffset),
-  name_offset: hex(nameOffset),
-  location: { offset: hex(nameOffset), bytes: hex(display.length + 1) },
-  value: "0x0",
-  value_meaning: "no-address",
-  size: "0x0",
-  binding: 1,
-  type: 2,
-  visibility: 0,
-  section_index: 1,
-});
-
-/** Layout fixture with duplicate section/symbol names for selected-view tests. */
-export const analysisViewLayoutFixture = (): BinaryLayout =>
-  binaryLayoutSchema.parse({
-    ...binaryLayoutFixture("/artifacts/view-source.elf"),
-    artifact: {
-      path: "/artifacts/view-source.elf",
-      sha256: "b".repeat(64),
-      bytes: 512,
-    },
-    sections: [
-      layoutSection(0, ".text", 256),
-      layoutSection(1, ".text", 262),
-      layoutSection(2, ".data", 268),
-    ],
-    symbols: [
-      layoutSymbol(0, "main", 280),
-      layoutSymbol(1, "main", 285),
-      layoutSymbol(2, "start", 290),
-    ],
-  });
-
-/** Wrap a layout observation as inspect_binary_layout Evidence. */
-export const analysisViewLayoutEvidence = (
-  layout: BinaryLayout = analysisViewLayoutFixture(),
-): Evidence =>
-  createEvidence(
-    {
-      path: layout.artifact.path,
-      format: "elf",
-      architecture: "x86_64",
-      sha256: layout.artifact.sha256,
-    },
-    BINARY_LAYOUT_TEST_PROVIDER,
-    {
-      operation: "inspect_binary_layout",
-      parameters: { path: layout.artifact.path },
-      result: layout,
-      rawResult: null,
-      confidence: "observed",
-      limitations: layout.limitations,
-      locations: [{ kind: "artifact-path", path: layout.artifact.path }],
     },
   );
 

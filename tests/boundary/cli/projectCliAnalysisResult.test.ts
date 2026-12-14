@@ -315,16 +315,6 @@ it("names a flattened member flag or the JSON flag for its containing group", ()
     parameter: "protobuf.schema.message_type",
     cli_flag: "--protobuf-message",
   });
-  expect(
-    project("inspect-binary-layout", {
-      setting: "pwntools.max_input_bytes",
-      parameter: "producer_limits.input_bytes",
-    }),
-  ).toEqual({
-    setting: "pwntools.max_input_bytes",
-    parameter: "producer_limits.input_bytes",
-    cli_flag: "--producer-limits",
-  });
   const unavailable = {
     control_kind: "parameter",
     parameter: "source_map_limits.fetch_bytes",
@@ -454,8 +444,7 @@ it("omits MCP-only alternative operations from CLI target failure recovery", () 
       {
         kind: "unsupported",
         format: "evidence",
-        detail:
-          "inspect_recorded_crash Evidence does not expose analysis views",
+        detail: "inspect_elf_notes Evidence does not expose analysis views",
         undecodedContent: false,
       },
       {

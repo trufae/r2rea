@@ -7,7 +7,7 @@ import sys
 import unittest
 
 root = Path(__file__).resolve().parent.parent
-REQUIRED_BRIDGE_FAMILIES = ("mitmproxy", "pwndbg")
+REQUIRED_BRIDGE_FAMILIES = ("mitmproxy",)
 
 
 def fail(code, **details):

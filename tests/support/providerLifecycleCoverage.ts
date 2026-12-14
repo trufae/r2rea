@@ -733,47 +733,6 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
       ),
     },
   },
-  "pwntools-elf": {
-    ownership: "process",
-    stages: {
-      launch: covered(
-        test(
-          "src/native/pwntools/PwntoolsFailures.test.ts",
-          "does not read an errno from another syscall as a launch refusal",
-        ),
-      ),
-      handshake: covered(
-        test(
-          "tests/process-global/pwntoolsCliFinalization.test.ts",
-          "preserves cancellation across a late owned process handshake",
-        ),
-      ),
-      operation: covered(
-        test(
-          "tests/process-global/pwntoolsCliFinalization.test.ts",
-          "recovers a completed worker reply after terminal process cleanup succeeds",
-        ),
-      ),
-      cancel: covered(
-        test(
-          "tests/process-global/pwntoolsCleanup.test.ts",
-          "cancels queued inspections promptly and drains the running inspection when closing",
-        ),
-      ),
-      cleanup: covered(
-        test(
-          "tests/process-global/pwntoolsCliFinalization.test.ts",
-          "preserves the validated report when runtime removal remains denied",
-        ),
-      ),
-      retry: covered(
-        test(
-          "tests/process-global/pwntoolsCleanup.test.ts",
-          "retains a failed root removal and retries it before acquiring another decoder",
-        ),
-      ),
-    },
-  },
   "rea-analysis-view": inProcess(
     covered(
       test(

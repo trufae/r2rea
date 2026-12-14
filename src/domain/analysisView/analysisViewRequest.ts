@@ -81,7 +81,6 @@ import { androidJniViewRequestSchema } from "../android/androidJniQuery.js";
 import { dartAotViewRequestSchema } from "./dartAotView.js";
 import { il2cppMetadataViewRequestSchema } from "./il2cppMetadataView.js";
 import {
-  facetViewSchema,
   itemViewSchema,
   nativeViewSchema,
   pageViewSchema,
@@ -140,7 +139,6 @@ export const analysisViewRequestSchema = z.discriminatedUnion("kind", [
   rustBinaryViewRequestSchema,
   cycloneDxViewRequestSchema,
   desktopViewRequestSchema,
-  facetViewSchema,
   itemViewSchema,
   pageViewSchema,
   javascriptModuleReferencesRequestSchema,

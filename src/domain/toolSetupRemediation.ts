@@ -26,8 +26,6 @@ export const EXTERNAL_TOOL_ABOUT = {
     "mitmdump is part of mitmproxy, an open-source tool for capturing and reading web traffic; setting it up installs mitmproxy.",
   procps:
     "procps provides the standard ps program that lists running processes; setting it up installs a system package with sudo.",
-  pwntools:
-    "pwntools is an open-source Python library for working with compiled programs; setting it up installs Python packages.",
   radare2:
     "radare2 reads local files and provides the native analysis engine for r2rea. Install it separately, then run r2rea doctor --provider radare2.",
   sigrok:

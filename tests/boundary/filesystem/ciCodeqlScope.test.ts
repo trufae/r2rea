@@ -90,7 +90,7 @@ it.each([
   "src/process/ExecFileOutput.test.ts",
   "src/process/ProcessOwnership.fixture.ts",
   "scripts/lib/http3-verifier-lifecycle.test.mjs",
-  "bridge/pwndbg/test_core_context.py",
+  "bridge/mitmproxy/test_capture.py",
   "bridge/example_test.py",
 ])("excludes test-only input %s", (path) => {
   expect(excluded(path)).toBe(true);
@@ -100,9 +100,8 @@ it.each([
   "src/process/ExecFileOutput.ts",
   "src/filesystem/RegularFile.ts",
   "src/application/ClientConfigurationPublication.ts",
-  "bridge/pwndbg/launch.py",
-  "bridge/pwntools/layout_impl.py",
   "bridge/ghidra/ReaGhidraBridge.java",
+  "bridge/mitmproxy/capture.py",
   "install.sh",
   "scripts/rea.mjs",
   "scripts/prepack.mjs",
@@ -223,7 +222,7 @@ it("selects affected CodeQL languages on pull requests and fails closed on share
   });
   expect(
     selectPr([
-      "bridge/pwndbg/launch.py",
+      "bridge/mitmproxy/capture.py",
       "scripts/verify-real-browser.mjs",
       "scripts/verify-qwen-client.mjs",
     ]),

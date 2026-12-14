@@ -27,7 +27,6 @@ import type { MachoFunctionStartsService } from "../application/binaryDiagnostic
 import type { PeUnwindRangesService } from "../application/binaryDiagnostics/PeUnwindRangesService.js";
 import type { PeOverlayService } from "../application/binaryDiagnostics/PeOverlayService.js";
 import type { PeResourcesService } from "../application/binaryDiagnostics/PeResourcesService.js";
-import type { RecordedCrashService } from "../application/binaryDiagnostics/RecordedCrashService.js";
 import type { UniffiLibraryService } from "../application/binaryDiagnostics/UniffiLibraryService.js";
 import type { WindowsShortcutService } from "../application/binaryDiagnostics/WindowsShortcutService.js";
 import type { DebPackageService } from "../application/deb/DebPackageService.js";
@@ -202,12 +201,6 @@ export const OFFLINE_INSPECTION_TOOL_BINDINGS = {
       run: (input, options) => service.inspect(input, options),
     },
   })) satisfies Bind<FirmwareArchitectureCandidatesService>,
-  recordedCrash: ((service) => ({
-    inspect_recorded_crash: {
-      admission: "application",
-      run: (input, options) => service.inspect(input, options),
-    },
-  })) satisfies Bind<RecordedCrashService>,
   desktopApplication: ((service) => ({
     inspect_desktop_application: applicationSummary(service),
   })) satisfies Bind<DesktopApplicationService>,

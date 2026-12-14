@@ -83,7 +83,6 @@ export const assertRecordedMcpEvidence = (
   response: Awaited<ReturnType<Client["callTool"]>>,
   name:
     | "inspect_wasm_artifact"
-    | "inspect_binary_layout"
     | "inspect_evm_interface"
     | "inspect_native_exports",
   session: BinarySession,

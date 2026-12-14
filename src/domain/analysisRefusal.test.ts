@@ -286,57 +286,6 @@ describe("adjustable budget minimum", () => {
   });
 });
 
-describe("setting-backed per-call budgets", () => {
-  const refused = (
-    limit: ReturnType<typeof analysisSettingLimit>,
-    callerLifetime?: "invocation",
-  ) =>
-    projectAnalysisError(
-      new AnalysisResourceConstraintError(
-        "inspect_binary_layout",
-        "memory",
-        "Input exceeds the budget.",
-        null,
-        { retryable: false, limit },
-      ),
-      callerLifetime,
-    ).remediation.action;
-  const limit = {
-    ...analysisSettingLimit("pwntools.max_input_bytes", 1024, "request"),
-    required_value: 4096,
-  };
-  const perCall = `inspect_binary_layout reached its producer_limits.input_bytes budget of 1024 bytes (source request). Pass a larger producer_limits.input_bytes on the next inspect_binary_layout call (at least 4096 bytes; range ${String(limit.minimum)}..${String(limit.maximum)} bytes), then retry.`;
-
-  it("offers the next call and the session setting for every source", () => {
-    expect(refused(limit)).toBe(
-      `${perCall} To raise it for this session, set pwntools.max_input_bytes with update_analysis_settings.`,
-    );
-    expect(
-      refused({
-        ...analysisSettingLimit("pwntools.max_input_bytes", 1024, "default"),
-        required_value: 4096,
-      }),
-    ).toBe(
-      `${perCall.replace("(source request)", "(source default)")} To raise it for this session, set pwntools.max_input_bytes with update_analysis_settings.`,
-    );
-  });
-
-  it("names the launch environment for a one-invocation caller", () => {
-    expect(refused(limit, "invocation")).toBe(
-      `${perCall} To raise it for later invocations, set REA_PWNTOOLS_MAX_INPUT_BYTES in the environment that starts them.`,
-    );
-  });
-
-  it("keeps the single per-call route when an invocation has no seed", () => {
-    const heap = analysisSettingLimit("javascript.max_heap_mb", 128, "default");
-    const action = refused(heap, "invocation");
-
-    expect(action).toContain("Pass a larger max_heap_mb");
-    expect(action).not.toContain("To raise it");
-    expect(action).not.toContain("update_analysis_settings");
-  });
-});
-
 describe("per-call parameter budgets", () => {
   const parameterLimit = (
     effective: number,

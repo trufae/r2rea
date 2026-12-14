@@ -17,7 +17,6 @@ import { cliCommands } from "../../../src/cli/commandRegistry.js";
 import { FRIDA_PROVIDER_IDENTITY } from "../../../src/frida/FridaProviderIdentity.js";
 import { TOOL_CONTRACTS } from "../../../src/contracts/toolContracts.js";
 import { RADARE2_PROVIDER_IDENTITY } from "../../../src/radare2/Radare2Command.js";
-import { PWNTOOLS_PROVIDER_IDENTITY } from "../../../src/native/pwntools/PwntoolsProviderIdentity.js";
 import {
   documentationFactIssues,
   skillReferenceIssues,
@@ -81,10 +80,6 @@ describe("canonical product catalog", () => {
       version: "1",
       capabilities: ["inspect_byte_entropy"],
     });
-    expect(
-      catalog.providers.find(({ id }) => id === PWNTOOLS_PROVIDER_IDENTITY.id)
-        ?.capabilities,
-    ).toEqual(["inspect_binary_layout", "inspect_recorded_crash"]);
     expect(
       JSON.parse(await readFile("docs/public/product-catalog.json", "utf8")),
     ).toEqual(catalog);

@@ -1,10 +1,6 @@
 import type { Logger } from "pino";
 import type { CliInstance } from "./types.js";
-import { projectAnalysisError } from "../domain/analysisErrorProjection.js";
-import {
-  withEvidenceCallerInputPath,
-  type Evidence,
-} from "../domain/evidence.js";
+import { type Evidence } from "../domain/evidence.js";
 import { BYTE_ENTROPY_PROVIDER } from "../domain/investigationProviders.js";
 import { ok } from "../domain/result.js";
 import { BINARY_DIAGNOSTICS_TOOL_CONTRACTS } from "../contracts/native/binaryDiagnosticsToolContracts.js";
@@ -25,7 +21,6 @@ import {
   deliverWithService,
   inspectWithService,
 } from "./contractCommandRunners.js";
-import { PRODUCER_LIMITS_HELP } from "./producerLimitsOption.js";
 import { UNIVERSAL_SLICE_ARCHITECTURE_FIELD } from "./universalSliceOption.js";
 
 type BinaryDiagnosticsOperation =
@@ -477,70 +472,6 @@ export const registerBinaryDiagnosticsCommands = (
         ).createElfDependenciesService(),
       "rea-elf-dependencies",
     ),
-  );
-  registerContractCommand(
-    cli,
-    logger,
-    contract("inspect_binary_layout"),
-    {
-      description:
-        "Inspect ELF file/linked layout without executing the selected object; Linux x64 with caller-supplied pwntools only",
-      ...singleCallerPath,
-      jsonText: ["producer_limits"],
-      fields: {
-        path: { description: "Local ELF binary or relocatable object" },
-        producer_limits: { description: PRODUCER_LIMITS_HELP },
-      },
-      omit: {
-        detail:
-          "One-shot output is complete Evidence; this command has no summary delivery",
-      },
-    },
-    async (input, context) => {
-      const { createBinaryLayoutService } =
-        await import("../composition/binaryDiagnostics/binaryLayout.js");
-      const result = await createBinaryLayoutService(
-        environment,
-      ).inspectAndClose(input, {
-        signal: context.signal,
-      });
-      return result.ok
-        ? withEvidenceCallerInputPath(result.value, callerTargetPath(context))
-        : projectAnalysisError(result.error);
-    },
-  );
-  registerContractCommand(
-    cli,
-    logger,
-    contract("inspect_recorded_crash"),
-    {
-      description:
-        "Inspect supplied core registers/signals and optional debugger mapping evidence",
-      ...singleCallerPath,
-      jsonText: ["producer_limits"],
-      fields: {
-        path: {
-          description: "Local Linux ELF64 amd64 or AArch64 little-endian core",
-        },
-        producer_limits: { description: PRODUCER_LIMITS_HELP },
-        include_debugger_context: {
-          name: "debuggerContext",
-          description: "Add BYO core-only GDB/pwndbg mapping candidates",
-        },
-      },
-    },
-    async (input, context) => {
-      const { createRecordedCrashService } =
-        await import("../composition/binaryDiagnostics/recordedCrash.js");
-      const result = await createRecordedCrashService(
-        environment,
-      ).inspectAndClose(input, {
-        signal: context.signal,
-      });
-      return result.ok
-        ? withEvidenceCallerInputPath(result.value, callerTargetPath(context))
-        : projectAnalysisError(result.error);
-    },
   );
   registerContractCommand(
     cli,

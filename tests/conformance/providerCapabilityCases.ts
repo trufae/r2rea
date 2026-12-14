@@ -39,7 +39,6 @@ export const PROVIDER_CAPABILITY_CONFORMANCE: Readonly<
     cases: ["tests/acceptance/artifactAdmittedIdentityMcp.test.ts"],
   },
   binaryHardening: { cases: ["tests/acceptance/binaryHardeningCli.test.ts"] },
-  binaryLayout: { cases: ["tests/boundary/mcp/binaryDiagnosticsMcp.test.ts"] },
   browserObservation: {
     cases: ["tests/acceptance/browser/observationDurationCli.test.ts"],
   },
@@ -180,7 +179,6 @@ export const PROVIDER_CAPABILITY_CONFORMANCE: Readonly<
     cases: ["tests/acceptance/managedFeatureInventoryCli.test.ts"],
   },
   uniffiLibrary: { cases: ["tests/acceptance/uniffiLibraryCli.test.ts"] },
-  recordedCrash: { cases: ["tests/boundary/mcp/recordedCrashMcp.test.ts"] },
   releaseExposure: { cases: ["tests/acceptance/releaseExposureCli.test.ts"] },
   reverseEngineering: {
     cases: ["tests/boundary/mcp/reverseEngineeringEnvironmentMcp.test.ts"],

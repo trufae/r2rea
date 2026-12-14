@@ -74,8 +74,6 @@ const standaloneAnalysisCases = (
 ): readonly PathInputCase[] =>
   [
     { name: "inspect_go_binary", input: {} },
-    { name: "inspect_recorded_crash", input: {} },
-    { name: "inspect_binary_layout", input: {} },
     { name: "inspect_rust_binary", input: {} },
     { name: "inspect_evm_interface", input: { encoding: "hex" } },
     { name: "inspect_sqlite_database", input: {} },

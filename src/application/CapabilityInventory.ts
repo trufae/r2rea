@@ -93,8 +93,6 @@ export type AvailabilityPolicy = {
   readonly processCaptureEnabled: boolean;
   readonly optionalProviderLoadFailures?: OptionalProviderLoadFailures;
   readonly commandProviderFailures?: CommandProviderLaunchFailures;
-  readonly binaryLayoutEnabled?: boolean;
-  readonly recordedCrashEnabled?: boolean;
   readonly firmwareInspectionEnabled?: boolean;
   readonly firmwareExtractionEnabled?: boolean;
   readonly androidAnalysisAvailability?: ProviderAvailability;
@@ -689,11 +687,6 @@ const firmwareRemediation = (
   );
 };
 
-const PWNTOOLS_REMEDIATION = toolSetupRemediation(
-  "pwntools",
-  "On Linux x64, set absolute REA_PWNTOOLS_PYTHON to caller-supplied Python with pwntools 4.15.0. No active binary target is required.",
-);
-
 /** Each host-restricted feature's configuration flag and setup remediation. */
 const HOST_FEATURES: Readonly<
   Record<
@@ -710,14 +703,6 @@ const HOST_FEATURES: Readonly<
       "wakaru",
       "On Linux x64, provide an absolute REA_WAKARU_COMMAND for Wakaru ^1.13.0 (verified with 1.14.0) and util-linux prlimit; see docs/guides/javascript/javascript-recovery.md#install-wakaru. No binary target is required.",
     ),
-  },
-  binaryLayout: {
-    enabled: (policy) => policy.binaryLayoutEnabled,
-    remediation: PWNTOOLS_REMEDIATION,
-  },
-  recordedCrash: {
-    enabled: (policy) => policy.recordedCrashEnabled,
-    remediation: PWNTOOLS_REMEDIATION,
   },
   packetCapture: {
     enabled: (policy) => policy.packetCaptureEnabled,

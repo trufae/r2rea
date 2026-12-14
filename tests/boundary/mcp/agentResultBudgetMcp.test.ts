@@ -25,7 +25,6 @@ import { connectFixtureClient } from "../../support/mcp/mcpFixture.js";
 import { clientProjections } from "../../fixtures/mcpClientProjection.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
-import { connectBudgetedLayout } from "./budgetedLayout.js";
 
 const connect = async (overrides: Record<string, string> = {}) => {
   const session = createTestBinarySession(() => {
@@ -454,43 +453,6 @@ it("delivers complete Evidence that fits, and follows a runtime budget override"
   expect(parseEvidence(raised.structuredContent).operation).toBe(
     "inspect_byte_entropy",
   );
-});
-
-it("budgets tools whose SDK schema defers validation to the application", async () => {
-  const { client, target } = await connectBudgetedLayout(
-    "agent-result-budget-layout",
-  );
-  const lowered = await client.callTool({
-    name: "update_analysis_settings",
-    arguments: {
-      changes: [
-        {
-          setting: AGENT_RESULT_BUDGET_SETTING,
-          action: "set",
-          value: MINIMUM_AGENT_RESULT_BUDGET_BYTES,
-        },
-      ],
-    },
-  });
-  expect(lowered.isError).not.toBe(true);
-  const complete = await client.callTool({
-    name: "inspect_binary_layout",
-    arguments: { ...target, detail: "complete" },
-  });
-  expect(textBytes(complete.content)).toBeGreaterThan(
-    MINIMUM_AGENT_RESULT_BUDGET_BYTES,
-  );
-  const budgeted = await client.callTool({
-    name: "inspect_binary_layout",
-    arguments: target,
-  });
-  expect(budgeted.isError).not.toBe(true);
-  const delivery = deliveryOf(budgeted);
-  expect(delivery.summary.operation).toBe("inspect_analysis_view");
-  expect(delivery).toMatchObject({
-    budget_bytes: MINIMUM_AGENT_RESULT_BUDGET_BYTES,
-    evidence_id: parseEvidence(complete.structuredContent).evidence_id,
-  });
 });
 
 it("writes nothing for CLI overflow with --no-retain and names both rerun commands", async () => {

@@ -8,13 +8,7 @@ it("advertises the operations that consume each migrated setting", () => {
     "start_radare2_session",
     "radare2_command",
   ]);
-  expect(operations("windows.change_time_drift_ms")).toEqual(
-    expect.arrayContaining(["inspect_binary_layout", "inspect_recorded_crash"]),
-  );
-  expect(
-    operations("pwntools.max_input_bytes").includes("inspect_binary_layout"),
-  ).toBe(true);
-  expect(analysisSettingDefinition("pwntools.max_input_bytes").parameter).toBe(
-    "producer_limits.input_bytes",
+  expect(operations("windows.change_time_drift_ms")).toContain(
+    "inspect_artifact",
   );
 });

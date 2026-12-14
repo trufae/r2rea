@@ -4,22 +4,15 @@ import { expect, it } from "vitest";
 import {
   DEFAULT_NATIVE_COMMAND_TIMEOUT_MS,
   DEFAULT_NATIVE_UI_DEADLINE_MS,
-  DEFAULT_PWNTOOLS_TIMEOUT_MS,
   nativeCommandTimeoutField,
   nativeUiDeadlineField,
-  pwntoolsTimeoutField,
   readNativeDeadline,
 } from "./nativeDeadlines.js";
 
 it("keeps today's omitted native deadlines and the shared timer range", () => {
   expect(DEFAULT_NATIVE_COMMAND_TIMEOUT_MS).toBe(60_000);
   expect(DEFAULT_NATIVE_UI_DEADLINE_MS).toBe(180_000);
-  expect(DEFAULT_PWNTOOLS_TIMEOUT_MS).toBe(30_000);
-  for (const field of [
-    nativeCommandTimeoutField,
-    nativeUiDeadlineField,
-    pwntoolsTimeoutField,
-  ]) {
+  for (const field of [nativeCommandTimeoutField, nativeUiDeadlineField]) {
     expect(field.safeParse(undefined).success).toBe(true);
     expect(field.safeParse(1).success).toBe(true);
     expect(field.safeParse(MAX_NODE_TIMER_DELAY_MS).success).toBe(true);

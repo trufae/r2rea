@@ -230,7 +230,7 @@ export const PROMPT_CONTRACTS = [
       {
         tools: ["inspect_analysis_view", "trace_application_feature"],
         instruction:
-          "When retained binary-layout or JavaScript-application Evidence exists, call inspect_analysis_view with that evidence_id for a summary, one section/symbol/module, or a stable page. Do not re-run the producer. Use trace_application_feature once a route, API, channel, module, string, or native export seed is known.",
+          "When retained JavaScript-application Evidence exists, call inspect_analysis_view with that evidence_id for a summary, one module, or a stable page. Do not re-run the producer. Use trace_application_feature once a route, API, channel, module, string, or native export seed is known.",
       },
       {
         tools: [

@@ -55,7 +55,6 @@ export const RETAINED_VIEW_OPERATIONS = {
   ...eachOf(NATIVE_OBSERVATION_OPERATIONS, ANALYSIS_AGENT_BUDGET),
   ...eachOf(NATIVE_INVENTORY_OPERATIONS, ANALYSIS_AGENT_BUDGET),
   inspect_byte_entropy: AGENT_BUDGET,
-  inspect_binary_layout: AGENT_BUDGET,
   analyze_javascript_application: AGENT_BUDGET,
   analyze_function: ANALYSIS_CONTRACT_DETAIL,
   inspect_web_network_capture: AGENT_BUDGET,

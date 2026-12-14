@@ -29,8 +29,6 @@ const fileCommands = [
   "inspect-pe-resources",
   "inspect-pe-certificates",
   "inspect-native-exports",
-  "inspect-binary-layout",
-  "inspect-recorded-crash",
   "inspect-go-binary",
   "inspect-rust-binary",
   "inspect-gpu-code-objects",

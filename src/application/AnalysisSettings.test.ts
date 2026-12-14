@@ -11,7 +11,6 @@ import {
   applyWindowsChangeTimeSnapshot,
   resolveWindowsChangeTimeSettle,
 } from "../config/windowsChangeTimeSettle.js";
-import { pwntoolsInputBytes } from "../config/pwntoolsInputLimit.js";
 import { resolveCaptureDecoderHeap } from "../config/captureDecoderHeap.js";
 import { resolveRegexMatchingDeadline } from "../config/regexMatchingDeadline.js";
 import { resolveRegexWorkerHeapRequest } from "../config/regexWorkerHeapRequest.js";
@@ -206,7 +205,7 @@ it("lists zstd.max_frames for every operation that enforces the cap", () => {
       inspected(store, { provider }).settings.map(({ setting }) => setting),
     ).toContain("zstd.max_frames");
   expect(
-    inspected(store, { operation: "inspect_binary_layout" }).settings.map(
+    inspected(store, { operation: "inspect_with_radare2" }).settings.map(
       ({ setting }) => setting,
     ),
   ).not.toContain("zstd.max_frames");
@@ -308,7 +307,6 @@ it("rejects an out-of-range per-call limit and reads an accepted value from the 
   const accepted = store.update({
     changes: [
       { setting: "windows.change_time_drift_ms", action: "set", value: 5000 },
-      { setting: "pwntools.max_input_bytes", action: "set", value: 65536 },
       { setting: "bridge.max_request_bytes", action: "set", value: 33554432 },
     ],
   });
@@ -328,20 +326,11 @@ it("rejects an out-of-range per-call limit and reads an accepted value from the 
       driftSource: "runtime",
       pollSource: "default",
     });
-    expect(pwntoolsInputBytes({})).toMatchObject({
-      configured: true,
-      bytes: 65536,
-      source: "runtime",
-    });
     expect(live.bridgeMaxRequestBytes).toMatchObject({
       maximumBytes: 33554432,
       source: "runtime",
     });
     expect(live.hopperStartupTimeoutSource).toBe("default");
-  });
-  expect(pwntoolsInputBytes({})).toMatchObject({
-    bytes: 32 * 1024 * 1024,
-    source: "default",
   });
 });
 

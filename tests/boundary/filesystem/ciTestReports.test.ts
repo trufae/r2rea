@@ -1074,10 +1074,8 @@ it("requires executed Python analysis-efficiency cases while allowing optional s
   );
   const passing =
     "import unittest\nclass Example(unittest.TestCase):\n def test_case(self): pass\n";
-  for (const family of ["mitmproxy", "native", "pwndbg"]) {
-    await mkdir(join(root, "bridge", family), { recursive: true });
-    await writeFile(join(root, "bridge", family, "test_case.py"), passing);
-  }
+  await mkdir(join(root, "bridge", "mitmproxy"), { recursive: true });
+  await writeFile(join(root, "bridge", "mitmproxy", "test_case.py"), passing);
   const directory = join(root, "tests", "support", "analysis-efficiency");
   await mkdir(directory, { recursive: true });
   const testFile = join(directory, "test_example.py");
@@ -1137,11 +1135,12 @@ it("requires executed Python cases in every bridge family", async () => {
   );
   const passing =
     "import unittest\nclass Example(unittest.TestCase):\n def test_case(self): pass\n";
-  for (const family of ["mitmproxy", "native", "pwndbg"]) {
-    await mkdir(join(root, "bridge", family), { recursive: true });
-    await writeFile(join(root, "bridge", family, "capture.py"), "VALUE = 1\n");
-    await writeFile(join(root, "bridge", family, "test_case.py"), passing);
-  }
+  await mkdir(join(root, "bridge", "mitmproxy"), { recursive: true });
+  await writeFile(
+    join(root, "bridge", "mitmproxy", "capture.py"),
+    "VALUE = 1\n",
+  );
+  await writeFile(join(root, "bridge", "mitmproxy", "test_case.py"), passing);
   await writeFile(join(root, "bridge", "example", "test_first.py"), passing);
   await writeFile(
     join(root, "tests", "support", "analysis-efficiency", "test_example.py"),
@@ -1150,17 +1149,15 @@ it("requires executed Python cases in every bridge family", async () => {
   const command = ["scripts/run-python-tests.py"];
   const discovered = await execute("python3", command, { cwd: root });
   expect(discovered.stderr).toContain("bridge.mitmproxy.test_case");
-  expect(discovered.stderr).toContain("bridge.native.test_case");
-  expect(discovered.stderr).toContain("bridge.pwndbg.test_case");
   expect(discovered.stderr).toContain("OK");
-  const native = join(root, "bridge", "native", "test_case.py");
+  const bridgeTest = join(root, "bridge", "mitmproxy", "test_case.py");
   for (const content of [
     "# A present file can contain no tests.\n",
     "import unittest\nclass Example(unittest.TestCase):\n @unittest.skip('unavailable')\n def test_case(self): pass\n",
     "import unittest\nclass Example(unittest.TestCase):\n def test_case(self):\n  for x in range(2):\n   with self.subTest(x=x): self.skipTest('unavailable')\n",
     "import unittest\nclass Example(unittest.TestCase):\n def test_case(self):\n  with self.subTest(outer=1):\n   with self.subTest(inner=2): self.skipTest('unavailable')\n",
   ]) {
-    await writeFile(native, content);
+    await writeFile(bridgeTest, content);
     await expect(
       execute("python3", command, { cwd: root }),
     ).rejects.toMatchObject({
@@ -1169,21 +1166,21 @@ it("requires executed Python cases in every bridge family", async () => {
     });
   }
   await writeFile(
-    native,
+    bridgeTest,
     "import unittest\nclass Example(unittest.TestCase):\n def test_case(self): pass\n @unittest.skip('optional')\n def test_skipped(self): pass\n",
   );
   expect((await execute("python3", command, { cwd: root })).stderr).toContain(
     "skipped 'optional'",
   );
   await writeFile(
-    native,
+    bridgeTest,
     "import unittest\nclass Example(unittest.TestCase):\n def test_case(self):\n  for x in range(2):\n   with self.subTest(x=x):\n    if x == 0: self.skipTest('optional')\n    self.assertEqual(x, 1)\n",
   );
   expect((await execute("python3", command, { cwd: root })).stderr).toContain(
     "skipped 'optional'",
   );
   await writeFile(
-    native,
+    bridgeTest,
     "import unittest\nclass Example(unittest.TestCase):\n def test_case(self):\n  with self.subTest(value=1): self.fail('subtest failed')\n",
   );
   await expect(
@@ -1192,7 +1189,7 @@ it("requires executed Python cases in every bridge family", async () => {
     code: 1,
     stderr: expect.stringContaining("subtest failed"),
   });
-  await writeFile(native, passing);
+  await writeFile(bridgeTest, passing);
   await writeFile(
     join(root, "bridge", "example", "test_second.py"),
     "import unittest\nclass Example(unittest.TestCase):\n def test_case(self): self.fail('new test executed')\n",

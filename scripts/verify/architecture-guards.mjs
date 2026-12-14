@@ -200,8 +200,7 @@ check(
 );
 
 // Resident input is the input_bytes field of BOUNDED_PRODUCER_LIMITS. CamelCase
-// inputBytes values with a different policy (an overridable pwntools admission,
-// historical capture intake) are not this budget.
+// Historical capture intake has a separate inputBytes policy.
 check(
   "inline resident-input budget (use BOUNDED_PRODUCER_LIMITS from src/domain/producerResourceLimits)",
   files,
@@ -320,8 +319,6 @@ check(
     "src/domain/android/androidAnalysis.ts",
     // Signed 32-bit bitmask operand range.
     "src/domain/javascript/javascriptSemanticResources.ts",
-    // Recorded crash pid, signal number and code fields.
-    "src/domain/native/recordedCrash.ts",
     // Java int parsing for Ghidra launch properties.
   ],
 );
@@ -808,10 +805,7 @@ checkCounted(
 // Process-lifecycle owners in parser folders read their private helper's
 // replies through schemas; their plain throws report the helper's startup,
 // handshake and cleanup outcomes, which are process failures, not parse faults.
-const PROCESS_LIFECYCLE_OWNERS = [
-  "src/android/JadxWorkspaceRoot.ts",
-  "src/native/pwntools/PwntoolsDecoder.ts",
-];
+const PROCESS_LIFECYCLE_OWNERS = ["src/android/JadxWorkspaceRoot.ts"];
 const PLAIN_THROW = /throw new (?:Error|TypeError|RangeError)\(/gu;
 checkCounted(
   "plain Error, TypeError or RangeError thrown by a parser (throw a ParseFailureError from src/domain/parseFailure for an input fault, or invariantViolation from src/domain/internalInvariant for a broken internal assumption)",

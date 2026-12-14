@@ -24,7 +24,6 @@ import {
   windowsChangeTimeSettleMaxPollsSchema,
   windowsChangeTimeSettlePollMsSchema,
 } from "./windowsChangeTimeSettle.js";
-import { pwntoolsInputBytesSchema } from "./pwntoolsInputLimit.js";
 import { YARA_SETTING_SEEDS } from "./yaraSettingSeeds.js";
 import { producerOutputBytesSchema } from "./producerOutputBytesSeed.js";
 import { zstandardMaxFramesSchema } from "../domain/compression/zstandardFrameAllowance.js";
@@ -52,7 +51,6 @@ const environmentSchemas: Readonly<Record<string, z.ZodType<number, string>>> =
     REA_DEBUGGER_COMMAND_DEADLINE_MS: debuggerCommandDeadlineMsSchema,
     REA_HOPPER_CALLER_SCAN_BUDGET_MS: providerStartupTimeoutSchema,
     REA_JEB_MCP_TIMEOUT_MS: providerStartupTimeoutSchema,
-    REA_PWNTOOLS_MAX_INPUT_BYTES: pwntoolsInputBytesSchema,
     REA_PRODUCER_OUTPUT_BYTES: producerOutputBytesSchema,
     REA_WINDOWS_CHANGE_TIME_DRIFT_MS: windowsChangeTimeDriftMsSchema,
     REA_WINDOWS_CHANGE_TIME_SETTLE_POLL_MS: windowsChangeTimeSettlePollMsSchema,

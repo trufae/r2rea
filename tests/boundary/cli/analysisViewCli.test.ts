@@ -9,7 +9,7 @@ import {
 } from "../../fixtures/historicalHar.js";
 import { inspectAnalysisView } from "../../../src/application/analysisView/AnalysisViewService.js";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { readFile, unlink, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { analysisCliErrorEnvelopeSchema } from "../../../src/contracts/errorSchemas.js";
@@ -23,7 +23,6 @@ import { cliTest, type TestCli } from "../../support/cli/cliFixture.js";
 import { inspectViewBundleArgs } from "../../support/cli/inspectEvidenceView.js";
 
 import {
-  analysisViewLayoutEvidence,
   analysisViewCaptureFixture,
   analysisViewCaptureEvidence,
   analysisViewObjectDenseCapture,
@@ -35,7 +34,6 @@ import {
   environmentStateStartOrderCases,
   environmentStateCaptureFixture,
 } from "../../fixtures/analysisView.js";
-import { binaryLayoutFixture } from "../../fixtures/binaryDiagnostics/layout.js";
 import { evmInterfaceFixture } from "../../fixtures/evm/interface.js";
 import {
   createEvidence,
@@ -255,12 +253,8 @@ cliTest(
   async ({ cli }) => {
     const root = await createTestTempDirectory("rea-analysis-bundle-cli-");
     const path = join(root, "bundle.json");
-    const parent = analysisViewLayoutEvidence();
-    const view = {
-      kind: "item",
-      collection: "sections",
-      selector: { name: ".data" },
-    };
+    const parent = analysisViewNativeEvidence();
+    const view = { kind: "summary" } as const;
     const request = {
       source: { kind: "retained-evidence", evidence_id: parent.evidence_id },
       view,
@@ -531,7 +525,7 @@ cliTest(
     const unsupportedRequest = join(root, "unsupported-view.json");
     const unsupportedInput = {
       source: { kind: "inline", evidence: parent },
-      view: { kind: "page", collection: "sections", offset: 0, limit: 20 },
+      view: { kind: "page", collection: "modules", offset: 0, limit: 20 },
     };
     await writeFile(unsupportedRequest, JSON.stringify(unsupportedInput));
     const unsupported = await cli.run({
@@ -875,7 +869,7 @@ cliTest(
   async ({ cli }) => {
     const root = await createTestTempDirectory("rea-evidence-links-cli-");
     const path = join(root, "partial.json");
-    const absent = analysisViewLayoutEvidence();
+    const absent = analysisViewNativeEvidence();
     const linked = createEvidence(
       unknownTarget("not-observed"),
       { id: "fixture", name: "Fixture", version: "1" },
@@ -922,7 +916,7 @@ cliTest(
   async ({ cli }) => {
     const root = await createTestTempDirectory("rea-evidence-referrers-cli-");
     const path = join(root, "evidence.json");
-    const target = analysisViewLayoutEvidence();
+    const target = analysisViewNativeEvidence();
     const absent = createEvidence(
       unknownTarget("not-observed"),
       target.provider,
@@ -1137,96 +1131,6 @@ cliTest(
 );
 
 cliTest(
-  "projects one section from a JSON file of inline layout Evidence",
-  async ({ cli }) => {
-    const root = await createTestTempDirectory("rea-analysis-view-cli-");
-    const parent = analysisViewLayoutEvidence();
-    const request = {
-      source: { kind: "inline", evidence: parent },
-      view: {
-        kind: "item",
-        collection: "sections",
-        selector: { name: ".data" },
-      },
-    };
-    const input = join(root, "view.json");
-    await mkdir(root, { recursive: true });
-    const result = await inspectViewFile(cli, input, request);
-    expect(result.exitCode).toBe(0);
-    expect(result.json).toMatchObject({
-      operation: "inspect_analysis_view",
-      normalized_result: {
-        kind: "item",
-        parent_evidence_id: parent.evidence_id,
-        item: { name: { display: ".data" } },
-      },
-    });
-  },
-);
-
-cliTest(
-  "reports empty retained layout collections without invented index bounds",
-  async ({ cli }) => {
-    const empty = analysisViewLayoutEvidence(binaryLayoutFixture());
-    for (const collection of ["sections", "symbols"] as const) {
-      const result = await cli.run({
-        arguments: [
-          "inspect-analysis-view",
-          JSON.stringify({
-            source: { kind: "inline", evidence: empty },
-            view: { kind: "item", collection, selector: { index: 0 } },
-          }),
-          "--json",
-        ],
-      });
-      expect(result.exitCode).toBe(1);
-      expect(result.json).toMatchObject({
-        code: "invalid_request",
-        details: {
-          issues: [
-            {
-              path: ["view", "selector", "index"],
-              reason: "invalid_value",
-              message: expect.stringContaining(`No retained ${collection}`),
-            },
-          ],
-        },
-      });
-      expect(result.json).not.toHaveProperty("details.issues.0.minimum");
-      expect(result.json).not.toHaveProperty("details.issues.0.maximum");
-    }
-    const populated = await cli.run({
-      arguments: [
-        "inspect-analysis-view",
-        JSON.stringify({
-          source: { kind: "inline", evidence: analysisViewLayoutEvidence() },
-          view: {
-            kind: "item",
-            collection: "sections",
-            selector: { index: 3 },
-          },
-        }),
-        "--json",
-      ],
-    });
-    expect(populated.exitCode).toBe(1);
-    expect(populated.json).toMatchObject({
-      code: "invalid_request",
-      details: {
-        issues: [
-          {
-            path: ["view", "selector", "index"],
-            reason: "out_of_range",
-            minimum: 0,
-            maximum: 2,
-          },
-        ],
-      },
-    });
-  },
-);
-
-cliTest(
   "projects native function pseudocode without requiring Ghidra",
   async ({ cli }) => {
     const root = await createTestTempDirectory("rea-native-view-cli-");
@@ -1344,7 +1248,7 @@ for (const [view, reason] of [
         JSON.stringify({
           source: {
             kind: "inline",
-            evidence: analysisViewLayoutEvidence(),
+            evidence: analysisViewNativeEvidence(),
           },
           view,
         }),
@@ -1681,7 +1585,7 @@ cliTest(
     const signal = "SIGINT";
     const delivery = process.platform === "win32" ? "event" : "os";
     const root = await createTestTempDirectory("rea-inline-view-signal-");
-    const parent = analysisViewLayoutEvidence(),
+    const parent = analysisViewNativeEvidence(),
       marker = join(root, "signal.json");
     const preload = resolve(
       "tests/fixtures/evidenceCompletionSignalPreload.mjs",

@@ -293,7 +293,7 @@ describe("agent recovery metadata", () => {
 
   it("separates timeout-state inspection from client deadline recovery", () => {
     const projected = projectAnalysisError(
-      new AnalysisTimeoutError("inspect_binary_layout", 2_500),
+      new AnalysisTimeoutError("inspect_with_radare2", 2_500),
     );
 
     expect(projected).toMatchObject({
@@ -301,7 +301,7 @@ describe("agent recovery metadata", () => {
       retryable: true,
       recovery: {
         kind: "inspect_timeout_state",
-        operation: "inspect_binary_layout",
+        operation: "inspect_with_radare2",
         timeout_ms: 2_500,
       },
     });
@@ -537,7 +537,7 @@ it.each([
   (resource, limits) => {
     const projected = projectAnalysisError(
       new AnalysisResourceConstraintError(
-        "inspect_binary_layout",
+        "inspect_with_radare2",
         resource,
         resource === "memory"
           ? "Memory allocation failed; exact cause unknown."
@@ -857,7 +857,7 @@ describe("analysis error projection: detached provider diagnostics", () => {
 describe("analysis error projection: unclassified failures", () => {
   it.each([
     ["hopper", true],
-    ["ghidra", true],
+    ["ghidra", false],
     ["jadx", true],
     ["firmware", false],
     ["native-macos", false],

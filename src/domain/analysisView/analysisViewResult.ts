@@ -29,7 +29,6 @@ import {
 import { recordedArrayViewSchema } from "./analysisViewRequest.js";
 import { evidenceJsonViewRequestSchema } from "./evidenceJsonView.js";
 import {
-  facetViewSchema,
   itemViewSchema,
   nativeViewSchema,
   pageViewSchema,
@@ -266,7 +265,6 @@ const viewResultBase = {
     "inspect_pe_imports",
     "inspect_pe_resources",
     "inspect_elf_dependencies",
-    "inspect_binary_layout",
     "inspect_go_binary",
     "frida_session_status",
     "inspect_with_radare2",
@@ -724,12 +722,6 @@ export const analysisViewResultSchema = z.discriminatedUnion("kind", [
     source_coverage: knownCoverageStatusSchema,
     ...viewResultBase,
     parent_operation: z.literal("inspect_pcap_capture"),
-  }),
-  z.strictObject({
-    kind: z.literal("facet"),
-    view: facetViewSchema,
-    facet: jsonValueSchema,
-    ...viewResultBase,
   }),
   z.strictObject({
     ...viewResultBase,

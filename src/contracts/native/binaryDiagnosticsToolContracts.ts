@@ -7,7 +7,6 @@ import {
   inspectDevicetreeInputSchema,
   devicetreeSchema,
 } from "../../domain/firmware/devicetree.js";
-import { binaryLayoutSummaryViewResultSchema } from "../../domain/analysisView/summarySchemas/binaryLayoutSummarySchema.js";
 import { devicetreeSummaryViewResultSchema } from "../../domain/analysisView/summarySchemas/devicetreeSummarySchema.js";
 import { espNvsSummaryViewResultSchema } from "../../domain/analysisView/summarySchemas/espNvsSummarySchema.js";
 import { firmwareMmioSummaryViewResultSchema } from "../../domain/analysisView/summarySchemas/firmwareMmioSummarySchema.js";
@@ -47,14 +46,6 @@ import {
   peOverlaySchema,
 } from "../../domain/native/peOverlay.js";
 import {
-  inspectRecordedCrashInputSchema,
-  recordedCrashSchema,
-} from "../../domain/native/recordedCrash.js";
-import {
-  inspectBinaryLayoutInputSchema,
-  binaryLayoutSchema,
-} from "../../domain/native/binaryLayout.js";
-import {
   analysisDetailOutputSchemaOf,
   analysisDetailSchema,
 } from "../analysisDetail.js";
@@ -63,11 +54,7 @@ import {
   nativeExportsSchema,
 } from "../../domain/native/nativeExports.js";
 import type { ToolContract } from "../toolContractTypes.js";
-import {
-  toolContractMetadata,
-  evidenceEffects,
-  toolEffects,
-} from "../toolEffects.js";
+import { toolContractMetadata, evidenceEffects } from "../toolEffects.js";
 import { evidenceResultOf } from "../toolOutputSchemaPrimitives.js";
 import {
   inspectPeResourcesInputSchema,
@@ -133,10 +120,6 @@ import {
   firmwareVectorTableSchema,
   inspectFirmwareVectorTableInputSchema,
 } from "../../domain/firmware/firmwareVectorTable.js";
-
-/** Caller-selected delivery of completed binary layout Evidence. */
-export const inspectBinaryLayoutRequestSchema =
-  inspectBinaryLayoutInputSchema.extend({ detail: analysisDetailSchema });
 
 export const inspectNativeExportsRequestSchema =
   inspectNativeExportsInputSchema.extend({ detail: analysisDetailSchema });
@@ -421,7 +404,7 @@ export const BINARY_DIAGNOSTICS_TOOL_CONTRACTS = [
     ...toolContractMetadata("inspect_elf_dependencies", evidenceEffects),
     kind: "native-provider",
     description:
-      "Inspect one explicit local ELF32/ELF64 ET_EXEC or ET_DYN image's load-time dynamic dependencies without executing it, invoking the dynamic loader, or opening a disassembler. Returns ordered DT_NEEDED libraries (duplicates preserved), DT_SONAME, DT_RPATH and DT_RUNPATH as written including $ORIGIN/$LIB/$PLATFORM tokens, decoded DT_FLAGS and DT_FLAGS_1, PT_INTERP, GNU version requirements and definitions, derived per-namespace version maxima, and undefined .dynsym imports joined to library@version when known. A missing PT_DYNAMIC is an observed empty inventory. Relocatable objects use inspect_kernel_module; core dumps use inspect_recorded_crash. Reads a stable regular file; cyclic version chains and exhausted named budgets return no partial success. Unreadable strings or missing tables are reported as partial coverage with issues; complete coverage never retains issues. Omitted/complete detail preserves inline delivery. Select detail summary to retain complete Evidence and return identity, counts and source coverage. Query inspect_analysis_view kind elf-dependencies, collection needed, versions, definitions, maxima or imports, with exact names, name_prefixes, original indices, fields and matching-row pagination (coverage.total counts every match); collection issues takes original indices and pagination only. Portable on supported Node hosts.",
+      "Inspect one explicit local ELF32/ELF64 ET_EXEC or ET_DYN image's load-time dynamic dependencies without executing it, invoking the dynamic loader, or opening a disassembler. Returns ordered DT_NEEDED libraries (duplicates preserved), DT_SONAME, DT_RPATH and DT_RUNPATH as written including $ORIGIN/$LIB/$PLATFORM tokens, decoded DT_FLAGS and DT_FLAGS_1, PT_INTERP, GNU version requirements and definitions, derived per-namespace version maxima, and undefined .dynsym imports joined to library@version when known. A missing PT_DYNAMIC is an observed empty inventory. Relocatable objects use inspect_kernel_module; core dumps use inspect_elf_notes. Reads a stable regular file; cyclic version chains and exhausted named budgets return no partial success. Unreadable strings or missing tables are reported as partial coverage with issues; complete coverage never retains issues. Omitted/complete detail preserves inline delivery. Select detail summary to retain complete Evidence and return identity, counts and source coverage. Query inspect_analysis_view kind elf-dependencies, collection needed, versions, definitions, maxima or imports, with exact names, name_prefixes, original indices, fields and matching-row pagination (coverage.total counts every match); collection issues takes original indices and pagination only. Portable on supported Node hosts.",
     inputSchema: inspectElfDependenciesRequestSchema,
     outputSchema: analysisDetailOutputSchemaOf(
       elfDependenciesSchema,
@@ -602,68 +585,6 @@ export const BINARY_DIAGNOSTICS_TOOL_CONTRACTS = [
       {
         title: "List a native library's exports",
         input: { path: "/artifacts/native/libexample.so" },
-      },
-    ],
-  },
-  {
-    name: "inspect_binary_layout",
-    availability: { host: "binaryLayout" },
-    cli: true,
-    ...toolContractMetadata(
-      "inspect_binary_layout",
-      toolEffects({
-        mutatesSession: true,
-        writesFilesystem: true,
-        launchesProcess: true,
-      }),
-    ),
-    kind: "native-provider",
-    description:
-      "Inspect static ELF section/segment, symbol, relocation, linkage and mitigation facts with artifact SHA-256 Evidence, without launching the image. Linux x64 requires caller-supplied pwntools 4.15.0/pyelftools 0.33/Unicorn 2.1.2; supports ELF64 x86-64/little-endian AArch64 and ELF32 i386/little-endian ARM/little- or big-endian MIPS. Unicorn may emulate PLT instructions for derived maps. Runtime addresses/paths and complete relocation/GOT/PLT discovery remain unknown; RELR per-word locations/addends can be unknown. detail summary retains full Evidence for layout section/symbol/mitigation/linkage views. pwntools_timeout_ms bounds each command independently of producer_limits and inherited OS limits. Unsupported, malformed or oversized inputs fail without partial success.",
-    inputSchema: inspectBinaryLayoutRequestSchema,
-    outputSchema: analysisDetailOutputSchemaOf(
-      binaryLayoutSchema,
-      binaryLayoutSummaryViewResultSchema,
-    ),
-    examples: [
-      {
-        title: "Inspect ELF linked and file layout",
-        input: { path: "/artifacts/application.elf" },
-      },
-      {
-        title: "Retain the complete layout and return its summary view",
-        input: { path: "/artifacts/application.elf", detail: "summary" },
-      },
-    ],
-  },
-  {
-    name: "inspect_recorded_crash",
-    availability: { host: "recordedCrash" },
-    cli: true,
-    ...toolContractMetadata(
-      "inspect_recorded_crash",
-      toolEffects({
-        mutatesSession: true,
-        writesFilesystem: true,
-        launchesProcess: true,
-      }),
-    ),
-    kind: "native-provider",
-    description:
-      "Inspect a saved Linux ELF64 little-endian amd64/AArch64 core without launching its target or attaching to a live PID. Returns recorded segments, raw notes/ranges, thread registers and SIGINFO as digest-bound Evidence. Historical PIDs do not establish current identity; note coverage and signal/thread joins remain unknown. Optional caller-configured GDB/pwndbg adds core-only mapping candidates from the same snapshot; zero flags mean unknown permissions. Linux x64 requires the documented pwntools profile, with optional pwndbg 2026.09.15. No implicit executable/library pairing, command language or installation. pwntools_timeout_ms and producer_limits control independent per-command budgets; malformed or oversized input fails without partial success.",
-    inputSchema: inspectRecordedCrashInputSchema,
-    outputSchema: evidenceResultOf(recordedCrashSchema),
-    examples: [
-      {
-        title: "Inspect recorded registers and signal evidence",
-        input: { path: "/artifacts/crash.core" },
-      },
-      {
-        title: "Add core-only debugger mapping candidates",
-        input: {
-          path: "/artifacts/crash.core",
-          include_debugger_context: true,
-        },
       },
     ],
   },

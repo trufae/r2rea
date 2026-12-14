@@ -6,7 +6,7 @@ import { parseEvidence } from "../../src/domain/evidence.js";
 import { analysisViewResultSchema } from "../../src/domain/analysisView/analysisViewResult.js";
 import {
   analysisViewJavaScriptEvidence,
-  analysisViewLayoutEvidence,
+  analysisViewNativeEvidence,
 } from "../fixtures/analysisView.js";
 import { createTestTempDirectory } from "../fixtures/temporaryDirectory.js";
 import { cliTest } from "../support/cli/cliFixture.js";
@@ -23,7 +23,7 @@ cliTest
     await symlink("real/inner", join(root, "link"));
 
     const selected = analysisViewJavaScriptEvidence();
-    const decoy = analysisViewLayoutEvidence();
+    const decoy = analysisViewNativeEvidence();
     expect(selected.evidence_id).not.toBe(decoy.evidence_id);
     await writeFile(
       join(root, "real", "evidence.json"),

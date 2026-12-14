@@ -97,14 +97,6 @@ export const ANALYSIS_VIEW_TOOL_CONTRACTS = [
         { kind: "summary" },
       ),
       retainedViewExample(
-        "Read one ELF section from retained layout Evidence",
-        {
-          kind: "item",
-          collection: "sections",
-          selector: { name: ".text" },
-        },
-      ),
-      retainedViewExample(
         "Page native high-pcode operations from retained Evidence",
         {
           kind: "native",

@@ -91,7 +91,6 @@ import { MODEL_ARTIFACT_PROVIDER_IDENTITY } from "../model/ModelArtifactProvider
 import { NATIVE_MACOS_PROVIDER_IDENTITY } from "../native/NativeMacosProviderIdentity.js";
 import { NATIVE_UI_PROVIDER_IDENTITY } from "../native/NativeUiProviderIdentity.js";
 import { NATIVE_WINDOWS_PROVIDER_IDENTITY } from "../native/NativeWindowsProviderIdentity.js";
-import { PWNTOOLS_PROVIDER_IDENTITY } from "../native/pwntools/PwntoolsProviderIdentity.js";
 import { PCAP_PROVIDER_IDENTITY } from "../pcap/PcapProviderIdentity.js";
 import { NUGET_NUPKG_PROVIDER_IDENTITY } from "../nuget/NugetNupkgProviderIdentity.js";
 import { VSIX_PACKAGE_PROVIDER_IDENTITY } from "../vsix/VsixPackageProviderIdentity.js";
@@ -202,10 +201,6 @@ export const CAPABILITY_DECLARATIONS = {
     ],
   },
   artifactResources: { providers: [] },
-  binaryLayout: singleOperation(
-    PWNTOOLS_PROVIDER_IDENTITY,
-    "inspect_binary_layout",
-  ),
   browserObservation: {
     providers: [
       providerBinding(CDP_BROWSER_PROVIDER_IDENTITY, {
@@ -562,10 +557,6 @@ export const CAPABILITY_DECLARATIONS = {
       }),
     ],
   },
-  recordedCrash: singleOperation(
-    PWNTOOLS_PROVIDER_IDENTITY,
-    "inspect_recorded_crash",
-  ),
   reverseEngineering: {
     providers: [
       providerBinding(RADARE2_PROVIDER_IDENTITY, [

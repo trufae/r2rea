@@ -2,13 +2,11 @@ import { expect, it } from "vitest";
 import { Ajv2020 } from "ajv/dist/2020.js";
 
 import { projectAnalysisView } from "../domain/analysisView/analysisView.js";
-import { binaryLayoutSummaryViewResultSchema } from "../domain/analysisView/summarySchemas/binaryLayoutSummarySchema.js";
 import { javascriptApplicationSummaryViewResultSchema } from "../domain/analysisView/summarySchemas/javascriptApplicationSummarySchema.js";
 import { analysisViewRequestSchema } from "../domain/analysisView/analysisViewRequest.js";
 import {
   analysisViewCaptureEvidence,
   analysisViewJavaScriptEvidence,
-  analysisViewLayoutEvidence,
   environmentStateCaptureFixture,
 } from "../../tests/fixtures/analysisView.js";
 import { toolContract } from "./toolContracts.js";
@@ -33,19 +31,12 @@ const projectSummary = (parent: {
   );
 
 it("advertises only that operation's summary from analysis detail outputs", () => {
-  const layout = projectSummary(analysisViewLayoutEvidence());
   const javascript = projectSummary(analysisViewJavaScriptEvidence());
-  if (!layout.ok || !javascript.ok) throw new Error("Expected summaries");
-  expect(
-    binaryLayoutSummaryViewResultSchema.safeParse(layout.value).success,
-  ).toBe(true);
+  if (!javascript.ok) throw new Error("Expected summaries");
   expect(
     javascriptApplicationSummaryViewResultSchema.safeParse(javascript.value)
       .success,
   ).toBe(true);
-  expect(
-    binaryLayoutSummaryViewResultSchema.safeParse(javascript.value).success,
-  ).toBe(false);
 
   const ajv = new Ajv2020({
     strict: false,
@@ -54,26 +45,17 @@ it("advertises only that operation's summary from analysis detail outputs", () =
     code: { optimize: false },
   });
   const validators = Object.fromEntries(
-    (
-      [
-        "inspect_binary_layout",
-        "analyze_javascript_application",
-        "inspect_analysis_view",
-      ] as const
-    ).map((name) => [
-      name,
-      ajv.compile(advertisedOutputJsonSchema(toolContract(name))),
-    ]),
+    (["analyze_javascript_application", "inspect_analysis_view"] as const).map(
+      (name) => [
+        name,
+        ajv.compile(advertisedOutputJsonSchema(toolContract(name))),
+      ],
+    ),
   );
-  const layoutReceipt = {
-    ...analysisViewLayoutEvidence(),
-    normalized_result: layout.value,
-  };
   const javascriptReceipt = {
     ...analysisViewJavaScriptEvidence(),
     normalized_result: javascript.value,
   };
-  expect(validators.inspect_binary_layout!(layoutReceipt)).toBe(true);
   expect(validators.analyze_javascript_application!(javascriptReceipt)).toBe(
     true,
   );
@@ -94,12 +76,6 @@ it("advertises only that operation's summary from analysis detail outputs", () =
   const captureReceipt = { ...parent, normalized_result: captureSummary.value };
   expect(validators.inspect_analysis_view!(captureReceipt)).toBe(true);
   expect(
-    validators.inspect_binary_layout!({
-      ...layoutReceipt,
-      normalized_result: captureSummary.value,
-    }),
-  ).toBe(false);
-  expect(
     validators.analyze_javascript_application!({
       ...javascriptReceipt,
       normalized_result: captureSummary.value,
@@ -117,13 +93,6 @@ it("advertises only that operation's summary from analysis detail outputs", () =
     if (!projected.ok) throw projected.error;
     const receipt = { ...parent, normalized_result: projected.value };
     expect(validators.inspect_analysis_view!(receipt), kind).toBe(true);
-    expect(
-      validators.inspect_binary_layout!({
-        ...layoutReceipt,
-        normalized_result: projected.value,
-      }),
-      kind,
-    ).toBe(false);
     expect(
       validators.analyze_javascript_application!({
         ...javascriptReceipt,

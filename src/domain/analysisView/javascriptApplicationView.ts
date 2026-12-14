@@ -559,10 +559,6 @@ export const projectJavaScriptApplicationView = (
     });
   }
   if (view.kind === "item") {
-    if (view.collection !== "modules")
-      return invalidAnalysisView(
-        "Section and symbol collections apply to inspect_binary_layout Evidence.",
-      );
     const selected = selectModule(analysis, view.selector);
     if (!selected.ok) return selected;
     return ok({
@@ -573,10 +569,8 @@ export const projectJavaScriptApplicationView = (
       ...shared,
     });
   }
-  if (view.kind !== "page" || view.collection !== "modules")
-    return invalidAnalysisView(
-      "Section and symbol collections apply to inspect_binary_layout Evidence.",
-    );
+  if (view.kind !== "page")
+    return invalidAnalysisView("Select modules for this application view.");
   const { entries, total } = modulePage(analysis, view);
   const envelope = {
     kind: "page" as const,
