@@ -97,6 +97,10 @@ jobs:
           VERSION: ${{ needs.guard.outputs.version }}
           PLATFORM: ${{ matrix.platform }}
           ARCH: ${{ matrix.arch }}
+          # Cold MCP startup already spends around 20s on a fast runner, and
+          # macOS x64 runners are several times slower. The default 30s
+          # deadline fails the smoke check on those hosts, not the package.
+          REA_MCP_DOCTOR_DEADLINE_MS: "180000"
         run: |
           base="r2rea-${VERSION}-${PLATFORM}-${ARCH}"
           portable="$RUNNER_TEMP/$base"
@@ -136,7 +140,10 @@ jobs:
   publish:
     name: Upload release assets
     needs: [guard, build]
-    if: needs.guard.outputs.release == 'true'
+    # Publish the archives this run built even when one platform fails, so the
+    # release never stays empty. The completeness check below still fails the
+    # job and lists the missing platforms.
+    if: ${{ !cancelled() && needs.guard.outputs.release == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -158,3 +165,17 @@ jobs:
           files: |
             dist/release/*.tar.gz
             dist/release/SHA256SUMS
+      - name: Require every platform archive
+        env:
+          VERSION: ${{ needs.guard.outputs.version }}
+        run: |
+          cd dist/release
+          missing=0
+          for platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+            archive="r2rea-${VERSION}-${platform}.tar.gz"
+            if [[ ! -f "$archive" ]]; then
+              echo "::error::Missing $archive; rerun its build job."
+              missing=1
+            fi
+          done
+          exit "$missing"
