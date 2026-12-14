@@ -130,7 +130,6 @@ export const parseConfig = (
       ? {}
       : { mcpToolCatalogProfile: env.REA_MCP_TOOL_CATALOG_PROFILE }),
     analysisProvider: env.REA_ANALYSIS_PROVIDER,
-    ilspyCmdPath: env.REA_ILSPY_CMD_PATH,
     hopperLauncherPath: env.HOPPER_LAUNCHER_PATH,
     hopperStartupTimeoutMs: hopperStartup ?? DEFAULT_HOPPER_STARTUP_TIMEOUT_MS,
     hopperStartupTimeoutSource:

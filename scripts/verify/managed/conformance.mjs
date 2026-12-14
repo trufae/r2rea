@@ -67,7 +67,6 @@ const {
   fixtureBytes,
   runManagedAppManifestSelfTest,
   runOptionalManagedAppManifest,
-  runOptionalIlspyOracle,
   sha256,
 } = createManagedConformanceSupport({
   workspace,
@@ -291,11 +290,11 @@ const { completionReportInput, finalReport } = await withVerifierFixture(
     const reconstructionImport = importManagedReconstructionEvidence({
       static_members: obfuscatedMembersEvidence,
       decompiler: {
-        name: "ilspycmd",
-        version: "9.1.0.7988",
-        family: "ilspy",
+        name: "pdq",
+        version: "local",
+        family: "pdq",
         executable_sha256: null,
-        options: ["--type", "Fixture.ꙮType"],
+        options: ["pdqe.lang=csharp"],
       },
       methods: [
         {
@@ -383,7 +382,6 @@ const { completionReportInput, finalReport } = await withVerifierFixture(
 
     const manifestSelfTest = await runManagedAppManifestSelfTest();
     const operatorManifest = await runOptionalManagedAppManifest();
-    const ilspyOracle = await runOptionalIlspyOracle();
     const completionReportInput = {
       modern,
       framework,
@@ -396,13 +394,9 @@ const { completionReportInput, finalReport } = await withVerifierFixture(
       malformed,
       manifestSelfTest,
       operatorManifest,
-      ilspyOracle,
     };
     const finalReport = {
-      verified:
-        11 +
-        (operatorManifest === null ? 0 : 1) +
-        (ilspyOracle === null ? 0 : 1),
+      verified: 11 + (operatorManifest === null ? 0 : 1),
       managedSurfaces: [
         "inspect_managed_artifact",
         "inspect_managed_members",
@@ -424,16 +418,11 @@ const { completionReportInput, finalReport } = await withVerifierFixture(
         "not-managed",
         "malformed-metadata",
         "operator-local-managed-manifest",
-        ...(ilspyOracle === null ? [] : ["ilspy-reconstruction-oracle"]),
       ],
       managedAppManifest: {
         env: "REA_MANAGED_APP_MANIFEST_PATH",
         selfTest: manifestSelfTest,
         operator: operatorManifest ?? { configured: false },
-      },
-      ilspyOracle: ilspyOracle ?? {
-        env: "REA_ILSPY_CMD_PATH",
-        configured: false,
       },
     };
     return { completionReportInput, finalReport };

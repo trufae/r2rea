@@ -4,7 +4,7 @@ import { unknownTarget } from "#dist/domain/targetIdentity.js";
 /** @typedef {import("#dist/domain/binaryTargetTypes.js").BinaryTarget} BinaryTarget */
 /** @typedef {import("#dist/domain/evidence.js").EvidenceSubjectTarget} EvidenceSubjectTarget */
 /**
- * A verified file as the manifest verifier and ILSpy oracle report it.
+ * A verified file as the manifest verifier reports it.
  * @typedef {{ readonly file_name: string; readonly sha256: string }} ReportedTarget
  */
 /**
@@ -25,7 +25,6 @@ import { unknownTarget } from "#dist/domain/targetIdentity.js";
  *   readonly malformed: ResolvedFixture;
  *   readonly manifestSelfTest: { readonly target: ReportedTarget };
  *   readonly operatorManifest: { readonly target: ReportedTarget } | null;
- *   readonly ilspyOracle: { readonly fixture: ReportedTarget } | null;
  * }} ManagedCompletionReportInput
  */
 
@@ -130,7 +129,7 @@ const sourceOwnedClaims = ({
 ];
 
 /** @param {ManagedCompletionReportInput} input */
-const optionalClaims = ({ operatorManifest, ilspyOracle }) => [
+const optionalClaims = ({ operatorManifest }) => [
   completionClaim(
     "operator-local-manifest",
     optionalTarget(operatorManifest?.target),
@@ -140,15 +139,6 @@ const optionalClaims = ({ operatorManifest, ilspyOracle }) => [
         operatorManifest === null
           ? ["REA_MANAGED_APP_MANIFEST_PATH is not configured."]
           : [],
-    },
-  ),
-  completionClaim(
-    "ilspy-reconstruction-oracle",
-    optionalTarget(ilspyOracle?.fixture),
-    {
-      status: ilspyOracle === null ? "unsupported" : "pass",
-      limitations:
-        ilspyOracle === null ? ["REA_ILSPY_CMD_PATH is not configured."] : [],
     },
   ),
 ];

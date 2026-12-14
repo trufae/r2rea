@@ -7,7 +7,6 @@ import type { McpToolCatalogProfile } from "./mcpToolCatalogProfile.js";
 import type { McpToolsListPageBudget } from "./mcpToolsListPageBudget.js";
 import type { BridgeMaxRequestBytes } from "./bridgeMaxRequestBytes.js";
 import type { BridgeMaxReplyBytes } from "./bridgeMaxReplyBytes.js";
-import type { Result } from "../domain/result.js";
 import type { RegexMatchingDeadline } from "./regexMatchingDeadline.js";
 import type { RegexWorkerHeapRequest } from "./regexWorkerHeapRequest.js";
 import type { HopperCallerScanBudget } from "./hopperCallerScanBudget.js";
@@ -24,7 +23,6 @@ export interface AppConfig {
   readonly mcpOutputSchemaProfile?: McpOutputSchemaProfile;
   readonly mcpToolCatalogProfile?: McpToolCatalogProfile;
   readonly analysisProvider: AnalysisProviderSelector;
-  readonly ilspyCmdPath: string | undefined;
   /**
    * The caller's `HOPPER_LAUNCHER_PATH`, unchanged. Undefined selects
    * automatic discovery, which the Hopper provider performs

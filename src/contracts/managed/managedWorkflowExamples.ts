@@ -296,11 +296,11 @@ const coverage = <Item>(items: readonly Item[]) => ({
 export const MANAGED_RECONSTRUCTION_IMPORT_EXAMPLE = {
   static_members: runtimeExampleEvidence,
   decompiler: {
-    name: "ilspycmd",
-    version: "9.1.0.7988",
-    family: "ilspy",
+    name: "pdq",
+    version: "local",
+    family: "pdq",
     executable_sha256: null,
-    options: ["--disable-updatecheck", "--type", "Example.Program"],
+    options: ["pdqe.lang=csharp"],
   },
   methods: [
     {

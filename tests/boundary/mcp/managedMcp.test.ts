@@ -493,11 +493,11 @@ const verifyImport = async (
       arguments: {
         static_members: members,
         decompiler: {
-          name: "ilspycmd",
-          version: "9.1.0.7988",
-          family: "ilspy",
+          name: "pdq",
+          version: "local",
+          family: "pdq",
           executable_sha256: null,
-          options: ["--type", "Example.Program"],
+          options: ["pdqe.lang=csharp"],
         },
         methods: [
           {
@@ -523,7 +523,7 @@ const verifyImport = async (
     normalized_result: {
       phase: "reconstruction-import",
       executed: false,
-      decompiler: { name: "ilspycmd", version: "9.1.0.7988", family: "ilspy" },
+      decompiler: { name: "pdq", version: "local", family: "pdq" },
       summary: { imported_methods: 1, decompiled_csharp_methods: 1 },
       methods: [
         {

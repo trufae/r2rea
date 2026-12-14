@@ -19,7 +19,6 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outputRoot = join(root, "docs/verification");
 const verifierEnvironment = { ...process.env };
 delete verifierEnvironment.REA_MANAGED_APP_MANIFEST_PATH;
-delete verifierEnvironment.REA_ILSPY_CMD_PATH;
 
 const { stdout } = await exec(
   process.execPath,
@@ -47,9 +46,7 @@ const { createCompletionLedgerArtifacts } = await importVerifierSource(
   "./lib/completion-ledger-generation.mts",
   import.meta.url,
 );
-const skillDigest = await directoryDigest(
-  join(root, "skills/r2rea"),
-);
+const skillDigest = await directoryDigest(join(root, "skills/r2rea"));
 const generated = createCompletionLedgerArtifacts(portableCompletionReport, [
   { skill_id: "r2rea", sha256: skillDigest },
 ]);

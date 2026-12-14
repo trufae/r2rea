@@ -911,20 +911,16 @@ UTF-8 encoding, and lowercase hexadecimal output.
 
 The production parser is REA-owned TypeScript and ships with the existing Node
 application. Deterministic conformance uses source-owned byte-built PE/CLI
-fixtures and expected semantic facts. An optional real ILSpy lane runs only when
-its executable is explicitly supplied; the default lane does not establish
-independent pinned-oracle parity. Production inspection needs none of those tools.
+fixtures and expected semantic facts.
 
-- `ICSharpCode.Decompiler`/`ilspycmd` can supply reconstruction inference.
-  A BYO reconstruction import records the supplied version
-  and remains non-canonical. When `REA_ILSPY_CMD_PATH` points to an absolute
-  runnable `ilspycmd`, `verify:managed` runs a source-owned real ILSpy oracle
-  and imports its C# output as reconstruction inference against exact static
-  member Evidence.
-- The package contains no .NET runtime, SDK, ILSpy installation, proprietary
+For C# reconstruction, select a method with `classes` and pass its hexadecimal
+address to `csharp_method` with the radare2 pdq plugin installed. Compare the
+result with the method's CIL using `disassemble`. Imported reconstruction
+records store the supplied decompiler version and options as inference.
+
+- Setup leaves local tool installations unchanged.
+- The package contains no .NET runtime, SDK, proprietary
   assembly, or compiled conformance fixture.
-- Setup never installs or upgrades those tools. Doctor may inspect an explicit
-  optional path without changing it.
 
 Real-tool downloads used in development or CI require exact package coordinates
 and SHA-256 lock entries. They are cached outside the source tree and restored
@@ -942,7 +938,7 @@ by the selected Hopper/Ghidra host and format matrix.
 ## Conformance verification
 
 The current lane uses source-owned byte-built fixtures and malformed-input
-regressions, with optional operator-supplied applications and ILSpy verification.
+regressions, with optional operator-supplied applications.
 
 Run the deterministic lane with `npm run verify:managed`. See
 [testing](../../testing-lanes.md#real-toolchain-verification-lanes) for prerequisites and
@@ -965,14 +961,6 @@ REA_MANAGED_APP_MANIFEST_PATH=/absolute/managed-app-manifest.json npm run verify
 ```
 
 `verify:managed` always runs a source-owned manifest-verifier self-test first.
-If `REA_ILSPY_CMD_PATH` is set to an absolute `ilspycmd` path, it also runs a
-source-owned ILSpy oracle: version discovery, class listing, bounded C# output
-for a pinned fixture type, and import through `import_managed_reconstruction`.
-The verifier prints only command/version, executable and output digests,
-Evidence IDs, method locks, and compact fixture identity; it does not print
-decompiled C# text. A failing ILSpy oracle fails the verifier because it is an
-explicit real-tool claim, but leaving `REA_ILSPY_CMD_PATH` unset keeps the
-oracle disabled.
 
 When `REA_MANAGED_APP_MANIFEST_PATH` is set, the manifest's target path may be
 absolute or relative to the manifest file. A compact manifest contains:

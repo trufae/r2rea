@@ -63,11 +63,6 @@ const environmentSchema = z.object({
   REA_SWIFTC_COMPILE_TIMEOUT_MS: providerStartupTimeoutSchema.default(
     DEFAULT_SWIFTC_COMPILE_TIMEOUT_MS,
   ),
-  REA_ILSPY_CMD_PATH: z
-    .string()
-    .min(1)
-    .refine(isAbsolute, "REA_ILSPY_CMD_PATH must be absolute")
-    .optional(),
   HOPPER_LAUNCHER_PATH: z.string().min(1).optional(),
   HOPPER_TARGET_PATH: z.string().min(1).optional(),
   HOPPER_TARGET_KIND: z.enum(["executable", "database"]).default("executable"),

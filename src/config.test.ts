@@ -166,20 +166,6 @@ describe("runtime configuration", () => {
   it("rejects a relative Java path", () => {
     expect(parseConfig({ JAVA_HOME: "relative/jdk" }).ok).toBe(false);
   });
-
-  it("parses an optional absolute BYO ilspycmd path", () => {
-    expect(
-      parseConfig({ REA_ILSPY_CMD_PATH: "/home/user/.dotnet/tools/ilspycmd" }),
-    ).toMatchObject({
-      ok: true,
-      value: {
-        ilspyCmdPath: "/home/user/.dotnet/tools/ilspycmd",
-      },
-    });
-    expect(parseConfig({ REA_ILSPY_CMD_PATH: "relative/ilspycmd" }).ok).toBe(
-      false,
-    );
-  });
 });
 
 describe("native configuration diagnostics", () => {

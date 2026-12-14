@@ -1,21 +1,12 @@
-import { execFile } from "node:child_process";
-import { constants } from "node:fs";
-import { access, readFile } from "node:fs/promises";
-import { basename, isAbsolute, join, resolve } from "node:path";
+import { readFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import assert from "node:assert/strict";
-import { promisify } from "node:util";
 
 import { inspectManagedArtifactBytes } from "#dist/dotnet/ManagedArtifactInspector.js";
 import { inspectManagedMembersBytes } from "#dist/dotnet/ManagedMemberInspector.js";
-import { importManagedReconstructionEvidence } from "#dist/application/managed/ManagedReconstructionService.js";
-import { createEvidence } from "#dist/domain/evidence.js";
-import { MANAGED_STATIC_PROVIDER } from "#dist/domain/investigationProviders.js";
-import { managedReconstructionImportResultSchema } from "#dist/domain/managed/managedReconstruction.js";
 import { verifyManagedAppManifest } from "./manifest.mjs";
 
 /** @typedef {import("#dist/domain/binaryTargetTypes.js").BinaryTarget} BinaryTarget */
-/** @typedef {ReturnType<typeof inspectManagedMembersBytes>} ManagedMemberInspection */
-/** @typedef {ManagedMemberInspection["methods"][number]} ManagedMethod */
 
 /**
  * A source-owned managed fixture written into the verifier workspace.
@@ -41,15 +32,12 @@ import { verifyManagedAppManifest } from "./manifest.mjs";
 
 /** @typedef {ManagedOracleContext & { readonly verifyManagedAppManifest: typeof verifyManagedAppManifest }} ManagedOracleSupport */
 
-const execFileAsync = promisify(execFile);
-
 /** @param {ManagedOracleContext} context */
 export const createManagedConformanceOracleSupport = (context) => {
   const support = { ...context, verifyManagedAppManifest };
   return {
     runManagedAppManifestSelfTest: () => runManagedAppManifestSelfTest(support),
     runOptionalManagedAppManifest: () => runOptionalManagedAppManifest(support),
-    runOptionalIlspyOracle: () => runOptionalIlspyOracle(support),
   };
 };
 
@@ -239,210 +227,4 @@ async function runOptionalManagedAppManifest(context) {
     configured: true,
     ...(await context.verifyManagedAppManifest(manifest, resolvedManifestPath)),
   };
-}
-
-/** @param {ManagedOracleSupport} context */
-async function runOptionalIlspyOracle(context) {
-  const ilspyPath = process.env.REA_ILSPY_CMD_PATH;
-  if (ilspyPath === undefined) return null;
-  ensureIlspy(
-    ilspyPath.trim().length > 0,
-    "REA_ILSPY_CMD_PATH is set but empty",
-  );
-  ensureIlspy(
-    isAbsolute(ilspyPath),
-    "REA_ILSPY_CMD_PATH must be an absolute path",
-  );
-  await ensureExecutable(ilspyPath);
-  const versionOutput = await runIlspy(ilspyPath, ["--version"], 64 * 1024);
-  const version = ilspyVersion(versionOutput);
-  const executableSha256 = context.sha256(await readFile(ilspyPath));
-  const sample = await context.fixture("ilspy-oracle.exe", {
-    methodName: "PinnedSemanticSlice",
-  });
-  const artifact = inspectManagedArtifactBytes(sample.bytes, sample.target);
-  const members = inspectManagedMembersBytes(sample.bytes, sample.target);
-  const method = members.methods[0];
-  ensureIlspy(method !== undefined, "source-owned fixture has no method");
-  const listOutput = await runIlspy(
-    ilspyPath,
-    ["--disable-updatecheck", "-l", "c", sample.path],
-    256 * 1024,
-  );
-  ensureIlspy(
-    listOutput.includes("Class Fixture.Program"),
-    "ilspycmd class listing did not include Fixture.Program",
-  );
-  const csharp = await runIlspy(
-    ilspyPath,
-    ["--disable-updatecheck", "--type", "Fixture.Program", sample.path],
-    256 * 1024,
-  );
-  ensureIlspy(
-    csharp.includes("PinnedSemanticSlice"),
-    "ilspycmd C# output did not include the pinned method name",
-  );
-  ensureIlspy(
-    csharp.length <= 65_536,
-    "ilspycmd C# output exceeded the managed reconstruction import bound",
-  );
-  const { evidenceId, imported } = importIlspyReconstruction({
-    sample,
-    method,
-    members,
-    version,
-    executableSha256,
-    csharp,
-  });
-  return {
-    env: "REA_ILSPY_CMD_PATH",
-    configured: true,
-    version,
-    executable_sha256: executableSha256,
-    fixture: {
-      file_name: basename(sample.path),
-      sha256: sample.target.sha256,
-      mvid: artifact.module?.mvid ?? null,
-      assembly_name: artifact.assembly?.name ?? null,
-      method: {
-        token: method.token,
-        declaring_type: method.declaring_type,
-        name: method.name,
-        signature_sha256: method.signature.raw_sha256,
-        il_size: method.body.il_size,
-        normalized_il_sha256: method.body.normalized_il_sha256,
-      },
-    },
-    output: {
-      class_listing_sha256: context.sha256(Buffer.from(listOutput)),
-      decompiled_csharp_sha256: context.sha256(Buffer.from(csharp)),
-      decompiled_csharp_bytes: Buffer.byteLength(csharp),
-      imported_evidence_id: evidenceId,
-      reconstruction_id: imported.reconstruction_id,
-      canonical_observation:
-        imported.methods[0]?.validation.canonical_observation ?? null,
-      confidence_floor:
-        imported.methods[0]?.validation.confidence_floor ?? null,
-    },
-  };
-}
-
-/**
- * Import the ilspycmd output as managed reconstruction Evidence.
- * @param {{
- *   readonly sample: ManagedOracleFixture;
- *   readonly method: ManagedMethod;
- *   readonly members: ManagedMemberInspection;
- *   readonly version: string;
- *   readonly executableSha256: string;
- *   readonly csharp: string;
- * }} input
- */
-function importIlspyReconstruction({
-  sample,
-  method,
-  members,
-  version,
-  executableSha256,
-  csharp,
-}) {
-  const memberEvidence = createEvidence(
-    sample.target,
-    MANAGED_STATIC_PROVIDER,
-    {
-      operation: "inspect_managed_members",
-      parameters: {},
-      result: members,
-      rawResult: null,
-      limitations: members.limitations,
-      locations: [{ kind: "artifact-path", path: sample.target.path }],
-    },
-  );
-  const reconstructionImport = importManagedReconstructionEvidence({
-    static_members: memberEvidence,
-    decompiler: {
-      name: "ilspycmd",
-      version,
-      family: "ilspy",
-      executable_sha256: executableSha256,
-      options: ["--disable-updatecheck", "--type", "Fixture.Program"],
-    },
-    methods: [
-      {
-        token: method.token,
-        signature_sha256: method.signature.raw_sha256,
-        normalized_il_sha256: method.body.normalized_il_sha256,
-        reconstruction: {
-          kind: "decompiled-csharp",
-          language: "csharp",
-          text: csharp,
-        },
-      },
-    ],
-    notes: [
-      "source-owned real ilspycmd oracle; output is imported as reconstruction inference",
-    ],
-  });
-  ensureIlspy(reconstructionImport.ok, "managed reconstruction import failed");
-  const imported = managedReconstructionImportResultSchema.parse(
-    reconstructionImport.value.normalized_result,
-  );
-  ensureIlspy(
-    imported.summary.decompiled_csharp_methods === 1,
-    "managed reconstruction import did not record one decompiled C# method",
-  );
-  return { evidenceId: reconstructionImport.value.evidence_id, imported };
-}
-
-/** @param {string} path */
-async function ensureExecutable(path) {
-  try {
-    await access(path, constants.X_OK);
-  } catch {
-    throw new Error(`managed ILSpy oracle failed: ${path} is not executable`);
-  }
-}
-
-/**
- * @param {string} path
- * @param {readonly string[]} args
- * @param {number} maxBuffer
- */
-async function runIlspy(path, args, maxBuffer) {
-  try {
-    const { stdout } = await execFileAsync(path, args, {
-      timeout: 30_000,
-      maxBuffer,
-      env: {
-        ...process.env,
-        DOTNET_CLI_TELEMETRY_OPTOUT: "1",
-      },
-    });
-    return stdout;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`managed ILSpy oracle failed: ${message}`);
-  }
-}
-
-/** @param {string} output */
-function ilspyVersion(output) {
-  const version = output
-    .split(/\r?\n/u)
-    .map((line) => line.trim())
-    .find((line) => line.startsWith("ilspycmd:"));
-  ensureIlspy(
-    version !== undefined,
-    "ilspycmd --version did not identify ilspycmd",
-  );
-  return version;
-}
-
-/**
- * @param {boolean} condition
- * @param {string} message
- * @returns {asserts condition}
- */
-function ensureIlspy(condition, message) {
-  if (!condition) throw new Error(`managed ILSpy oracle failed: ${message}`);
 }

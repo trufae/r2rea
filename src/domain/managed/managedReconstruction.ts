@@ -26,7 +26,7 @@ const evidenceIdSchema = prefixedDigestSchema("ev");
 const decompilerSchema = z.strictObject({
   name: nonEmptyTextSchema,
   version: nonEmptyTextSchema.nullable().default(null),
-  family: z.enum(["ilspy", "dnspy", "dnlib", "mono-cecil", "other"]),
+  family: z.enum(["pdq", "other"]),
   executable_sha256: digestSchema.nullable().default(null),
   options: z.array(z.string()).default([]),
 });

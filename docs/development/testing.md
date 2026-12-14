@@ -1242,9 +1242,7 @@ covers deterministic evaluator logic.
 `scripts/verify/managed/`, with its byte builder under
 `scripts/fixtures/managed/`. It checks static classification, members,
 reconstruction, native-boundary relationships and application graphs without
-executing fixture PE files. Operator-local manifests and actual ILSpy oracles
-remain optional, separately reported checks; the real Ghidra NativeAOT lane has
-its own toolchain prerequisites. See [the managed guide](../guides/managed/managed-code-analysis.md)
+executing fixture PE files. An optional operator-local manifest is reported separately. See [the managed guide](../guides/managed/managed-code-analysis.md)
 for those configurations. Generated completion-ledger checks use the same owning
 entrypoint and include its verifier/fixture files in their cache inputs.
 
