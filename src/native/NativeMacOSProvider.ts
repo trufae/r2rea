@@ -160,7 +160,6 @@ interface NativePlistReadContext {
 interface NativePlistSnapshot extends NativePlistReadContext {
   readonly bytes: Buffer;
   readonly sha256: string;
-  readonly operand: string;
 }
 
 interface NativePrivateOperand {
@@ -1008,70 +1007,18 @@ class NativeMacOSClient implements AnalysisClient {
       const source = await readNativePlistBytes(fileInput);
       if (!source.ok) return source;
       const bytes = source.value;
-      const sha256 = sha256Hex(bytes);
-      return await this.#withPrivateNativeOperand(
-        {
-          operation: "inspect_plist",
-          label: "private plist snapshot",
-          prefix: "rea-plist-source-",
-          sourcePath: plist.value.path,
-        },
-        signal,
-        async (root) => {
-          const operand = join(root, "source.plist");
-          await writeFile(operand, bytes, { flag: "wx", mode: 0o400 });
-          return operand;
-        },
-        async (operand) => {
-          try {
-            return await this.#inspectPlistSnapshot({
-              ...fileInput,
-              bytes,
-              sha256,
-              operand,
-            });
-          } catch (cause: unknown) {
-            return err(nativeOutputFailure("inspect_plist", cause));
-          }
-        },
-      );
+      const snapshot = { ...fileInput, bytes, sha256: sha256Hex(bytes) };
+      const format = plistSourceFormat(bytes);
+      if (format === "binary") return this.#inspectBinaryPlist(snapshot);
+      return await this.#inspectTextPlist(snapshot, format);
     } catch (cause: unknown) {
       // Producer failures stay opaque; only scope admission failures reach the file mapper.
       return err(nativeOutputFailure("inspect_plist", cause));
     }
   }
 
-  async #inspectPlistSnapshot(
-    source: NativePlistSnapshot,
-  ): Promise<Result<NativeObservation, AnalysisError>> {
-    const { signal, timeoutMs, operand } = source;
-    const classified = await this.#run(
-      "inspect_plist",
-      "file",
-      ["-b", operand],
-      {
-        signal,
-        timeoutMs,
-      },
-    );
-    if (!classified.ok) return classified;
-    const format = plistSourceFormat(classified.value.stdout, source.bytes);
-    if (format === "binary")
-      return this.#inspectBinaryPlist(source, classified.value);
-    const direct = await this.#inspectTextPlist(
-      source,
-      classified.value,
-      format,
-    );
-    return (
-      direct ??
-      (await this.#inspectConvertedPlist(source, classified.value, format))
-    );
-  }
-
   #inspectBinaryPlist(
     fileInput: NativePlistSnapshot,
-    classified: NativeCommandCapture,
   ): Result<NativeObservation, AnalysisError> {
     const parsed = parsePlistBinary(fileInput.bytes);
     if (!parsed.ok) {
@@ -1101,68 +1048,35 @@ class NativeMacOSClient implements AnalysisClient {
         path: fileInput.selection.path,
         sourceSha256: fileInput.sha256,
         resourceRoot: this.bundleResourceRoot,
-        provenance: [invocation(classified, fileInput.operand, "$PLIST")],
+        provenance: [],
       }),
     );
   }
 
   async #inspectTextPlist(
     fileInput: NativePlistSnapshot,
-    classified: NativeCommandCapture,
     format: z.infer<typeof inspectPlistSchema>["format"],
-  ): Promise<Result<NativeObservation, AnalysisError> | undefined> {
+  ): Promise<Result<NativeObservation, AnalysisError>> {
     let parsed: ReturnType<typeof parsePlistXmlSource>;
-    const provenance = [invocation(classified, fileInput.operand, "$PLIST")];
+
     if (format === "xml") {
       parsed = parsePlistXmlSource(fileInput.bytes);
-      if (parsed.ok) {
-        const validated = await this.#run(
-          "inspect_plist",
-          "plutil",
-          ["-lint", "--", fileInput.operand],
-          {
-            signal: fileInput.signal,
-            acceptNonZero: true,
-            timeoutMs: fileInput.timeoutMs,
-          },
-        );
-        if (!validated.ok) return validated;
-        if (validated.value.exitCode !== 0)
-          return err(
-            nativePlistDecodeFailure(
-              fileInput.selection,
-              validated.value,
-              fileInput.operand,
-            ),
-          );
-        provenance.push(
-          invocation(validated.value, fileInput.operand, "$PLIST"),
-        );
-      }
       if (
         !parsed.ok &&
         parsed.error instanceof XmlPlistTextDecodeError &&
         parsed.error.reason === "unsupported-encoding"
       )
-        return undefined;
+        return this.#inspectConvertedPlist(fileInput, format);
       const refusal = parsed.ok ? undefined : xmlSyntaxRefusal(parsed.error);
       if (refusal !== undefined)
-        return await this.#inspectConvertedPlist(
-          fileInput,
-          classified,
-          format,
-          refusal,
-        );
+        return this.#inspectConvertedPlist(fileInput, format, refusal);
     } else {
       const json = readPlistJsonSource(fileInput.bytes);
-      if (
-        json === undefined ||
-        json.rootKind === "invalid" ||
-        (json.rootKind !== "container" && format !== "json") ||
-        json.needsNumberTypes ||
-        json.nonFiniteNumberObserved
-      )
-        return undefined;
+      // A standalone scalar such as 123 is also an OpenStep string.
+      if (json?.rootKind !== "container")
+        return this.#inspectConvertedPlist(fileInput, "unknown");
+      if (json.needsNumberTypes || json.nonFiniteNumberObserved)
+        return this.#inspectConvertedPlist(fileInput, "json");
       parsed = json.project();
     }
     if (!parsed.ok)
@@ -1177,23 +1091,56 @@ class NativeMacOSClient implements AnalysisClient {
     return ok(
       nativePlistObservation({
         parsed: parsed.value,
-        format,
+        format: format === "xml" ? "xml" : "json",
         path: fileInput.selection.path,
         sourceSha256: fileInput.sha256,
         resourceRoot: this.bundleResourceRoot,
-        provenance,
+        provenance: [],
       }),
     );
   }
 
   async #inspectConvertedPlist(
     fileInput: NativePlistSnapshot,
-    classified: NativeCommandCapture,
+    format: z.infer<typeof inspectPlistSchema>["format"],
+    sourceRefusal?: string,
+  ): Promise<Result<NativeObservation, AnalysisError>> {
+    return this.#withPrivateNativeOperand(
+      {
+        operation: "inspect_plist",
+        label: "private plist snapshot",
+        prefix: "rea-plist-source-",
+        sourcePath: fileInput.selection.path,
+      },
+      fileInput.signal,
+      async (root) => {
+        const operand = join(root, "source.plist");
+        await writeFile(operand, fileInput.bytes, { flag: "wx", mode: 0o400 });
+        return operand;
+      },
+      async (operand) => {
+        try {
+          return await this.#convertPlist(
+            fileInput,
+            operand,
+            format,
+            sourceRefusal,
+          );
+        } catch (cause: unknown) {
+          return err(nativeOutputFailure("inspect_plist", cause));
+        }
+      },
+    );
+  }
+
+  async #convertPlist(
+    fileInput: NativePlistSnapshot,
+    operand: string,
     format: z.infer<typeof inspectPlistSchema>["format"],
     sourceRefusal?: string,
   ): Promise<Result<NativeObservation, AnalysisError>> {
     const { path } = fileInput.selection;
-    const { signal, timeoutMs, operand } = fileInput;
+    const { signal, timeoutMs } = fileInput;
     const json = await this.#run(
       "inspect_plist",
       "plutil",
@@ -1233,11 +1180,9 @@ class NativeMacOSClient implements AnalysisClient {
       parsed = jsonAttempt.project();
     }
     if (!parsed.ok) return parsed;
-    const provenance = [
-      classified,
-      json.value,
-      ...(xml === undefined ? [] : [xml]),
-    ].map((item) => invocation(item, operand, "$PLIST"));
+    const provenance = [json.value, ...(xml === undefined ? [] : [xml])].map(
+      (item) => invocation(item, operand, "$PLIST"),
+    );
     return ok(
       nativePlistObservation({
         parsed:

@@ -51,9 +51,7 @@ const binaryClient = (root: string, runner: BinaryNativeRunner) => {
 it("reports a binary source-size refusal as a typed resource limit", async () => {
   const { root, path } = await binaryPath();
   await truncate(path, MAX_NATIVE_PLIST_BYTES + 1);
-  const runner = new BinaryNativeRunner({
-    file: "Apple binary property list\n",
-  });
+  const runner = new BinaryNativeRunner();
   const client = binaryClient(root, runner);
 
   const result = await client.execute("inspect_plist", { path });
@@ -130,9 +128,7 @@ it.each([
   async ({ value, limits, refusal }) => {
     const { root, path } = await binaryPath();
     await writeFile(path, buildBinary(value));
-    const runner = new BinaryNativeRunner({
-      file: "Apple binary property list\n",
-    });
+    const runner = new BinaryNativeRunner();
     const client = binaryClient(root, runner);
 
     const result = await client.execute("inspect_plist", { path });
@@ -170,22 +166,20 @@ it.each([
         },
       }),
     );
-    expect(runner.tools).toEqual(["file"]);
+    expect(runner.tools).toEqual([]);
   },
 );
 
 it("keeps a malformed binary plist as a selected-input failure", async () => {
   const { root, path } = await binaryPath();
   await writeFile(path, Buffer.from("bplist00bad"));
-  const runner = new BinaryNativeRunner({
-    file: "Apple binary property list\n",
-  });
+  const runner = new BinaryNativeRunner();
   const client = binaryClient(root, runner);
 
   const result = await client.execute("inspect_plist", { path });
   if (result.ok) throw new Error("Expected malformed input failure");
   expect(result.error).toBeInstanceOf(AnalysisInputError);
-  expect(runner.tools).toEqual(["file"]);
+  expect(runner.tools).toEqual([]);
 });
 
 it("rejects a reachable binary date with an invalid marker before projection", async () => {
@@ -200,9 +194,7 @@ it("rejects a reachable binary date with an invalid marker before projection", a
   expect(bytes.indexOf(encodedDate, offset + 1)).toBe(-1);
   bytes[offset] = 0x30;
   await writeFile(path, bytes);
-  const runner = new BinaryNativeRunner({
-    file: "Apple binary property list\n",
-  });
+  const runner = new BinaryNativeRunner();
   const client = binaryClient(root, runner);
 
   const result = await client.execute("inspect_plist", { path });
@@ -217,7 +209,7 @@ it("rejects a reachable binary date with an invalid marker before projection", a
       },
     ],
   });
-  expect(runner.tools).toEqual(["file"]);
+  expect(runner.tools).toEqual([]);
 });
 
 it("preserves the exact caller cancellation reason during a binary read", async () => {
@@ -239,10 +231,7 @@ it("preserves the exact caller cancellation reason during a binary read", async 
       return result;
     });
   onTestFinished(() => read.mockRestore());
-  const client = binaryClient(
-    root,
-    new BinaryNativeRunner({ file: "Apple binary property list\n" }),
-  );
+  const client = binaryClient(root, new BinaryNativeRunner());
 
   const result = await client.execute(
     "inspect_plist",
@@ -271,10 +260,7 @@ it("preserves a physical EIO when a pending binary read is then aborted", async 
       throw primary;
     });
   onTestFinished(() => read.mockRestore());
-  const client = binaryClient(
-    root,
-    new BinaryNativeRunner({ file: "Apple binary property list\n" }),
-  );
+  const client = binaryClient(root, new BinaryNativeRunner());
 
   const result = await client.execute(
     "inspect_plist",
@@ -313,10 +299,7 @@ it("retains the exact binary descriptor owner when reading and closing fail", as
     read.mockRestore();
     await release?.();
   });
-  const client = binaryClient(
-    root,
-    new BinaryNativeRunner({ file: "Apple binary property list\n" }),
-  );
+  const client = binaryClient(root, new BinaryNativeRunner());
 
   const result = await client.execute("inspect_plist", { path });
   if (result.ok) throw new Error("Expected failed read and close");

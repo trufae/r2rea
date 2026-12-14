@@ -84,25 +84,17 @@ import { plistSourceFormat } from "../../src/native/NativePlistSource.js";
 
 const plistXml =
   "<plist><dict><key>Count</key><integer>9007199254740993</integer><key>Data</key><data>AAE=</data></dict></plist>";
-const nativePlistFixture = async (
-  bytes: Buffer,
-  description = "ASCII text",
-) => {
+const nativePlistFixture = async (bytes: Buffer) => {
   const root = await createTestTempDirectory("rea-plist-short-reads-");
   const path = join(root, "selected.plist");
   await writeFile(path, bytes);
   const commands: string[][] = [];
-  const runner = new NativeFixtureRunner({
-    file: description,
-    plutil: "valid",
-  });
+  const runner = new NativeFixtureRunner();
   const client = new NativeMacOSProvider(
     {},
     {
       run: async (tool, args, options) => {
         commands.push([tool, ...args]);
-        if (tool === "plutil" && args[0] !== "-lint")
-          throw new Error("Unexpected conversion of directly readable XML");
         return runner.run(tool, args, options);
       },
     },
@@ -132,13 +124,7 @@ it.each([
           Data: { $plist_type: "data", base64: "AAE=" },
         },
       });
-      const operand = commands[0]?.at(-1);
-      expect(operand).toBeDefined();
-      expect(operand).not.toBe(path);
-      expect(commands).toEqual([
-        ["file", "-b", operand],
-        ["plutil", "-lint", "--", operand],
-      ]);
+      expect(commands).toEqual([]);
       expect(fault.reads).toBe(bytes.length);
       expect(fault.handles.length).toBeGreaterThan(0);
       expect(fault.handles.every((handle) => handle.fd === -1)).toBe(true);
@@ -149,7 +135,7 @@ it.each([
 );
 
 it("keeps an incomplete markup prefix unknown", () => {
-  expect(plistSourceFormat("ASCII text", Buffer.from("<"))).toBe("unknown");
+  expect(plistSourceFormat(Buffer.from("<"))).toBe("unknown");
 });
 
 it("preserves a native plist probe read denial over a simultaneous abort", async () => {

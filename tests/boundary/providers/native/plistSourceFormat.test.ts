@@ -38,8 +38,8 @@ class PlistSourceRunner extends NativeFixtureRunner {
 
   override async run(tool: string, arguments_: readonly string[]) {
     const result = await super.run(tool, arguments_);
-    if (tool === "file") {
-      this.#operand = arguments_[1];
+    if (tool === "plutil") {
+      this.#operand ??= arguments_.at(-1);
       if (this.#operand === undefined) throw new Error("Missing plist operand");
       expect(this.#operand).not.toBe(this.path);
       expect(
@@ -47,10 +47,6 @@ class PlistSourceRunner extends NativeFixtureRunner {
       ).toBe(true);
     }
     if (!result.ok || tool !== "plutil") return result;
-    if (arguments_[0] === "-lint") {
-      expect(arguments_).toEqual(["-lint", "--", this.#operand]);
-      return ok({ ...result.value, stdout: "", stdoutBytes: 0 });
-    }
     const format = arguments_[1];
     expect(["json", "xml1"]).toContain(format);
     expect(arguments_).toEqual([
@@ -94,7 +90,7 @@ const xmlFallbackCase = (
   contents,
   expected: "xml",
   xmlFallback: true,
-  expectedTools: ["file", "plutil"],
+  expectedTools: [],
   expectedLimitations: [],
 });
 
@@ -105,7 +101,7 @@ it.for<PlistSourceCase>([
     contents: JSON.stringify(VALUE),
     expected: "json",
     xmlFallback: false,
-    expectedTools: ["file"],
+    expectedTools: [],
   },
   ...["<deadbeef>\n", "<de ad\nbe ef>\n", "<>\n"].map((contents) => ({
     description: "ASCII text\n",
@@ -141,7 +137,7 @@ it.for<PlistSourceCase>([
     expected: "xml",
     xmlFallback: false,
     expectedValue: { ...VALUE, Blob: DATA },
-    expectedTools: ["file", "plutil"],
+    expectedTools: [],
   },
   xmlFallbackCase(
     "XML 1.0 document text, Unicode text, UTF-16, big-endian text\n",
@@ -160,7 +156,7 @@ it.for<PlistSourceCase>([
     ),
     expected: "binary",
     xmlFallback: false,
-    expectedTools: ["file"],
+    expectedTools: [],
     expectedValue: {
       nel: "a\u0085b",
       ls: "a\u2028b",
@@ -178,7 +174,7 @@ it.for<PlistSourceCase>([
     xmlFallback: true,
     convertedXml:
       "<plist><dict><key>nel</key><string>a\u0085b</string><key>ls</key><string>a\u2028b</string><key>ps</key><string>a\u2029b</string><key>lf</key><string>a\nb</string><key>payload</key><data>AA==</data></dict></plist>",
-    expectedTools: ["file", "plutil"],
+    expectedTools: [],
     expectedLimitations: [],
     expectedValue: {
       nel: "a\u0085b",
@@ -223,8 +219,7 @@ it.for<PlistSourceCase>([
     expect(result.source_path).toBe(path);
     expect(result.value).toEqual(expectedValue);
     expect(result.provenance.map(({ tool }) => tool)).toEqual(
-      expectedTools ??
-        (xmlFallback ? ["file", "plutil", "plutil"] : ["file", "plutil"]),
+      expectedTools ?? (xmlFallback ? ["plutil", "plutil"] : ["plutil"]),
     );
     expect(result.limitations).toEqual(
       expectedLimitations ??
@@ -246,20 +241,12 @@ const inspectConvertedPlist = async (
   const path = join(root, "selected numbers.plist");
   await writeFile(path, OPENSTEP);
   const signal = new AbortController().signal;
-  const commands = [
-    {
-      tool: "file",
-      arguments: ["-b", "$PLIST"],
-      acceptNonZero: false,
-      output: ok("ASCII text\n"),
-    },
-    ...conversions.map(({ format, output }) => ({
-      tool: "plutil",
-      arguments: ["-convert", format, "-o", "-", "--", "$PLIST"],
-      acceptNonZero: format === "json",
-      output,
-    })),
-  ];
+  const commands = conversions.map(({ format, output }) => ({
+    tool: "plutil",
+    arguments: ["-convert", format, "-o", "-", "--", "$PLIST"],
+    acceptNonZero: format === "json",
+    output,
+  }));
   const observed: {
     tool: string;
     arguments: readonly string[];
@@ -348,7 +335,6 @@ it("skips XML conversion for safe integers, signed zero, exponential reals and n
     expect.stringMatching(/2 negative.zero.*sign of zero/iu),
   ]);
   expect(result.provenance.map(({ command }) => command)).toEqual([
-    ["/usr/bin/file", "-b", "$PLIST"],
     ["/usr/bin/plutil", "-convert", "json", "-o", "-", "--", "$PLIST"],
   ]);
 });
@@ -386,10 +372,6 @@ it("uses XML element types for unsafe JSON digits without confusing integral rea
   expect(
     result.provenance.map(({ command, exit }) => ({ command, exit })),
   ).toEqual([
-    {
-      command: ["/usr/bin/file", "-b", "$PLIST"],
-      exit: { code: 0, signal: null },
-    },
     {
       command: [
         "/usr/bin/plutil",

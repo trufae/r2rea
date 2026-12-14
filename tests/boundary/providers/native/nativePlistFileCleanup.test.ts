@@ -49,6 +49,7 @@ const fixture = async () => {
 
 it("does not adopt a command's arbitrary thrown cleanup marker as a file owner", async () => {
   const { client, path, runner } = await fixture();
+  await writeFile(path, "{ name = value; }");
   const foreign = ArtifactReaderFailure.withCleanup(
     new Error("opaque command failure"),
     { resources: ["unowned"], reason: "foreign marker" },
@@ -349,28 +350,29 @@ it.for([
       error: { _tag: "AnalysisCapabilityUnavailableError" },
     });
     plistFileRead.release();
-    await plistValidation.reached(inspecting, "plist validation");
-    expect(validationStarted).toBe(true);
-    await new Promise<void>((resolve) => setImmediate(resolve));
-    expect(finished).toBe(false);
-    plistValidation.release();
+    if (route !== "source") {
+      await plistValidation.reached(inspecting, "plist conversion");
+      expect(validationStarted).toBe(true);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(finished).toBe(false);
+      plistValidation.release();
+    }
     const inspected = await inspecting;
     if (!inspected.ok) throw inspected.error;
     expect((await closing).ok).toBe(true);
     const result = inspectPlistSchema.parse(inspected.value.result);
     expect(result.value).toBe("value");
     expect(result.source_path).toBe(path);
+    if (route === "source") {
+      expect(commands.mock.calls).toEqual([]);
+      expect(result.provenance).toEqual([]);
+      return;
+    }
     const operand = commands.mock.calls[0]?.[1].at(-1);
     expect(operand).toBeDefined();
     expect(operand).not.toBe(path);
     const expectedCommands = [
-      ["file", ["-b", operand]],
-      [
-        "plutil",
-        route === "source"
-          ? ["-lint", "--", operand]
-          : ["-convert", "json", "-o", "-", "--", operand],
-      ],
+      ["plutil", ["-convert", "json", "-o", "-", "--", operand]],
       ...(route === "xml"
         ? [["plutil", ["-convert", "xml1", "-o", "-", "--", operand]]]
         : []),
@@ -455,7 +457,7 @@ it("retains the completed plist and exact cancellation until the private source 
   const root = await createTestTempDirectory("rea-plist-operand-cleanup-");
   const path = join(root, "selected.plist");
   const workspace = join(root, "owned");
-  const source = "<plist><string>value</string></plist>";
+  const source = "value";
   await writeFile(path, source);
   await mkdir(workspace, { mode: 0o700 });
   const controller = new AbortController();
@@ -463,7 +465,7 @@ it("retains the completed plist and exact cancellation until the private source 
   let attempts = 0;
   const provider = new NativeMacOSProvider(
     {},
-    new NativeFixtureRunner(),
+    new NativeFixtureRunner({ plutil: '"value"' }),
     "darwin",
     async () => ({
       path: workspace,

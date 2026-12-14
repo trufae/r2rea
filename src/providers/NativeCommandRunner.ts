@@ -454,11 +454,9 @@ const ALLOWED_TOOLS = new Set([
   "codesign",
   "dyld_info",
   "dwarfdump",
-  "file",
   "rabin2",
   "nm",
   "plutil",
-  "strings",
   "swift-demangle",
   "vtool",
 ]);

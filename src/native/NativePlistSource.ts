@@ -493,7 +493,7 @@ const readPlistSourceBytes = async (
 };
 
 /**
- * Bytes examined for leading markup when `file` does not name the format.
+ * Bytes examined for leading property list markup.
  * This is a probe window, not a document cap, and has no runtime override.
  */
 const PLIST_MARKUP_PROBE_BYTES = 4096;
@@ -505,14 +505,16 @@ const PLIST_PROBE_DECODERS = {
 
 /** Source classification remains independent of plutil's converted value format. */
 export const plistSourceFormat = (
-  description: string,
   source: Uint8Array,
 ): z.infer<typeof inspectPlistSchema>["format"] => {
-  if (/binary property list/iu.test(description)) return "binary";
-  if (/\bXML\b/iu.test(description)) return "xml";
-  if (/\bJSON\b/iu.test(description)) return "json";
-  // `file` reports `data` for XML containing a control character or NUL byte,
-  // which CoreFoundation can still read, so the source decides the label.
+  if (
+    Buffer.from(
+      source.buffer,
+      source.byteOffset,
+      Math.min(6, source.length),
+    ).toString("latin1") === "bplist"
+  )
+    return "binary";
   const head = source.subarray(0, PLIST_MARKUP_PROBE_BYTES);
   const encoding =
     head[0] === 0xff && head[1] === 0xfe

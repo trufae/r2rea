@@ -34,10 +34,7 @@ import {
 } from "../../../../src/artifacts/apple/MachoImage.fixture.js";
 import { inspectionImage } from "../../../../src/native/NativeMachoInspection.fixture.js";
 import { fat } from "../../../../src/domain/binaryTarget.fixture.js";
-import {
-  inspectPlistSchema,
-  inspectSignatureSchema,
-} from "../../../../src/domain/native/nativeInspection.js";
+import { inspectSignatureSchema } from "../../../../src/domain/native/nativeInspection.js";
 import { parseCodeSignature } from "../../../../src/native/parsers/codesign.js";
 import { prepareProcessOwnershipInspection } from "../../../../src/process/ProcessOwnershipObservation.js";
 import { projectAnalysisError } from "../../../../src/domain/analysisErrorProjection.js";
@@ -60,7 +57,7 @@ import {
 import { releaseOwnedCleanup } from "../../../support/cleanupRelease.js";
 import { NATIVE_COMMAND_OUTPUT_BUDGET_BYTES } from "../../../../src/domain/native/nativeCommandOutput.js";
 
-/** The file runner identifies selected .plist inputs as XML. */
+/** Write a real XML property list for the typed reader. */
 const writeFixturePlist = async (path: string): Promise<void> => {
   await writeFile(path, build(JSON.parse(await fixture("plist.json"))));
 };
@@ -224,7 +221,7 @@ describe("native macOS provider discovery", () => {
     "preserves %s resolution failures with their captured output and cleanup status",
     async (reason) => {
       const failure = new NativeCommandFailure(
-        "file",
+        "plutil",
         reason,
         9,
         undefined,
@@ -244,7 +241,7 @@ describe("native macOS provider discovery", () => {
         Promise.resolve(err(failure)),
       );
 
-      const result = await runner.run("file", [], {});
+      const result = await runner.run("plutil", [], {});
 
       expect(result).toEqual(err(failure));
       if (result.ok) throw new Error("Resolution failure unexpectedly passed");
@@ -286,17 +283,17 @@ describe("native command output collection", () => {
     });
 
     const originalDigest = await install("original-tool-output");
-    expect(await runner.run("file", [], {})).toMatchObject({
+    expect(await runner.run("plutil", [], {})).toMatchObject({
       ok: false,
       error: { reason: "unavailable" },
     });
-    const original = await runner.run("file", [], {});
+    const original = await runner.run("plutil", [], {});
     if (!original.ok) throw original.error;
     expect(original.value.stdout).toBe("original-tool-output\n");
     expect(original.value.executableSha256).toBe(originalDigest);
 
     const replacementDigest = await install("replacement-tool-output");
-    const replacement = await runner.run("file", [], {});
+    const replacement = await runner.run("plutil", [], {});
     if (!replacement.ok) throw replacement.error;
     expect(replacement.value.stdout).toBe("replacement-tool-output\n");
     expect(replacement.value.executableSha256).toBe(replacementDigest);
@@ -314,7 +311,7 @@ describe("native command output collection", () => {
     );
     const output = "x".repeat(4096);
     const captured = await runner.run(
-      "file",
+      "plutil",
       ["-e", `process.stdout.write(${JSON.stringify(output)})`],
       {},
     );
@@ -329,7 +326,7 @@ describe("native command output collection", () => {
       ),
     );
     const result = await runner.run(
-      "file",
+      "plutil",
       [
         "-e",
         'process.stdout.write("partial stdout"); process.stderr.write("partial stderr"); process.exitCode = 7',
@@ -361,7 +358,7 @@ describe("native command output collection", () => {
       ),
     );
     const result = await runner.run(
-      "file",
+      "plutil",
       [
         "-e",
         'process.stdout.write("unsigned observation"); process.exitCode = 1',
@@ -491,7 +488,7 @@ describe("native command failure capture and limits", () => {
     );
     const controller = new AbortController();
     const pending = runner.run(
-      "file",
+      "plutil",
       [
         "-e",
         'process.stdin.once("data", () => { process.stdout.write("started"); process.stderr.write("warning"); }); setInterval(() => {}, 1000)',
@@ -1014,7 +1011,7 @@ describe("native command failure capture and limits", () => {
     const stderr = "z".repeat(NATIVE_FAILURE_DIAGNOSTIC_BYTES + 1024);
     // Build the output in the child: one Linux argument is limited to 128 KiB.
     const result = await runner.run(
-      "file",
+      "plutil",
       [
         "-e",
         `const stdout = "x".repeat(${String(NATIVE_FAILURE_DIAGNOSTIC_BYTES - 1)}) + "\u00e9" + "y".repeat(1024); const stderr = "z".repeat(${String(NATIVE_FAILURE_DIAGNOSTIC_BYTES + 1024)}); process.stdout.write(stdout, () => process.stderr.write(stderr, () => process.exit(3)));`,
@@ -1044,7 +1041,7 @@ describe("native command failure capture and limits", () => {
     const megabytesOverBudget =
       Math.ceil(NATIVE_COMMAND_OUTPUT_BUDGET_BYTES / (1024 * 1024)) + 1;
     const result = await runner.run(
-      "file",
+      "plutil",
       [
         "-e",
         `async function main() { const chunk = "x".repeat(1024 * 1024); for (let i = 0; i < ${String(megabytesOverBudget)}; i += 1) await new Promise((resolve) => process.stdout.write(chunk, resolve)); } void main()`,
@@ -1099,10 +1096,10 @@ describe("native command cleanup lifecycle", () => {
       );
     });
 
-    const initial = await runner.run("file", [], {});
+    const initial = await runner.run("plutil", [], {});
     if (initial.ok) throw new Error("Expected resolver failure");
     expect(initial.error.cleanupMarker?.cleanupIncomplete).toBe(true);
-    const blocked = await runner.run("file", [], {});
+    const blocked = await runner.run("plutil", [], {});
     if (blocked.ok)
       throw new Error("Expected unresolved cleanup to block launch");
     expect(blocked.error.cleanupFailures).toHaveLength(1);
@@ -1516,17 +1513,13 @@ describe("native macOS provider raw results", () => {
       if (!execution.ok) throw execution.error;
       expect(execution.value.rawResult, operation).toBeNull();
       expect(execution.value.result, operation).toMatchObject({
-        provenance: expect.arrayContaining([
-          expect.objectContaining({ tool: expect.any(String) }),
-        ]),
+        provenance:
+          operation === "inspect_plist"
+            ? []
+            : expect.arrayContaining([
+                expect.objectContaining({ tool: expect.any(String) }),
+              ]),
       });
-      if (operation === "inspect_plist") {
-        const plist = inspectPlistSchema.parse(execution.value.result);
-        expect(plist.provenance.map(({ command }) => command)).toEqual([
-          ["/usr/bin/file", "-b", "$PLIST"],
-          ["/usr/bin/plutil", "-lint", "--", "$PLIST"],
-        ]);
-      }
     }
   });
 });
@@ -1592,14 +1585,7 @@ it("rejects malformed selected plist bytes that plutil also rejects instead of i
       error: { _tag: tag, operation: "inspect_plist" },
     });
   }
-  expect(tools).toEqual([
-    "file",
-    "plutil",
-    "plutil",
-    "file",
-    "plutil",
-    "plutil",
-  ]);
+  expect(tools).toEqual(["plutil", "plutil", "plutil", "plutil"]);
   expect(await readFile(path, "utf8")).toBe("fixture");
 });
 

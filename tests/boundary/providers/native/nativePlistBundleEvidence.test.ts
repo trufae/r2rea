@@ -153,8 +153,8 @@ it("records bundle plist digests under the executable and keeps outside files se
 });
 
 it.each([
-  ["xml", plist("first"), "XML 1.0 document text", ["file", "plutil"]],
-  ["openstep", "{ Marker = first; }", "ASCII text", ["file", "plutil"]],
+  ["xml", plist("first"), "XML 1.0 document text", []],
+  ["openstep", "{ Marker = first; }", "ASCII text", ["plutil"]],
 ] as const)(
   "binds %s observation and digest to the original stable bytes after the source changes",
   async (format, source, description, commands) => {
@@ -173,20 +173,9 @@ it.each([
             throw new Error("Expected a plist operand");
           observed.push(tool);
           const capture = await replay.run(tool, arguments_);
-          if (tool === "file") {
-            operand = selected;
-            await writeFile(
-              path,
-              format === "xml" ? plist("second") : "{ Marker = second; }",
-            );
-            return capture;
-          }
-          expect(selected).toBe(operand);
+          operand = selected;
+          await writeFile(path, "{ Marker = second; }");
           const conversionInput = await readFile(selected, "utf8");
-          if (arguments_[0] === "-lint") {
-            expect(conversionInput).toBe(source);
-            return capture;
-          }
           const stdout = JSON.stringify({
             Marker: conversionInput.includes("first") ? "first" : "second",
           });
@@ -209,12 +198,14 @@ it.each([
     const result = await client.execute("inspect_plist", { path });
     if (!result.ok) throw result.error;
     expect(observed).toEqual(commands);
+    if (format === "xml") await writeFile(path, plist("second"));
     expect(await readFile(path, "utf8")).toContain("second");
     expect(inspectPlistSchema.parse(result.value.result)).toMatchObject({
       source_path: path,
       source_sha256: createHash("sha256").update(source).digest("hex"),
       value: { Marker: "first" },
     });
+    if (format === "xml") return;
     expect(operand).toBeDefined();
     expect(operand).not.toBe(path);
     await expect(access(operand!)).rejects.toMatchObject({ code: "ENOENT" });
