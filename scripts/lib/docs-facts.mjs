@@ -155,54 +155,57 @@ export const literalToolCountIssues = async (root) => {
   return issues;
 };
 
-/** Check the canonical README links and their translated destinations. */
+/** Check fork onboarding and archived REA translations independently. */
 export const readmeFactIssues = async (root) => {
   const issues = [];
+  const canonical = await readFile(join(root, "README.md"), "utf8");
+  for (const link of [
+    "(docs/README.md)",
+    "(docs/reference/supported-targets.md)",
+    "(R2FOLLOWUPS.md)",
+  ])
+    requireText(issues, "README.md", canonical, link);
+
   const translatedFolder = join(root, "docs/readme");
-  let translatedNames = [];
+  let translatedNames;
   try {
     translatedNames = await readdir(translatedFolder);
   } catch (cause) {
-    if (cause?.code !== "ENOENT") throw cause;
+    if (cause?.code === "ENOENT") return issues;
+    throw cause;
   }
-  const canonicalPath = "README.md";
-  const canonical = await readFile(join(root, canonicalPath), "utf8");
-  for (const link of [
-    "(docs/getting-started/installation.md#supported-agents)",
-    "(docs/getting-started/installation.md#mcp-registry)",
-    "(docs/reference/mcp-contracts.md#generated-catalog)",
-  ])
-    requireText(issues, canonicalPath, canonical, link);
-
-  const translations = [];
-  for (const name of translatedNames
-    .filter((name) => /^README_[A-Za-z0-9-]+\.md$/u.test(name))
-    .sort()) {
-    const path = `docs/readme/${name}`;
-    translations.push({
-      path,
-      content: await readFile(join(root, path), "utf8"),
-    });
-  }
-  const canonicalLinks = readmeLinkTargets(root, canonicalPath, canonical);
   const languageInventory = JSON.parse(
     await readFile(join(root, "website/locales/languages.json"), "utf8"),
   );
   const readmeLanguages = new Map(
     languageInventory.map(({ readme, code }) => [readme, code]),
   );
-  for (const { path, content } of translations) {
+  const required = [
+    "docs/getting-started/installation.md#supported-agents",
+    "docs/getting-started/installation.md#mcp-registry",
+    "docs/reference/mcp-contracts.md#generated-catalog",
+  ];
+  let archiveLinks;
+  for (const name of translatedNames
+    .filter((name) => /^README_[A-Za-z0-9-]+\.md$/u.test(name))
+    .sort()) {
+    const path = `docs/readme/${name}`;
+    const content = await readFile(join(root, path), "utf8");
     const links = readmeLinkTargets(
       root,
       path,
       content,
       readmeLanguages.get(path),
     );
+    archiveLinks ??= links;
     if (
-      links.length !== canonicalLinks.length ||
-      links.some((link, index) => link !== canonicalLinks[index])
+      required.some((link) => !links.includes(link)) ||
+      links.length !== archiveLinks.length ||
+      links.some((link, index) => link !== archiveLinks[index])
     )
-      issues.push(`${path}: documentation links differ from README.md`);
+      issues.push(
+        `${path}: documentation links differ from the upstream REA archive`,
+      );
   }
   return issues;
 };
@@ -210,9 +213,7 @@ export const readmeFactIssues = async (root) => {
 /** Return every caller-visible documentation mismatch against canonical facts. */
 export const documentationFactIssues = async (root, catalog) => {
   const issues = [
-    ...(await skillReferenceIssues(
-      join(root, "skills/r2rea"),
-    )),
+    ...(await skillReferenceIssues(join(root, "skills/r2rea"))),
     ...(await literalToolCountIssues(root)),
     ...(await readmeFactIssues(root)),
   ];

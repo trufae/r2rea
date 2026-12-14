@@ -70,6 +70,16 @@ describe("literal tool counts", () => {
 });
 
 describe("translated README facts", () => {
+  it("checks fork links independently of archived translations", async () => {
+    const root = await createTestTempDirectory("r2rea-readme-facts-");
+    await writeFixtureFiles(root, {
+      "README.md": "[Guides](docs/README.md) [Findings](R2FOLLOWUPS.md)",
+    });
+    await expect(readmeFactIssues(root)).resolves.toEqual([
+      "README.md: missing (docs/reference/supported-targets.md)",
+    ]);
+  });
+
   it("keeps translated readmes linked to canonical setup and tool details", async () => {
     const directory = await createTestTempDirectory("rea-readme-facts-");
     const readme = "docs/readme/README_zh.md";
@@ -86,9 +96,15 @@ describe("translated README facts", () => {
       .replaceAll("docs/", "../")
       .replace("rea.tools/guides/", "rea.tools/zh-CN/guides/");
     await writeFixtureFiles(directory, {
-      "README.md": links,
+      "README.md": [
+        "[Guides](docs/README.md)",
+        "[Targets](docs/reference/supported-targets.md)",
+        "[Findings](R2FOLLOWUPS.md)",
+      ].join("\n"),
+      "docs/readme/README_es.md": translated.replace("/zh-CN/", "/es/"),
       [readme]: translated,
       "website/locales/languages.json": JSON.stringify([
+        { code: "es", readme: "docs/readme/README_es.md" },
         { code: "zh-CN", readme },
       ]),
     });
@@ -107,7 +123,7 @@ describe("translated README facts", () => {
         "utf8",
       );
       await expect(readmeFactIssues(directory)).resolves.toEqual([
-        "docs/readme/README_zh.md: documentation links differ from README.md",
+        "docs/readme/README_zh.md: documentation links differ from the upstream REA archive",
       ]);
     }
   });
