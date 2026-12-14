@@ -26,7 +26,7 @@ import { TestReverseEngineeringService } from "../../support/reverseEngineeringS
 import { ownedOutput } from "../../support/reverseEngineeringCompositionFixtures.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 
-const kinds = ["objdump", "architectures", "gdb"] as const;
+const kinds = ["fileInspection", "architectures", "gdb"] as const;
 const fixture = async (kind: (typeof kinds)[number]) => {
   const directory = await createTestTempDirectory("rea-command-delivery-");
   const path = join(directory, "input.bin");
@@ -85,9 +85,9 @@ const fixture = async (kind: (typeof kinds)[number]) => {
   const commandName =
     kind === "gdb"
       ? CLI_COMMANDS.debugWithGdb
-      : kind === "objdump"
-        ? cliCommandFor("inspect_with_objdump")
-        : CLI_COMMANDS.listObjdumpArchitectures;
+      : kind === "fileInspection"
+        ? cliCommandFor("inspect_with_radare2")
+        : CLI_COMMANDS.listRadare2Architectures;
   const command = cliCommand(cli, commandName)?.definition;
   if (command === undefined) throw new Error("CLI command was not registered");
   // A command without positionals registers no argument schema.
@@ -103,7 +103,7 @@ const fixture = async (kind: (typeof kinds)[number]) => {
   const args =
     kind === "gdb"
       ? { command: report.command }
-      : kind === "objdump"
+      : kind === "fileInspection"
         ? { path, operation: "file_headers" }
         : {};
   const invoke = async (options: Record<string, unknown>): Promise<unknown> =>
@@ -186,7 +186,7 @@ it.each(kinds)(
       expect(f.runProvider).toHaveBeenCalledOnce();
       expect(f.closeService).toHaveBeenCalledOnce();
     }
-    if (kind !== "objdump") {
+    if (kind !== "fileInspection") {
       expect(parent.subject.identity.kind).toBe("unknown");
       expect(selected.subject.identity.kind).toBe("unknown");
       expect(selected.normalized_result).toMatchObject({ artifact: null });
@@ -194,7 +194,7 @@ it.each(kinds)(
   },
 );
 
-it.each(["objdump", "gdb"] as const)(
+it.each(["fileInspection", "gdb"] as const)(
   "rejects %s summary without a destination before provider work",
   async (kind) => {
     const f = await fixture(kind);
@@ -207,7 +207,7 @@ it.each(["objdump", "gdb"] as const)(
   },
 );
 
-it.each(["objdump", "gdb"] as const)(
+it.each(["fileInspection", "gdb"] as const)(
   "preserves an existing %s destination and reports publication failure with source Evidence",
   async (kind) => {
     const f = await fixture(kind);
@@ -246,7 +246,7 @@ const interruptAt = (method: "assertReadyForPublication" | "close"): void => {
   });
 };
 
-it.each(["objdump", "gdb"] as const)(
+it.each(["fileInspection", "gdb"] as const)(
   "keeps the committed %s receipt when SIGINT arrives during final staging cleanup",
   async (kind) => {
     const f = await fixture(kind);
@@ -280,7 +280,7 @@ it.each(["objdump", "gdb"] as const)(
   },
 );
 
-it.each(["objdump", "gdb"] as const)(
+it.each(["fileInspection", "gdb"] as const)(
   "publishes no %s bundle or receipt when SIGINT arrives before commit",
   async (kind) => {
     const f = await fixture(kind);

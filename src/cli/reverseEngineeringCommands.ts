@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { localPathStringSchema } from "../domain/localPath.js";
 import type { Logger } from "pino";
-import { OBJDUMP_PROVIDER_IDENTITY } from "../objdump/ObjdumpProviderIdentity.js";
 import { RADARE2_PROVIDER_IDENTITY } from "../radare2/Radare2Command.js";
 import { RADIFF2_PROVIDER_IDENTITY } from "../radare2/Radiff2Command.js";
 
@@ -17,7 +16,7 @@ import type { JsonValue } from "../domain/jsonValue.js";
 import type { Result } from "../domain/result.js";
 import { ok } from "../domain/result.js";
 import { projectAnalysisError } from "../domain/analysisErrorProjection.js";
-import { OBJDUMP_ARTIFACT_OPERATIONS } from "../domain/reverseEngineering.js";
+import { RADARE2_ARTIFACT_OPERATIONS } from "../domain/reverseEngineering.js";
 import { logCliCommand } from "../cliLogging.js";
 import { registerCliCommand } from "./commandRegistry.js";
 import type { CliInstance } from "./types.js";
@@ -52,7 +51,7 @@ import { errorMessage } from "../kernel/errorMessage.js";
 import { isRecord } from "../kernel/isRecord.js";
 
 const operationProviderIds = {
-  inspect_with_objdump: OBJDUMP_PROVIDER_IDENTITY.id,
+  inspect_with_radare2: RADARE2_PROVIDER_IDENTITY.id,
   execute_radare2_command: RADARE2_PROVIDER_IDENTITY.id,
   compare_with_radiff2: RADIFF2_PROVIDER_IDENTITY.id,
 } as const;
@@ -62,7 +61,7 @@ const executeWithCleanup = async (
   signal: AbortSignal,
   execute: () => Promise<Result<Evidence, AnalysisError>>,
   operation:
-    | "inspect_with_objdump"
+    | "inspect_with_radare2"
     | "execute_radare2_command"
     | "compare_with_radiff2",
 ) =>
@@ -153,25 +152,25 @@ export const registerReverseEngineeringCommands = (
   createService: typeof createReverseEngineeringService = createReverseEngineeringService,
 ): void => {
   const service = createService(environment);
-  const objdump = contractNamed(
+  const fileInspection = contractNamed(
     REVERSE_ENGINEERING_TOOL_CONTRACTS,
-    "inspect_with_objdump",
+    "inspect_with_radare2",
   );
-  const inspectWithObjdump = async (
+  const inspectWithRadare2 = async (
     input: unknown,
     { signal, delivery }: ContractCommandContext,
   ) => {
     if (delivery === undefined)
-      throw new Error("inspect_with_objdump delivers Evidence");
+      throw new Error("inspect_with_radare2 delivers Evidence");
     const result = await executeWithCleanup(
       service,
       signal,
-      () => service.inspectWithObjdump(input, { signal }),
-      "inspect_with_objdump",
+      () => service.inspectWithRadare2(input, { signal }),
+      "inspect_with_radare2",
     );
     return result.ok
       ? publishCliAnalysisEvidence(result, {
-          operation: "inspect_with_objdump",
+          operation: "inspect_with_radare2",
           signal,
           detail: delivery.detail,
           evidenceOutput: delivery.evidenceOutput,
@@ -182,42 +181,38 @@ export const registerReverseEngineeringCommands = (
   registerContractCommand(
     cli,
     logger,
-    objdump,
+    fileInspection,
     {
       description:
-        "Inspect a local artifact using GNU-style objdump arguments and retain the selected command output as Evidence",
+        "Inspect file headers, classes, symbols, imports, exports and code with radare2",
       inputBranches: {
         field: "operation",
-        values: OBJDUMP_ARTIFACT_OPERATIONS,
+        values: RADARE2_ARTIFACT_OPERATIONS,
       },
       positionals: ["path", "operation"],
       evidenceDelivery: true,
       fields: {
         path: { description: "Path to the local artifact to inspect." },
-        operation: { description: "GNU-style objdump operation to run." },
+        operation: { description: "Select a radare2 file inspection." },
         symbol: {
           description:
-            "Native symbol to select with the disassemble operation; the selected executable controls matching and boundaries.",
-        },
-        follow_debug_links: {
-          description:
-            "Follow local DWARF debug links. External debug-file identity is not bound to Evidence.",
+            "Function address or flag for disassemble. Defaults to the initial seek.",
         },
       },
     },
-    inspectWithObjdump,
+    inspectWithRadare2,
   );
   registerContractCommand(
     cli,
     logger,
-    objdump,
+    fileInspection,
     {
-      command: CLI_COMMANDS.listObjdumpArchitectures,
-      description: "Capture the selected objdump command response to -i",
+      command: CLI_COMMANDS.listRadare2Architectures,
+      description: "List architecture plugins loaded by radare2",
       inputBranches: { field: "operation", values: ["architectures"] },
       evidenceDelivery: true,
     },
-    inspectWithObjdump,
+    inspectWithRadare2,
   );
   registerContractCommand(
     cli,

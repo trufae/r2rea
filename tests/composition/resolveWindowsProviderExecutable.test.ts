@@ -21,10 +21,10 @@ const windowsLookup = (cwd: string, files: readonly string[]) => {
 describe("resolveWindowsProviderExecutable", () => {
   it("resolves a bare name from quoted and relative Windows PATH entries", () => {
     const cwd = "C:\\work";
-    const expected = "C:\\work\\Program Files\\REA Tools\\objdump.EXE";
+    const expected = "C:\\work\\Program Files\\REA Tools\\fileInspection.EXE";
     expect(
       resolveWindowsProviderExecutable(
-        "objdump",
+        "fileInspection",
         {
           PATH: `.;".\\Program Files\\REA Tools";D:\\unused`,
           PATHEXT: ".COM;.EXE;.BAT",
@@ -37,11 +37,11 @@ describe("resolveWindowsProviderExecutable", () => {
   it("resolves a relative configured path against the caller's Windows CWD", () => {
     expect(
       resolveWindowsProviderExecutable(
-        ".\\tools\\objdump.exe",
+        ".\\tools\\fileInspection.exe",
         {},
         windowsLookup("D:\\analysis", []),
       ),
-    ).toEqual(ok("D:\\analysis\\tools\\objdump.exe"));
+    ).toEqual(ok("D:\\analysis\\tools\\fileInspection.exe"));
   });
 
   it("resolves relative PATH hits to absolute drive paths", () => {
@@ -93,14 +93,14 @@ describe("resolveWindowsProviderExecutable", () => {
 
   it("passes an absolute selected command through provider composition", () => {
     const commands = createReverseEngineeringCommandPort(
-      { REA_OBJDUMP_COMMAND: "C:\\tools\\objdump.exe" },
+      { REA_R2_COMMAND: "C:\\tools\\fileInspection.exe" },
       "win32",
     );
     expect(
-      commands.objdump({ path: "artifact", operation: "file_headers" }),
+      commands.fileInspection({ path: "artifact", operation: "file_headers" }),
     ).toMatchObject({
       ok: true,
-      value: { executable: "C:\\tools\\objdump.exe" },
+      value: { executable: "C:\\tools\\fileInspection.exe" },
     });
   });
 

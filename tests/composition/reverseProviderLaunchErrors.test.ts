@@ -43,7 +43,7 @@ it.each(["ENOENT", "EACCES", "EPERM", "ENOTDIR", "EIO"] as const)(
     // The owned supervisor rethrows the launcher's spawn error unchanged.
     const hostFailure = spawnFailure(code, command);
     const service = new TestReverseEngineeringService({
-      environment: { REA_OBJDUMP_COMMAND: command },
+      environment: { REA_R2_COMMAND: command },
       runOwned: async () => {
         throw hostFailure;
       },
@@ -53,7 +53,7 @@ it.each(["ENOENT", "EACCES", "EPERM", "ENOTDIR", "EIO"] as const)(
         { operation: "architectures" },
         { path, operation: "file_headers" },
       ]) {
-        const result = await service.inspectWithObjdump(input);
+        const result = await service.inspectWithRadare2(input);
         if (result.ok)
           throw new Error("Expected configured provider launch failure");
         const projected = projectAnalysisError(result.error);
@@ -61,7 +61,7 @@ it.each(["ENOENT", "EACCES", "EPERM", "ENOTDIR", "EIO"] as const)(
           code: "capability_unavailable",
           retryable: false,
           details: {
-            provider_id: "objdump.command",
+            provider_id: "radare2",
             diagnostics: {
               boundary: "provider-launch",
               command,
@@ -70,7 +70,7 @@ it.each(["ENOENT", "EACCES", "EPERM", "ENOTDIR", "EIO"] as const)(
             },
           },
           remediation: {
-            action: expect.stringContaining("REA_OBJDUMP_COMMAND"),
+            action: expect.stringContaining("REA_R2_COMMAND"),
           },
         });
         expect(projected.message).toContain(command);
@@ -95,7 +95,7 @@ it.each(["EAGAIN", "EMFILE", "ENFILE", "ENOMEM"] as const)(
     // The owned supervisor rethrows the launcher's spawn error unchanged.
     const hostFailure = spawnFailure(code, command);
     const service = new TestReverseEngineeringService({
-      environment: { REA_OBJDUMP_COMMAND: command },
+      environment: { REA_R2_COMMAND: command },
       runOwned: async () => {
         throw hostFailure;
       },
@@ -105,7 +105,7 @@ it.each(["EAGAIN", "EMFILE", "ENFILE", "ENOMEM"] as const)(
         { operation: "architectures" },
         { path, operation: "file_headers" },
       ]) {
-        const result = await service.inspectWithObjdump(input);
+        const result = await service.inspectWithRadare2(input);
         if (result.ok)
           throw new Error("Expected host capacity resource constraint failure");
         const projected = projectAnalysisError(result.error);
@@ -125,7 +125,7 @@ it.each(["EAGAIN", "EMFILE", "ENFILE", "ENOMEM"] as const)(
             },
           },
           remediation: {
-            action: expect.stringContaining("REA_OBJDUMP_COMMAND"),
+            action: expect.stringContaining("REA_R2_COMMAND"),
           },
         });
         expect(projected.message).toContain(code);
@@ -201,10 +201,10 @@ it.each(["EAGAIN", "EMFILE", "ENFILE", "ENOMEM"] as const)(
       .spyOn(systemProcessOwnershipHost, "prepare")
       .mockRejectedValue(hostFailure);
     const service = new TestReverseEngineeringService({
-      environment: { REA_OBJDUMP_COMMAND: command },
+      environment: { REA_R2_COMMAND: command },
     });
     try {
-      const result = await service.inspectWithObjdump({
+      const result = await service.inspectWithRadare2({
         operation: "architectures",
       });
       expect(result.ok).toBe(false);
@@ -221,7 +221,7 @@ it.each(["EAGAIN", "EMFILE", "ENFILE", "ENOMEM"] as const)(
             },
           },
           remediation: {
-            action: expect.stringContaining("REA_OBJDUMP_COMMAND"),
+            action: expect.stringContaining("REA_R2_COMMAND"),
           },
         });
         expect(projected.message).toContain(code);
@@ -246,10 +246,10 @@ it.each(["EAGAIN", "EMFILE", "ENFILE", "ENOMEM"] as const)(
       .spyOn(systemProcessOwnershipHost, "prepare")
       .mockRejectedValue(new LinuxOwnedProcessPrerequisiteError(hostFailure));
     const service = new TestReverseEngineeringService({
-      environment: { REA_OBJDUMP_COMMAND: command },
+      environment: { REA_R2_COMMAND: command },
     });
     try {
-      const result = await service.inspectWithObjdump({
+      const result = await service.inspectWithRadare2({
         operation: "architectures",
       });
       expect(result.ok).toBe(false);
@@ -266,7 +266,7 @@ it.each(["EAGAIN", "EMFILE", "ENFILE", "ENOMEM"] as const)(
             },
           },
           remediation: {
-            action: expect.stringContaining("REA_OBJDUMP_COMMAND"),
+            action: expect.stringContaining("REA_R2_COMMAND"),
           },
         });
       }
@@ -289,10 +289,10 @@ it("preserves missing Linux ps prerequisite error without blaming configured com
     .spyOn(systemProcessOwnershipHost, "prepare")
     .mockRejectedValue(new LinuxOwnedProcessPrerequisiteError(psMissing));
   const service = new TestReverseEngineeringService({
-    environment: { REA_OBJDUMP_COMMAND: command },
+    environment: { REA_R2_COMMAND: command },
   });
   try {
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       operation: "architectures",
     });
     expect(result.ok).toBe(false);
@@ -306,7 +306,7 @@ it("preserves missing Linux ps prerequisite error without blaming configured com
       expect(projected.remediation.action).toContain(
         LINUX_PROCESS_OWNERSHIP_REMEDIATION,
       );
-      expect(projected.remediation.action).not.toContain("REA_OBJDUMP_COMMAND");
+      expect(projected.remediation.action).not.toContain("REA_R2_COMMAND");
     }
     expect(service.observedLaunchFailures()).toEqual({});
   } finally {
@@ -337,10 +337,10 @@ it("preserves Darwin process ownership inspection preparation error without blam
     .spyOn(systemProcessOwnershipHost, "prepare")
     .mockRejectedValue(darwinError);
   const service = new TestReverseEngineeringService({
-    environment: { REA_OBJDUMP_COMMAND: command },
+    environment: { REA_R2_COMMAND: command },
   });
   try {
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       operation: "architectures",
     });
     expect(result.ok).toBe(false);
@@ -362,7 +362,7 @@ it("preserves Darwin process ownership inspection preparation error without blam
       expect(projected.remediation.action).toContain(
         DARWIN_PROCESS_OWNERSHIP_REMEDIATION,
       );
-      expect(projected.remediation.action).toContain("REA_OBJDUMP_COMMAND");
+      expect(projected.remediation.action).toContain("REA_R2_COMMAND");
     }
     expect(service.observedLaunchFailures()).toEqual({});
   } finally {
@@ -449,11 +449,11 @@ it("preserves command deadline timeout when macOS helper preparation aborts and 
     },
   );
   const service = new TestReverseEngineeringService({
-    environment: { REA_OBJDUMP_COMMAND: command },
+    environment: { REA_R2_COMMAND: command },
     runOwned: timeoutDuringPreparation(darwinError),
   });
   try {
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       path,
       operation: "file_headers",
     });
@@ -466,7 +466,7 @@ it("preserves command deadline timeout when macOS helper preparation aborts and 
       expect(projected.code).toBe("cleanup_incomplete");
       expect(result.error.cleanupIncomplete).toBe(true);
       expect(projected.remediation.action).toContain("command_timeout_ms");
-      expect(projected.remediation.action).not.toContain("REA_OBJDUMP_COMMAND");
+      expect(projected.remediation.action).not.toContain("REA_R2_COMMAND");
       expect(result.error.cleanup).toEqual(cleanupError.cleanup);
     }
     expect(service.observedLaunchFailures()).toEqual({});
@@ -486,11 +486,11 @@ it("preserves command deadline timeout when macOS helper preparation aborts with
     },
   );
   const service = new TestReverseEngineeringService({
-    environment: { REA_OBJDUMP_COMMAND: command },
+    environment: { REA_R2_COMMAND: command },
     runOwned: timeoutDuringPreparation(darwinError),
   });
   try {
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       path,
       operation: "file_headers",
     });
@@ -501,7 +501,7 @@ it("preserves command deadline timeout when macOS helper preparation aborts with
       expect(projected.code).toBe("provider_timeout");
       expect(result.error.cleanupIncomplete).toBe(false);
       expect(projected.remediation.action).toContain("command_timeout_ms");
-      expect(projected.remediation.action).not.toContain("REA_OBJDUMP_COMMAND");
+      expect(projected.remediation.action).not.toContain("REA_R2_COMMAND");
     }
     expect(service.observedLaunchFailures()).toEqual({});
   } finally {
@@ -522,13 +522,13 @@ it("keeps caller cancellation primary when macOS helper preparation is cancelled
     },
   );
   const service = new TestReverseEngineeringService({
-    environment: { REA_OBJDUMP_COMMAND: command },
+    environment: { REA_R2_COMMAND: command },
     runOwned: async () => {
       throw darwinError;
     },
   });
   try {
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       path,
       operation: "file_headers",
     });
@@ -558,10 +558,10 @@ it("uses platform-aware recovery without /proc when Darwin baseline capture reje
       }),
     );
   const service = new TestReverseEngineeringService({
-    environment: { REA_OBJDUMP_COMMAND: command },
+    environment: { REA_R2_COMMAND: command },
   });
   try {
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       operation: "architectures",
     });
     expect(result.ok).toBe(false);
@@ -583,7 +583,7 @@ it("uses platform-aware recovery without /proc when Darwin baseline capture reje
         ),
       );
       expect(projected.remediation.action).not.toContain("/proc");
-      expect(projected.remediation.action).toContain("REA_OBJDUMP_COMMAND");
+      expect(projected.remediation.action).toContain("REA_R2_COMMAND");
     }
     expect(service.observedLaunchFailures()).toEqual({});
   } finally {
@@ -613,10 +613,10 @@ it("preserves Darwin baseline_unavailable admission failure without blaming conf
       }),
     );
   const service = new TestReverseEngineeringService({
-    environment: { REA_OBJDUMP_COMMAND: command },
+    environment: { REA_R2_COMMAND: command },
   });
   try {
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       operation: "architectures",
     });
     expect(result.ok).toBe(false);
@@ -635,7 +635,7 @@ it("preserves Darwin baseline_unavailable admission failure without blaming conf
         processOwnershipAdmissionRecovery("baseline_unavailable", "darwin"),
       );
       expect(projected.remediation.action).not.toContain("/proc");
-      expect(projected.remediation.action).toContain("REA_OBJDUMP_COMMAND");
+      expect(projected.remediation.action).toContain("REA_R2_COMMAND");
     }
     expect(service.observedLaunchFailures()).toEqual({});
   } finally {
@@ -650,10 +650,10 @@ it("preserves provider-launch ENOENT when configured command path contains ps su
   const { directory } = await createArtifact();
   const command = resolve(directory, "apps", "objdump");
   const service = new TestReverseEngineeringService({
-    environment: { REA_OBJDUMP_COMMAND: command },
+    environment: { REA_R2_COMMAND: command },
   });
   try {
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       operation: "architectures",
     });
     expect(result.ok).toBe(false);
@@ -661,19 +661,19 @@ it("preserves provider-launch ENOENT when configured command path contains ps su
       const projected = projectAnalysisError(result.error);
       expect(projected.code).toBe("capability_unavailable");
       expect(projected.details).toMatchObject({
-        provider_id: "objdump.command",
+        provider_id: "radare2",
         diagnostics: {
           boundary: "provider-launch",
           command,
           system_code: "ENOENT",
         },
       });
-      expect(projected.remediation.action).toContain("REA_OBJDUMP_COMMAND");
+      expect(projected.remediation.action).toContain("REA_R2_COMMAND");
     }
     expect(service.observedLaunchFailures()).toMatchObject({
-      inspect_with_objdump: {
+      inspect_with_radare2: {
         reason: expect.stringContaining(command),
-        remediation: expect.stringContaining("REA_OBJDUMP_COMMAND"),
+        remediation: expect.stringContaining("REA_R2_COMMAND"),
       },
     });
   } finally {
@@ -698,10 +698,10 @@ it.each(["identity_snapshot_unavailable", "baseline_unavailable"] as const)(
         ),
       );
     const service = new TestReverseEngineeringService({
-      environment: { REA_OBJDUMP_COMMAND: command },
+      environment: { REA_R2_COMMAND: command },
     });
     try {
-      const result = await service.inspectWithObjdump({
+      const result = await service.inspectWithRadare2({
         operation: "architectures",
       });
       expect(result.ok).toBe(false);
@@ -722,7 +722,7 @@ it.each(["identity_snapshot_unavailable", "baseline_unavailable"] as const)(
         expect(projected.remediation.action).toContain(
           processOwnershipAdmissionRecovery(code, process.platform),
         );
-        expect(projected.remediation.action).toContain("REA_OBJDUMP_COMMAND");
+        expect(projected.remediation.action).toContain("REA_R2_COMMAND");
       }
       expect(service.observedLaunchFailures()).toEqual({});
     } finally {
@@ -897,10 +897,10 @@ it.each(["EIO", "EPERM"] as const)(
         new LinuxOwnedProcessPrerequisiteError(systemError, systemCode),
       );
     const service = new TestReverseEngineeringService({
-      environment: { REA_OBJDUMP_COMMAND: command },
+      environment: { REA_R2_COMMAND: command },
     });
     try {
-      const result = await service.inspectWithObjdump({
+      const result = await service.inspectWithRadare2({
         operation: "architectures",
       });
       expect(result.ok).toBe(false);
@@ -923,9 +923,7 @@ it.each(["EIO", "EPERM"] as const)(
         );
         expect(projected.remediation.action).not.toContain("procps");
         expect(projected.remediation.action).not.toContain("PATH");
-        expect(projected.remediation.action).not.toContain(
-          "REA_OBJDUMP_COMMAND",
-        );
+        expect(projected.remediation.action).not.toContain("REA_R2_COMMAND");
       }
       expect(service.observedLaunchFailures()).toEqual({});
     } finally {
@@ -951,7 +949,7 @@ it("preserves target-read permission diagnostics before provider launch", async 
     },
   });
   try {
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       path,
       operation: "file_headers",
     });
@@ -976,7 +974,7 @@ it("retains successful architecture and artifact output for an admitted provider
       { operation: "architectures" },
       { path, operation: "file_headers" },
     ]) {
-      const result = await service.inspectWithObjdump(input);
+      const result = await service.inspectWithRadare2(input);
       if (!result.ok) throw result.error;
       expect(result.value.normalized_result).toMatchObject({
         stdout: "captured owned output",
@@ -994,7 +992,7 @@ it("tracks observed launch failures and clears them after subsequent successful 
   const command = resolve(directory, "failing-objdump");
   let failLaunch = true;
   const service = new TestReverseEngineeringService({
-    environment: { REA_OBJDUMP_COMMAND: command },
+    environment: { REA_R2_COMMAND: command },
     runOwned: async () => {
       if (failLaunch) {
         throw new OwnedCommandFailure("process", "launch failed", null, null, {
@@ -1008,19 +1006,19 @@ it("tracks observed launch failures and clears them after subsequent successful 
   });
   try {
     expect(service.observedLaunchFailures()).toEqual({});
-    const failed = await service.inspectWithObjdump({
+    const failed = await service.inspectWithRadare2({
       operation: "architectures",
     });
     expect(failed.ok).toBe(false);
     expect(service.observedLaunchFailures()).toMatchObject({
-      inspect_with_objdump: {
+      inspect_with_radare2: {
         reason: expect.stringContaining(command),
-        remediation: expect.stringContaining("REA_OBJDUMP_COMMAND"),
+        remediation: expect.stringContaining("REA_R2_COMMAND"),
       },
     });
 
     failLaunch = false;
-    const succeeded = await service.inspectWithObjdump({
+    const succeeded = await service.inspectWithRadare2({
       operation: "architectures",
     });
     expect(succeeded.ok).toBe(true);
@@ -1048,7 +1046,7 @@ it("preserves newer launch failure when older successful launch completes out of
   const call1Release = createGate<void>();
   let callCount = 0;
   const service = new TestReverseEngineeringService({
-    environment: { REA_OBJDUMP_COMMAND: command },
+    environment: { REA_R2_COMMAND: command },
     runOwned: async () => {
       callCount++;
       const currentCall = callCount;
@@ -1068,12 +1066,12 @@ it("preserves newer launch failure when older successful launch completes out of
     },
   });
   let call1Promise:
-    | ReturnType<TestReverseEngineeringService["inspectWithObjdump"]>
+    | ReturnType<TestReverseEngineeringService["inspectWithRadare2"]>
     | undefined;
   try {
     expect(service.observedLaunchFailures()).toEqual({});
 
-    call1Promise = service.inspectWithObjdump({
+    call1Promise = service.inspectWithRadare2({
       operation: "architectures",
     });
     await awaitAcknowledgement(
@@ -1082,14 +1080,14 @@ it("preserves newer launch failure when older successful launch completes out of
       "provider command",
     );
 
-    const call2Result = await service.inspectWithObjdump({
+    const call2Result = await service.inspectWithRadare2({
       operation: "architectures",
     });
     expect(call2Result.ok).toBe(false);
     expect(service.observedLaunchFailures()).toMatchObject({
-      inspect_with_objdump: {
+      inspect_with_radare2: {
         reason: expect.stringContaining(command),
-        remediation: expect.stringContaining("REA_OBJDUMP_COMMAND"),
+        remediation: expect.stringContaining("REA_R2_COMMAND"),
       },
     });
 
@@ -1099,13 +1097,13 @@ it("preserves newer launch failure when older successful launch completes out of
 
     // Call 1 succeeded with an older dispatch than call 2's failure; failure must not be cleared
     expect(service.observedLaunchFailures()).toMatchObject({
-      inspect_with_objdump: {
+      inspect_with_radare2: {
         reason: expect.stringContaining(command),
-        remediation: expect.stringContaining("REA_OBJDUMP_COMMAND"),
+        remediation: expect.stringContaining("REA_R2_COMMAND"),
       },
     });
 
-    const call3Result = await service.inspectWithObjdump({
+    const call3Result = await service.inspectWithRadare2({
       operation: "architectures",
     });
     expect(call3Result.ok).toBe(true);
@@ -1133,7 +1131,7 @@ it("ignores older launch failure when newer successful launch completes first an
       }),
     });
   const service = new TestReverseEngineeringService({
-    environment: { REA_OBJDUMP_COMMAND: command },
+    environment: { REA_R2_COMMAND: command },
     runOwned: async () => {
       callCount++;
       const currentCall = callCount;
@@ -1149,12 +1147,12 @@ it("ignores older launch failure when newer successful launch completes first an
     },
   });
   let call1Promise:
-    | ReturnType<TestReverseEngineeringService["inspectWithObjdump"]>
+    | ReturnType<TestReverseEngineeringService["inspectWithRadare2"]>
     | undefined;
   try {
     expect(service.observedLaunchFailures()).toEqual({});
 
-    call1Promise = service.inspectWithObjdump({
+    call1Promise = service.inspectWithRadare2({
       operation: "architectures",
     });
     await awaitAcknowledgement(
@@ -1163,7 +1161,7 @@ it("ignores older launch failure when newer successful launch completes first an
       "provider command",
     );
 
-    const call2Result = await service.inspectWithObjdump({
+    const call2Result = await service.inspectWithRadare2({
       operation: "architectures",
     });
     expect(call2Result.ok).toBe(true);
@@ -1176,14 +1174,14 @@ it("ignores older launch failure when newer successful launch completes first an
     // Older failure must not clobber newer success
     expect(service.observedLaunchFailures()).toEqual({});
 
-    const call3Result = await service.inspectWithObjdump({
+    const call3Result = await service.inspectWithRadare2({
       operation: "architectures",
     });
     expect(call3Result.ok).toBe(false);
     expect(service.observedLaunchFailures()).toMatchObject({
-      inspect_with_objdump: {
+      inspect_with_radare2: {
         reason: expect.stringContaining(command),
-        remediation: expect.stringContaining("REA_OBJDUMP_COMMAND"),
+        remediation: expect.stringContaining("REA_R2_COMMAND"),
       },
     });
   } finally {
@@ -1243,13 +1241,13 @@ it("keeps Windows native runner load and self-test failures out of command-launc
     reason: "REA Windows native self-test failed: Job Object assignment denied",
   });
   const service = new TestReverseEngineeringService({
-    environment: { REA_OBJDUMP_COMMAND: command },
+    environment: { REA_R2_COMMAND: command },
     runOwned: async () => {
       throw authorityError;
     },
   });
   try {
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       operation: "architectures",
     });
     expect(result.ok).toBe(false);
@@ -1268,10 +1266,8 @@ it("keeps Windows native runner load and self-test failures out of command-launc
           },
         },
       });
-      expect(projected.remediation.action).toContain("REA_OBJDUMP_COMMAND");
-      expect(projected.remediation.action).not.toContain(
-        "Set REA_OBJDUMP_COMMAND",
-      );
+      expect(projected.remediation.action).toContain("REA_R2_COMMAND");
+      expect(projected.remediation.action).not.toContain("Set REA_R2_COMMAND");
     }
     expect(service.observedLaunchFailures()).toEqual({});
   } finally {
@@ -1311,8 +1307,7 @@ const fakeWindowsAuthority = (
 
 it("keeps Windows process_spawn host-control rejections out of command-launch state while recording CreateProcessW executable failures", async () => {
   const { directory, path } = await createArtifact();
-  const command = "C:\\tools\\llvm-objdump.exe";
-  const radare2Command = "C:\\tools\\radare2.exe";
+  const command = "C:\\tools\\radare2.exe";
   let spawnFailure: Error = Object.assign(
     new Error(
       `Caller CPU affinity cannot bound an owned process in another processor group [${command}] (Win32 87): The parameter is incorrect.`,
@@ -1328,8 +1323,7 @@ it("keeps Windows process_spawn host-control rejections out of command-launch st
   const authority = fakeWindowsAuthority(() => spawnFailure);
   const service = new TestReverseEngineeringService({
     environment: {
-      REA_OBJDUMP_COMMAND: command,
-      REA_R2_COMMAND: radare2Command,
+      REA_R2_COMMAND: command,
     },
     runOwned: async (spawn) => {
       new WindowsOwnedProcess(
@@ -1344,13 +1338,13 @@ it("keeps Windows process_spawn host-control rejections out of command-launch st
     },
   });
   try {
-    const objdumpControlResult = await service.inspectWithObjdump({
+    const inspectionControlResult = await service.inspectWithRadare2({
       path,
       operation: "file_headers",
     });
-    expect(objdumpControlResult.ok).toBe(false);
-    if (!objdumpControlResult.ok) {
-      const projected = projectAnalysisError(objdumpControlResult.error);
+    expect(inspectionControlResult.ok).toBe(false);
+    if (!inspectionControlResult.ok) {
+      const projected = projectAnalysisError(inspectionControlResult.error);
       expect(projected).toMatchObject({
         code: "capability_unavailable",
         retryable: true,
@@ -1365,20 +1359,18 @@ it("keeps Windows process_spawn host-control rejections out of command-launch st
           },
         },
       });
-      expect(projected.remediation.action).toContain("REA_OBJDUMP_COMMAND");
-      expect(projected.remediation.action).not.toContain(
-        "Set REA_OBJDUMP_COMMAND",
-      );
+      expect(projected.remediation.action).toContain("REA_R2_COMMAND");
+      expect(projected.remediation.action).not.toContain("Set REA_R2_COMMAND");
     }
 
     spawnFailure = Object.assign(
       new Error(
-        `Suspended process has no owned Job Object membership [${radare2Command}] (Win32 5): Access is denied.`,
+        `Suspended process has no owned Job Object membership [${command}] (Win32 5): Access is denied.`,
       ),
       {
         code: "EACCES",
         constraint: "Suspended process has no owned Job Object membership",
-        requestedPath: radare2Command,
+        requestedPath: command,
         win32Code: 5,
       },
     );
@@ -1418,7 +1410,7 @@ it("keeps Windows process_spawn host-control rejections out of command-launch st
         win32Code: 2,
       },
     );
-    const executableResult = await service.inspectWithObjdump({
+    const executableResult = await service.inspectWithRadare2({
       path,
       operation: "file_headers",
     });
@@ -1428,8 +1420,8 @@ it("keeps Windows process_spawn host-control rejections out of command-launch st
       expect(projected).toMatchObject({
         code: "capability_unavailable",
         details: {
-          provider_id: "objdump.command",
-          operation: "inspect_with_objdump",
+          provider_id: "radare2",
+          operation: "inspect_with_radare2",
           diagnostics: {
             boundary: "provider-launch",
             command,
@@ -1439,9 +1431,9 @@ it("keeps Windows process_spawn host-control rejections out of command-launch st
       });
     }
     expect(service.observedLaunchFailures()).toEqual({
-      inspect_with_objdump: {
+      inspect_with_radare2: {
         reason: expect.stringContaining(JSON.stringify(command)),
-        remediation: expect.stringContaining("REA_OBJDUMP_COMMAND"),
+        remediation: expect.stringContaining("REA_R2_COMMAND"),
       },
     });
   } finally {

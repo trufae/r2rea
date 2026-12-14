@@ -129,14 +129,14 @@ it.skipIf(process.platform === "win32").each([
 );
 
 it.skipIf(process.platform === "win32")(
-  "marks inspect_with_objdump unavailable in binary_session after launch failure and restores it after repair",
+  "marks inspect_with_radare2 unavailable in binary_session after launch failure and restores it after repair",
   async () => {
     const root = await createTestTempDirectory("rea-objdump-remediation-");
     const missingCommand = join(root, "missing-objdump");
     const { client, close } = await createApplicationMcpHarness({
       serverOptions: {
         environment: {
-          REA_OBJDUMP_COMMAND: missingCommand,
+          REA_R2_COMMAND: missingCommand,
         },
       },
       clientIdentity: { name: "objdump-remediation", version: "1" },
@@ -156,14 +156,14 @@ it.skipIf(process.platform === "win32")(
           toolAvailabilityInventory.parse(initialStatus.tool_availability),
         ).map((tool) => [tool.name, tool]),
       );
-      expect(initialTools.get("inspect_with_objdump")).toMatchObject({
+      expect(initialTools.get("inspect_with_radare2")).toMatchObject({
         available: true,
         reason: "available",
         remediation: null,
       });
 
       const failed = (await client.callTool({
-        name: "inspect_with_objdump",
+        name: "inspect_with_radare2",
         arguments: { operation: "architectures" },
       })) as CallToolResult;
       expect(failed.isError).toBe(true);
@@ -189,16 +189,16 @@ it.skipIf(process.platform === "win32")(
           toolAvailabilityInventory.parse(afterFailedStatus.tool_availability),
         ).map((tool) => [tool.name, tool]),
       );
-      expect(afterFailedTools.get("inspect_with_objdump")).toMatchObject({
+      expect(afterFailedTools.get("inspect_with_radare2")).toMatchObject({
         available: false,
         reason: "provider_unavailable",
-        remediation: expect.stringContaining("REA_OBJDUMP_COMMAND"),
+        remediation: expect.stringContaining("REA_R2_COMMAND"),
       });
 
       await writeFile(missingCommand, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
 
       const retried = await client.callTool({
-        name: "inspect_with_objdump",
+        name: "inspect_with_radare2",
         arguments: { operation: "architectures" },
       });
       expect(retried.isError).not.toBe(true);
@@ -216,7 +216,7 @@ it.skipIf(process.platform === "win32")(
           toolAvailabilityInventory.parse(recoveredStatus.tool_availability),
         ).map((tool) => [tool.name, tool]),
       );
-      expect(recoveredTools.get("inspect_with_objdump")).toMatchObject({
+      expect(recoveredTools.get("inspect_with_radare2")).toMatchObject({
         available: true,
         reason: "available",
         remediation: null,

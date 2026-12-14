@@ -2,7 +2,7 @@ import type { CommandRejection } from "../../domain/commandObservation.js";
 import type { EvidenceProvider } from "../../domain/evidence.js";
 import type { Result } from "../../domain/result.js";
 import type {
-  ObjdumpSelection,
+  Radare2InspectionSelection,
   ProviderVersionProbe,
   Radare2Input,
   Radiff2Input,
@@ -10,7 +10,7 @@ import type {
 
 /** How a caller repairs a configured provider command; named by the provider. */
 export interface ReverseEngineeringCommandRepair {
-  /** The provider's name in reports, such as "objdump". */
+  /** The provider's name in reports, such as "radare2". */
   readonly provider: string;
   /** The environment setting that selects the command. */
   readonly setting: string;
@@ -58,7 +58,9 @@ export type ReverseEngineeringCommandSelection = Result<
 
 /** Provider-specific command construction stays outside the application layer. */
 export interface ReverseEngineeringCommandPort {
-  objdump(input: ObjdumpSelection): ReverseEngineeringCommandSelection;
+  fileInspection(
+    input: Radare2InspectionSelection,
+  ): ReverseEngineeringCommandSelection;
   radare2(input: Radare2Input): ReverseEngineeringCommandSelection;
   radiff2(input: Radiff2Input): ReverseEngineeringCommandSelection;
 }

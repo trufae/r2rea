@@ -59,6 +59,44 @@ describe.skipIf(version === null)(
       ).toContain('"core"');
     });
 
+    it("reads WebAssembly exports and disassembly through the fixed radare2 inspection views", async () => {
+      // A one-function WebAssembly module exporting an addition. No external
+      // toolchain or file extension is needed to identify the format.
+      const bytes = Buffer.from(
+        "0061736d0100000001070160027f7f017f030201000707010361646400000a09010700200020016a0b",
+        "hex",
+      );
+      const path = await createTestTempFile("r2rea-wasm-", "module.bin", bytes);
+      const service = new TestReverseEngineeringService();
+      try {
+        for (const operation of ["exports", "disassemble"]) {
+          const result = await service.inspectWithRadare2({ path, operation });
+          if (!result.ok) throw result.error;
+          expect(result.value.provider.id).toBe("radare2");
+          expect(result.value.subject?.local_path).toBe(path);
+          const { stdout } = result.value.normalized_result as {
+            stdout: string;
+          };
+          const data: unknown = JSON.parse(stdout);
+          if (operation === "exports")
+            expect(data).toContainEqual(
+              expect.objectContaining({ name: "add" }),
+            );
+          else expect(data).toMatchObject({ ops: expect.any(Array) });
+        }
+        expect(
+          (
+            await service.inspectWithRadare2({
+              path,
+              operation: "disassemble",
+              symbol: "invalid;selector",
+            })
+          ).ok,
+        ).toBe(false);
+      } finally {
+        await service.close();
+      }
+    });
     it("maps file offset zero at a caller-selected raw address", async () => {
       const service = new TestReverseEngineeringService();
       const result = await service.executeRadare2Command({

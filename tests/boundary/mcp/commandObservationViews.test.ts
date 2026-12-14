@@ -184,7 +184,7 @@ it("keeps pathless objdump observations subjectless and preserves the default co
   const { client, ledger } = await connect();
   const schemas = await advertisedMcpToolSchemas(
     client,
-    "inspect_with_objdump",
+    "inspect_with_radare2",
   );
   expect(
     schemas.ajv.validate(schemas.inputSchema, {
@@ -193,12 +193,12 @@ it("keeps pathless objdump observations subjectless and preserves the default co
     }),
   ).toBe(true);
   const full = await client.callTool(
-    { name: "inspect_with_objdump", arguments: { operation: "architectures" } },
+    { name: "inspect_with_radare2", arguments: { operation: "architectures" } },
     { toolDefinition: schemas.toolDefinition },
   );
   const selected = await client.callTool(
     {
-      name: "inspect_with_objdump",
+      name: "inspect_with_radare2",
       arguments: { operation: "architectures", detail: "summary" },
     },
     { toolDefinition: schemas.toolDefinition },
@@ -239,7 +239,7 @@ it("rejects summary without retention before executing either native command", a
       },
     },
     {
-      name: "inspect_with_objdump",
+      name: "inspect_with_radare2",
       arguments: { operation: "architectures", detail: "summary" },
     },
   ])
@@ -305,7 +305,7 @@ it.each([true, false, null])(
       },
       { id: "gnu.objdump", name: "GNU objdump", version: null },
       {
-        operation: "inspect_with_objdump",
+        operation: "inspect_with_radare2",
         parameters: { path: "/artifacts/input", operation: "symbols" },
         result: report,
         rawResult: report,

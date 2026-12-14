@@ -11,19 +11,19 @@ cliTest(
   async ({ cli }) => {
     const result = await cli.run({
       arguments: [
-        "inspect-with-objdump",
+        "inspect-with-radare2",
         process.execPath,
         "file_headers",
         "--format",
         "json",
       ],
-      environment: { REA_OBJDUMP_COMMAND: process.execPath },
+      environment: { REA_R2_COMMAND: process.execPath },
     });
 
     expect(result.exitCode).toBe(0);
     expect(result.json).toMatchObject({
       provider: {
-        id: "objdump.command",
+        id: "radare2",
         name: "objdump command",
         version: null,
       },
@@ -35,14 +35,14 @@ cliTest(
     });
 
     const architectures = await cli.run({
-      arguments: ["list-objdump-architectures", "--format", "json"],
-      environment: { REA_OBJDUMP_COMMAND: process.execPath },
+      arguments: ["list-radare2-architectures", "--format", "json"],
+      environment: { REA_R2_COMMAND: process.execPath },
       input: "",
     });
     expect(architectures.exitCode).toBe(0);
     expect(architectures.json).toMatchObject({
       provider: {
-        id: "objdump.command",
+        id: "radare2",
         name: "objdump command",
         version: null,
       },
@@ -56,19 +56,19 @@ cliTest(
     const missing = join(tmpdir(), `missing-objdump-${randomUUID()}`);
     const failed = await cli.run({
       arguments: [
-        "inspect-with-objdump",
+        "inspect-with-radare2",
         process.execPath,
         "file_headers",
         "--format",
         "json",
       ],
-      environment: { REA_OBJDUMP_COMMAND: missing },
+      environment: { REA_R2_COMMAND: missing },
     });
     expect(failed.exitCode).toBe(1);
     expect(failed.json).toMatchObject({
       code: "capability_unavailable",
       details: {
-        provider_id: "objdump.command",
+        provider_id: "radare2",
         diagnostics: { command: missing },
       },
     });

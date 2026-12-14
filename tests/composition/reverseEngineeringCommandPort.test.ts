@@ -27,16 +27,16 @@ it("uses provider profiles supplied through the application port", async () => {
     ownedOutput("injected"),
   );
   const service = new ReverseEngineeringService({
-    environment: { REA_OBJDUMP_COMMAND: "ambient-objdump" },
+    environment: { REA_R2_COMMAND: "ambient-fileInspection" },
     commands: {
-      objdump: () =>
+      fileInspection: () =>
         ok({
-          executable: "injected-objdump",
+          executable: "injected-fileInspection",
           arguments: ["--injected", path],
           repair: fixtureCommandRepair,
           identity: {
-            id: "test.objdump",
-            name: "Injected objdump",
+            id: "test.fileInspection",
+            name: "Injected fileInspection",
             version: null,
           },
           environmentOverrides: { INJECTED_PROFILE: "yes" },
@@ -67,16 +67,16 @@ it("uses provider profiles supplied through the application port", async () => {
     processes: { lookup: findsNoExecutable, runOwned: run },
   });
 
-  const result = await service.inspectWithObjdump({
+  const result = await service.inspectWithRadare2({
     path,
     operation: "file_headers",
   });
   expect(result.ok).toBe(true);
   const spawn = run.mock.calls[0]?.[0];
-  expect(spawn?.command).toBe("injected-objdump");
+  expect(spawn?.command).toBe("injected-fileInspection");
   expect(spawn?.arguments).toEqual(["--injected", path]);
   expect(spawn?.env?.INJECTED_PROFILE).toBe("yes");
-  if (result.ok) expect(result.value.provider.id).toBe("test.objdump");
+  if (result.ok) expect(result.value.provider.id).toBe("test.fileInspection");
 });
 
 it("does not reintroduce ambient variables absent from the captured provider environment", async () => {
@@ -90,16 +90,16 @@ it("does not reintroduce ambient variables absent from the captured provider env
     ownedOutput("captured"),
   );
   const service = new ReverseEngineeringService({
-    environment: { REA_OBJDUMP_COMMAND: "captured-objdump" },
+    environment: { REA_R2_COMMAND: "captured-fileInspection" },
     commands: {
-      objdump: () =>
+      fileInspection: () =>
         ok({
-          executable: "captured-objdump",
+          executable: "captured-fileInspection",
           arguments: [path],
           repair: fixtureCommandRepair,
           identity: {
-            id: "test.objdump",
-            name: "Captured objdump",
+            id: "test.fileInspection",
+            name: "Captured fileInspection",
             version: null,
           },
           environmentOverrides: { PROFILE_VALUE: "explicit" },
@@ -131,9 +131,9 @@ it("does not reintroduce ambient variables absent from the captured provider env
   });
 
   try {
-    await service.inspectWithObjdump({ path, operation: "file_headers" });
+    await service.inspectWithRadare2({ path, operation: "file_headers" });
     expect(run.mock.calls[0]?.[0].env).toEqual({
-      REA_OBJDUMP_COMMAND: "captured-objdump",
+      REA_R2_COMMAND: "captured-fileInspection",
       PROFILE_VALUE: "explicit",
     });
   } finally {
@@ -142,7 +142,7 @@ it("does not reintroduce ambient variables absent from the captured provider env
   }
 });
 
-it("projects missing and non-file objdump targets with actionable path reasons", async () => {
+it("projects missing and non-file fileInspection targets with actionable path reasons", async () => {
   const directory = await createTestTempDirectory(
     "rea-reverse-invalid-target-",
   );
@@ -150,14 +150,14 @@ it("projects missing and non-file objdump targets with actionable path reasons",
   const run = vi.fn(async () => ownedOutput());
   const service = new ReverseEngineeringService({
     commands: {
-      objdump: () =>
+      fileInspection: () =>
         ok({
-          executable: "unused-objdump",
+          executable: "unused-fileInspection",
           arguments: [missing],
           repair: fixtureCommandRepair,
           identity: {
-            id: "test.objdump",
-            name: "Test objdump",
+            id: "test.fileInspection",
+            name: "Test fileInspection",
             version: null,
           },
         }),
@@ -183,7 +183,7 @@ it("projects missing and non-file objdump targets with actionable path reasons",
     [missing, "not found", "ENOENT"],
     [directory, "not a regular file", "EINVAL"],
   ] as const) {
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       path,
       operation: "symbols",
     });
@@ -200,10 +200,10 @@ it("projects missing and non-file objdump targets with actionable path reasons",
       message: expect.stringContaining(path),
       recovery: {
         kind: "inspect_input_contract",
-        operation: "inspect_with_objdump",
+        operation: "inspect_with_radare2",
       },
       details: {
-        operation: "inspect_with_objdump",
+        operation: "inspect_with_radare2",
         issues: [
           {
             path: ["path"],
@@ -233,14 +233,14 @@ it("keeps target preflight I/O failures out of invalid-input classification", as
   const service = new ReverseEngineeringService({
     stat,
     commands: {
-      objdump: () =>
+      fileInspection: () =>
         ok({
-          executable: "unused-objdump",
+          executable: "unused-fileInspection",
           arguments: [path],
           repair: fixtureCommandRepair,
           identity: {
-            id: "test.objdump",
-            name: "Test objdump",
+            id: "test.fileInspection",
+            name: "Test fileInspection",
             version: null,
           },
         }),
@@ -262,7 +262,7 @@ it("keeps target preflight I/O failures out of invalid-input classification", as
     processes: { lookup: findsNoExecutable, runOwned: run },
   });
 
-  const result = await service.inspectWithObjdump({
+  const result = await service.inspectWithRadare2({
     path,
     operation: "symbols",
   });
@@ -277,8 +277,8 @@ it("keeps target preflight I/O failures out of invalid-input classification", as
     category: "execution_failure",
     retryable: false,
     details: {
-      provider_id: "test.objdump",
-      operation: "inspect_with_objdump",
+      provider_id: "test.fileInspection",
+      operation: "inspect_with_radare2",
       diagnostics: { phase: "target_preflight", system_code: "EIO" },
     },
   });
@@ -309,7 +309,7 @@ it.each([
       processes: { lookup: findsNoExecutable, runOwned: run },
     });
 
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       path,
       operation: "symbols",
     });
@@ -324,7 +324,7 @@ it.each([
       retryable: false,
       message: expect.stringContaining(path),
       details: {
-        operation: "inspect_with_objdump",
+        operation: "inspect_with_radare2",
         issues: [
           {
             path: ["path"],
@@ -341,14 +341,14 @@ it.each([
 
 it.each([
   {
-    operation: "inspect_with_objdump",
-    environment: { PATH: "", REA_OBJDUMP_COMMAND: "rea-missing-objdump" },
+    operation: "inspect_with_radare2",
+    environment: { PATH: "", REA_R2_COMMAND: "rea-missing-fileInspection" },
     run: (service: ReverseEngineeringService, signal?: AbortSignal) =>
-      service.inspectWithObjdump(
+      service.inspectWithRadare2(
         { path: "artifact", operation: "file_headers" },
         signal === undefined ? {} : { signal },
       ),
-    command: "rea-missing-objdump",
+    command: "rea-missing-fileInspection",
     reason: { lookup_failure: "not_found" },
   },
   {
@@ -435,7 +435,7 @@ it("reports a launch refusal with the repair the command port names", async () =
   };
   const service = new ReverseEngineeringService({
     commands: {
-      objdump: () => ok(profile),
+      fileInspection: () => ok(profile),
       radare2: () => ok(profile),
       radiff2: () => ok(profile),
     },
@@ -447,7 +447,7 @@ it("reports a launch refusal with the repair the command port names", async () =
     },
   });
   try {
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       operation: "architectures",
     });
     if (result.ok) throw new Error("Expected a launch refusal");
@@ -459,7 +459,7 @@ it("reports a launch refusal with the repair the command port names", async () =
       fixtureCommandRepair.remediationAction,
     );
     expect(service.observedLaunchFailures()).toEqual({
-      inspect_with_objdump: {
+      inspect_with_radare2: {
         reason: projection.message,
         remediation: fixtureCommandRepair.remediationAction,
       },

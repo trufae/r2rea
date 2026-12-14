@@ -9,6 +9,7 @@ const tools: ReadonlySet<string> = new Set([
   ...Object.keys(adbInputSchemas),
   "inspect_apktool_client",
   "decode_android_resources",
+  "inspect_with_radare2",
   "execute_radare2_command",
   "compare_with_radiff2",
   "start_radare2_session",
@@ -67,6 +68,7 @@ export const isR2reaTool = (name: string): boolean => tools.has(name);
 
 const commands: ReadonlySet<string> = new Set([
   ...Array.from(tools, cliCommandFor),
+  CLI_COMMANDS.listRadare2Architectures,
   CLI_COMMANDS.setup,
   CLI_COMMANDS.config,
   CLI_COMMANDS.guidance,

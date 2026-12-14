@@ -1,9 +1,9 @@
 import { radare2PluginGuidance } from "./radare2PluginGuidance.js";
 import { commandObservationSchema } from "../domain/commandObservation.js";
-import { objdumpSummaryViewResultSchema } from "../domain/analysisView/summarySchemas/objdumpSummarySchema.js";
+import { radare2InspectionSummaryViewResultSchema } from "../domain/analysisView/summarySchemas/radare2InspectionSummarySchema.js";
 
 import {
-  objdumpInputSchema,
+  radare2InspectionInputSchema,
   radare2InputSchema,
   radiff2InputSchema,
 } from "../domain/reverseEngineering.js";
@@ -12,13 +12,13 @@ import { evidenceResultOf } from "./toolOutputSchemaPrimitives.js";
 import { analysisDetailOutputSchemaOf } from "./analysisDetail.js";
 import { toolContractMetadata, toolEffects } from "./toolEffects.js";
 
-/** Caller-selected GNU objdump and radare2 observations. */
+/** Typed file inspection, radare2 commands and radiff2 comparisons. */
 export const REVERSE_ENGINEERING_TOOL_CONTRACTS = [
   {
-    name: "inspect_with_objdump",
+    name: "inspect_with_radare2",
     cli: true,
     ...toolContractMetadata(
-      "inspect_with_objdump",
+      "inspect_with_radare2",
       toolEffects({
         mutatesSession: true,
         launchesProcess: true,
@@ -26,19 +26,19 @@ export const REVERSE_ENGINEERING_TOOL_CONTRACTS = [
     ),
     kind: "native-provider",
     description:
-      "Inspect a local artifact with caller-selected objdump and GNU-style arguments; the executable implementation/version is unverified. operation disassemble optionally scopes to symbol; omission selects all code sections. operation architectures needs no path and captures -i output without establishing artifact support. Returns authoritative stdout/stderr and artifact SHA-256, with lossy UTF-8 and truncation explicit; there is no stable normalized disassembly format. DWARF debug links are off unless follow_debug_links true; external file identities remain unbound. DEBUGINFOD_URLS is cleared to prevent debuginfod requests. Omitted detail returns Evidence within the agent result budget, else the retained summary; summary retains it and returns one command observation for later inspect_analysis_view/export via parent_evidence_id. command_timeout_ms bounds each phase; max_output_bytes independently bounds combined output (16 MiB default). Both apply next call without restart; truncation termination leaves completion unknown, and raising output does not raise client receive limits.",
-    inputSchema: objdumpInputSchema,
+      "Inspect one file with radare2 and return its command output and evidence. Use file_headers for identification, classes for DEX, Java and .NET methods, or imports and exports for WebAssembly. Disassemble selects a function by hex address or flag. Disassemble_all decodes the flat file including data. DWARF shows source lines. Architectures needs no file. An empty inventory does not establish absence. Check stderr and output_truncated. Use detail summary to retain the complete observation.",
+    inputSchema: radare2InspectionInputSchema,
     outputSchema: analysisDetailOutputSchemaOf(
       commandObservationSchema,
-      objdumpSummaryViewResultSchema,
+      radare2InspectionSummaryViewResultSchema,
     ),
     examples: [
       {
-        title: "Disassemble code sections",
+        title: "Disassemble the entry function",
         input: { path: "/tmp/program", operation: "disassemble" },
       },
       {
-        title: "List advertised BFD targets",
+        title: "List radare2 architecture plugins",
         input: { operation: "architectures" },
       },
     ],

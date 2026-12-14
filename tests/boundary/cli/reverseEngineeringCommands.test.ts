@@ -45,17 +45,17 @@ afterEach(() => {
 const observation = (completionStatus: "complete" | "unknown") =>
   createEvidence(
     unknownTarget("not-observed"),
-    { id: "gnu.objdump", name: "GNU objdump", version: null },
+    { id: "gnu.fileInspection", name: "Radare2", version: null },
     {
       predicateType: "rea.reverse-engineering.command-observation",
-      operation: "inspect_with_objdump",
+      operation: "inspect_with_radare2",
       parameters: { operation: "file_headers" },
       result: { completion_status: completionStatus },
       rawResult: { completion_status: completionStatus },
     },
   );
 
-const runObjdump = async (
+const runFileInspection = async (
   service: Partial<ReverseEngineeringService>,
   path = "/tmp/sample",
   selection: {
@@ -75,10 +75,10 @@ const runObjdump = async (
   );
   const command = cliCommand(
     cli,
-    cliCommandFor("inspect_with_objdump"),
+    cliCommandFor("inspect_with_radare2"),
   )?.definition;
   if (command === undefined)
-    throw new Error("objdump CLI command was not registered");
+    throw new Error("fileInspection CLI command was not registered");
   return command.run({
     structuredOutput: false,
     stdoutIsTerminal: false,
@@ -97,49 +97,46 @@ const runObjdump = async (
 };
 
 it("forwards the selected native symbol to the shared workflow", async () => {
-  const inspectWithObjdump = vi.fn(async (_input: unknown) =>
+  const inspectWithRadare2 = vi.fn(async (_input: unknown) =>
     ok(observation("complete")),
   );
-  await runObjdump(
-    { inspectWithObjdump, close: async () => undefined },
+  await runFileInspection(
+    { inspectWithRadare2, close: async () => undefined },
     "/tmp/sample",
     { operation: "disassemble", symbol: "_Z3foov@@VERSION_1" },
   );
-  expect(inspectWithObjdump.mock.calls[0]?.[0]).toEqual({
+  expect(inspectWithRadare2.mock.calls[0]?.[0]).toEqual({
     path: "/tmp/sample",
     operation: "disassemble",
-    follow_debug_links: false,
     symbol: "_Z3foov@@VERSION_1",
   });
 });
 
-it("forwards selected objdump resource budgets and preserves omission", async () => {
-  const inspectWithObjdump = vi.fn(async (_input: unknown) =>
+it("forwards selected fileInspection resource budgets and preserves omission", async () => {
+  const inspectWithRadare2 = vi.fn(async (_input: unknown) =>
     ok(observation("complete")),
   );
-  const service = { inspectWithObjdump, close: async () => undefined };
-  await runObjdump(service, "/tmp/sample", {
+  const service = { inspectWithRadare2, close: async () => undefined };
+  await runFileInspection(service, "/tmp/sample", {
     commandTimeoutMs: 5_000,
     maxOutputBytes: 1234,
   });
-  expect(inspectWithObjdump.mock.calls[0]?.[0]).toEqual({
+  expect(inspectWithRadare2.mock.calls[0]?.[0]).toEqual({
     path: "/tmp/sample",
     operation: "file_headers",
-    follow_debug_links: false,
     command_timeout_ms: 5_000,
     max_output_bytes: 1234,
   });
-  await runObjdump(service, "/tmp/sample");
-  expect(inspectWithObjdump.mock.calls[1]?.[0]).toEqual({
+  await runFileInspection(service, "/tmp/sample");
+  expect(inspectWithRadare2.mock.calls[1]?.[0]).toEqual({
     path: "/tmp/sample",
     operation: "file_headers",
-    follow_debug_links: false,
   });
 });
 
-it("lists objdump architectures without inventing an artifact path", async () => {
+it("lists fileInspection architectures without inventing an artifact path", async () => {
   const evidence = observation("complete");
-  const inspectWithObjdump = vi.fn(async (_input: unknown) => ok(evidence));
+  const inspectWithRadare2 = vi.fn(async (_input: unknown) => ok(evidence));
 
   const cli = createCommandCli();
   registerReverseEngineeringCommands(
@@ -149,13 +146,13 @@ it("lists objdump architectures without inventing an artifact path", async () =>
     undefined,
     () =>
       ({
-        inspectWithObjdump,
+        inspectWithRadare2,
         close: vi.fn(async () => undefined),
       }) as unknown as ReverseEngineeringService,
   );
   const command = cliCommand(
     cli,
-    CLI_COMMANDS.listObjdumpArchitectures,
+    CLI_COMMANDS.listRadare2Architectures,
   )?.definition;
   if (command === undefined)
     throw new Error("architecture command was not registered");
@@ -168,13 +165,13 @@ it("lists objdump architectures without inventing an artifact path", async () =>
   });
 
   expect(result).toEqual(evidence);
-  expect(inspectWithObjdump).toHaveBeenCalledWith(
+  expect(inspectWithRadare2).toHaveBeenCalledWith(
     { operation: "architectures" },
     expect.objectContaining({ signal: expect.any(AbortSignal) }),
   );
   const artifactCommand = cliCommand(
     cli,
-    cliCommandFor("inspect_with_objdump"),
+    cliCommandFor("inspect_with_radare2"),
   )?.definition;
   expect(
     artifactCommand?.args?.safeParse({
@@ -212,11 +209,11 @@ it("promotes only complete production cleanup-only Evidence after CLI cleanup re
       }),
     },
   });
-  const inspect = service.inspectWithObjdump.bind(service);
+  const inspect = service.inspectWithRadare2.bind(service);
   let producedCleanupFailure: AnalysisOutputError | undefined;
   let cleanupIncompleteBeforeClose: boolean | undefined;
   let completionBeforeClose: unknown;
-  vi.spyOn(service, "inspectWithObjdump").mockImplementation(
+  vi.spyOn(service, "inspectWithRadare2").mockImplementation(
     async (...args) => {
       const result = await inspect(...args);
       if (!result.ok && result.error instanceof AnalysisOutputError) {
@@ -233,10 +230,10 @@ it("promotes only complete production cleanup-only Evidence after CLI cleanup re
   );
 
   try {
-    const result = await runObjdump(service, path);
+    const result = await runFileInspection(service, path);
 
     expect(result).toMatchObject({
-      provider: { id: "objdump.command" },
+      provider: { id: "radare2" },
       normalized_result: { completion_status: "complete" },
     });
     expect(producedCleanupFailure?.cleanupOnly).toBe(true);
@@ -281,8 +278,8 @@ it("preserves an operation timeout and unknown partial Evidence after cleanup re
     },
   });
   let timeout: AnalysisTimeoutError | undefined;
-  const inspect = service.inspectWithObjdump.bind(service);
-  vi.spyOn(service, "inspectWithObjdump").mockImplementation(
+  const inspect = service.inspectWithRadare2.bind(service);
+  vi.spyOn(service, "inspectWithRadare2").mockImplementation(
     async (...args) => {
       const result = await inspect(...args);
       if (!result.ok && result.error instanceof AnalysisTimeoutError)
@@ -292,7 +289,7 @@ it("preserves an operation timeout and unknown partial Evidence after cleanup re
   );
 
   try {
-    const result = await runObjdump(service, path);
+    const result = await runFileInspection(service, path);
 
     expect(result).toMatchObject({
       code: "provider_timeout",
@@ -329,18 +326,18 @@ it("preserves an operation timeout and unknown partial Evidence after cleanup re
 
 it("preserves an independent timeout after cleanup succeeds", async () => {
   const evidence = observation("unknown");
-  const error = new AnalysisTimeoutError("inspect_with_objdump", 1_000, {
+  const error = new AnalysisTimeoutError("inspect_with_radare2", 1_000, {
     cleanup: { reason: "first stop incomplete", resources: ["owned-run"] },
     partialObservation: evidence,
   });
   const service = {
-    inspectWithObjdump: vi.fn(async () => err(error)),
+    inspectWithRadare2: vi.fn(async () => err(error)),
     close: vi.fn(async () => {
       releaseOwnedCleanup(error);
     }),
   };
 
-  const result = await runObjdump(service);
+  const result = await runFileInspection(service);
 
   expect(result).toMatchObject({
     code: "provider_timeout",
@@ -357,18 +354,18 @@ it("preserves an independent timeout after cleanup succeeds", async () => {
 });
 
 it("does not project cancellation cleanup as incomplete after a successful retry", async () => {
-  const error = new AnalysisCancelledError("inspect_with_objdump", {
+  const error = new AnalysisCancelledError("inspect_with_radare2", {
     cleanup: { reason: "first stop incomplete", resources: ["owned-run"] },
     partialObservation: observation("unknown"),
   });
   const service = {
-    inspectWithObjdump: vi.fn(async () => err(error)),
+    inspectWithRadare2: vi.fn(async () => err(error)),
     close: vi.fn(async () => {
       releaseOwnedCleanup(error);
     }),
   };
 
-  const result = await runObjdump(service);
+  const result = await runFileInspection(service);
 
   expect(error.cleanupIncomplete).toBe(false);
   expect(result).toMatchObject({
@@ -380,13 +377,13 @@ it("does not project cancellation cleanup as incomplete after a successful retry
 it("returns cancellation with the completed observation when the caller interrupts service close", async () => {
   const evidence = observation("complete");
   const service = {
-    inspectWithObjdump: vi.fn(async () => ok(evidence)),
+    inspectWithRadare2: vi.fn(async () => ok(evidence)),
     close: vi.fn(async () => {
       process.emit("SIGINT");
     }),
   };
 
-  const result = await runObjdump(service);
+  const result = await runFileInspection(service);
 
   expect(result).toMatchObject({
     code: "cancelled",
@@ -395,20 +392,20 @@ it("returns cancellation with the completed observation when the caller interrup
   expect(process.exitCode).toBe(130);
 });
 
-const failObjdumpClose = async () => {
+const failFileInspectionClose = async () => {
   throw new ProviderCleanupError(
-    "objdump.command",
+    "radare2",
     ["owned-run"],
     { reason: "process cleanup remains incomplete" },
-    { operation: "inspect_with_objdump" },
+    { operation: "inspect_with_radare2" },
   );
 };
 
-it("retains completed objdump Evidence when final cleanup fails", async () => {
+it("retains completed fileInspection Evidence when final cleanup fails", async () => {
   const evidence = observation("complete");
-  const result = await runObjdump({
-    inspectWithObjdump: async () => ok(evidence),
-    close: failObjdumpClose,
+  const result = await runFileInspection({
+    inspectWithRadare2: async () => ok(evidence),
+    close: failFileInspectionClose,
   });
 
   expect(result).toMatchObject({
@@ -421,11 +418,11 @@ it("retains completed objdump Evidence when final cleanup fails", async () => {
 });
 
 it("retains an unexpected operation failure and an independent cleanup failure", async () => {
-  const result = await runObjdump({
-    inspectWithObjdump: async () => {
-      throw new AnalysisTimeoutError("inspect_with_objdump", 1_000);
+  const result = await runFileInspection({
+    inspectWithRadare2: async () => {
+      throw new AnalysisTimeoutError("inspect_with_radare2", 1_000);
     },
-    close: failObjdumpClose,
+    close: failFileInspectionClose,
   });
 
   expect(result).toMatchObject({

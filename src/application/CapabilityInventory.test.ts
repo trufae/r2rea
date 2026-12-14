@@ -1043,7 +1043,7 @@ it("keeps independent native sessions discoverable without an unrelated binary t
     "gdb_console",
     "gdb_session_status",
     "close_gdb_session",
-    "inspect_with_objdump",
+    "inspect_with_radare2",
     "execute_radare2_command",
   ]) {
     expect(
@@ -1058,18 +1058,18 @@ it("keeps independent native sessions discoverable without an unrelated binary t
 
 it("reports standalone reverse-engineering tools unavailable when launch failure is observed", () => {
   const repair =
-    "Set REA_OBJDUMP_COMMAND to an installed executable GNU objdump command.";
+    "Set REA_R2_COMMAND to an installed executable radare2 command.";
   const entries = buildCapabilityInventory(status(), {
     ...enabledPolicy,
     commandProviderFailures: {
-      inspect_with_objdump: {
-        reason: "Could not launch selected objdump executable",
+      inspect_with_radare2: {
+        reason: "Could not launch selected radare2 executable",
         remediation: repair,
       },
     },
   });
   expect(
-    entries.find((entry) => entry.name === "inspect_with_objdump"),
+    entries.find((entry) => entry.name === "inspect_with_radare2"),
   ).toMatchObject({
     available: false,
     reason: "provider_unavailable",

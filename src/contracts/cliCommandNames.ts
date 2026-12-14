@@ -31,7 +31,7 @@ export const CLI_COMMANDS = Object.freeze({
   instructions: "instructions",
   search: "search",
   importReferenceSource: "import-reference-source",
-  listObjdumpArchitectures: "list-objdump-architectures",
+  listRadare2Architectures: "list-radare2-architectures",
   debugWithGdb: "debug-with-gdb",
   inspectEvidenceBundle: "inspect-evidence-bundle",
   evidenceImport: "evidence-import",

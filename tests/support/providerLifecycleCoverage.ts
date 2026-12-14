@@ -759,46 +759,6 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
       ),
     },
   },
-  "objdump.command": {
-    ownership: "process",
-    stages: {
-      launch: covered(
-        test(
-          REVERSE_LAUNCH_ERRORS,
-          "preserves Darwin process ownership inspection preparation error without blaming objdump command",
-        ),
-      ),
-      handshake: ONE_SHOT,
-      operation: covered(
-        test(
-          "tests/composition/objdumpSelectedDisassembly.test.ts",
-          "keeps omitted and undefined selection out of default command Evidence",
-        ),
-      ),
-      cancel: covered(
-        test(
-          "tests/composition/reverseEngineeringAdmission.test.ts",
-          "preserves the caller reason when cancellation arrives after provider output",
-        ),
-      ),
-      cleanup: covered(
-        test(
-          REVERSE_EDGE_CASES,
-          "retains an objdump command's unverified process owner until a later inspection stops it",
-        ),
-      ),
-      retry: covered(
-        test(
-          REVERSE_EDGE_CASES,
-          "retains an objdump command's unverified process owner until a later inspection stops it",
-        ),
-        test(
-          REVERSE_EDGE_CASES,
-          "stops an owner registered during cleanup retry before admitting another command",
-        ),
-      ),
-    },
-  },
   pcap: {
     ownership: "process",
     stages: {

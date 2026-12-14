@@ -29,7 +29,7 @@ import {
 import { radare2CommandLimitations } from "../../src/radare2/Radare2Command.js";
 import { createTestTempDirectory } from "../fixtures/temporaryDirectory.js";
 
-it.each(["objdump", "radare2"] as const)(
+it.each(["fileInspection", "radare2"] as const)(
   "recovers a bounded %s capture after the caller raises output admission",
   async (provider) => {
     const directory = await createTestTempDirectory(
@@ -49,14 +49,14 @@ it.each(["objdump", "radare2"] as const)(
     };
     const service = new ReverseEngineeringService({
       commands: {
-        objdump: () => ok(profile),
+        fileInspection: () => ok(profile),
         radare2: () => ok(profile),
         radiff2: () => ok(profile),
       },
     });
     const inspect = (max_output_bytes: number) =>
-      provider === "objdump"
-        ? service.inspectWithObjdump({
+      provider === "fileInspection"
+        ? service.inspectWithRadare2({
             operation: "architectures",
             max_output_bytes,
           })
@@ -113,57 +113,10 @@ it.each(["objdump", "radare2"] as const)(
 );
 
 describe("reverse engineering command services", () => {
-  it("uses compatible local DWARF link flags and disables debuginfod through the environment", async () => {
-    const directory = await createTestTempDirectory("rea-reverse-tools-");
-    const path = join(directory, "fixture.bin");
-    await writeFile(path, Buffer.from([0x7f, 0x45, 0x4c, 0x46]));
-    const calls: {
-      command: string;
-      args: readonly string[];
-      env: NodeJS.ProcessEnv | undefined;
-    }[] = [];
-    const service = new ReverseEngineeringService({
-      environment: {
-        REA_OBJDUMP_COMMAND: "/tools/objdump",
-        DEBUGINFOD_URLS: "https://debug.example.invalid",
-      },
-      runOwned: async (spawn) => {
-        calls.push({
-          command: spawn.command,
-          args: spawn.arguments,
-          env: spawn.env,
-        });
-        return ownedOutput("DWARF output\n", "diagnostic\n");
-      },
-    });
-
-    const result = await service.inspectWithObjdump({
-      path,
-      operation: "dwarf",
-      follow_debug_links: true,
-    });
-    if (!result.ok) throw result.error;
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(calls).toEqual([
-      {
-        command: resolve("/tools/objdump"),
-        args: ["-W", "-WK", path],
-        env: expect.objectContaining({ DEBUGINFOD_URLS: "" }),
-      },
-    ]);
-    expect(result.value.normalized_result).toMatchObject({
-      stdout: "DWARF output\n",
-      stderr: "diagnostic\n",
-      exit_code: 0,
-      output_truncated: false,
-    });
-    expect(result.value.provider.id).toBe("objdump.command");
-    expect(result.value.subject?.local_path).toBe(path);
-  });
-
   it("marks max-buffer termination as unknown completion while retaining output", async () => {
-    const directory = await createTestTempDirectory("rea-objdump-max-buffer-");
+    const directory = await createTestTempDirectory(
+      "rea-fileInspection-max-buffer-",
+    );
     const path = join(directory, "fixture.bin");
     await writeFile(path, "fixture");
     const service = new ReverseEngineeringService({
@@ -197,71 +150,6 @@ describe("reverse engineering command services", () => {
     }
   });
 });
-
-it.each([
-  ["file_headers", true, undefined, ["-f"], false],
-  ["section_headers", true, undefined, ["-h"], false],
-  ["symbols", true, undefined, ["-t"], false],
-  ["relocations", true, undefined, ["-r"], false],
-  ["disassemble", true, undefined, ["-d"], false],
-  ["disassemble_all", true, undefined, ["-D"], false],
-  [
-    "disassemble",
-    true,
-    "sample_symbol",
-    ["--disassemble=sample_symbol"],
-    false,
-  ],
-  ["dwarf", true, undefined, ["-W", "-WK"], true],
-  ["dwarf", false, undefined, ["-W", "-WN"], false],
-] as const)(
-  "scopes the debug-link limitation to %s when following links is %s",
-  async (operation, followDebugLinks, symbol, flags, warns) => {
-    const directory = await createTestTempDirectory("rea-objdump-limitations-");
-    const path = join(directory, "fixture.bin");
-    await writeFile(path, "inert artifact");
-    const calls: (readonly string[])[] = [];
-    const service = new ReverseEngineeringService({
-      environment: { REA_OBJDUMP_COMMAND: "/tools/objdump" },
-      runOwned: async (spawn) => {
-        calls.push(spawn.arguments);
-        return ownedOutput("captured stdout", "captured stderr");
-      },
-    });
-
-    try {
-      const result = await service.inspectWithObjdump({
-        path,
-        operation,
-        follow_debug_links: followDebugLinks,
-        ...(symbol === undefined ? {} : { symbol }),
-      });
-      if (!result.ok) throw result.error;
-      expect(calls).toEqual([[...flags, path]]);
-      expect(result.value.parameters).toMatchObject({
-        path,
-        operation,
-        follow_debug_links: followDebugLinks,
-        ...(symbol === undefined ? {} : { symbol }),
-      });
-      expect(result.value.parameters.command_arguments).toEqual(calls[0]);
-      expect(result.value.normalized_result).toMatchObject({
-        stdout: "captured stdout",
-        stderr: "captured stderr",
-        exit_code: 0,
-        output_truncated: false,
-        completion_status: "complete",
-      });
-      expect(
-        result.value.limitations.some((text) =>
-          text.startsWith("DWARF output"),
-        ),
-      ).toBe(warns);
-    } finally {
-      await service.close();
-    }
-  },
-);
 
 it("uses one selected environment snapshot for provider selection and execution", async () => {
   const directory = await createTestTempDirectory("rea-provider-environment-");
@@ -689,7 +577,7 @@ it("retains partial Evidence when a provider command times out", async () => {
     expect(projected.message).toContain("command_timeout_ms");
     // The deadline names the provider whose command it bounded.
     expect(projected.message).toContain("radare2 command");
-    expect(projected.message).not.toContain("objdump");
+    expect(projected.message).not.toContain("fileInspection");
     expect(projected.message).toContain("120000 ms");
     expect(projected.remediation.action).toContain("120000");
   }
@@ -699,7 +587,7 @@ it("keeps a selected architecture deadline on Evidence", async () => {
   const service = new ReverseEngineeringService({
     runOwned: async () => ownedOutput("elf64-x86-64\n"),
   });
-  const selected = await service.inspectWithObjdump({
+  const selected = await service.inspectWithRadare2({
     operation: "architectures",
     command_timeout_ms: 5_000,
   });
@@ -711,7 +599,7 @@ it("keeps a selected architecture deadline on Evidence", async () => {
   });
   expect(selected.value.parameters).not.toHaveProperty("path");
 
-  const omitted = await service.inspectWithObjdump({
+  const omitted = await service.inspectWithRadare2({
     operation: "architectures",
   });
   expect(omitted.ok).toBe(true);

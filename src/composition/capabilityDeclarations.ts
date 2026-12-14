@@ -93,7 +93,6 @@ import { NATIVE_MACOS_PROVIDER_IDENTITY } from "../native/NativeMacosProviderIde
 import { NATIVE_UI_PROVIDER_IDENTITY } from "../native/NativeUiProviderIdentity.js";
 import { NATIVE_WINDOWS_PROVIDER_IDENTITY } from "../native/NativeWindowsProviderIdentity.js";
 import { PWNTOOLS_PROVIDER_IDENTITY } from "../native/pwntools/PwntoolsProviderIdentity.js";
-import { OBJDUMP_PROVIDER_IDENTITY } from "../objdump/ObjdumpProviderIdentity.js";
 import { PCAP_PROVIDER_IDENTITY } from "../pcap/PcapProviderIdentity.js";
 import { NUGET_NUPKG_PROVIDER_IDENTITY } from "../nuget/NugetNupkgProviderIdentity.js";
 import { VSIX_PACKAGE_PROVIDER_IDENTITY } from "../vsix/VsixPackageProviderIdentity.js";
@@ -576,8 +575,8 @@ export const CAPABILITY_DECLARATIONS = {
   ),
   reverseEngineering: {
     providers: [
-      providerBinding(OBJDUMP_PROVIDER_IDENTITY, ["inspect_with_objdump"]),
       providerBinding(RADARE2_PROVIDER_IDENTITY, [
+        "inspect_with_radare2",
         "execute_radare2_command",
         ...RADARE2_OPERATIONS,
       ]),

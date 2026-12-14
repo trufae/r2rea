@@ -51,12 +51,12 @@ mcpTest(
       evidence_id: "caller-selected",
     };
     const observation: FridaDeviceList = partial;
-    const failure = new AnalysisCancelledError("inspect_with_objdump", {
+    const failure = new AnalysisCancelledError("inspect_with_radare2", {
       cause: new Error("cancel inspection"),
       partialObservation: observation,
     });
     const service = new ReverseEngineeringService();
-    vi.spyOn(service, "inspectWithObjdump").mockResolvedValue(err(failure));
+    vi.spyOn(service, "inspectWithRadare2").mockResolvedValue(err(failure));
     const recordEvidence = vi.fn(() => ok("added" as const));
     const server = new EvidenceMcpServer(
       { name: "reverse-partial-observation", version: "1" },
@@ -70,13 +70,13 @@ mcpTest(
 
     const client = await mcp.connect(server);
     const result = await client.callTool({
-      name: "inspect_with_objdump",
+      name: "inspect_with_radare2",
       arguments: { path: "package.json", operation: "file_headers" },
     });
     const projected = parseMcpToolError(result);
     expect(projected.error).toMatchObject({
       code: "cancelled",
-      details: { operation: "inspect_with_objdump" },
+      details: { operation: "inspect_with_radare2" },
     });
     expect(projected.error.details?.partial_observation).toEqual(partial);
     expect(result.structuredContent).toBeUndefined();
@@ -382,27 +382,27 @@ it("preserves a partial MCP error without claiming failed Evidence retention", a
   ).not.toContain("retained-evidence");
 });
 
-it("delivers pathless objdump capability Evidence and input errors through its named tool", async () => {
+it("delivers pathless fileInspection capability Evidence and input errors through its named tool", async () => {
   const { server, handler } = createReverseEngineeringMcpHarness();
   const service = new ReverseEngineeringService({
-    runOwned: async () => ownedOutput("objdump output"),
+    runOwned: async () => ownedOutput("fileInspection output"),
   });
   registerReverseEngineeringTools(server, service);
   const context = { mcpReq: { signal: new AbortController().signal } };
-  const objdump = handler("inspect_with_objdump");
+  const fileInspection = handler("inspect_with_radare2");
   const radare2 = handler("execute_radare2_command");
 
-  const success = (await objdump(
+  const success = (await fileInspection(
     { path: "package.json", operation: "file_headers" },
     context,
   )) as { readonly isError?: boolean };
-  const architectures = (await objdump(
+  const architectures = (await fileInspection(
     { operation: "architectures" },
     context,
   )) as {
     readonly isError?: boolean;
   };
-  const objdumpFailure = (await objdump({}, context)) as {
+  const fileInspectionFailure = (await fileInspection({}, context)) as {
     readonly isError?: boolean;
   };
   const failure = (await radare2({}, context)) as {
@@ -414,7 +414,7 @@ it("delivers pathless objdump capability Evidence and input errors through its n
   const cancelled = new AbortController();
   cancelled.abort();
   const cancelledContext = { mcpReq: { signal: cancelled.signal } };
-  const cancelledObjdump = (await objdump(
+  const cancelledFileInspection = (await fileInspection(
     { path: "package.json", operation: "file_headers" },
     cancelledContext,
   )) as { readonly isError?: boolean };
@@ -425,9 +425,9 @@ it("delivers pathless objdump capability Evidence and input errors through its n
 
   expect(success.isError).not.toBe(true);
   expect(architectures.isError).not.toBe(true);
-  expect(objdumpFailure.isError).toBe(true);
+  expect(fileInspectionFailure.isError).toBe(true);
   expect(failure.isError).toBe(true);
-  expect(cancelledObjdump.isError).toBe(true);
+  expect(cancelledFileInspection.isError).toBe(true);
   expect(cancelledRadare2.isError).toBe(true);
 });
 
@@ -438,7 +438,7 @@ it("does not treat a malformed partial observation as retained Evidence", async 
     { partialObservation: { evidence_id: 42 } },
   );
   const service = {
-    inspectWithObjdump: async () => err(invalidError),
+    inspectWithRadare2: async () => err(invalidError),
     retryCleanup: async () => ok(null),
     executeRadare2CommandValidated: async () => err(invalidError),
   } as unknown as ReverseEngineeringService;
@@ -463,7 +463,7 @@ it("keeps provider execution and Evidence recording inside analysis admission", 
   const service = new ReverseEngineeringService({
     runOwned: async () => {
       events.push("provider");
-      return ownedOutput("objdump output");
+      return ownedOutput("fileInspection output");
     },
   });
   const recordEvidence = vi.fn(() => {
@@ -480,7 +480,7 @@ it("keeps provider execution and Evidence recording inside analysis admission", 
     recordEvidence,
     withAdmittedAnalysis: admission,
   });
-  const invoke = handler("inspect_with_objdump");
+  const invoke = handler("inspect_with_radare2");
 
   await invoke(
     { path: "package.json", operation: "file_headers" },
@@ -497,17 +497,17 @@ it("keeps provider execution and Evidence recording inside analysis admission", 
 
 it("returns admission failures without invoking a reverse-engineering provider", async () => {
   const { server, handler } = createReverseEngineeringMcpHarness();
-  const inspectWithObjdump = vi.fn();
+  const inspectWithRadare2 = vi.fn();
   const service = {
-    inspectWithObjdump,
+    inspectWithRadare2,
     executeRadare2CommandValidated: vi.fn(),
   } as unknown as ReverseEngineeringService;
   const admission: WithAdmittedAnalysis = async () =>
-    err(new AnalysisInputError("inspect_with_objdump"));
+    err(new AnalysisInputError("inspect_with_radare2"));
   registerReverseEngineeringTools(server, service, {
     withAdmittedAnalysis: admission,
   });
-  const invoke = handler("inspect_with_objdump");
+  const invoke = handler("inspect_with_radare2");
 
   const response = (await invoke(
     { path: "package.json", operation: "file_headers" },
@@ -515,5 +515,5 @@ it("returns admission failures without invoking a reverse-engineering provider",
   )) as { readonly isError?: boolean };
 
   expect(response.isError).toBe(true);
-  expect(inspectWithObjdump).not.toHaveBeenCalled();
+  expect(inspectWithRadare2).not.toHaveBeenCalled();
 });

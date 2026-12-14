@@ -360,7 +360,7 @@ it("rejects unpaired surrogates through in-memory MCP handlers", async () => {
 
     // Disassembly symbols share the rule and its correction shape.
     const symbol = await client.callTool({
-      name: "inspect_with_objdump",
+      name: "inspect_with_radare2",
       arguments: {
         path: absolute,
         operation: "disassemble",

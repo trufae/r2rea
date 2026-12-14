@@ -144,11 +144,11 @@ export interface AnalysisSettingsToolOptions {
   readonly delivery: ToolResultDelivery;
 }
 
-/** One-shot objdump, Radare2, and radiff2 commands and the session they may change. */
+/** One-shot inspection, radare2, and radiff2 commands and the session they may change. */
 export interface ReverseEngineeringToolOptions {
   readonly service: Pick<
     ReverseEngineeringService,
-    | "inspectWithObjdump"
+    | "inspectWithRadare2"
     | "executeRadare2CommandValidated"
     | "compareWithRadiff2"
     | "retryCleanup"
@@ -531,15 +531,15 @@ const SERVICE_TOOL_BINDINGS = {
   // under session admission.
   sessionRecords:
     bindSessionRecordTools satisfies Bind<SessionDerivedToolOptions>,
-  // objdump inspects under analysis admission. A radare2 command may change
+  // File inspection runs under analysis admission. A radare2 command may change
   // the bound artifact, so it runs under external-mutation admission once
   // its request is valid and earlier inspection cleanup has settled; a
   // refusal before then leaves the bound target open.
   reverseEngineering: (({ service, session }, retention) => ({
-    inspect_with_objdump: {
+    inspect_with_radare2: {
       admission: "sdk",
       run: (input, options) =>
-        service.inspectWithObjdump(input, options, retention),
+        service.inspectWithRadare2(input, options, retention),
     },
     execute_radare2_command: {
       admission: "sdk",

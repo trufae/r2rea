@@ -10,9 +10,11 @@ import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { cliTest } from "../../support/cli/cliFixture.js";
 
 cliTest(
-  "reports missing and directory objdump inputs with structured reasons",
+  "reports missing and directory fileInspection inputs with structured reasons",
   async ({ cli }) => {
-    const root = await createTestTempDirectory("rea-objdump-invalid-target-");
+    const root = await createTestTempDirectory(
+      "rea-fileInspection-invalid-target-",
+    );
     const missing = join(root, "missing.bin");
     const directory = root;
 
@@ -22,7 +24,7 @@ cliTest(
     ] as const) {
       const result = await cli.run({
         arguments: [
-          "inspect-with-objdump",
+          "inspect-with-radare2",
           path,
           "symbols",
           "--format",
@@ -40,7 +42,7 @@ cliTest(
         retryable: false,
         message: expect.stringContaining(path),
         details: {
-          operation: "inspect_with_objdump",
+          operation: "inspect_with_radare2",
           issues: [
             {
               path: ["path"],

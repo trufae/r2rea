@@ -43,17 +43,17 @@ it.each([
 
     try {
       const active = Array.from({ length: capacity }, () =>
-        service.inspectWithObjdump(input),
+        service.inspectWithRadare2(input),
       );
       const preAborted = new AbortController();
       preAborted.abort();
       await expect(
-        service.inspectWithObjdump(input, { signal: preAborted.signal }),
+        service.inspectWithRadare2(input, { signal: preAborted.signal }),
       ).resolves.toMatchObject({
         ok: false,
         error: { _tag: "AnalysisCancelledError" },
       });
-      await expect(service.inspectWithObjdump(input)).resolves.toMatchObject({
+      await expect(service.inspectWithRadare2(input)).resolves.toMatchObject({
         ok: false,
         error: {
           _tag: "AnalysisResourceConstraintError",
@@ -73,7 +73,7 @@ it.each([
       mode = "failure";
       const failed = await Promise.all(
         Array.from({ length: capacity }, () =>
-          service.inspectWithObjdump(input),
+          service.inspectWithRadare2(input),
         ),
       );
       expect(failed.every((result) => !result.ok)).toBe(true);
@@ -81,7 +81,7 @@ it.each([
       mode = "timeout";
       const timedOut = await Promise.all(
         Array.from({ length: capacity }, () =>
-          service.inspectWithObjdump(input),
+          service.inspectWithRadare2(input),
         ),
       );
       expect(timedOut.every((result) => !result.ok)).toBe(true);
@@ -90,13 +90,13 @@ it.each([
       aborted.abort();
       const cancelled = await Promise.all(
         Array.from({ length: capacity }, () =>
-          service.inspectWithObjdump(input, { signal: aborted.signal }),
+          service.inspectWithRadare2(input, { signal: aborted.signal }),
         ),
       );
       expect(cancelled.every((result) => !result.ok)).toBe(true);
 
       mode = "success";
-      await expect(service.inspectWithObjdump(input)).resolves.toMatchObject({
+      await expect(service.inspectWithRadare2(input)).resolves.toMatchObject({
         ok: true,
       });
     } finally {
@@ -131,7 +131,7 @@ it("gives a call's place back at its deadline while a file stat it gave up on ha
   try {
     for (const path of paths)
       await expect(
-        service.inspectWithObjdump({
+        service.inspectWithRadare2({
           path,
           operation: "file_headers",
           command_timeout_ms: 50,
@@ -143,7 +143,7 @@ it("gives a call's place back at its deadline while a file stat it gave up on ha
     // The stalled stats still run, but none of the eight calls keeps its place.
     stalling = false;
     await expect(
-      service.inspectWithObjdump({
+      service.inspectWithRadare2({
         path: paths[0]!,
         operation: "file_headers",
       }),
@@ -155,7 +155,7 @@ it("gives a call's place back at its deadline while a file stat it gave up on ha
   }
 });
 
-it("preserves the exact caller reason when objdump admission is already aborted", async () => {
+it("preserves the exact caller reason when fileInspection admission is already aborted", async () => {
   const directory = await createTestTempDirectory("rea-reverse-preabort-");
   const path = join(directory, "fixture.bin");
   await writeFile(path, "fixture");
@@ -170,7 +170,7 @@ it("preserves the exact caller reason when objdump admission is already aborted"
     },
   });
   try {
-    const result = await service.inspectWithObjdump(
+    const result = await service.inspectWithRadare2(
       { path, operation: "symbols" },
       { signal: controller.signal },
     );
@@ -197,7 +197,7 @@ it("preserves the caller reason when cancellation arrives after provider output"
     },
   });
   try {
-    const result = await service.inspectWithObjdump(
+    const result = await service.inspectWithRadare2(
       { path, operation: "symbols" },
       { signal: controller.signal },
     );
@@ -235,7 +235,7 @@ it("keeps a physical digest denial primary when the caller aborts during that fa
     },
   });
   try {
-    const result = await service.inspectWithObjdump(
+    const result = await service.inspectWithRadare2(
       { path, operation: "symbols" },
       { signal: controller.signal },
     );
@@ -264,7 +264,7 @@ it("keeps an unrelated digest ABORT_ERR as an adapter failure", async () => {
     },
   });
   try {
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       path,
       operation: "symbols",
     });
@@ -292,7 +292,7 @@ it("does not report a command ABORT_ERR without the caller's abort as cancellati
     },
   });
   try {
-    const result = await service.inspectWithObjdump(
+    const result = await service.inspectWithRadare2(
       { path, operation: "symbols" },
       { signal: new AbortController().signal },
     );
@@ -342,7 +342,7 @@ it.each([
     const controller = new AbortController();
     const failure =
       code === "EACCES"
-        ? spawnFailure(code, "objdump")
+        ? spawnFailure(code, "fileInspection")
         : ownedFailure(
             code,
             captured
@@ -359,7 +359,7 @@ it.each([
       },
     });
     try {
-      const result = await service.inspectWithObjdump(
+      const result = await service.inspectWithRadare2(
         { path, operation: "symbols" },
         { signal: controller.signal },
       );
@@ -370,10 +370,10 @@ it.each([
       else expect(result.error.cause).toMatchObject({ cause: failure });
       if (code === "EACCES") {
         expect(result.error).toMatchObject({
-          providerId: "objdump.command",
+          providerId: "radare2",
           diagnostics: {
             boundary: "provider-launch",
-            command: "objdump",
+            command: "fileInspection",
             system_code: code,
           },
         });

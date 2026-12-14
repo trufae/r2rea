@@ -53,7 +53,7 @@ import {
   DEFAULT_REVERSE_COMMAND_TIMEOUT_MS,
   DEFAULT_REVERSE_COMMAND_OUTPUT_BYTES,
   reverseCommandOutputLimit,
-  objdumpInputSchema,
+  radare2InspectionInputSchema,
   type ProviderToolIdentification,
   radare2InputSchema,
   radiff2InputSchema,
@@ -114,7 +114,7 @@ import { errorMessage } from "../../kernel/errorMessage.js";
 import { RetryableClose } from "../../kernel/RetryableClose.js";
 
 export type ReverseEngineeringOperation =
-  | "inspect_with_objdump"
+  | "inspect_with_radare2"
   | "execute_radare2_command"
   | "compare_with_radiff2";
 
@@ -486,7 +486,7 @@ export class ReverseEngineeringService {
     if (!cleanup.ok) throw cleanup.error;
   }
 
-  async inspectWithObjdump(
+  async inspectWithRadare2(
     rawInput: unknown,
     options: { readonly signal?: AbortSignal } = {},
     retention: AnalysisViewRetention = {
@@ -495,9 +495,9 @@ export class ReverseEngineeringService {
     },
   ): Promise<Result<Evidence, AnalysisError>> {
     const parsed = parseAnalysisInput(
-      "inspect_with_objdump",
+      "inspect_with_radare2",
       rawInput,
-      objdumpInputSchema,
+      radare2InspectionInputSchema,
     );
     if (!parsed.ok) return parsed;
     const {
@@ -508,12 +508,12 @@ export class ReverseEngineeringService {
     } = parsed.value;
     if (detail === "summary") {
       const ready = requireAnalysisViewRetention(
-        "inspect_with_objdump",
+        "inspect_with_radare2",
         retention,
       );
       if (!ready.ok) return ready;
     }
-    const selection = this.#commands.objdump(input);
+    const selection = this.#commands.fileInspection(input);
     let parameters: Readonly<Record<string, JsonValue>>;
     if (input.operation === "disassemble") {
       const { symbol, ...base } = input;
@@ -524,7 +524,7 @@ export class ReverseEngineeringService {
     if (maxOutputBytes !== undefined)
       parameters = { ...parameters, max_output_bytes: maxOutputBytes };
     const observed = await this.#observe({
-      operation: "inspect_with_objdump",
+      operation: "inspect_with_radare2",
       selection,
       path: input.operation === "architectures" ? undefined : input.path,
       parameters,
@@ -536,7 +536,7 @@ export class ReverseEngineeringService {
     const service = await import("../analysisView/AnalysisViewService.js");
     if (options.signal?.aborted)
       return err(
-        cancelledBy("inspect_with_objdump", options.signal, {
+        cancelledBy("inspect_with_radare2", options.signal, {
           partialObservation: observed.value,
         }),
       );
@@ -657,7 +657,7 @@ export class ReverseEngineeringService {
             },
             {
               retryable: true,
-              remediationAction: `Wait for active objdump or radare2 work to finish, then retry, or lower max_output_bytes to fit the ${String(MAX_ACTIVE_CAPTURE_BYTES)}-byte aggregate capture admission. This live capacity has no runtime override; command_timeout_ms does not raise it. No restart is required.`,
+              remediationAction: `Wait for active radare2 work to finish, then retry, or lower max_output_bytes to fit the ${String(MAX_ACTIVE_CAPTURE_BYTES)}-byte aggregate capture admission. This live capacity has no runtime override; command_timeout_ms does not raise it. No restart is required.`,
             },
           ),
         ),

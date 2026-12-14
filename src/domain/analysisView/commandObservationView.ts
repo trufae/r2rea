@@ -61,7 +61,7 @@ export const gdbCommandSummarySchema = gdbCommandResultSchema
  * size: a whole-binary disassembly can be megabytes. The complete text stays
  * in the retained parent.
  */
-export const objdumpCommandSummarySchema = commandObservationSchema
+export const radare2InspectionCommandSummarySchema = commandObservationSchema
   .omit({ stdout: true, stderr: true })
   .extend({
     available_counts: z.strictObject({
@@ -87,7 +87,7 @@ export const projectCommandObservationView = (
     return invalidAnalysisView("Command observations support summary views.");
   if (
     parent.operation !== "gdb_console" &&
-    parent.operation !== "inspect_with_objdump"
+    parent.operation !== "inspect_with_radare2"
   )
     return invalidAnalysisViewOperation(
       "Unsupported command-observation operation.",
@@ -194,7 +194,7 @@ export const projectCommandObservationView = (
   const { stdout, stderr, ...facts } = report;
   return ok({
     ...shared,
-    parent_operation: "inspect_with_objdump" as const,
+    parent_operation: "inspect_with_radare2" as const,
     summary: {
       ...facts,
       available_counts: {

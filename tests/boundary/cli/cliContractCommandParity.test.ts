@@ -434,7 +434,7 @@ const RENAMED_CONTRACT_COMMANDS = [
   "function",
   "inspect",
   "instructions",
-  "list-objdump-architectures",
+  "list-radare2-architectures",
   "search",
   "trace",
   "validate-browser-scenario",

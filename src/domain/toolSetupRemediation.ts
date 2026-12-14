@@ -25,8 +25,6 @@ export const EXTERNAL_TOOL_ABOUT = {
   jeb: "JEB is PNF Software's reverse-engineering tool for Android apps and native code; using it needs JEB installed and running its MCP server.",
   mitmproxy:
     "mitmdump is part of mitmproxy, an open-source tool for capturing and reading web traffic; setting it up installs mitmproxy.",
-  objdump:
-    "objdump is an open-source GNU binutils tool that lists a program's machine code; setting it up installs binutils.",
   procps:
     "procps provides the standard ps program that lists running processes; setting it up installs a system package with sudo.",
   pwntools:

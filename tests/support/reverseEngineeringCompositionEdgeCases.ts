@@ -9,7 +9,6 @@ import {
   ownedOutput,
   providerSnapshot,
 } from "./reverseEngineeringCompositionFixtures.js";
-import { objdumpCommand } from "../../src/objdump/ObjdumpCommand.js";
 import {
   OwnedCommandFailure,
   runOwnedCommand,
@@ -17,63 +16,7 @@ import {
 import type { ProviderProcessSupervisor } from "../../src/process/ProviderProcess.js";
 
 const registerSharedReverseEngineeringEdgeCasesPart1 = (): void => {
-  it("uses the local-only DWARF option when debug links are disabled", () => {
-    expect(
-      objdumpCommand({
-        path: "./sample.bin",
-        operation: "dwarf",
-        follow_debug_links: false,
-      }),
-    ).toEqual(["-W", "-WN", expect.stringMatching(/sample\.bin$/u)]);
-  });
-
-  it("does not follow DWARF debug links by default", async () => {
-    const { directory, path } = await createArtifact();
-    const calls: string[][] = [];
-    const service = new ReverseEngineeringService({
-      runOwned: async (spawn) => {
-        calls.push([...spawn.arguments]);
-        return ownedOutput("DWARF output");
-      },
-    });
-
-    try {
-      const result = await service.inspectWithObjdump({
-        path,
-        operation: "dwarf",
-      });
-      expect(result.ok).toBe(true);
-      expect(calls[0]).toEqual(["-W", "-WN", path]);
-      if (result.ok)
-        expect(result.value.parameters.follow_debug_links).toBe(false);
-    } finally {
-      await rm(directory, { recursive: true, force: true });
-    }
-  });
-
-  it("marks opted-in external DWARF debug files as unbound Evidence sources", async () => {
-    const { directory, path } = await createArtifact();
-    const service = new ReverseEngineeringService({
-      runOwned: async () => ownedOutput("DWARF output"),
-    });
-
-    try {
-      const result = await service.inspectWithObjdump({
-        path,
-        operation: "dwarf",
-        follow_debug_links: true,
-      });
-      expect(result.ok).toBe(true);
-      if (result.ok)
-        expect(result.value.limitations).toContain(
-          "DWARF output may include local debug-link files whose identities are not bound to Evidence.",
-        );
-    } finally {
-      await rm(directory, { recursive: true, force: true });
-    }
-  });
-
-  it("rejects malformed objdump requests before touching the provider", async () => {
+  it("rejects malformed fileInspection requests before touching the provider", async () => {
     let invoked = false;
     const service = new ReverseEngineeringService({
       runOwned: async () => {
@@ -82,11 +25,11 @@ const registerSharedReverseEngineeringEdgeCasesPart1 = (): void => {
       },
     });
 
-    const result = await service.inspectWithObjdump({ path: "/tmp/a" });
+    const result = await service.inspectWithRadare2({ path: "/tmp/a" });
 
     expect(result).toMatchObject({
       ok: false,
-      error: { _tag: "AnalysisInputError", operation: "inspect_with_objdump" },
+      error: { _tag: "AnalysisInputError", operation: "inspect_with_radare2" },
     });
     expect(invoked).toBe(false);
   });
@@ -96,7 +39,7 @@ const registerSharedReverseEngineeringEdgeCasesPart1 = (): void => {
     controller.abort();
     const service = new ReverseEngineeringService();
 
-    const result = await service.inspectWithObjdump(
+    const result = await service.inspectWithRadare2(
       { path: "/tmp/a", operation: "file_headers" },
       { signal: controller.signal },
     );
@@ -123,7 +66,7 @@ const registerSharedReverseEngineeringEdgeCasesPart1 = (): void => {
       });
 
       try {
-        const result = await service.inspectWithObjdump({
+        const result = await service.inspectWithRadare2({
           path,
           operation: "file_headers",
         });
@@ -223,7 +166,7 @@ const registerSharedReverseEngineeringEdgeCasesPart2 = (): void => {
     });
 
     try {
-      const result = await service.inspectWithObjdump(
+      const result = await service.inspectWithRadare2(
         { path, operation: "file_headers" },
         { signal: controller.signal },
       );
@@ -261,7 +204,7 @@ const registerSharedReverseEngineeringEdgeCasesPart3 = (): void => {
     const service = new ReverseEngineeringService();
 
     try {
-      const resultPromise = service.inspectWithObjdump(
+      const resultPromise = service.inspectWithRadare2(
         { path, operation: "file_headers" },
         { signal: controller.signal },
       );
@@ -282,7 +225,7 @@ const registerSharedReverseEngineeringEdgeCasesPart3 = (): void => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
     try {
-      const resultPromise = service.inspectWithObjdump({
+      const resultPromise = service.inspectWithRadare2({
         path,
         operation: "file_headers",
       });
@@ -317,7 +260,7 @@ const registerSharedReverseEngineeringEdgeCasesPart3 = (): void => {
       });
 
       try {
-        const result = await service.inspectWithObjdump({
+        const result = await service.inspectWithRadare2({
           path,
           operation: "file_headers",
         });
@@ -325,12 +268,12 @@ const registerSharedReverseEngineeringEdgeCasesPart3 = (): void => {
           ok: false,
           error: {
             _tag: tag,
-            operation: "inspect_with_objdump",
+            operation: "inspect_with_radare2",
             ...(code === "timeout" ? { timeoutMs: 120_000 } : {}),
             ...(code === "unknown"
               ? {
                   cause: { message: "provider failure" },
-                  providerId: "objdump.command",
+                  providerId: "radare2",
                   reason: "Unable to run configured command (unknown error)",
                 }
               : {}),
@@ -360,7 +303,7 @@ const registerSharedReverseEngineeringEdgeCasesPart4 = (): void => {
     });
 
     try {
-      const changedResult = await changed.inspectWithObjdump({
+      const changedResult = await changed.inspectWithRadare2({
         path,
         operation: "file_headers",
       });
@@ -376,7 +319,7 @@ const registerSharedReverseEngineeringEdgeCasesPart4 = (): void => {
       });
 
       await writeFile(path, "restore for second digest");
-      const removedResult = await removed.inspectWithObjdump({
+      const removedResult = await removed.inspectWithRadare2({
         path,
         operation: "file_headers",
       });
@@ -419,7 +362,7 @@ const registerSharedReverseEngineeringEdgeCasesPart5 = (): void => {
     });
 
     try {
-      const result = await service.inspectWithObjdump(
+      const result = await service.inspectWithRadare2(
         { path, operation: "file_headers" },
         { signal: controller.signal },
       );

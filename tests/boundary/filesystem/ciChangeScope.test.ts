@@ -772,9 +772,7 @@ it("routes license inventories to docs checks and keeps blame-ignore edits forma
     );
   }
   expect(
-    await classifyPaths([
-      ".cursor-plugin/skills/r2rea/SKILL.md",
-    ]),
+    await classifyPaths([".cursor-plugin/skills/r2rea/SKILL.md"]),
   ).toMatchObject({
     docs: true,
     runtime: true,
@@ -861,7 +859,7 @@ it.each(["modify", "delete", "rename"])(
 
 it.each([
   "src/gdb/GdbSessionManager.ts",
-  "src/objdump/ObjdumpCommand.ts",
+  "src/radare2/Radare2Inspection.ts",
   "tests/boundary/providers/GdbSessionManagerCoverage.test.ts",
   "tests/boundary/providers/GdbCommandQueue.test.ts",
   "tests/boundary/providers/GdbSessionReviewRegressions.test.ts",

@@ -124,7 +124,7 @@ export const TOOL_EXAMPLE_OVERRIDES: Readonly<
     left_bundle_path: "/tmp/left-evidence.json",
     right_bundle_path: "/tmp/right-evidence.json",
   },
-  inspect_with_objdump: {
+  inspect_with_radare2: {
     path: "/tmp/program",
     operation: "disassemble",
   },

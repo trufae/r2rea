@@ -91,7 +91,7 @@ export const RETAINED_VIEW_OPERATIONS = {
   inspect_oci_image_layout: AGENT_BUDGET,
   frida_session_status: AGENT_BUDGET,
   gdb_console: AGENT_BUDGET,
-  inspect_with_objdump: AGENT_BUDGET,
+  inspect_with_radare2: AGENT_BUDGET,
   inspect_go_binary: AGENT_BUDGET,
   inspect_rust_binary: AGENT_BUDGET,
   inspect_desktop_application: CONTRACT_DETAIL,

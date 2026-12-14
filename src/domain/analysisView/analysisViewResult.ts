@@ -270,7 +270,7 @@ const viewResultBase = {
     "inspect_go_binary",
     "gdb_console",
     "frida_session_status",
-    "inspect_with_objdump",
+    "inspect_with_radare2",
     "inspect_desktop_application",
     "analyze_javascript_application",
     "analyze_web_bundle",

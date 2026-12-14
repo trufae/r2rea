@@ -68,12 +68,16 @@ export const fixtureCommandRepair = {
 export const unusedReverseEngineeringCommands = (
   path: string,
 ): ReverseEngineeringCommandPort => ({
-  objdump: () =>
+  fileInspection: () =>
     ok({
-      executable: "unused-objdump",
+      executable: "unused-fileInspection",
       arguments: [path],
       repair: fixtureCommandRepair,
-      identity: { id: "test.objdump", name: "Test objdump", version: null },
+      identity: {
+        id: "test.fileInspection",
+        name: "Test fileInspection",
+        version: null,
+      },
     }),
   radare2: () =>
     ok({

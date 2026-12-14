@@ -63,7 +63,7 @@ import { nativeObservationSummaryViewResultSchemas } from "./summarySchemas/nati
 import { nativeProcedureReferencesSummaryViewResultSchema } from "./summarySchemas/nativeProcedureReferencesSummarySchema.js";
 import { nativeValueTraceSummaryViewResultSchema } from "./summarySchemas/nativeValueTraceSummarySchema.js";
 import { nugetNupkgSummaryViewResultSchema } from "./summarySchemas/nugetNupkgSummarySchema.js";
-import { objdumpSummaryViewResultSchema } from "./summarySchemas/objdumpSummarySchema.js";
+import { radare2InspectionSummaryViewResultSchema } from "./summarySchemas/radare2InspectionSummarySchema.js";
 import { ociImageLayoutSummaryViewResultSchema } from "./summarySchemas/ociImageLayoutSummarySchema.js";
 import { pcapCaptureSummaryViewResultSchema } from "./summarySchemas/pcapCaptureSummarySchema.js";
 import { peImportsSummaryViewResultSchema } from "./summarySchemas/peImportsSummarySchema.js";
@@ -131,7 +131,7 @@ const retainedSummaryViewResultSchemas = {
   inspect_elf_dependencies: elfDependenciesSummaryViewResultSchema,
   inspect_byte_entropy: byteEntropySummaryViewResultSchema,
   gdb_console: gdbCommandSummaryViewResultSchema,
-  inspect_with_objdump: objdumpSummaryViewResultSchema,
+  inspect_with_radare2: radare2InspectionSummaryViewResultSchema,
   frida_session_status: fridaSessionStatusSummaryViewResultSchema,
   inspect_go_binary: goBinarySummaryViewResultSchema,
   inspect_rust_binary: rustBinarySummaryViewResultSchema,

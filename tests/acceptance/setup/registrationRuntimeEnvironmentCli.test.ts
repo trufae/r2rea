@@ -63,7 +63,7 @@ const selectedProviderEnvironment = (home: string) => ({
   REA_TSHARK_COMMAND: join(home, "offline-tshark"),
   REA_CAPINFOS_COMMAND: join(home, "offline-capinfos"),
   REA_TSHARK_PRLIMIT_COMMAND: join(home, "offline-prlimit"),
-  REA_OBJDUMP_COMMAND: join(home, "offline-objdump"),
+  REA_R2_COMMAND: join(home, "offline-objdump"),
   REA_GDB_COMMAND: join(home, "offline-gdb"),
   REA_WABT_BIN_DIRECTORY: join(home, "wabt"),
   REA_WAKARU_COMMAND: join(home, "offline-wakaru"),
@@ -155,7 +155,7 @@ cliTest(
 
     const changed = {
       ...selected,
-      REA_OBJDUMP_COMMAND: join(home, "replacement-objdump"),
+      REA_R2_COMMAND: join(home, "replacement-objdump"),
       HOPPER_LOADER_ARGS_JSON: "[]",
       // Empty headless heap explicitly selects the lower-priority caller value.
       GHIDRA_HEADLESS_MAXMEM: "",

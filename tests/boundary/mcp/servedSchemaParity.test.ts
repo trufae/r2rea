@@ -814,8 +814,8 @@ const STATED_RULES: readonly {
   unstate: (description) => description.replaceAll(rule, ""),
 }));
 const STATED_INPUT_GROUPS = [
-  ["inspect_with_objdump path", "a"],
-  ["inspect_with_objdump symbol", "."],
+  ["inspect_with_radare2 path", "a"],
+  ["inspect_with_radare2 symbol", "."],
 ].map(([field = "", value = ""]) => ({
   field,
   value,

@@ -110,10 +110,10 @@ it.each(drafts)(
 );
 
 it.each(drafts)(
-  "keeps objdump Unicode validation and portable SDK patterns in %s",
+  "admits simple radare2 flags and hex addresses in %s",
   (target) => {
     const canonical = toolInputSchemaWithMetadata(
-      contractFrom(REVERSE_ENGINEERING_TOOL_CONTRACTS, "inspect_with_objdump"),
+      contractFrom(REVERSE_ENGINEERING_TOOL_CONTRACTS, "inspect_with_radare2"),
     );
     const schema = canonical["~standard"].jsonSchema.input({ target });
     const input = { path: "sample.elf", operation: "disassemble" };
@@ -124,11 +124,7 @@ it.each(drafts)(
       });
       expect(ajv.validateSchema(schema)).toBe(true);
       const validate = ajv.compile(schema);
-      for (const symbol of [
-        "known_function",
-        "selector_\u{1F680}",
-        "selector_\uFFFD",
-      ]) {
+      for (const symbol of ["known_function", "sym.main", "0x400000"]) {
         expect(
           validate({ ...input, symbol }),
           JSON.stringify(validate.errors),
@@ -137,8 +133,6 @@ it.each(drafts)(
       }
       expect(validate({ ...input, symbol: "a\u0000b" })).toBe(false);
     }
-    // Scalar Unicode engines cannot express unpaired UTF-16 surrogates. The
-    // registered canonical validator owns that runtime constraint.
     for (const symbol of [
       "\ud800",
       "\udc00",

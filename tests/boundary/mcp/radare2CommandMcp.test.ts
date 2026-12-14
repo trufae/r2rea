@@ -21,6 +21,7 @@ it("publishes the radare2 workflows without exposing retired tools through famil
       ...RADARE2_OPERATIONS,
       "inspect_adb_client",
       "decode_android_resources",
+      "inspect_with_radare2",
       "execute_radare2_command",
       "compare_with_radiff2",
       "open_binary",

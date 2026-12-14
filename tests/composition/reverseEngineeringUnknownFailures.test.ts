@@ -43,7 +43,7 @@ it.each([false, true])(
     };
     const service = new ReverseEngineeringService({
       commands: {
-        objdump: () => ok(profile),
+        fileInspection: () => ok(profile),
         radare2: () => ok(profile),
         radiff2: () => ok(profile),
       },
@@ -55,7 +55,7 @@ it.each([false, true])(
         },
       },
     });
-    const result = await service.inspectWithObjdump(
+    const result = await service.inspectWithRadare2(
       { operation: "architectures" },
       { signal: controller.signal },
     );
@@ -86,7 +86,7 @@ it("keeps the owned producer cancellation reason authoritative", async () => {
   };
   const service = new ReverseEngineeringService({
     commands: {
-      objdump: () => ok(profile),
+      fileInspection: () => ok(profile),
       radare2: () => ok(profile),
       radiff2: () => ok(profile),
     },
@@ -98,7 +98,7 @@ it("keeps the owned producer cancellation reason authoritative", async () => {
       },
     },
   });
-  const result = await service.inspectWithObjdump(
+  const result = await service.inspectWithRadare2(
     { operation: "architectures" },
     { signal: controller.signal },
   );
@@ -134,7 +134,7 @@ it.each([
       commands: unusedReverseEngineeringCommands(path),
     });
 
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       path,
       operation: "symbols",
     });

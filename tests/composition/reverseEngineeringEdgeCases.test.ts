@@ -28,7 +28,7 @@ import {
   postRunArtifactDigestDeadline,
 } from "../../src/application/reverse/ReverseEngineeringService.js";
 import { createReverseEngineeringCommandPort } from "../../src/composition/reverseEngineering.js";
-import { objdumpCommand } from "../../src/objdump/ObjdumpCommand.js";
+import { radare2InspectionCommand } from "../../src/radare2/Radare2Inspection.js";
 import {
   OwnedCommandFailure,
   runOwnedCommand,
@@ -42,7 +42,7 @@ import { withVerifierCleanup } from "../../scripts/lib/verifier-cleanup.mjs";
 registerSharedReverseEngineeringEdgeCaseTests();
 registerOwnedRadare2CommandEvidenceTests({ sweepTokenOwnedProcesses: true });
 
-it.each(["objdump", "radare2"] as const)(
+it.each(["fileInspection", "radare2"] as const)(
   "retains %s output-limit Evidence when owned cleanup remains incomplete",
   async (provider) => {
     const { directory, path } = await createArtifact();
@@ -65,8 +65,8 @@ it.each(["objdump", "radare2"] as const)(
     });
     try {
       const result =
-        provider === "objdump"
-          ? await service.inspectWithObjdump({ path, operation: "symbols" })
+        provider === "fileInspection"
+          ? await service.inspectWithRadare2({ path, operation: "symbols" })
           : await service.executeRadare2Command({ path, command: "iI" });
       expect(result).toMatchObject({
         ok: false,
@@ -100,9 +100,11 @@ it.each(["objdump", "radare2"] as const)(
   },
 );
 
-it("records pathless objdump architecture support as provider capability evidence", async () => {
+it("records pathless fileInspection architecture support as provider capability evidence", async () => {
   const { directory, path } = await createArtifact();
-  expect(objdumpCommand({ operation: "architectures" })).toEqual(["-i"]);
+  expect(radare2InspectionCommand({ operation: "architectures" })).toContain(
+    "Laj",
+  );
   const digest = vi.fn(async () => "a".repeat(64));
   const service = new CoreReverseEngineeringService({
     commands: createReverseEngineeringCommandPort(process.env),
@@ -113,7 +115,7 @@ it("records pathless objdump architecture support as provider capability evidenc
     },
   });
   try {
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       operation: "architectures",
     });
     if (!result.ok) throw result.error;
@@ -127,14 +129,14 @@ it("records pathless objdump architecture support as provider capability evidenc
       artifact_changed: null,
     });
     const contract = REVERSE_ENGINEERING_TOOL_CONTRACTS.find(
-      ({ name }) => name === "inspect_with_objdump",
+      ({ name }) => name === "inspect_with_radare2",
     );
     expect(contract?.outputSchema.safeParse(result.value).success).toBe(true);
     expect(digest).not.toHaveBeenCalled();
     expect(
-      await service.inspectWithObjdump({ path, operation: "architectures" }),
+      await service.inspectWithRadare2({ path, operation: "architectures" }),
     ).toMatchObject({ ok: false, error: { _tag: "AnalysisInputError" } });
-    const ordinaryInspection = await service.inspectWithObjdump({
+    const ordinaryInspection = await service.inspectWithRadare2({
       path,
       operation: "file_headers",
     });
@@ -163,7 +165,7 @@ it("uses the host environment when the service environment is omitted", async ()
   });
 
   try {
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       path,
       operation: "file_headers",
     });
@@ -196,7 +198,7 @@ it.each(["cancellation", "deadline"] as const)(
       runOwned: async () => ownedOutput(),
     });
 
-    const resultPromise = service.inspectWithObjdump(
+    const resultPromise = service.inspectWithRadare2(
       { path, operation: "file_headers", command_timeout_ms: 1_000 },
       { signal: controller.signal },
     );
@@ -255,7 +257,7 @@ it("handles cancellation that races with stat listener registration", async () =
   const service = new ReverseEngineeringService({ stat, runOwned });
 
   try {
-    const result = await service.inspectWithObjdump(
+    const result = await service.inspectWithRadare2(
       { path, operation: "file_headers" },
       { signal },
     );
@@ -285,7 +287,7 @@ it("handles a synchronous stat provider throw as an artifact input failure", asy
   });
 
   try {
-    const result = await service.inspectWithObjdump({
+    const result = await service.inspectWithRadare2({
       path,
       operation: "file_headers",
     });
@@ -312,7 +314,7 @@ it("cancels a hash before it opens the file when the signal aborts during stat",
   const service = new ReverseEngineeringService({ stat, runOwned });
 
   try {
-    const result = await service.inspectWithObjdump(
+    const result = await service.inspectWithRadare2(
       { path, operation: "file_headers" },
       { signal: controller.signal },
     );
@@ -438,7 +440,7 @@ it("cancels when an AbortSignal becomes aborted during listener registration", a
   const service = new ReverseEngineeringService({ runOwned });
 
   try {
-    const result = await service.inspectWithObjdump(
+    const result = await service.inspectWithRadare2(
       { path, operation: "file_headers" },
       { signal },
     );
@@ -529,7 +531,7 @@ it("relays caller cancellation to the admitted provider signal", async () => {
       },
     },
   });
-  const operation = service.inspectWithObjdump(
+  const operation = service.inspectWithRadare2(
     { path, operation: "file_headers" },
     { signal: controller.signal },
   );
@@ -586,7 +588,7 @@ it("passes an AbortSignal-like caller value through without relaying it", async 
   });
 
   try {
-    const result = await service.inspectWithObjdump(
+    const result = await service.inspectWithRadare2(
       { path, operation: "file_headers" },
       { signal },
     );
@@ -625,7 +627,7 @@ it("cancels after operation admission and before starting the artifact digest", 
   });
 
   try {
-    const result = await service.inspectWithObjdump(
+    const result = await service.inspectWithRadare2(
       { path, operation: "file_headers" },
       { signal },
     );
@@ -833,7 +835,7 @@ it("keeps a cleanup owner confirmed when a concurrent retry observed it incomple
     .mockRejectedValueOnce(
       new OwnedCommandFailure(
         "process",
-        "objdump cleanup could not be verified",
+        "fileInspection cleanup could not be verified",
         providerSnapshot({ exitCode: null }),
         "group remains",
         undefined,
@@ -844,7 +846,7 @@ it("keeps a cleanup owner confirmed when a concurrent retry observed it incomple
     .mockResolvedValue(providerSnapshot());
   const service = new ReverseEngineeringService({ runOwned });
   try {
-    const first = await service.inspectWithObjdump({
+    const first = await service.inspectWithRadare2({
       path,
       operation: "symbols",
     });
@@ -936,10 +938,10 @@ it("stops an owner registered during cleanup retry before admitting another comm
   const service = new ReverseEngineeringService({ runOwned });
   const pending: Array<Promise<unknown>> = [];
   try {
-    const first = service.inspectWithObjdump({ path, operation: "symbols" });
+    const first = service.inspectWithRadare2({ path, operation: "symbols" });
     pending.push(first);
     await waitFor(() => expect(entered).toBe(1));
-    const second = service.inspectWithObjdump({ path, operation: "symbols" });
+    const second = service.inspectWithRadare2({ path, operation: "symbols" });
     pending.push(second);
     await waitFor(() => expect(entered).toBe(2));
     releaseFirst();
@@ -951,7 +953,7 @@ it("stops an owner registered during cleanup retry before admitting another comm
         cleanup: { resources: ["owner-a", "pid:41"] },
       },
     });
-    const third = service.inspectWithObjdump({ path, operation: "symbols" });
+    const third = service.inspectWithRadare2({ path, operation: "symbols" });
     pending.push(third);
     await waitFor(() => expect(ownerA.stop).toHaveBeenCalledTimes(1));
     releaseSecond();
@@ -968,7 +970,7 @@ it("stops an owner registered during cleanup retry before admitting another comm
       ok: false,
       error: {
         _tag: "AnalysisOutputError",
-        operation: "inspect_with_objdump",
+        operation: "inspect_with_radare2",
         cleanupIncomplete: true,
         cleanup: {
           reason: "owner b remains",
@@ -984,7 +986,7 @@ it("stops an owner registered during cleanup retry before admitting another comm
       ok: false,
       error: {
         _tag: "AnalysisOutputError",
-        operation: "inspect_with_objdump",
+        operation: "inspect_with_radare2",
         cleanupIncomplete: true,
         cleanup: {
           reason: "owner b remains",
@@ -1004,14 +1006,17 @@ it("stops an owner registered during cleanup retry before admitting another comm
   }
 });
 
-it("retains an objdump command's unverified process owner until a later inspection stops it", async () => {
+it("retains an fileInspection command's unverified process owner until a later inspection stops it", async () => {
   const { directory, path } = await createArtifact();
   let stopped = false;
   const cleanupOwner = {
     stop: vi.fn(async () =>
       stopped
         ? { status: "verified-cleanup" as const }
-        : { status: "incomplete" as const, reason: "objdump group remains" },
+        : {
+            status: "incomplete" as const,
+            reason: "fileInspection group remains",
+          },
     ),
   } as unknown as ProviderProcessSupervisor;
   const runOwned = vi
@@ -1019,9 +1024,9 @@ it("retains an objdump command's unverified process owner until a later inspecti
     .mockRejectedValueOnce(
       new OwnedCommandFailure(
         "process",
-        "objdump cleanup could not be verified",
+        "fileInspection cleanup could not be verified",
         providerSnapshot({ exitCode: null }),
-        "objdump group remains",
+        "fileInspection group remains",
         undefined,
         ["run-id", "pid:42"],
         cleanupOwner,
@@ -1031,18 +1036,18 @@ it("retains an objdump command's unverified process owner until a later inspecti
   const service = new ReverseEngineeringService({ runOwned });
 
   try {
-    const first = await service.inspectWithObjdump({
+    const first = await service.inspectWithRadare2({
       path,
       operation: "symbols",
     });
-    if (first.ok) throw new Error("Expected retained objdump cleanup");
+    if (first.ok) throw new Error("Expected retained fileInspection cleanup");
     expect(first.error.cleanupIncomplete).toBe(true);
     expect(first.error.cleanup).toMatchObject({
-      reason: "objdump group remains",
+      reason: "fileInspection group remains",
       resources: ["run-id", "pid:42"],
     });
 
-    const blocked = await service.inspectWithObjdump({
+    const blocked = await service.inspectWithRadare2({
       path,
       operation: "symbols",
     });
@@ -1053,7 +1058,7 @@ it("retains an objdump command's unverified process owner until a later inspecti
     expect(runOwned).toHaveBeenCalledOnce();
 
     stopped = true;
-    const recovered = await service.inspectWithObjdump({
+    const recovered = await service.inspectWithRadare2({
       path,
       operation: "symbols",
     });
@@ -1265,7 +1270,7 @@ it("preserves completed command Evidence while its post-run digest awaits cleanu
   }
 });
 
-it.each(["objdump", "radare2"] as const)(
+it.each(["fileInspection", "radare2"] as const)(
   "keeps a %s post-run digest deadline and its recovery beside complete output",
   async (provider) => {
     const { directory, path } = await createArtifact();
@@ -1284,8 +1289,8 @@ it.each(["objdump", "radare2"] as const)(
 
     try {
       const result =
-        provider === "objdump"
-          ? await service.inspectWithObjdump({
+        provider === "fileInspection"
+          ? await service.inspectWithRadare2({
               path,
               operation: "file_headers",
               command_timeout_ms: 1_500,
@@ -1432,7 +1437,7 @@ it.each([
   },
 );
 
-it.each(["objdump", "radare2"] as const)(
+it.each(["fileInspection", "radare2"] as const)(
   "preserves successful %s output-loss facts independently of process completion",
   async (provider) => {
     const { directory, path } = await createArtifact();
@@ -1441,8 +1446,8 @@ it.each(["objdump", "radare2"] as const)(
     });
     try {
       const result =
-        provider === "objdump"
-          ? await service.inspectWithObjdump({ path, operation: "symbols" })
+        provider === "fileInspection"
+          ? await service.inspectWithRadare2({ path, operation: "symbols" })
           : await service.executeRadare2Command({ path, command: "iI" });
       if (!result.ok) throw result.error;
       expect(result.value.normalized_result).toMatchObject({

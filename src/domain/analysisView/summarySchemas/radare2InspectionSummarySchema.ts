@@ -2,13 +2,13 @@ import { z } from "zod";
 import { artifactSchema, summaryViewResultBase } from "../analysisViewBase.js";
 import {
   commandSummaryContext,
-  objdumpCommandSummarySchema,
+  radare2InspectionCommandSummarySchema,
 } from "../commandObservationView.js";
 
-export const objdumpSummaryViewResultSchema = z.strictObject({
+export const radare2InspectionSummaryViewResultSchema = z.strictObject({
   ...summaryViewResultBase,
   ...commandSummaryContext,
-  parent_operation: z.literal("inspect_with_objdump"),
+  parent_operation: z.literal("inspect_with_radare2"),
   artifact: artifactSchema.nullable(),
-  summary: objdumpCommandSummarySchema,
+  summary: radare2InspectionCommandSummarySchema,
 });

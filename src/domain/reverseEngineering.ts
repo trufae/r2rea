@@ -6,9 +6,8 @@ import { commandEvidenceDetailSchema } from "./commandObservation.js";
 import type { EvidenceProvider } from "./evidence.js";
 import { localPathStringSchema } from "./localPath.js";
 import { RAW_BINARY_ENTRY_POINT } from "./rawBinary.js";
-import { rejectUnpairedSurrogates } from "./stringPatterns.js";
 
-/** Omitted one-shot objdump/radare2 wall clock. Preflight shares it; the command gets it again. */
+/** Omitted one-shot radare2 wall clock. Preflight shares it; the command gets it again. */
 export const DEFAULT_REVERSE_COMMAND_TIMEOUT_MS = 120_000;
 
 /** Combined stdout/stderr admission, before UTF-8 decoding and Evidence expansion. */
@@ -43,7 +42,7 @@ const reverseCommandOutputBytesSchema = z
     `Combined stdout/stderr byte budget before decoding (default ${String(DEFAULT_REVERSE_COMMAND_OUTPUT_BYTES)}, range 1..${String(MAX_REVERSE_COMMAND_OUTPUT_BYTES)}). Applies on the next call without restarting REA. The maximum reserves JSON-escaping space for both Evidence mirrors under Node's single-string ceiling. Reaching it stops collection and requests provider termination; completion remains unknown. Confirm effects and cleanup before repeating a command. Does not raise the MCP client's receive buffer.`,
   );
 
-/** Per-call deadline for one-shot objdump and radare2 commands. */
+/** Per-call deadline for one-shot radare2 commands. */
 const reverseCommandTimeoutSchema = timerDurationMsSchema
   .exactOptional()
   .describe(
@@ -55,8 +54,14 @@ const commandExecutionFields = {
   max_output_bytes: reverseCommandOutputBytesSchema,
 };
 
-export const OBJDUMP_ARTIFACT_OPERATIONS = [
+export const RADARE2_ARTIFACT_OPERATIONS = [
   "file_headers",
+  "classes",
+  "imports",
+  "exports",
+  "libraries",
+  "entry_points",
+  "strings",
   "section_headers",
   "symbols",
   "relocations",
@@ -65,40 +70,40 @@ export const OBJDUMP_ARTIFACT_OPERATIONS = [
   "disassemble_all",
 ] as const;
 
-const objdumpArtifactInputSchema = z
+const radare2InspectionArtifactInputSchema = z
   .object({
     path: localPathStringSchema,
-    operation: z.enum(OBJDUMP_ARTIFACT_OPERATIONS).exclude(["disassemble"]),
-    follow_debug_links: z.boolean().default(false),
+    operation: z.enum(RADARE2_ARTIFACT_OPERATIONS).exclude(["disassemble"]),
     ...commandExecutionFields,
   })
   .strict();
 
-const objdumpDisassemblyInputSchema = objdumpArtifactInputSchema.extend({
-  operation: z.literal("disassemble"),
-  symbol: rejectUnpairedSurrogates(
-    z
+const radare2InspectionDisassemblyInputSchema =
+  radare2InspectionArtifactInputSchema.extend({
+    operation: z.literal("disassemble"),
+    symbol: z
       .string()
-      .min(1)
-      .regex(/^[^\x00]*$/u),
-    "Symbol must be well-formed Unicode.",
-  )
-    .describe(
-      "Native symbol to disassemble, expressed as well-formed Unicode. Matching and symbol boundaries follow the selected executable; omitted means all code sections.",
-    )
-    .optional(),
-});
+      .regex(/^(?:0x[0-9a-fA-F]{1,16}|[A-Za-z_][A-Za-z0-9_.]*)$/u)
+      .describe(
+        "Function address in hex or a simple radare2 flag name. Defaults to the initial seek.",
+      )
+      .optional(),
+  });
 
-const objdumpArchitecturesInputSchema = z.strictObject({
+const radare2InspectionArchitecturesInputSchema = z.strictObject({
   operation: z.literal("architectures"),
   ...commandExecutionFields,
 });
 
 /** Caller-selected native selection and independent Evidence delivery. */
-export const objdumpInputSchema = z.discriminatedUnion("operation", [
-  objdumpArtifactInputSchema.extend({ detail: commandEvidenceDetailSchema }),
-  objdumpDisassemblyInputSchema.extend({ detail: commandEvidenceDetailSchema }),
-  objdumpArchitecturesInputSchema.extend({
+export const radare2InspectionInputSchema = z.discriminatedUnion("operation", [
+  radare2InspectionArtifactInputSchema.extend({
+    detail: commandEvidenceDetailSchema,
+  }),
+  radare2InspectionDisassemblyInputSchema.extend({
+    detail: commandEvidenceDetailSchema,
+  }),
+  radare2InspectionArchitecturesInputSchema.extend({
     detail: commandEvidenceDetailSchema,
   }),
 ]);
@@ -149,10 +154,10 @@ export const radiff2InputSchema = z
   })
   .strict();
 
-export type ObjdumpSelection =
-  | z.input<typeof objdumpArtifactInputSchema>
-  | z.input<typeof objdumpDisassemblyInputSchema>
-  | z.input<typeof objdumpArchitecturesInputSchema>;
+export type Radare2InspectionSelection =
+  | z.input<typeof radare2InspectionArtifactInputSchema>
+  | z.input<typeof radare2InspectionDisassemblyInputSchema>
+  | z.input<typeof radare2InspectionArchitecturesInputSchema>;
 export type Radare2Input = z.output<typeof radare2InputSchema>;
 export type Radiff2Input = z.output<typeof radiff2InputSchema>;
 

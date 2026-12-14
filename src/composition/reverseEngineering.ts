@@ -8,13 +8,9 @@ import type {
 import { err, ok } from "../domain/result.js";
 import { ReverseEngineeringService } from "../application/reverse/ReverseEngineeringService.js";
 import {
-  objdumpCommand,
-  objdumpCommandLimitations,
-} from "../objdump/ObjdumpCommand.js";
-import {
-  OBJDUMP_COMMAND_REPAIR,
-  OBJDUMP_PROVIDER_IDENTITY,
-} from "../objdump/ObjdumpProviderIdentity.js";
+  radare2InspectionCommand,
+  radare2InspectionLimitations,
+} from "../radare2/Radare2Inspection.js";
 import {
   radare2Command,
   radare2CommandLimitations,
@@ -33,16 +29,18 @@ export const createReverseEngineeringCommandPort = (
   environment: Readonly<NodeJS.ProcessEnv>,
   platform: NodeJS.Platform = HOST_PLATFORM.platform,
 ): ReverseEngineeringCommandPort => ({
-  objdump: (input) =>
+  fileInspection: (input) =>
     selectCommand(
-      environment.REA_OBJDUMP_COMMAND ?? "objdump",
+      environment.REA_R2_COMMAND ?? "radare2",
       environment,
       platform,
       {
-        arguments: objdumpCommand(input),
-        limitations: objdumpCommandLimitations(input),
-        identity: OBJDUMP_PROVIDER_IDENTITY,
-        repair: OBJDUMP_COMMAND_REPAIR,
+        arguments: radare2InspectionCommand(input),
+        limitations: radare2InspectionLimitations(input),
+        identity: RADARE2_PROVIDER_IDENTITY,
+        versionProbe: RADARE2_VERSION_PROBE,
+        rejection: radare2CommandRejection,
+        repair: RADARE2_COMMAND_REPAIR,
         environmentOverrides: { DEBUGINFOD_URLS: "" },
       },
     ),

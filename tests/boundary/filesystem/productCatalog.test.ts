@@ -16,7 +16,6 @@ import { createCli } from "../../../src/cli.js";
 import { cliCommands } from "../../../src/cli/commandRegistry.js";
 import { FRIDA_PROVIDER_IDENTITY } from "../../../src/frida/FridaProviderIdentity.js";
 import { TOOL_CONTRACTS } from "../../../src/contracts/toolContracts.js";
-import { OBJDUMP_PROVIDER_IDENTITY } from "../../../src/objdump/ObjdumpProviderIdentity.js";
 import { RADARE2_PROVIDER_IDENTITY } from "../../../src/radare2/Radare2Command.js";
 import { GDB_PROVIDER_IDENTITY } from "../../../src/gdb/GdbProviderIdentity.js";
 import { PWNTOOLS_PROVIDER_IDENTITY } from "../../../src/native/pwntools/PwntoolsProviderIdentity.js";
@@ -66,11 +65,7 @@ describe("canonical product catalog", () => {
     expect(catalog.cli.commands).toHaveLength(CLI_COMMAND_NAMES.length);
     expect(catalog.providers.map(({ id }) => id)).toEqual(
       expect.arrayContaining(
-        [
-          OBJDUMP_PROVIDER_IDENTITY,
-          RADARE2_PROVIDER_IDENTITY,
-          GDB_PROVIDER_IDENTITY,
-        ].map(({ id }) => id),
+        [RADARE2_PROVIDER_IDENTITY, GDB_PROVIDER_IDENTITY].map(({ id }) => id),
       ),
     );
     expect(
