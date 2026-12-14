@@ -334,6 +334,8 @@ export const CLI_REGISTRATION_ORDER: readonly CliCommandRegistrationId[] = [
   "utility",
   "binaryDiagnostics",
   "il2cpp",
+  "adb",
+  "apktool",
   "artifact",
   "artifactComparison",
   "analysisView",

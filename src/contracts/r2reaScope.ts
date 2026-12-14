@@ -1,3 +1,4 @@
+import { adbInputSchemas } from "../domain/adb/adbDeviceAnalysis.js";
 import { RADARE2_OPERATIONS } from "../domain/radare2Operations.js";
 import { CLI_COMMANDS, cliCommandFor } from "./cliCommandNames.js";
 
@@ -5,6 +6,9 @@ import { CLI_COMMANDS, cliCommandFor } from "./cliCommandNames.js";
  * share the selected session, its Evidence ledger and local format readers. */
 const tools: ReadonlySet<string> = new Set([
   ...RADARE2_OPERATIONS,
+  ...Object.keys(adbInputSchemas),
+  "inspect_apktool_client",
+  "decode_android_resources",
   "execute_radare2_command",
   "compare_with_radiff2",
   "start_radare2_session",

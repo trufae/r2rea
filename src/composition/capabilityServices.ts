@@ -1,3 +1,5 @@
+import { createApktoolResourceAnalysisProvider } from "./apktool.js";
+import { createAdbDeviceAnalysisProvider } from "./adb.js";
 import type { RequestAnalysisPort } from "../ports/AnalysisProvider.js";
 import type { ApktoolRequest } from "../domain/apktool/apktoolResourceAnalysis.js";
 import type { FlutterRequest } from "../domain/flutter/flutterBuildAnalysis.js";
@@ -180,6 +182,28 @@ const service = <Value extends { close(): Promise<void> }>(
 
 /** Each entry binds construction, ownership and observed availability once. */
 const modules = {
+  apktool: service(
+    ({ environment, options, platform }) =>
+      options.apktoolAnalysis ??
+      createApktoolResourceAnalysisProvider(environment, platform),
+    (_context, value) => ({
+      probes: {
+        apktoolAnalysisAvailability: (signal: AbortSignal) =>
+          value.inspectAvailability(signal),
+      },
+    }),
+  ),
+  adbDevice: service(
+    ({ environment, options, platform }) =>
+      options.adbDeviceAnalysis ??
+      createAdbDeviceAnalysisProvider(environment, platform),
+    (_context, value) => ({
+      probes: {
+        adbAnalysisAvailability: (signal: AbortSignal) =>
+          value.inspectAvailability(signal),
+      },
+    }),
+  ),
   il2cppMetadata: service(
     ({ options }) => options.il2cppMetadata ?? createIl2cppMetadataService(),
   ),

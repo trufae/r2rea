@@ -35,6 +35,8 @@ export const R2REA_TOOL_FAMILY_IDS = [
   "enhanced",
   "native",
   "artifact",
+  "adb",
+  "apktool",
   "application",
   "session",
 ] as const satisfies readonly ToolFamilyId[];

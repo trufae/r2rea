@@ -1,3 +1,5 @@
+import { AdbDeviceAnalysisService } from "../application/adb/AdbDeviceAnalysisService.js";
+import { createApktoolResourceAnalysisService } from "../application/ProviderOperationServices.js";
 import { isR2reaTool } from "../contracts/r2reaScope.js";
 import {
   createCapabilityServices,
@@ -187,6 +189,8 @@ export const createServer = (
     arch: host.architecture,
   });
   const {
+    apktool,
+    adbDevice,
     il2cppMetadata,
     peResources,
     nativeExports,
@@ -366,6 +370,14 @@ export const createServer = (
       });
       registerServices({ il2cppMetadata });
     },
+    apktool: () =>
+      registerServices({
+        apktoolAnalysis: createApktoolResourceAnalysisService(apktool),
+      }),
+    adb: () =>
+      registerServices({
+        adbDeviceAnalysis: new AdbDeviceAnalysisService(adbDevice),
+      }),
     application: () => {
       registerServices({
         analysisSettings: {

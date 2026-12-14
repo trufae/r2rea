@@ -19,22 +19,22 @@ it("publishes the radare2 workflows without exposing retired tools through famil
   expect(names).toEqual(
     expect.arrayContaining([
       ...RADARE2_OPERATIONS,
+      "inspect_adb_client",
+      "decode_android_resources",
       "execute_radare2_command",
       "compare_with_radiff2",
       "open_binary",
       "binary_session",
     ]),
   );
-  expect(contractsForToolFamilies(new Set(["frida", "adb", "jeb"]))).toEqual(
-    [],
-  );
+  expect(contractsForToolFamilies(new Set(["frida", "jeb"]))).toEqual([]);
   expect(contractsForToolFamilies(new Set(["native", "frida"]))).toEqual(
     contractsForToolFamilies(new Set(["native"])),
   );
   expect(CLI_COMMAND_NAMES).toContain("decompile");
   expect(CLI_COMMAND_NAMES).toContain("execute-radare2-command");
   const retired =
-    /(?:^|[-_])(?:ghidra|ida|kuna|hopper|rizin|cutter|frida|objdump|adb|gdb|jeb|apktool)(?:[-_]|$)/iu;
+    /(?:^|[-_])(?:ghidra|ida|kuna|hopper|rizin|cutter|frida|objdump|gdb|jeb)(?:[-_]|$)/iu;
   expect(
     [...names, ...CLI_COMMAND_NAMES].filter((name) => retired.test(name)),
   ).toEqual([]);

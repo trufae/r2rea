@@ -2,6 +2,8 @@ import type { DoctorProviderInspection } from "../ports/DoctorProviderInspection
 import { compareUnicodeCodePoints } from "../domain/unicodeCodePointOrder.js";
 /** Explicit registration seeds setup may copy from the launch environment. */
 export const SELECTED_REGISTRATION_SETTINGS = [
+  "REA_ADB_PATH",
+  "REA_APKTOOL_COMMAND",
   "REA_R2_COMMAND",
   "REA_RADIFF2_COMMAND",
   "REA_PRODUCER_OUTPUT_BYTES",
