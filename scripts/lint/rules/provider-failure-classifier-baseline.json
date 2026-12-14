@@ -1,8 +1,6 @@
 {
   "owners": ["src/providers/classifyProviderFailure.ts"],
   "counts": {
-    "src/android/AndroidMappingFile.ts": 3,
-    "src/android/JadxConfiguration.ts": 1,
     "src/apkSignature/apkSignatureFailures.ts": 2,
     "src/apktool/ApktoolCommandCleanup.ts": 1,
     "src/apktool/ApktoolConfiguration.ts": 1,

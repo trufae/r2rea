@@ -513,10 +513,7 @@ limit/resume, or reduce `trace_native_values` `max_functions`. The trace can
 decompile several functions serially; its depth and graph budgets do not
 make the single-decompile allowance a whole-traversal deadline. Setup raises a shorter existing deadline and keeps a longer one.
 Setup forwards these explicitly selected REA deadlines and the input schema
-profile into the registration; unrelated process values are omitted. An
-explicit `REA_JADX_OPERATION_TIMEOUT_MS` is forwarded with the JADX
-registration but does not contribute to the derived tool timeout; raise
-`toolTimeoutMs` to cover a longer selected JADX deadline.
+profile into the registration; unrelated process values are omitted.
 This headroom is a practical default, not a guarantee for every analysis
 duration.
 
@@ -781,9 +778,6 @@ doctor reports a shorter value as needing a refresh. An explicit
 `REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS` is added to the Ghidra startup
 allowance. A configured IDA
 registration's parsed `timeoutMs` contributes for `ida` or `auto` selection.
-An explicit `REA_JADX_OPERATION_TIMEOUT_MS` is forwarded with the JADX
-registration but does not contribute; raise `tool_timeout_sec` to cover a
-longer selected JADX deadline.
 These values are client-side deadlines, so increase them in `~/.codex/config.toml` if a
 workload needs more time. Devin honors `XDG_CONFIG_HOME` for its
 `devin/mcp_config.json` on non-Windows systems.

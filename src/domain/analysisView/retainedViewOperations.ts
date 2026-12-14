@@ -98,10 +98,6 @@ export const RETAINED_VIEW_OPERATIONS = {
   inspect_evm_interface: AGENT_BUDGET,
   inspect_managed_artifact: AGENT_BUDGET,
   inspect_managed_members: AGENT_BUDGET,
-  inspect_android_package: AGENT_BUDGET,
-  inspect_android_class: AGENT_BUDGET,
-  inspect_android_method: AGENT_BUDGET,
-  inspect_android_jni_bindings: CONTRACT_DETAIL,
   capture_browser_scenario: AGENT_BUDGET,
   inspect_dart_aot: AGENT_BUDGET,
   inspect_il2cpp_metadata: CONTRACT_DETAIL,
@@ -125,7 +121,6 @@ export const RETAINED_VIEW_OPERATIONS = {
   inspect_web_page: AGENT_BUDGET,
   observe_web_execution: AGENT_BUDGET,
   decode_android_resources: AGENT_BUDGET,
-  trace_android_references: AGENT_BUDGET,
   extract_artifact: AGENT_BUDGET,
   trace_web_source_location: AGENT_BUDGET,
 } as const satisfies Record<string, RetainedViewOperation>;

@@ -13,7 +13,6 @@ export const TOOL_FAMILY_IDS = [
   "managed",
   "firmware",
   "uefi",
-  "android",
   "pcap",
   "flutter",
   "frida",

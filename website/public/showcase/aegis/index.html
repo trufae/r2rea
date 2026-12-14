@@ -435,15 +435,6 @@
                 <h3>Narrow the APK to three classes</h3>
                 <div class="rea-query-pair">
                   <div class="code-block">
-                    <div class="code-header"><span>Agent → REA</span></div>
-                    <pre><code>inspect_android_package
-{"path": "aegis-v3.4.3.apk"}
-
-search_android_classes
-{"path": "aegis-v3.4.3.apk",
- "query": "Totp"}</code></pre>
-                  </div>
-                  <div class="code-block">
                     <div class="code-header">
                       <span>REA → agent · selected results</span>
                     </div>
@@ -466,19 +457,6 @@ Three matches:
               <li>
                 <h3>Connect the generator to the app's display</h3>
                 <div class="rea-query-pair">
-                  <div class="code-block">
-                    <div class="code-header"><span>Agent → REA</span></div>
-                    <pre><code>inspect_android_class
-{"path": "aegis-v3.4.3.apk",
- "class_name":
-  "com.beemdevelopment.aegis.otp.TotpInfo"}
-
-trace_android_references
-{"path": "aegis-v3.4.3.apk",
- "class_name":
-  "com.beemdevelopment.aegis.otp.OtpInfo",
- "method_name": "getOtp"}</code></pre>
-                  </div>
                   <div class="code-block">
                     <div class="code-header">
                       <span>REA → agent · methods and callers</span>
@@ -742,64 +720,9 @@ code = pad_with_zeroes(code, 6)</span></code></pre>
           </section>
 
           <section class="article-section" id="try">
-            <h2>Inspect the APK yourself</h2>
-            <p>
-              <a href="../../get-started/">Set up REA</a>, then download these
-              two files into the same folder. On Windows x64, use a package with
-              matching Windows native controls and owned protocol stdin support;
-              see the
-              <a
-                href="https://github.com/morluto/rea/blob/main/docs/guides/android/android-analysis.md"
-                >Android provider guide</a
-              >
-              for prerequisites and PowerShell setup. A Linux environment such
-              as WSL is another option.
-            </p>
-            <p>
-              Android analysis needs a full JDK 17 or later. Select it with
-              <code>JAVA_HOME</code> or <code>PATH</code>. This case used JDK
-              21.
-            </p>
-            <div class="actions">
-              <a
-                class="button"
-                href="https://github.com/beemdevelopment/Aegis/releases/download/v3.4.3/aegis-v3.4.3.apk"
-                >Download Aegis APK</a
-              ><a
-                class="text-link"
-                href="https://github.com/1013503897/jadx-headless-mcp/releases/download/v0.8.0/jadx-headless-mcp-0.8.0-all.jar"
-                >Download Android analysis provider</a
-              >
-            </div>
-            <p>Point REA at the provider file and inspect the APK:</p>
-            <div class="code-block">
-              <div class="code-header">
-                <span>macOS / Linux</span
-                ><button
-                  class="copy-button"
-                  type="button"
-                  data-copy="aegis-inspect-command"
-                  aria-label="Copy APK inspection command"
-                >
-                  Copy
-                </button>
-              </div>
-              <pre><code id="aegis-inspect-command">REA_JADX_MCP_JAR="$PWD/jadx-headless-mcp-0.8.0-all.jar" \
-npx rea-agents@latest inspect-android-package \
-  ./aegis-v3.4.3.apk --format json --full-output</code></pre>
-            </div>
-            <p>
-              Your agent can continue through REA's CLI using the prompt above.
-              For MCP, add <code>REA_JADX_MCP_JAR</code> to the REA server's
-              environment and reconnect it.
-            </p>
-            <p>
-              A next question:
-              <strong
-                >what happens when an account uses eight digits or a different
-                time interval?</strong
-              >
-            </p>
+            <h2>Read the APK manifest with R2REA</h2>
+            <p>For a local copy of the APK, run the following command.</p>
+            <pre><code>r2rea inspect-with-radare2 ./aegis-v3.4.3.apk apk_manifest</code></pre>
           </section>
 
           <section class="article-section" id="sources">

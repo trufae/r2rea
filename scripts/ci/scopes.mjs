@@ -350,9 +350,6 @@ const PATH_SCOPES = {
     "tests/boundary/filesystem/clientConfigurationEnvironment.test.ts",
     "tests/boundary/filesystem/clientConfigurationLayeredEnvironment.test.ts",
     "tests/acceptance/setup/registrationRuntimeEnvironmentCli.test.ts",
-    "tests/boundary/android/workspaceGuardianRetry.test.ts",
-    "src/android/JadxWorkspaceRoot.ts",
-    "scripts/rea-android-workspace-guardian.mjs",
     "tests/acceptance/setup/homeDirectoryFallback.test.ts",
     "tests/boundary/filesystem/javascriptApplicationWorkflows.test.ts",
     "src/domain/javascript/javascriptRuntimeStaticCandidates.ts",
@@ -673,16 +670,6 @@ const PATH_SCOPES = {
     "scripts/verify-go-binary.mjs",
     "scripts/lib/mcp-verifier-results.mjs",
   ],
-  android_metadata: [
-    ".github/workflows/real-android-metadata.yml",
-    "bridge/android/**",
-    "src/android/JadxRelease.ts",
-    "scripts/fixtures/android/**",
-    "tests/conformance/android/**",
-    "tests/fixtures/android/static-initializers/**",
-    "tests/fixtures/android/direct-invokes/**",
-    "tests/fixtures/android/external-invokes/**",
-  ],
   website: [
     "website/**",
     "scripts/*website*.py",
@@ -763,11 +750,6 @@ export const CI_LANES = {
   agentenv: sameJobs(PATH_SCOPES.agentenv, ["agentenv"]),
   nativeaot: sameJobs(PATH_SCOPES.nativeaot, ["nativeaot"]),
   go_binary: sameJobs(PATH_SCOPES.go_binary, ["go_binary"]),
-  android_metadata: sameJobs(
-    PATH_SCOPES.android_metadata,
-    ["android_metadata"],
-    { testInputs: true },
-  ),
   website: sameJobs(PATH_SCOPES.website, ["website"], {
     earlyInputs: [
       ".agents/skills/r2rea/**",

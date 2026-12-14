@@ -16,7 +16,6 @@ export const EXTERNAL_TOOL_ABOUT = {
     "Docker runs programs in isolated containers, and REA builds each desktop environment inside one; setting it up installs Docker Engine.",
   ghidra:
     "Ghidra is an open-source reverse-engineering tool that turns compiled programs into readable code; setting it up installs Java and Ghidra.",
-  jadx: "JADX is an open-source tool that turns Android apps back into readable Java code; setting it up downloads its jadx-headless-mcp JAR and needs a full Java JDK.",
   mitmproxy:
     "mitmdump is part of mitmproxy, an open-source tool for capturing and reading web traffic; setting it up installs mitmproxy.",
   procps:

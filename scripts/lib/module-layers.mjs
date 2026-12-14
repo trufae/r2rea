@@ -48,7 +48,6 @@ export const UNIT_LAYERS = Object.freeze(
     // Every unit here is a provider folder; see layerGraphFacts.
     ...units("providers", [
       "adb",
-      "android",
       "apkSignature",
       "apktool",
       "artifacts",
@@ -225,12 +224,6 @@ export const ENTRY_FILES = Object.freeze(
     Object.entries({
       resources: ["index.ts"],
       adb: ["AdbProvider.ts", "AdbProviderIdentity.ts"],
-      android: [
-        "JadxDoctor.ts",
-        "JadxMcpTransport.ts",
-        "JadxProvider.ts",
-        "JadxRelease.ts",
-      ],
       apkSignature: ["ApkSignatureProvider.ts", "ApkSignatureRelease.ts"],
       apktool: ["ApktoolProvider.ts", "ApktoolProviderIdentity.ts"],
       artifacts: [

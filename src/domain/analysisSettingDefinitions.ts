@@ -23,7 +23,6 @@ import {
   DEFAULT_CAPTURE_PACKET_JSON_EXPANSION_BYTES,
   MINIMUM_CAPTURE_PACKET_JSON_EXPANSION_BYTES,
   MAXIMUM_CAPTURE_PACKET_JSON_EXPANSION_BYTES,
-  DEFAULT_JADX_OPERATION_TIMEOUT_MS,
   DEFAULT_NATIVE_MATCHING_REPRESENTATION_BYTES,
   MAXIMUM_NATIVE_MATCHING_REPRESENTATION_BYTES,
   DEFAULT_JAVASCRIPT_MEMBER_MUTATION_ALIAS_STATES,
@@ -107,11 +106,6 @@ const windowsChangeTimeOperations = [
   "inspect_analysis_view",
   "compare_bundles",
   "import_evidence_bundle",
-  "inspect_android_package",
-  "search_android_classes",
-  "inspect_android_class",
-  "inspect_android_method",
-  "trace_android_references",
   "inventory_artifact",
   "inspect_artifact",
   "extract_artifact",
@@ -132,7 +126,6 @@ export const ANALYSIS_SETTINGS = {
       "flutter",
       "rea-playwright-trace",
       "web-network-capture",
-      "jadx",
     ],
     operations: [
       "inspect_artifact",
@@ -142,7 +135,6 @@ export const ANALYSIS_SETTINGS = {
       "inspect_dart_aot",
       "inspect_playwright_trace",
       "inspect_web_network_capture",
-      "inspect_android_jni_bindings",
     ],
   },
   "asar.max_listing_bytes": {
@@ -168,20 +160,6 @@ export const ANALYSIS_SETTINGS = {
     provider: "rea-artifact-graph",
     relatedProviders: [...asarRelatedProviders],
     operations: [...asarOperations],
-  },
-  "jadx.operation_timeout_ms": {
-    updateMode: "runtime",
-    ...timer,
-    environment: "REA_JADX_OPERATION_TIMEOUT_MS",
-    defaultValue: DEFAULT_JADX_OPERATION_TIMEOUT_MS,
-    provider: "jadx",
-    operations: [
-      "inspect_android_package",
-      "search_android_classes",
-      "inspect_android_class",
-      "inspect_android_method",
-      "trace_android_references",
-    ],
   },
   "regex.matching_deadline_ms": {
     updateMode: "runtime",
@@ -326,7 +304,6 @@ export const ANALYSIS_SETTINGS = {
     unit: "ms",
     appliesAt: "next_operation",
     provider: "rea-artifact-graph",
-    relatedProviders: ["jadx"],
     operations: windowsChangeTimeOperations,
   },
   "windows.change_time_settle_poll_ms": {
@@ -338,7 +315,6 @@ export const ANALYSIS_SETTINGS = {
     unit: "ms",
     appliesAt: "next_operation",
     provider: "rea-artifact-graph",
-    relatedProviders: ["jadx"],
     operations: windowsChangeTimeOperations,
   },
   "windows.change_time_settle_max_polls": {
@@ -350,7 +326,6 @@ export const ANALYSIS_SETTINGS = {
     unit: "count",
     appliesAt: "next_operation",
     provider: "rea-artifact-graph",
-    relatedProviders: ["jadx"],
     operations: windowsChangeTimeOperations,
   },
   "zstd.max_frames": {
@@ -376,7 +351,6 @@ export const ANALYSIS_SETTINGS = {
       "go-build-info",
       "rust-auditable",
       "il2cpp-metadata",
-      "jadx",
     ],
     operations: [
       "inspect_artifact",
@@ -394,7 +368,6 @@ export const ANALYSIS_SETTINGS = {
       "inspect_go_binary",
       "inspect_rust_binary",
       "inspect_il2cpp_metadata",
-      "inspect_android_jni_bindings",
     ],
   },
   "delivery.agent_result_budget_bytes": {

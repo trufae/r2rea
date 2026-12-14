@@ -170,10 +170,6 @@ export const CLI_COMMAND_REGISTRATIONS = {
     "registerFirmwareCommands",
   ),
   uefi: cliRegistrar(() => import("./uefiCommands.js"), "registerUefiCommands"),
-  android: cliRegistrarWithEnvironment(
-    () => import("./androidCommands.js"),
-    "registerAndroidCommands",
-  ),
   pcap: cliRegistrarWithEnvironment(
     () => import("./pcapCommands.js"),
     "registerPcapCommands",

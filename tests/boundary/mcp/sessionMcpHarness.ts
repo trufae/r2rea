@@ -20,7 +20,6 @@ import type {
   ProviderAvailability,
   AnalysisProvider,
 } from "../../../src/ports/AnalysisProvider.js";
-import type { AndroidAnalysisPort } from "../../../src/ports/android/AndroidAnalysisPort.js";
 import {
   createEvidenceBundle,
   evidenceBundleSchema,
@@ -50,12 +49,6 @@ const unusedHostToolExecution = async (): Promise<never> => {
 // These fixed ports keep this fake-session harness independent of whichever
 // Android tools happen to be installed on the test host. The dedicated public
 // availability test below continues to exercise status projection separately.
-const androidAnalysis: AndroidAnalysisPort = {
-  inspectAvailability: async () => HOST_TOOLS_NOT_CONFIGURED,
-  close: async () => {},
-  execute: unusedHostToolExecution,
-};
-
 const adbDeviceAnalysis: RequestAnalysisPort<AdbRequest> = {
   inspectAvailability: async () => HOST_TOOLS_NOT_CONFIGURED,
   close: async () => {},
@@ -100,7 +93,6 @@ export const createSessionMcpHarness = async (
   const server = createServer(
     { kind: "session", session },
     {
-      androidAnalysis,
       adbDeviceAnalysis,
       apktoolAnalysis,
       logger: silentLogger,

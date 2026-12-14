@@ -6269,17 +6269,6 @@ msgctxt "page:showcase/aegis/index.html"
 msgid "macOS / Linux"
 msgstr "macOS / Linux"
 
-#. {ph0}: <code>REA_JADX_MCP_JAR</code>
-#: website/public/showcase/aegis/index.html:791
-#, python-brace-format
-msgctxt "page:showcase/aegis/index.html"
-msgid ""
-"Your agent can continue through REA's CLI using the prompt above. For MCP, "
-"add {ph0} to the REA server's environment and reconnect it."
-msgstr ""
-"위 프롬프트를 사용하면 에이전트가 REA의 CLI로 분석을 이어갈 수 있습니다. MCP를 사용하려면 REA 서버의 환경에 {ph0}를 "
-"추가한 뒤 다시 연결하세요."
-
 #. {ph0}: <strong >
 #. {ph1}: </strong >
 #: website/public/showcase/aegis/index.html:796

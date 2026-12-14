@@ -152,7 +152,7 @@ describe("Qwen Code client lifecycle", () => {
       (
         await configureClientConfiguration(
           client,
-          { REA_JADX_HEAP_MIB: "4" },
+          { REA_R2_COMMAND: "4" },
           command,
         )
       ).status,
@@ -162,7 +162,7 @@ describe("Qwen Code client lifecycle", () => {
       PATH: "/opt/bin:${PATH}",
       REA_GHIDRA_PROJECT_PATH: projectPath,
       REA_GHIDRA_LANGUAGE_ID: language,
-      REA_JADX_HEAP_MIB: "4",
+      REA_R2_COMMAND: "4",
     });
     expect(
       await configureClientConfiguration(
@@ -362,7 +362,7 @@ describe("Qwen Code effective settings", () => {
         r2rea: {
           command: command[0],
           args: command.slice(1),
-          env: { REA_JADX_HEAP_MIB: 42 },
+          env: { REA_R2_COMMAND: 42 },
         },
       },
     });
@@ -370,7 +370,7 @@ describe("Qwen Code effective settings", () => {
       config_path: defaults,
       command_identity: "owned",
       state: "invalid",
-      remediation: expect.stringContaining("REA_JADX_HEAP_MIB"),
+      remediation: expect.stringContaining("REA_R2_COMMAND"),
     });
   });
 

@@ -178,10 +178,10 @@ export const PROMPT_CONTRACTS = [
           "Choose a route by the analyst question and observed artifact format; a filename suffix alone does not establish format. Check the connected server's advertised tools and host/provider limitations. For a JavaScript/Electron application directory, call analyze_javascript_application with input_path=target_path directly; no open_binary call is needed.",
       },
       {
-        tools: ["inspect_android_package"],
+        tools: ["inspect_with_radare2"],
         availability: "optional",
         instruction:
-          "For APK code, classes, methods, or incoming references, call inspect_android_package with path=target_path directly, then use focused Android tools when advertised. This requires a caller-supplied JADX MCP JAR and JDK; it does not execute the APK. Use the archive route for member inventory when advertised.",
+          "For an APK, call inspect_with_radare2 with path=target_path and operation=apk_manifest. For code, extract the DEX members and use dex_classes on each file. Use dex_class or dex_method with r2garlic for Java source.",
       },
       {
         tools: ["inspect_managed_artifact"],

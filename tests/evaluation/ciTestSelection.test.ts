@@ -258,8 +258,6 @@ it("selects adapter and packaging tests for every owned bridge group and fails c
     "tests/conformance/package/packedTarListing.test.ts",
   ];
   const sources: Record<string, string> = {
-    "src/android/AndroidMetadata.test.ts": "",
-    "tests/boundary/android/jadxBridge.test.ts": "",
     "src/desktop/BuildComputerController.test.ts": "",
     "tests/boundary/providers/agentEnvCapture.test.ts": "",
     "tests/boundary/web/mitmproxyCapture.test.ts": "",
@@ -272,14 +270,6 @@ it("selects adapter and packaging tests for every owned bridge group and fails c
     "tests/boundary/providers/adb/adbBugreport.test.ts": "",
   };
   const cases: ReadonlyArray<readonly [string, readonly string[]]> = [
-    [
-      "bridge/android/ReaJadxBridge.java",
-      [
-        ...packagedTests,
-        "src/android/AndroidMetadata.test.ts",
-        "tests/boundary/android/jadxBridge.test.ts",
-      ],
-    ],
     [
       "bridge/agentenv/capture.py",
       [
@@ -324,10 +314,10 @@ it("selects adapter and packaging tests for every owned bridge group and fails c
   // Missing a declared packaging owner fails closed to the full suite.
   expectFullPlan(
     plan(
-      ["bridge/android/ReaJadxBridge.java"],
+      ["bridge/agentenv/capture.py"],
       omit("tests/boundary/process/packedBridgeVerification.test.ts"),
     ),
-    "Missing test owner tests/boundary/process/packedBridgeVerification.test.ts for bridge/android/ReaJadxBridge.java",
+    "Missing test owner tests/boundary/process/packedBridgeVerification.test.ts for bridge/agentenv/capture.py",
   );
   // Missing a declared non-packaging owner also fails closed to the full suite.
   expectFullPlan(
@@ -339,8 +329,8 @@ it("selects adapter and packaging tests for every owned bridge group and fails c
   );
   // Unowned or non-code bridge inputs remain untraced and fail closed.
   expectFullPlan(
-    plan(["bridge/android/notes.txt"], sources),
-    "Input is not traced to tests: bridge/android/notes.txt",
+    plan(["bridge/agentenv/notes.txt"], sources),
+    "Input is not traced to tests: bridge/agentenv/notes.txt",
   );
   expectFullPlan(
     plan(["bridge/unknown/helper.py"], sources),

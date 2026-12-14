@@ -92,10 +92,10 @@ it("keeps an owner's pending record when every bound dependency is already compl
   expect(error.cleanupIncomplete).toBe(false);
 });
 
-// JADX's retained cleanup: the admission failure reads its descriptors'
+// Retained cleanup: the admission failure reads its descriptors'
 // release, the retained cleanup error reads the whole cleanup's release, and
 // close composes both with the prerequisite cleanup failure.
-it("completes JADX-style owner records composed through the shared helper", () => {
+it("completes owner records composed through the shared helper", () => {
   const descriptorRelease = new AnalysisCleanupRelease();
   const release = new AnalysisCleanupRelease();
   const admission = descriptorRelease.bind(resource("descriptor"));

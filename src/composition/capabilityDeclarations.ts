@@ -8,7 +8,6 @@ import type {
   ToolContractGroupId,
 } from "../contracts/toolContracts.js";
 import { ADB_PROVIDER_IDENTITY } from "../adb/AdbProviderIdentity.js";
-import { JADX_PROVIDER_IDENTITY } from "../android/JadxRelease.js";
 import { LABVIEW_PROVIDER_IDENTITY } from "../labview/LabviewProviderIdentity.js";
 import { APK_SIGNATURE_PROVIDER_IDENTITY } from "../apkSignature/ApkSignatureRelease.js";
 import { APKTOOL_PROVIDER_IDENTITY } from "../apktool/ApktoolProviderIdentity.js";
@@ -138,13 +137,6 @@ export const CAPABILITY_DECLARATIONS = {
     providers: [
       providerBinding(ANALYSIS_VIEW_PROVIDER, {
         group: "ANALYSIS_VIEW_TOOL_CONTRACTS",
-      }),
-    ],
-  },
-  android: {
-    providers: [
-      providerBinding(JADX_PROVIDER_IDENTITY, {
-        group: "ANDROID_TOOL_CONTRACTS",
       }),
     ],
   },

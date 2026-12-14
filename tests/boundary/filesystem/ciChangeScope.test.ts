@@ -267,12 +267,6 @@ it.each([
   ["src/server/browserToolBindings.ts", "web_runtime"],
   ["src/go/GoBinaryProvider.ts", "go_binary"],
   ["scripts/verify-go-binary.mjs", "go_binary"],
-  ["bridge/android/ReaJadxBridge.java", "android_metadata"],
-  ["src/android/JadxRelease.ts", "android_metadata"],
-  [
-    "tests/conformance/android/ReaJadxMetadataRegression.java",
-    "android_metadata",
-  ],
   ["src/ports/WebSourceLocationPorts.ts", "web_source_map"],
   ["src/ports/captures/PacketCapturePort.ts", "packet_capture"],
   ["src/ports/signals/SignalRecordingPort.ts", "signal_recording"],

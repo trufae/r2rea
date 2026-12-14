@@ -19,7 +19,7 @@ export const SOURCE_TEST_PROJECTS = groupedProjects("source", [
     name: "adapters",
     include: [
       "src/*.test.ts",
-      "src/{android,apkSignature,apktool,adb,artifacts,browser,compression,config,deb,desktop,dotnet,electron,erlang,evm,firmware,flutter,frida,pcap,go,gpu,radare2,inspector,java,javascript,labview,main,native,nuget,oci,process,providers,python,reference,resources,rust,server,sqlite,uefi,v8,vsix,windows}/**/*.test.ts",
+      "src/{apkSignature,apktool,adb,artifacts,browser,compression,config,deb,desktop,dotnet,electron,erlang,evm,firmware,flutter,frida,pcap,go,gpu,radare2,inspector,java,javascript,labview,main,native,nuget,oci,process,providers,python,reference,resources,rust,server,sqlite,uefi,v8,vsix,windows}/**/*.test.ts",
     ],
   },
   {

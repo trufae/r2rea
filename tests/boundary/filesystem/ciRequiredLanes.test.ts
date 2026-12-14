@@ -1,5 +1,4 @@
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { minVersion, subset } from "semver";
@@ -377,12 +376,7 @@ async function assertProviderCacheCallers(
         build_cache_artifact: "${{ inputs.build_cache_artifact }}",
       });
   }
-  for (const name of [
-    "sqlite-runtime",
-    "nativeaot",
-    "android_metadata",
-    "website",
-  ])
+  for (const name of ["sqlite-runtime", "nativeaot", "website"])
     expect(jobs[name]?.secrets, name).toBeUndefined();
 }
 
@@ -990,7 +984,6 @@ it("binds each canonical lane to its explicit fast and full workflow jobs", asyn
         "go_binary",
         "nativeaot",
         "ghidra_bridge",
-        "android_metadata",
         "website",
       ].map((name) => [name, { fast: [name], full: [name] }]),
     ),

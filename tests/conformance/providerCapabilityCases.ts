@@ -18,7 +18,6 @@ export const PROVIDER_CAPABILITY_CONFORMANCE: Readonly<
 > = {
   adbDevice: { cases: ["tests/boundary/mcp/adbDeviceProperties.test.ts"] },
   analysisView: { cases: ["tests/boundary/cli/analysisViewCli.test.ts"] },
-  android: { cases: ["tests/boundary/cli/androidPackageViewCli.test.ts"] },
   androidApplicationGraph: {
     cases: ["tests/boundary/mcp/mobileApplicationGraphMcp.test.ts"],
   },

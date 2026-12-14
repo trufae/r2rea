@@ -39,9 +39,7 @@ Invalid provider-local launch settings remain typed configuration failures rathe
 than preventing MCP startup. Inspection reports `source: "invalid"`, omits
 `value` and `launch_value`, and includes `configuration_error`; a runtime
 replacement supplies a usable value, while reset restores the invalid launch
-state. JADX availability and execution resolve the same admitted timeout, so
-repair and reset also update capability guidance. The availability regression
-uses a fixture JAR and simulated JDK; it does not establish real JADX behavior.
+state.
 Update history omits an unknown old or new value instead of using null
 (the explicit unbounded Ghidra value).
 
@@ -85,7 +83,7 @@ reasoning and client-specific presentation overhead are unmeasured.
 ## Coverage limits
 
 The archive fixture isolates header admission; it is not the original Loom
-archive. Real engine coverage here is Ghidra on macOS. Hopper, JADX, capture
+archive. Real engine coverage here is Ghidra on macOS. Hopper, capture
 and regex setting integration have source/boundary coverage, not a new real
 provider run for every setting. Linux/Windows engines and Bun are unverified
 for this change. Client deadlines and receive buffers remain externally owned;

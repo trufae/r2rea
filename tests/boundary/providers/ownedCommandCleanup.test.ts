@@ -22,8 +22,8 @@ it("retains every owned label without inventing a missing cleanup capability", a
   const [cleanup] = retainOwnedCommandCleanup(
     cause,
     resources.owner,
-    "jadx",
-    "inspect_jadx_configuration",
+    "adb",
+    "inspect_adb_client",
   );
   expect(cleanup?.cleanupResources).toEqual(labels);
   await expect(resources.close()).resolves.toBeUndefined();
@@ -61,8 +61,8 @@ it("reports only live helper peers across partial cleanup and retry", async () =
   retainOwnedCommandCleanup(
     preparation,
     resources.owner,
-    "jadx",
-    "inspect_jadx_configuration",
+    "adb",
+    "inspect_adb_client",
   );
   try {
     const failed: unknown = await resources

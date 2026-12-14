@@ -81,7 +81,7 @@ report the resolved policy separately where needed. See the owning guides for
 [JavaScript precision](../guides/javascript/javascript-application-graph.md),
 [managed inspection](../guides/managed/managed-code-analysis.md),
 [ADB listings](../guides/android/adb-device-analysis.md),
-[Android class search](../guides/android/android-analysis.md), and
+and
 [Frida capture](../guides/runtime/frida-instrumentation.md).
 
 ADB package, process, directory, feature, and service listings apply `limit`
@@ -410,16 +410,9 @@ configuration parsing can prevent REA from starting; an MCP setter cannot
 repair a server that is not running. Correct the launch environment or
 registration, use `rea doctor` for its configuration checks, and start REA again.
 
-Provider-local validation can leave MCP available. For example, an invalid
-`REA_JADX_OPERATION_TIMEOUT_MS` is inspectable with `source: "invalid"`, a
-`configuration_error`, and omitted `value` and `launch_value`. A valid runtime
-override repairs the effective JADX timeout without editing that launch seed.
-Inspection then reports the runtime value while retaining the launch error.
-Reset exposes the invalid launch state again; it does not repair or replace it
-with the built-in default. Provider availability and execution must resolve the
-same effective setting so readiness changes along with repair and reset.
-`REA_NATIVE_MATCHING_REPRESENTATION_BYTES` is validated the same way, by
-`match_native_functions` alone.
+An invalid provider setting can leave MCP available. For example,
+`match_native_functions` validates `REA_NATIVE_MATCHING_REPRESENTATION_BYTES`
+when the operation runs.
 
 ## Agent result budget
 
@@ -954,8 +947,7 @@ uses the same session count. When that count stops the scan, the report stays
 partial and names that count, the unexamined remainder, and recovery through
 `update_analysis_settings` or `REA_ARTIFACT_MEMBER_COUNT`.
 `inspect_analysis_settings` includes this setting for `identify_flutter_build`,
-`inspect_dart_aot`, `inspect_playwright_trace`, `inspect_web_network_capture`,
-and `inspect_android_jni_bindings`.
+`inspect_dart_aot`, `inspect_playwright_trace`, and `inspect_web_network_capture`.
 
 Failures preserve `details.reader_limit` with the exact parameter, effective
 value, units, supported range, required value when known, next-call scope and

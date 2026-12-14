@@ -329,10 +329,7 @@ describe("manual connector approval", () => {
       expect(remediation).toBeDefined();
       expect(prompt, output).toBeGreaterThan(0);
       expect(output.slice(0, prompt)).toContain(remediation);
-      const skill = join(
-        home,
-        ".agents/skills/r2rea/SKILL.md",
-      );
+      const skill = join(home, ".agents/skills/r2rea/SKILL.md");
       if (approved) {
         expect(exitCode, output).toBe(1);
         expect(await readFile(skill, "utf8")).not.toBe("");
@@ -1054,7 +1051,7 @@ describe("interactive setup completion", () => {
         {},
         connected,
         {},
-        { providers: ["jadx"], platform },
+        { providers: ["adb"], platform },
       );
       expect(missing.stderr).toContain(
         "Install radare2, then run r2rea doctor --provider radare2.",
@@ -1108,7 +1105,7 @@ describe("interactive setup completion", () => {
     },
   );
 
-  it("prints radare2 and JADX with their product spellings", async () => {
+  it("prints the radare2 product name", async () => {
     const { stderr } = await execute(
       process.execPath,
       [
@@ -1123,7 +1120,7 @@ describe("interactive setup completion", () => {
           "  clients: {},",
           "  doctor: {",
           "    healthy: true,",
-          '    availableProviders: ["hopper", "ghidra", "radare2", "jadx"],',
+          '    availableProviders: ["hopper", "ghidra", "radare2"],',
           "    checks: [],",
           "  },",
           "}, {});",
@@ -1132,11 +1129,8 @@ describe("interactive setup completion", () => {
       { cwd: process.cwd(), env: { ...process.env, NO_COLOR: "1" } },
     );
 
-    expect(stderr).toContain(
-      "Deep analysis: Hopper, Ghidra, radare2, and JADX",
-    );
+    expect(stderr).toContain("Deep analysis: Hopper, Ghidra, and radare2");
     expect(stderr).not.toContain("Radare2");
-    expect(stderr).not.toContain("Jadx");
   });
 
   it("prints retained cleanup resources without relying on paths in remediation", async () => {

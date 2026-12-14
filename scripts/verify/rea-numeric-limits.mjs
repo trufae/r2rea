@@ -1147,18 +1147,6 @@ const phaseBound = (budget) => {
 const restartOnlyBounds = (owners) => {
   const phases = owners.mcpBudgets.resolveMcpStartupBudgets({});
   const restart = [
-    bound(
-      "REA_JADX_ACTIVE_PROCESSOR_COUNT",
-      owners.jadx.JADX_JVM_DEFAULT,
-      exportedNumber(owners.jadx, "JADX_JVM_NUMERIC_MINIMUM"),
-      exportedNumber(owners.jadx, "JADX_ACTIVE_PROCESSOR_COUNT_MAXIMUM"),
-    ),
-    bound(
-      "REA_JADX_HEAP_MIB",
-      owners.jadx.JADX_JVM_DEFAULT,
-      exportedNumber(owners.jadx, "JADX_JVM_NUMERIC_MINIMUM"),
-      exportedNumber(owners.jadx, "JADX_HEAP_MIB_MAXIMUM"),
-    ),
     phaseBound(phases.doctor),
     phaseBound(phases.firstCatalog),
     phaseBound(phases.initialize),
@@ -1231,7 +1219,6 @@ export const loadExportedNumericLimitBounds = async () => {
     settings,
     limits,
     registry,
-    jadx,
     mcpBudgets,
     mcpInput,
     mcpResponse,
@@ -1241,7 +1228,6 @@ export const loadExportedNumericLimitBounds = async () => {
     source("../../src/domain/analysisSettingDefinitions.ts"),
     source("../../src/domain/analysisResourceLimits.ts"),
     source("../../src/domain/numericLimitRegistry.ts"),
-    source("../../src/android/JadxConfiguration.ts"),
     source("../../src/config/mcpStartupBudgets.ts"),
     source("../../src/config/mcpInputBudget.ts"),
     source("../../src/config/mcpResponseBudget.ts"),
@@ -1250,7 +1236,6 @@ export const loadExportedNumericLimitBounds = async () => {
   ]);
   const owners = {
     limits,
-    jadx,
     mcpBudgets,
     mcpInput,
     mcpResponse,

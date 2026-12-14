@@ -6,7 +6,6 @@ import { projectPlaywrightTraceView } from "./playwrightTraceView.js";
 import { projectWebPageView } from "./webPageView.js";
 import { projectWebExecutionView } from "./webExecutionView.js";
 import { projectApktoolResourcesView } from "./apktoolResourcesView.js";
-import { projectAndroidReferencesView } from "./androidReferencesView.js";
 import { projectArtifactExtractionView } from "./artifactExtractionView.js";
 import { projectApiContractView } from "./apiContractView.js";
 import {
@@ -116,10 +115,6 @@ import {
 } from "./environmentStateView.js";
 import { projectEnvironmentCoverageView } from "./environmentCoverageView.js";
 import { projectPcapCaptureView } from "./pcapCaptureView.js";
-import { projectAndroidPackageView } from "./androidPackageView.js";
-import { projectAndroidSymbolSummary } from "./androidSymbolView.js";
-import { projectAndroidClassView } from "./androidClassView.js";
-import { projectAndroidJniView } from "./androidJniView.js";
 import { projectDartAotView } from "./dartAotView.js";
 import { projectIl2cppMetadataView } from "./il2cppMetadataView.js";
 
@@ -257,10 +252,6 @@ const retainedViewProjectors: {
   inspect_evm_interface: projectEvmInterfaceView,
   inspect_managed_artifact: projectManagedArtifactView,
   inspect_managed_members: projectManagedMemberView,
-  inspect_android_package: projectAndroidPackageView,
-  inspect_android_class: projectAndroidClassView,
-  inspect_android_method: projectAndroidSymbolSummary,
-  inspect_android_jni_bindings: projectAndroidJniView,
   capture_browser_scenario: projectBrowserScenarioView,
   inspect_dart_aot: projectDartAotView,
   inspect_il2cpp_metadata: projectIl2cppMetadataView,
@@ -281,7 +272,6 @@ const retainedViewProjectors: {
   inspect_web_page: projectWebPageView,
   observe_web_execution: projectWebExecutionView,
   decode_android_resources: projectApktoolResourcesView,
-  trace_android_references: projectAndroidReferencesView,
   extract_artifact: projectArtifactExtractionView,
   trace_web_source_location: projectWebSourceLocationView,
 };

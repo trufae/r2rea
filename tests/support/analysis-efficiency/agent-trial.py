@@ -189,8 +189,6 @@ def main():
     # MCP read-only hints cover normal static tools. Explicitly authorize only
     # the session-opening primitive needed by the requested native tasks.
     approved_tools = ['open_binary', 'analyze_javascript_application', 'inspect_analysis_view',
-                 'inspect_android_package', 'search_android_classes',
-                 'inspect_android_class', 'inspect_android_method',
                  'inspect_with_radare2', 'inspect_managed_artifact',
                  'inspect_sqlite_database', 'inspect_pcap_capture',
                  'inspect_web_network_capture',

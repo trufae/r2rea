@@ -1,4 +1,4 @@
-# Aegis Android login-code evidence
+# Archived upstream REA evidence for Aegis
 
 Inspection on 9 October 2026, using the published REA 6.1.0 CLI with the
 caller-supplied `jadx-headless-mcp` 0.7.1 provider and OpenJDK 21.0.12.1 on

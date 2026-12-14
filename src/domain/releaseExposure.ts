@@ -208,8 +208,8 @@ const CHECK_TABLE = {
   "android.manifest": {
     severity: "info",
     remediation:
-      "This audit does not read Android manifests. Use inspect_android_package, which needs JADX.",
-    next_probe: "inspect_android_package",
+      "This audit does not read Android manifests. Use inspect_with_radare2 with operation apk_manifest on the APK.",
+    next_probe: "inspect_with_radare2",
   },
 } as const satisfies Record<
   ReleaseExposureCheckId,

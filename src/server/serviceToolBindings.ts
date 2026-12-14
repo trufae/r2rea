@@ -9,13 +9,6 @@ import type { AnalysisSettings } from "../application/AnalysisSettings.js";
 import type { ElectronFuseService } from "../application/electron/ElectronFuseService.js";
 import { analysisSettingsConstraints } from "./analysisSettingsConstraints.js";
 import type { ToolResultDelivery } from "./ToolResultDelivery.js";
-import type { AndroidAnalysisService } from "../application/android/AndroidAnalysisService.js";
-import {
-  androidJniInspectionInputSchema,
-  androidPackageInspectionInputSchema,
-  androidReferencesInspectionInputSchema,
-  androidSymbolInspectionInputSchemas,
-} from "../domain/android/androidAnalysis.js";
 import { dartAotInspectionInputSchema } from "../domain/flutter/flutterBuildAnalysis.js";
 import { decodeAndroidResourcesRequestSchema } from "../contracts/apktool/apktoolToolContracts.js";
 import {
@@ -273,69 +266,6 @@ const SERVICE_TOOL_BINDINGS = {
         ),
     },
   })) satisfies Bind<FlutterBuildAnalysisService>,
-  androidAnalysis: ((service, retention) => ({
-    ...contractServiceBindings(service, ["search_android_classes"]),
-    trace_android_references: {
-      admission: "sdk",
-      run: (input, options) =>
-        executeRetainedSummaryOperation(
-          service,
-          "trace_android_references",
-          androidReferencesInspectionInputSchema,
-          input,
-          retention,
-          options,
-        ),
-    },
-    inspect_android_package: {
-      admission: "sdk",
-      run: (input, options) =>
-        executeRetainedSummaryOperation(
-          service,
-          "inspect_android_package",
-          androidPackageInspectionInputSchema,
-          input,
-          retention,
-          options,
-        ),
-    },
-    inspect_android_jni_bindings: {
-      admission: "sdk",
-      run: (input, options) =>
-        executeRetainedSummaryOperation(
-          service,
-          "inspect_android_jni_bindings",
-          androidJniInspectionInputSchema,
-          input,
-          retention,
-          options,
-        ),
-    },
-    inspect_android_class: {
-      admission: "sdk",
-      run: (input, options) =>
-        executeRetainedSummaryOperation(
-          service,
-          "inspect_android_class",
-          androidSymbolInspectionInputSchemas.inspect_android_class,
-          input,
-          retention,
-          options,
-        ),
-    },
-    inspect_android_method: {
-      admission: "sdk",
-      run: (input, options) =>
-        executeRetainedSummaryOperation(
-          service,
-          "inspect_android_method",
-          androidSymbolInspectionInputSchemas.inspect_android_method,
-          input,
-          retention,
-          options,
-        ),
-    },
-  })) satisfies Bind<AndroidAnalysisService>,
   apktoolAnalysis: ((service, retention) => ({
     ...contractServiceBindings(service, ["inspect_apktool_client"]),
     decode_android_resources: {

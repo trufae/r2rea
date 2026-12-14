@@ -264,7 +264,7 @@ function registerPromptRenderingContracts(): void {
       "input_path=target_path directly; no open_binary call is needed",
     );
     for (const tool of [
-      "inspect_android_package",
+      "inspect_with_radare2",
       "inspect_managed_artifact",
       "open_bundle_resources",
       "inspect_plist",
@@ -274,7 +274,12 @@ function registerPromptRenderingContracts(): void {
       "inspect_artifact",
     ])
       expect(content.text).toContain(`\`${tool}\``);
-    for (const fact of ["path=target_path", "JADX", "JAR", "JDK"])
+    for (const fact of [
+      "path=target_path",
+      "apk_manifest",
+      "dex_classes",
+      "r2garlic",
+    ])
       expect(content.text).toContain(fact);
     expect((await client.listTools()).tools).toEqual(toolsBeforePrompts);
   });
@@ -627,7 +632,7 @@ describe("guided prompt completion registry", () => {
     expect(content.text.split("\n")[0]).toBe(`# ${contract.title} (updated)`);
     expect(content.text).toContain('{"feature":"offline search"}');
     expect(content.text).toContain("`trace_feature`");
-    expect(content.text).not.toContain("inspect_android_package");
+    expect(content.text).not.toContain("inspect_with_radare2");
     expect(await complete(client, "document", "fixture")).toEqual(["fixture"]);
   });
 });

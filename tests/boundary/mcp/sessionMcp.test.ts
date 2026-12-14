@@ -25,7 +25,6 @@ import { z } from "zod";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 
 import { createTestBinarySession } from "../../fixtures/binarySession.js";
-import type { AndroidAnalysisPort } from "../../../src/ports/android/AndroidAnalysisPort.js";
 import {
   noProviderEffects,
   createFixtureProviderIdentity,
@@ -407,11 +406,7 @@ describe("target-free MCP fixture host isolation", () => {
     const availability = toolAvailabilitySummaryInventory.parse(
       (status.result as { tool_availability: unknown }).tool_availability,
     );
-    for (const name of [
-      "inspect_android_package",
-      "inspect_adb_client",
-      "inspect_apktool_client",
-    ]) {
+    for (const name of ["inspect_adb_client", "inspect_apktool_client"]) {
       expect(
         availability.groups.find((group) => group.names.includes(name)),
       ).toMatchObject({ available: false, reason: "provider_missing" });
@@ -427,7 +422,7 @@ describe("target-free MCP lifecycle", () => {
     const readiness = phaseGate<void, ProviderAvailability>();
     const closed: string[] = [];
     const session = createTestBinarySession(provider(closed));
-    const androidAnalysis: AndroidAnalysisPort = {
+    const adbDeviceAnalysis = {
       inspectAvailability: () => {
         return readiness.hold();
       },
@@ -437,7 +432,7 @@ describe("target-free MCP lifecycle", () => {
     const server = createServer(
       { kind: "session", session },
       {
-        androidAnalysis,
+        adbDeviceAnalysis,
         logger: silentLogger,
       },
     );

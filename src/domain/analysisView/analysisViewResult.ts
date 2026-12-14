@@ -199,14 +199,6 @@ import {
 } from "./webNetworkCaptureView.js";
 
 import {
-  androidClassPageViewResultSchema,
-  androidComponentSummaryViewResultSchema,
-  androidComponentsViewResultSchema,
-  androidJniPageViewResultSchema,
-  androidManifestViewResultSchema,
-  androidReferencesPageViewResultSchema,
-} from "./summarySchemas/androidSummarySchemas.js";
-import {
   apiContractPageViewResultSchema,
   graphqlContractPageViewResultSchema,
 } from "./summarySchemas/apiContractSummarySchemas.js";
@@ -277,10 +269,6 @@ const viewResultBase = {
     "inspect_managed_artifact",
     "inspect_managed_members",
     "inspect_web_network_capture",
-    "inspect_android_package",
-    "inspect_android_class",
-    "inspect_android_method",
-    "inspect_android_jni_bindings",
     "inspect_pcap_capture",
     "inspect_dart_aot",
     "inspect_il2cpp_metadata",
@@ -377,12 +365,6 @@ const javascriptFactGroupsViewResultSchema = z.strictObject({
   rows: z.array(javascriptFactGroupRowSchema),
   source_coverage: javascriptApplicationSourceCoverageSchema,
 });
-
-const androidPackageViewResultSchema = z.discriminatedUnion("facet", [
-  androidManifestViewResultSchema,
-  androidComponentsViewResultSchema,
-  androidComponentSummaryViewResultSchema,
-]);
 
 const nativeFeatureTracePage = <
   Collection extends keyof typeof nativeFeatureTraceViewItems,
@@ -792,10 +774,6 @@ export const analysisViewResultSchema = z.discriminatedUnion("kind", [
     ...managedMembersViewContextSchema.shape,
     parent_operation: z.literal("inspect_managed_members"),
   }),
-  androidPackageViewResultSchema,
-  androidJniPageViewResultSchema,
-  androidReferencesPageViewResultSchema,
-  androidClassPageViewResultSchema,
   z.strictObject({
     kind: z.literal("dart-aot"),
     view: dartAotViewRequestSchema,

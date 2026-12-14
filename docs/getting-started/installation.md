@@ -525,7 +525,7 @@ selected engine. See [provider selection](cli.md#choose-a-provider).
 ### Linux owned-process prerequisite
 
 On Linux, REA's shared process supervisor requires a procps-compatible `ps`
-for ownership checks before launching a child. Ghidra, JADX, firmware tools
+for ownership checks before launching a child. Firmware tools
 and static JavaScript/Electron analysis use these checks. REA runs the first
 executable of `/bin/ps`, `/usr/bin/ps` and `/run/current-system/sw/bin/ps`
 (NixOS), and searches its own `PATH` only when none exists, so a wrapper or
@@ -540,12 +540,8 @@ The public error code varies by caller: `capability_unavailable`,
 only a generic startup error. Check this prerequisite before following
 provider-specific recovery advice.
 
-`binary_session` still returns status on such a host. Providers whose
-readiness check reaches the owned-child launch, such as Ghidra's Java probe,
-JADX and Apktool, report themselves unavailable with a reason naming the
-missing `ps`. A provider that fails an earlier configuration check, such as
-JADX without `REA_JADX_MCP_JAR`, keeps that reason. The other providers keep
-their own status. `open_binary` keeps the refusal described above.
+`binary_session` still returns status on such a host. Providers that need
+`ps` to launch a child process report why they are unavailable.
 
 ## Diagnose, update, and remove
 

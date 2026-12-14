@@ -320,7 +320,7 @@ type DecodeFacts = Pick<ApktoolDecodeResult, "client" | "target" | "locale"> &
  *
  * Decoding happens in a provider-owned temporary workspace that is removed
  * once the requested facts are projected; smali production is skipped
- * (`--no-src`) because Java-source recovery belongs to the JADX family.
+ * (`--no-src`) because this operation reads resources.
  */
 export class ApktoolProvider {
   private readonly platform: NodeJS.Platform;
@@ -609,7 +609,7 @@ export class ApktoolProvider {
     let stoppedAt = "metadata";
     const limitations: string[] = [
       ...clientLimitations,
-      "Decoding skips smali (--no-src); Java-source recovery belongs to the JADX family",
+      "Decoding skips smali (--no-src). Use dex_class or dex_method with r2garlic on an extracted DEX file for Java source.",
     ];
     try {
       const identity = await resources.snapshotInput(

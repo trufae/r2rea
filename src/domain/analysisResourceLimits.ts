@@ -208,7 +208,6 @@ export const CAPTURE_DECODER_SEMI_SPACE_MIB = 8;
  * decoder cannot ask for an unbounded old generation.
  */
 export const MAXIMUM_CAPTURE_DECODER_OLD_GENERATION_MIB = 16_384;
-export const DEFAULT_JADX_OPERATION_TIMEOUT_MS = 120_000;
 
 /**
  * Radare2 session command deadline used when the setting is unset.

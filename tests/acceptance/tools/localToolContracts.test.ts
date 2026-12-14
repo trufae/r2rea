@@ -146,27 +146,6 @@ const pathRequests: readonly [string, Record<string, unknown>][] = [
   ["export_evidence_bundle", { path: nul }],
   ["import_evidence_bundle", { path: nul }],
   ["inspect_managed_artifact", { path: nul }],
-  ["inspect_android_package", { path: nul }],
-  ["search_android_classes", { path: nul, query: "" }],
-  ["inspect_android_class", { path: nul, class_name: "probe.Class" }],
-  [
-    "inspect_android_method",
-    { path: nul, class_name: "probe.Class", method_name: "run" },
-  ],
-  [
-    "inspect_android_class",
-    { path: "/tmp/probe.apk", class_name: "probe.Class", mapping_path: nul },
-  ],
-  [
-    "inspect_android_method",
-    {
-      path: "/tmp/probe.apk",
-      class_name: "probe.Class",
-      method_name: "run",
-      mapping_path: nul,
-    },
-  ],
-  ["trace_android_references", { path: nul, class_name: "probe.Class" }],
   ["extract_firmware", { path: nul, output_directory: "/tmp/out" }],
   ["extract_firmware", { path: "/tmp/firmware.bin", output_directory: nul }],
   ["inspect_plist", { path: nul }],

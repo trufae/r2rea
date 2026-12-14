@@ -34,9 +34,6 @@ export interface CapabilityAvailabilityFacts {
 
 /** Provider-owned live probes used by session discovery. */
 export interface CapabilityAvailabilityProbes {
-  readonly androidAnalysisAvailability: (
-    signal: AbortSignal,
-  ) => Promise<ProviderAvailability>;
   readonly adbAnalysisAvailability?: (
     signal: AbortSignal,
   ) => Promise<ProviderAvailability>;

@@ -116,7 +116,7 @@ it("joins concurrent sibling probes before closing and prefers physical failure 
   const controller = new AbortController();
   const siblingInFlight = phaseGate();
   const refusedCleanup = controlledCleanup({ refused: true });
-  const physical = new ProviderAdapterError("jadx", "doctor", {
+  const physical = new ProviderAdapterError("adb", "doctor", {
     diagnostics: { reason: "concurrent provider fault" },
   });
   let closeStarted = false;
@@ -160,7 +160,7 @@ it("joins concurrent sibling probes before closing and prefers physical failure 
     expect(failure.diagnostics).toMatchObject({
       primary_error: {
         details: {
-          provider_id: "jadx",
+          provider_id: "adb",
           diagnostics: { reason: "concurrent provider fault" },
         },
       },

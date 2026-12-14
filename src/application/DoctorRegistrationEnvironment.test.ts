@@ -52,7 +52,6 @@ const selectedProviders = {
   providerInspections: () =>
     Promise.resolve([
       inspection("ghidra", { GHIDRA_INSTALL_DIR: "/opt/ghidra" }),
-      inspection("jadx", { REA_JADX_MCP_JAR: "/opt/jadx.jar" }),
       inspection("radare2", { REA_R2_COMMAND: "/opt/radare2" }, false),
     ]),
 };
@@ -64,7 +63,6 @@ it("compares only settings an available provider relied on", async () => {
   expect(requested).toEqual([
     {
       GHIDRA_INSTALL_DIR: "/opt/ghidra",
-      REA_JADX_MCP_JAR: "/opt/jadx.jar",
     },
   ]);
 });
@@ -73,7 +71,7 @@ it.each([
   [{ providers: ["ghidra"] }, true],
   [{ clients: ["cursor"] }, true],
   [{ clients: ["codex"] }, false],
-  [{ providers: ["jadx"] }, false],
+  [{ providers: ["radare2"] }, false],
   [{ skill: true }, false],
 ])("follows the selected scope %j", async (scope, selected) => {
   const report = await runDoctor(

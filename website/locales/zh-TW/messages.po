@@ -6049,16 +6049,6 @@ msgctxt "page:showcase/aegis/index.html"
 msgid "macOS / Linux"
 msgstr "macOS / Linux"
 
-# Reviewed for clear case-study reasoning and evidence.
-#. {ph0}: <code>REA_JADX_MCP_JAR</code>
-#: website/public/showcase/aegis/index.html:791
-#, python-brace-format
-msgctxt "page:showcase/aegis/index.html"
-msgid ""
-"Your agent can continue through REA's CLI using the prompt above. For MCP, "
-"add {ph0} to the REA server's environment and reconnect it."
-msgstr "助手可以透過 REA CLI，按上方的提示詞繼續分析。如果使用 MCP，請把 {ph0} 加入 REA 伺服器的環境變數，再重新連線。"
-
 #. {ph0}: <strong >
 #. {ph1}: </strong >
 #: website/public/showcase/aegis/index.html:796

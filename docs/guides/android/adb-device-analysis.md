@@ -65,7 +65,7 @@ rea resolve-adb-packages emulator-5554 whatsapp
 rea list-adb-packages emulator-5554 --scope third_party
 rea inspect-adb-package emulator-5554 com.whatsapp
 rea pull-adb-package emulator-5554 com.whatsapp --output-directory /tmp/acq
-rea inspect-android-package /tmp/acq/com.whatsapp/base.apk
+r2rea inspect-with-radare2 /tmp/acq/com.whatsapp/base.apk apk_manifest
 
 # Device state and files
 rea list-adb-processes emulator-5554
@@ -91,7 +91,7 @@ Equivalent MCP methods use the snake_case names (`list_adb_devices`,
 `pull_adb_package`, `resolve_adb_packages`, …). Device operations take
 `serial` exactly as `adb devices` reports it. The pulled APK set feeds the
 existing analysis families directly, for example
-`rea inspect-android-package /tmp/acq/<package>/base.apk`.
+`r2rea inspect-with-radare2 /tmp/acq/<package>/base.apk apk_manifest`.
 
 ## Operations
 

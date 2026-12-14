@@ -184,55 +184,6 @@ Node Inspector verification does not establish Electron GUI or other engine
 behavior. Browser and Inspector share CDP transport/value and file-location
 helpers; their producer workflows remain distinct.
 
-## Android APK analysis
-
-The real Android lane also runs on Windows x64 with its matching bundled native
-controls. It verifies bidirectional protocol input, CLI/MCP result parity,
-real MCP cancellation/disconnect and Java exit after abrupt CLI owner
-termination. The forced Windows exit does not exercise the POSIX SIGTERM
-handler and can leave temporary workspace files. `verify:windows-native`
-separately checks binary input, backpressure, EOF and pending-write job closure.
-
-`npm run verify:android` requires an existing Java 17+ and an explicit
-`REA_JADX_MCP_JAR` for jadx-headless-mcp 0.8.0. Set `REA_ANDROID_TEST_APK` to the
-fixed public ApiDemos v6.0.18 fixture. Obtain both with the explicit
-`npm run fixtures:android` command; files are SHA-256 verified and
-kept under ignored `_reference/`. No Gradle build, Android SDK, emulator or
-application execution is required. The lane compares real CLI/MCP package,
-class search, class inventory, method decompilation and incoming references.
-See [Android analysis](guides/android/android-analysis.md) for boundaries and resource budgets.
-
-The **Real Android metadata bridge** workflow compiles the Java bridge and runs
-its metadata regressions against the same checksum-pinned engine and public APK.
-It runs on branch pushes affecting its bridge, fixture or engine inputs, and can
-also be dispatched manually or called by another workflow. It uses the runner's
-JDK with two active processors and a 512 MiB heap; it needs no npm dependency
-installation. This lane checks exact raw/display class selectors, raw member names and field
-DEX types used by mapping lookups, and the existing cold-metadata regressions. It does not establish CLI/MCP parity or application
-execution behavior. The broader `verify:android` lane checks CLI/MCP parity;
-neither lane runs the APK.
-
-Authenticated IPA and macOS application inventory projection is documented in
-[Apple application analysis](guides/apple/apple-application-analysis.md).
-
-`npm run verify:harmony` requires no SDK or engine. It projects the pinned
-harmony-next-pipeline 1.0.1 release HAP from an MIT-licensed source repository,
-fetched by `npm run fixtures:harmony` into ignored
-`_reference/harmony-integration/`, set as `REA_HARMONY_TEST_HAP`.
-The lane exercises `inspect_artifact`, projection determinism, Stage-model
-path hints, exact component sets, signing-entry limitations, and CLI/MCP parity.
-The release artifact has no independently established compiler/SDK or
-reproducible source build; the default lane does not verify an installed package.
-See [HarmonyOS package inventory](guides/harmony/harmony-analysis.md) for those proof boundaries.
-HarmonyOS `.har` libraries are deliberately not suffix-classified because
-`.har` also names HTTP Archive JSON.
-
-Synthetic producer regressions run independently:
-
-```sh
-npm run test:focused -- tests/boundary/process/jadxIntegration.test.ts tests/boundary/process/androidAnalysisMcp.test.ts tests/boundary/process/androidMappingMcp.test.ts
-```
-
 ## Apktool resource decoding
 
 `npm run verify:apktool -- --apk PATH` exercises both Apktool operations

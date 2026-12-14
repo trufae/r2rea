@@ -104,7 +104,6 @@ jobs:
       agentenv: ${{ steps.plan.outputs.agentenv }}
       nativeaot: ${{ steps.plan.outputs.nativeaot }}
       go_binary: ${{ steps.plan.outputs.go_binary }}
-      android_metadata: ${{ steps.plan.outputs.android_metadata }}
       website: ${{ steps.plan.outputs.website }}
       matrix: ${{ steps.plan.outputs.matrix }}
       test_selection: ${{ steps.plan.outputs.test_selection }}
@@ -1205,7 +1204,6 @@ jobs:
           tests/boundary/filesystem/clientConfigurationEnvironment.test.ts
           tests/boundary/filesystem/clientConfigurationLayeredEnvironment.test.ts
           tests/acceptance/setup/registrationRuntimeEnvironmentCli.test.ts
-          tests/boundary/android/workspaceGuardianRetry.test.ts
           tests/acceptance/setup/homeDirectoryFallback.test.ts
           tests/boundary/filesystem/javascriptApplicationWorkflows.test.ts
           tests/boundary/filesystem/webScriptManifestPaths.test.ts
@@ -1485,11 +1483,6 @@ jobs:
     if: needs.changes.outputs.nativeaot == 'true'
     uses: ./.github/workflows/nativeaot-fixtures.yml
 
-  android_metadata:
-    needs: [changes, static]
-    if: needs.changes.outputs.android_metadata == 'true'
-    uses: ./.github/workflows/real-android-metadata.yml
-
   website:
     needs: [changes, static]
     if: needs.changes.outputs.website == 'true'
@@ -1531,7 +1524,6 @@ jobs:
         agentenv,
         go_binary,
         nativeaot,
-        android_metadata,
         website,
       ]
     runs-on: ubuntu-24.04

@@ -18,7 +18,6 @@ export const TOOL_KINDS = [
   "native-provider",
   "artifact-provider",
   "managed-provider",
-  "android-provider",
   "apktool-provider",
   "flutter-provider",
   "adb-provider",

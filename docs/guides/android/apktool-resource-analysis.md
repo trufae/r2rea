@@ -151,8 +151,7 @@ the CLI, `--detail summary` and `--view` require `--evidence_output`.
   `invalid_request` with the rejected `path` field.
 - **Metadata comes from apktool.yml as apktool printed it.** Version codes
   keep their own spelling (`'7'` versus `7`). The `package_name` field
-  follows the [decoded manifest rules](android-analysis.md#manifest-component-projection)
-  and preserves the decoded attribute value. If a complete decoded manifest has
+  preserves the decoded attribute value. If a complete decoded manifest has
   no package attribute, REA uses the name recorded in tagged Apktool 2 metadata
   (current name, then original name) or Apktool 3 resource metadata when present.
   An explicitly empty package attribute or a missing or truncated manifest
@@ -196,9 +195,8 @@ the CLI, `--detail summary` and `--view` require `--evidence_output`.
   is omitted, `string_tables_only` is not true and no string page or budget
   control is selected, legacy single-table payloads are preserved without adding
   `string_tables`.
-- **Smali is skipped by design** (`apktool d --no-src`): Java-source
-  recovery belongs to the JADX family. Resource smali edits and rebuild are
-  a follow-up lane with mutation authority.
+- **Smali is skipped** with `apktool d --no-src`. For Java code, use
+  [radare2 with r2garlic](android-analysis.md) on the extracted DEX file.
 - **Workspaces are owned and short-lived.** Decoding happens in a
   provider-owned temporary directory that is removed before the result is
   returned. The APK snapshot and framework cache both live inside this directory.

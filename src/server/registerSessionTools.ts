@@ -8,15 +8,11 @@ import { ProcessCaptureError } from "../process/capture/ProcessCaptureError.js";
 import { AnalysisError } from "../domain/analysisErrorBase.js";
 import { err, ok } from "../domain/result.js";
 import type { Logger } from "pino";
-import type { ProviderAvailability } from "../ports/AnalysisProvider.js";
 import { registerServiceTools } from "./serviceToolBindings.js";
 import type { SessionLifecycleOptions } from "./sessionLifecycle.js";
 import type { SessionStatusToolOptions } from "./sessionStatusTool.js";
 import { sessionAvailabilityPolicy } from "./sessionAvailabilityPolicy.js";
-import {
-  type AvailabilityPolicy,
-  UNCONFIGURED_JADX_REMEDIATION,
-} from "../application/CapabilityInventory.js";
+import { type AvailabilityPolicy } from "../application/CapabilityInventory.js";
 import { withAdmittedAnalysis } from "./analysisAdmission.js";
 import { errorMessage } from "../kernel/errorMessage.js";
 import type { ArtifactPathInspectionDependencies } from "../application/artifacts/ArtifactPathInspection.js";
@@ -67,8 +63,6 @@ export const registerSessionTools = (
       {},
       options.platform,
     ),
-    androidAnalysisAvailability:
-      options.androidAnalysisAvailability ?? missingAndroidAvailability,
     closeProcessResources: async () => {
       try {
         await processResources.retryCleanup();
@@ -152,11 +146,3 @@ export const registerSessionTools = (
     },
   );
 };
-
-const missingAndroidAvailability = async (): Promise<ProviderAvailability> => ({
-  status: "unavailable",
-  code: "not_configured",
-  reason: "No Android JADX analysis provider is configured.",
-  remediation: UNCONFIGURED_JADX_REMEDIATION,
-  diagnostics: { configured: false },
-});

@@ -28,7 +28,6 @@ const MIGRATED_PROVIDER_ROOTS = new Set([
   "rust",
   "captures",
   "signals",
-  "android",
   "firmware",
   "inspector",
   "javascript",

@@ -398,51 +398,6 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
       ),
     ),
   ),
-  jadx: {
-    ownership: "process",
-    stages: {
-      launch: covered(
-        test(
-          "tests/boundary/process/jadxStartup.test.ts",
-          "returns terminal startup diagnostics and partial identity through the MCP contract",
-        ),
-      ),
-      handshake: covered(
-        test(
-          "tests/boundary/process/jadxIntegration.test.ts",
-          "classifies a heap shortage that stops the bridge before the handshake",
-        ),
-      ),
-      operation: covered(
-        test(
-          "tests/boundary/process/jadxIntegration.test.ts",
-          "retires an idle engine and starts a fresh one for a later request",
-        ),
-      ),
-      cancel: covered(
-        test(
-          "tests/boundary/process/jadxIntegration.test.ts",
-          "cancels active and queued requests, cleans ownership and never launches a queued cancelled request",
-        ),
-      ),
-      cleanup: covered(
-        test(
-          "tests/boundary/process/jadxIntegration.test.ts",
-          "retains an uncertain workspace and blocks later launches after cleanup cannot be verified",
-        ),
-      ),
-      retry: covered(
-        test(
-          "tests/boundary/process/jadxStartup.test.ts",
-          "retains the startup primary across cleanup failure and retry",
-        ),
-        test(
-          "tests/boundary/android/jadxMcpTransport.test.ts",
-          "retries an incomplete owned stop while joining concurrent close callers",
-        ),
-      ),
-    },
-  },
   "mitmproxy-native-tnetstring": historicalCapture(
     covered(
       test(
@@ -638,20 +593,6 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
       test(
         "src/application/analysisView/AnalysisViewService.test.ts",
         "returns typed cancellation when a running file request is aborted",
-      ),
-    ),
-  ),
-  "rea-android-application": inProcess(
-    covered(
-      test(
-        "tests/boundary/mcp/androidPackageSummaryMcp.test.ts",
-        "retains complete APK Evidence and reads exact manifest without its source or another engine launch",
-      ),
-    ),
-    covered(
-      test(
-        "tests/boundary/mcp/androidPackageSummaryMcp.test.ts",
-        "rejects unavailable retention, invalid selectors and cancellation before provider execution",
       ),
     ),
   ),

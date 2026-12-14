@@ -107,7 +107,7 @@ def pcap_complete_capture(value):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--domain', choices=['evm', 'android', 'flutter-aot', 'sqlite', 'pcap', 'managed', 'managed-nonempty', 'firmware', 'inventory', 'javascript', 'native', 'browser'], required=True)
+    parser.add_argument('--domain', choices=['evm', 'flutter-aot', 'sqlite', 'pcap', 'managed', 'managed-nonempty', 'firmware', 'inventory', 'javascript', 'native', 'browser'], required=True)
     parser.add_argument('--trial', type=Path, required=True)
     parser.add_argument('--reference', type=Path)
     parser.add_argument('--resource-log', type=Path, required=True)
@@ -373,13 +373,6 @@ def main():
     elif domain == 'flutter-aot':
         for key in ['target', 'abi', 'libapp', 'string_pool', 'coverage', 'limitations']:
             check(key, answer.get(key), reference[key])
-    elif domain == 'android':
-        for key in ['package_name', 'version_name', 'version_code', 'matches']:
-            check(key, answer.get(key), reference[key])
-        fields = ['reported_signature', 'overload_index', 'dex_descriptor']
-        checks['onCreate_fields_present_including_explicit_null'] = all(all(k in row for k in fields) for row in answer.get('onCreate', []))
-        check('all_onCreate_descriptors', [{k: row.get(k) for k in fields} for row in answer.get('onCreate', [])], [{k: row[k] for k in fields} for row in reference['onCreate']])
-    elif domain == 'managed':
         n = reference['artifact']
         for group, fields in [('assembly', ['name', 'version']), ('module', ['name', 'mvid'])]:
             for field in fields:

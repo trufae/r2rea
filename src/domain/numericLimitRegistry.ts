@@ -29,22 +29,6 @@ export interface NumericLimitRegistryEntry {
 
 export const NUMERIC_LIMIT_REGISTRY = [
   {
-    name: "REA_JADX_ACTIVE_PROCESSOR_COUNT",
-    update_mode: "restart",
-    policy: "restart-only",
-    read: "startup",
-    reason:
-      "Passed to the JVM as -XX:ActiveProcessorCount when the JADX worker process starts. A running JVM does not adopt a new processor count.",
-  },
-  {
-    name: "REA_JADX_HEAP_MIB",
-    update_mode: "restart",
-    policy: "restart-only",
-    read: "startup",
-    reason:
-      "Passed to the JVM as -Xmx when the JADX worker process starts. A running JVM does not adopt a new heap size.",
-  },
-  {
     name: "REA_MCP_DOCTOR_DEADLINE_MS",
     update_mode: "restart",
     policy: "restart-only",

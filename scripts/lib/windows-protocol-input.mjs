@@ -22,17 +22,12 @@ export async function verifyWindowsProtocolInput(packageRoot, workspace) {
     workspace,
     quoteWindowsProcessArgument,
   );
-  const { JadxMcpTransport } = await import(
-    pathToFileURL(join(packageRoot, "dist/android/JadxMcpTransport.js"))
-  );
-  await verifyTransportPendingWrite(JadxMcpTransport, workspace);
   return {
     echo,
     cancellation,
     native_pending_write_closed: true,
     forged_input_handle_rejected: true,
     malformed_input_rejected: true,
-    provider_transport_pending_write_cancelled: true,
   };
 }
 
@@ -192,37 +187,6 @@ async function verifyNativePendingWrite(native, workspace, quote) {
   const failure = await deadline(rejected);
   assert.ok(failure instanceof Error);
   assert.match(failure.message, /Write owned process input failed/u);
-}
-
-async function verifyTransportPendingWrite(Transport, workspace) {
-  const transport = new Transport({
-    command: process.execPath,
-    arguments: ["-e", "setInterval(() => {}, 1000)"],
-    cwd: workspace,
-  });
-  transport.onerror = () => {};
-  try {
-    await transport.start();
-    const pending = transport
-      .send({
-        jsonrpc: "2.0",
-        id: "blocked",
-        method: "probe",
-        params: { payload: "x".repeat(2 * 1024 * 1024) },
-      })
-      .then(
-        () => false,
-        (cause) => cause,
-      );
-    await delay(100);
-    await transport.close();
-    assert.ok(
-      await deadline(pending),
-      "Transport cancellation accepted a blocked write",
-    );
-  } finally {
-    await transport.close();
-  }
 }
 
 async function deadline(promise) {

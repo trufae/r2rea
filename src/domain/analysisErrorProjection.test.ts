@@ -858,7 +858,6 @@ describe("analysis error projection: unclassified failures", () => {
   it.each([
     ["hopper", true],
     ["ghidra", false],
-    ["jadx", true],
     ["firmware", false],
     ["native-macos", false],
     ["radare2", true],

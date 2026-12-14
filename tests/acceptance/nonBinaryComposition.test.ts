@@ -9,7 +9,6 @@ import { createFirmwareAnalysisProvider } from "../../src/composition/firmware.j
 import { createJavaScriptRecoveryProvider } from "../../src/composition/javascriptRecovery.js";
 import { createServer } from "../../src/server/createServer.js";
 import { createTestBinarySession } from "../fixtures/binarySession.js";
-import { writeOrderedZip } from "../fixtures/artifactEntryOrder.js";
 import { createTestTempDirectory } from "../fixtures/temporaryDirectory.js";
 import { cliTest } from "../support/cli/cliFixture.js";
 import { createMcpSchemaValidation } from "../fixtures/mcpSchemaValidation.js";
@@ -46,97 +45,6 @@ const connect = async (environment: NodeJS.ProcessEnv) => {
   await client.connect(clientTransport);
   return client;
 };
-
-for (const { jarConfigured, setting } of [
-  { jarConfigured: false, setting: "REA_JADX_MCP_JAR" },
-  { jarConfigured: true, setting: "JAVA_HOME" },
-])
-  cliTest.skipIf(process.platform === "win32")(
-    `preserves the APK ${setting} failure through the compiled CLI and MCP factories`,
-    async ({ cli }) => {
-      const root = await createTestTempDirectory("rea-android-composition-");
-      const apk = join(root, "fixture.apk");
-      await writeOrderedZip(apk, ["AndroidManifest.xml", "classes.dex"]);
-      const jar = join(root, "jadx-headless-mcp.jar");
-      await writeFile(
-        jar,
-        "fixture jar; validation must fail before execution",
-      );
-      const environment = {
-        REA_LOG_LEVEL: "silent",
-        JAVA_HOME: "relative-fixture-jdk",
-        ...(jarConfigured ? { REA_JADX_MCP_JAR: jar } : {}),
-      };
-      const cliResult = await cli.run({
-        arguments: ["inspect-android-package", apk, "--json"],
-        environment,
-      });
-      expect(cliResult.exitCode).toBe(1);
-      expect(cliResult.json).toMatchObject({ code: "capability_unavailable" });
-      const client = await connect(environment);
-      const response = await client.callTool({
-        name: "inspect_android_package",
-        arguments: { path: apk },
-      });
-      expect(response.isError).toBe(true);
-      expect(parseMcpToolError(response)).toEqual({ error: cliResult.json });
-      expect(JSON.stringify(parseMcpToolError(response))).toContain(setting);
-    },
-  );
-
-cliTest.skipIf(process.platform === "win32")(
-  "distinguishes a rejected relative REA_JADX_MCP_JAR from an unset one through CLI and MCP",
-  async ({ cli }) => {
-    const root = await createTestTempDirectory("rea-android-relative-jar-");
-    const apk = join(root, "fixture.apk");
-    await writeOrderedZip(apk, ["AndroidManifest.xml"]);
-    const run = async (environment: Record<string, string>) => {
-      const cliResult = await cli.run({
-        arguments: ["inspect-android-package", apk, "--json"],
-        environment: { REA_LOG_LEVEL: "silent", ...environment },
-      });
-      expect(cliResult.exitCode).toBe(1);
-      const client = await connect({ REA_LOG_LEVEL: "silent", ...environment });
-      const response = await client.callTool({
-        name: "inspect_android_package",
-        arguments: { path: apk },
-      });
-      expect(response.isError).toBe(true);
-      expect(parseMcpToolError(response)).toEqual({ error: cliResult.json });
-      return cliResult.json as {
-        code: string;
-        message: string;
-        details: { diagnostics: Record<string, unknown> };
-      };
-    };
-
-    const relative = "./tools/jadx-headless-mcp.jar";
-    const rejected = await run({ REA_JADX_MCP_JAR: relative });
-    expect(rejected.code).toBe("capability_unavailable");
-    expect(rejected.details.diagnostics).toEqual({
-      jar_configured: true,
-      jar_path: relative,
-      path_requirement: "absolute",
-      failure_kind: "jar",
-      failure_code: "open_options_invalid",
-    });
-    expect(rejected.message).toContain(`received "${relative}"`);
-
-    const empty = await run({ REA_JADX_MCP_JAR: "" });
-    expect(empty.details.diagnostics).toMatchObject({
-      jar_configured: true,
-      jar_path: "",
-      failure_code: "open_options_invalid",
-    });
-
-    const unset = await run({});
-    expect(unset.details.diagnostics).toEqual({
-      jar_configured: false,
-      failure_kind: "jar",
-      failure_code: "not_configured",
-    });
-  },
-);
 
 cliTest(
   "preserves optional JavaScript recovery configuration through CLI and MCP",
@@ -231,74 +139,5 @@ cliTest(
         "REA_WAKARU_COMMAND",
       );
     }
-  },
-);
-
-cliTest.skipIf(process.platform === "win32")(
-  "shares runtime JADX settings with the default embedded MCP provider",
-  async () => {
-    const root = await createTestTempDirectory("rea-embedded-jadx-settings-");
-    const apk = join(root, "fixture.apk");
-    await writeOrderedZip(apk, ["AndroidManifest.xml", "classes.dex"]);
-    const client = await connect({
-      REA_LOG_LEVEL: "silent",
-      REA_JADX_OPERATION_TIMEOUT_MS: "0",
-    });
-    const request = {
-      name: "inspect_android_package",
-      arguments: { path: apk },
-    };
-    const inspect = async () =>
-      parseMcpToolError(await client.callTool(request)).error;
-    const invalid = {
-      code: "capability_unavailable",
-      details: {
-        diagnostics: {
-          failure_kind: "operation_timeout",
-          failure_code: "open_options_invalid",
-          setting: "REA_JADX_OPERATION_TIMEOUT_MS",
-          value: "0",
-        },
-      },
-    };
-    expect(await inspect()).toMatchObject(invalid);
-    const updated = await client.callTool({
-      name: "update_analysis_settings",
-      arguments: {
-        changes: [
-          { setting: "jadx.operation_timeout_ms", action: "set", value: 42000 },
-        ],
-      },
-    });
-    expect(updated.isError).not.toBe(true);
-    expect(updated.structuredContent).toMatchObject({
-      settings: [
-        {
-          setting: "jadx.operation_timeout_ms",
-          value: 42000,
-          source: "runtime",
-        },
-      ],
-    });
-    // The same provider/request now passes timeout validation and reaches the
-    // deliberately absent JAR prerequisite. No engine launch is simulated.
-    expect(await inspect()).toMatchObject({
-      code: "capability_unavailable",
-      details: {
-        diagnostics: {
-          failure_kind: "jar",
-          failure_code: "not_configured",
-          jar_configured: false,
-        },
-      },
-    });
-    const reset = await client.callTool({
-      name: "update_analysis_settings",
-      arguments: {
-        changes: [{ setting: "jadx.operation_timeout_ms", action: "reset" }],
-      },
-    });
-    expect(reset.isError).not.toBe(true);
-    expect(await inspect()).toMatchObject(invalid);
   },
 );

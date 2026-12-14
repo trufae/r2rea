@@ -1,4 +1,3 @@
-import { cliCommand } from "../../../src/cli/commandRegistry.js";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import type { AnySchema } from "ajv";
 import { z } from "zod";
@@ -22,10 +21,7 @@ const serve = async (cli: CliInstance, argv: readonly string[]) => {
     .parse(JSON.parse(stdout));
 };
 
-const absoluteMapping =
-  process.platform === "win32" ? "C:\\mapping.txt" : "/tmp/mapping.txt";
-
-it("advertises the domain constraints for android, adb settings, and browser selectors", async () => {
+it("advertises the domain constraints for ADB settings and browser selectors", async () => {
   const cli = createCli({});
   const ajv = new Ajv2020({ strict: false, validateFormats: false });
   const validate = async (
@@ -38,42 +34,6 @@ it("advertises the domain constraints for android, adb settings, and browser sel
     expect(schema, command).toBeDefined();
     return ajv.compile(schema as AnySchema)(value);
   };
-
-  expect(
-    await validate("inspect-android-class", "args", {
-      path: "",
-      className: "com.example.Main",
-    }),
-  ).toBe(false);
-  expect(
-    await validate("inspect-android-class", "args", {
-      path: "app.apk",
-      className: "",
-    }),
-  ).toBe(false);
-  expect(
-    await validate("inspect-android-class", "args", {
-      path: "app.apk",
-      className: "com.example.Main",
-    }),
-  ).toBe(true);
-  expect(
-    await validate("inspect-android-class", "options", {
-      mappingPath: "mapping.txt",
-    }),
-  ).toBe(false);
-  expect(
-    await validate("inspect-android-class", "options", {
-      mappingPath: absoluteMapping,
-    }),
-  ).toBe(true);
-  expect(
-    await validate("inspect-android-method", "args", {
-      path: "app.apk",
-      className: "com.example.Main",
-      methodName: "",
-    }),
-  ).toBe(false);
 
   const setting = {
     serial: "emulator-5554",
@@ -140,15 +100,6 @@ it("advertises the domain constraints for android, adb settings, and browser sel
       targetId: "page",
     }),
   ).toBe(true);
-
-  const parser = cliCommand(cli, "inspect-android-class")?.definition;
-  expect(parser && "args" in parser && parser.args instanceof z.ZodObject).toBe(
-    true,
-  );
-  if (parser && "args" in parser && parser.args instanceof z.ZodObject)
-    expect(
-      parser.args.safeParse({ path: "app.apk", className: "" }).success,
-    ).toBe(false);
 });
 
 it("advertises selection dependencies after omittable-default projection", async () => {

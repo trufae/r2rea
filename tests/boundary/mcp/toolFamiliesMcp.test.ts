@@ -108,7 +108,7 @@ const sessionWithDirectOperations = () => {
 
 it.each([
   { scope: ["session"], probed: [] },
-  { scope: ["session", "android", "adb"], probed: ["android", "adb"] },
+  { scope: ["session", "adb"], probed: ["adb"] },
   { scope: ["session", "artifact"], probed: ["evm"] },
 ])(
   "probes only advertised families for binary_session status ($scope)",
@@ -130,7 +130,6 @@ it.each([
       session: sessionWithDirectOperations(),
       startedAt: new Date().toISOString(),
       availabilityPolicy: () => ({ processCaptureEnabled: false }),
-      androidAnalysisAvailability: probe("android"),
       adbAnalysisAvailability: probe("adb"),
       apktoolAnalysisAvailability: probe("apktool"),
       evmLimiterAvailability: probe("evm"),
@@ -154,9 +153,7 @@ it.each([
 ])(
   "joins sibling availability probes before returning a probe failure ($cleanup, $unknown, $sync)",
   async ({ cleanup, unknown, sync }) => {
-    const server = scopedServer(
-      new Set(["session", "android", "adb", "apktool"]),
-    );
+    const server = scopedServer(new Set(["session", "adb", "apktool"]));
     let started!: () => void;
     let release!: () => void;
     const adbStarted = new Promise<void>((resolve) => {
@@ -170,18 +167,11 @@ it.each([
       session: sessionWithDirectOperations(),
       startedAt: new Date().toISOString(),
       availabilityPolicy: () => ({ processCaptureEnabled: false }),
-      androidAnalysisAvailability: async () => {
-        if (sync)
-          return {
-            status: "available",
-            code: null,
-            reason: null,
-            diagnostics: {},
-          };
+      apktoolAnalysisAvailability: async () => {
         await adbStarted;
         throw unknown
-          ? new Error("controlled Android probe failure")
-          : new AnalysisProtocolError("controlled Android probe failure");
+          ? new Error("controlled Apktool probe failure")
+          : new AnalysisProtocolError("controlled Apktool probe failure");
       },
       ...(sync
         ? {
@@ -254,8 +244,8 @@ it("reports only advertised operations without erasing composed availability", a
     session: sessionWithDirectOperations(),
     startedAt: new Date().toISOString(),
     availabilityPolicy: () => ({ processCaptureEnabled: false }),
-    androidAnalysisAvailability: async () => {
-      throw new Error("Session-only status must not probe Android");
+    apktoolAnalysisAvailability: async () => {
+      throw new Error("Session-only status must not probe Apktool");
     },
   });
   await withClient(server, async (client) => {

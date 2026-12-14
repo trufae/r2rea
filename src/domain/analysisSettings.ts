@@ -3,7 +3,6 @@ export interface AnalysisSettingValues {
   readonly "asar.max_header_bytes": number;
   readonly "asar.max_listing_bytes": number;
   readonly "artifact.member_count": number;
-  readonly "jadx.operation_timeout_ms": number;
   readonly "regex.matching_deadline_ms": number;
   readonly "regex.worker_heap_request_mib": number;
   readonly "capture.decoder_old_generation_mib": number;

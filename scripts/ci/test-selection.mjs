@@ -50,15 +50,6 @@ const PACKAGED_BRIDGE_TESTS = [
 // unmatched bridge paths remain untraced and fall back to the complete suite.
 const BRIDGE_OWNERS = [
   {
-    patterns: ["bridge/android/*.java"],
-    explicitTests: PACKAGED_BRIDGE_TESTS,
-    ownerGlobs: [
-      "src/android/**/*.test.ts",
-      "tests/**/android/**/*.test.ts",
-      "tests/**/jadx*.test.ts",
-    ],
-  },
-  {
     patterns: ["bridge/agentenv/*.py"],
     explicitTests: [
       ...PACKAGED_BRIDGE_TESTS,

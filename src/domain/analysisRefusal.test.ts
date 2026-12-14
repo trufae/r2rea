@@ -185,7 +185,7 @@ describe("typed selector refusals", () => {
     ];
     const projected = projectAnalysisError(
       new AnalysisInputError(
-        "inspect_android_method",
+        "fixture_method",
         { ambiguousSelector: { field: ["overload_index"], candidates } },
         [
           {
@@ -201,10 +201,10 @@ describe("typed selector refusals", () => {
     expect(projected).toMatchObject({
       code: "invalid_request",
       message:
-        "overload_index matches 2 candidates; inspect_android_method needs exactly one.",
+        "overload_index matches 2 candidates; fixture_method needs exactly one.",
       remediation: {
         action:
-          "Set overload_index to exactly one of the 2 candidates in details.refusal.candidates, then retry inspect_android_method. Repeating the unchanged request is not expected to succeed.",
+          "Set overload_index to exactly one of the 2 candidates in details.refusal.candidates, then retry fixture_method. Repeating the unchanged request is not expected to succeed.",
       },
       details: {
         issues: [
@@ -212,7 +212,7 @@ describe("typed selector refusals", () => {
         ],
         refusal: {
           kind: "ambiguous_selector",
-          operation: "inspect_android_method",
+          operation: "fixture_method",
           field: ["overload_index"],
           candidates,
         },

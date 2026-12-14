@@ -863,7 +863,7 @@ describe("unknown MCP tool remediation", () => {
 
       const decompileMessage = await callUnknownMessage(client, "decompile");
       expect(decompileMessage).toContain(
-        "Closest advertised tools: batch_decompile, decompile_all, inspect_android_method, procedure_pseudo_code.",
+        "Closest advertised tools: batch_decompile, decompile_all, procedure_pseudo_code.",
       );
       expect(decompileMessage).not.toContain("discover_tools");
 

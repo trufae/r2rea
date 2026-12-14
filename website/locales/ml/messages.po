@@ -10531,17 +10531,6 @@ msgctxt "page:showcase/aegis/index.html"
 msgid "macOS / Linux"
 msgstr "macOS / Linux"
 
-#. {ph0}: <code>REA_JADX_MCP_JAR</code>
-#: website/public/showcase/aegis/index.html:791
-#, python-brace-format
-msgctxt "page:showcase/aegis/index.html"
-msgid ""
-"Your agent can continue through REA's CLI using the prompt above. For MCP, "
-"add {ph0} to the REA server's environment and reconnect it."
-msgstr ""
-"മുകളിലെ പ്രോംപ്റ്റ് ഉപയോഗിച്ച് REA-യുടെ CLI വഴി നിങ്ങളുടെ ഏജന്റിന് തുടരാം. "
-"MCP-ക്ക്, REA സെർവറിന്റെ എൻവയോൺമെന്റിൽ {ph0} ചേർത്ത് വീണ്ടും ബന്ധിപ്പിക്കുക."
-
 #. {ph0}: <strong >
 #. {ph1}: </strong >
 #: website/public/showcase/aegis/index.html:796

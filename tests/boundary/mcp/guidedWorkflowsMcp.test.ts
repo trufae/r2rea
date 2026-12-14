@@ -22,7 +22,7 @@ const artifactRoutes = [
 ];
 const optionalRoutes = [
   "inspect_plist",
-  "inspect_android_package",
+  "inspect_with_radare2",
   "inspect_managed_artifact",
   "open_bundle_resources",
   ...artifactRoutes,
@@ -40,12 +40,11 @@ const renderRequest = (
 it.each([
   { scope: "", routes: [] },
   {
-    scope: ",native,artifact,android,managed",
+    scope: ",native,artifact,managed",
     routes: optionalRoutes,
   },
-  { scope: ",native", routes: ["open_bundle_resources", "inspect_plist"] },
+  { scope: ",native", routes: ["open_bundle_resources", "inspect_plist", "inspect_with_radare2"] },
   { scope: ",artifact", routes: ["open_bundle_resources", ...artifactRoutes] },
-  { scope: ",android", routes: ["inspect_android_package"] },
 ])(
   "preserves guided workflow scope with extra families '$scope'",
   async ({ scope, routes }) => {
@@ -55,7 +54,7 @@ it.each([
           ...compactProfiles,
           REA_MCP_TOOL_FAMILIES: coreFamilies + scope,
         }));
-    if (scope !== ",native" && scope !== ",android") {
+    if (scope !== ",native") {
       const { prompts } = await client.listPrompts();
       const listed = await call("guided_workflows", { action: "list" });
       expect(listed.structuredContent).toEqual({

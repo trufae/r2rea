@@ -15,7 +15,7 @@ export async function createOwnedMcpStdioTransport(options) {
     label: "Artifact verifier",
     // Match the SDK's default maximum buffered stdio message size.
     maxFrameBytes: 10 * 1024 * 1024,
-    // Unlike the JADX adapter, artifact verifiers do not impose a cumulative
+    // Artifact verifiers do not impose a cumulative
     // per-connection output limit, so maxOperationBytes is omitted; the SDK
     // bounds each buffered message.
     gracefulInputCloseMs: 2000,

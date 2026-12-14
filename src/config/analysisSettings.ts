@@ -9,7 +9,6 @@ import {
 import { ConfigurationError } from "../domain/configurationErrors.js";
 import { asarMaxHeaderBytesSchema } from "./asarHeaderAdmission.js";
 import { asarMaxListingBytesSchema } from "./asarListingAdmission.js";
-import { providerStartupTimeoutSchema } from "./providerStartupTimeout.js";
 import { regexMatchingDeadlineMsSchema } from "./regexMatchingDeadline.js";
 import { regexWorkerHeapRequestMiBSchema } from "./regexWorkerHeapRequest.js";
 import { captureDecoderOldGenerationMiBSchema } from "./captureDecoderHeap.js";
@@ -33,7 +32,6 @@ const environmentSchemas: Readonly<Record<string, z.ZodType<number, string>>> =
     REA_ARTIFACT_MEMBER_COUNT: artifactMemberCountSchema,
     REA_ASAR_MAX_HEADER_BYTES: asarMaxHeaderBytesSchema,
     REA_ASAR_MAX_LISTING_BYTES: asarMaxListingBytesSchema,
-    REA_JADX_OPERATION_TIMEOUT_MS: providerStartupTimeoutSchema,
     REA_REGEX_MATCHING_DEADLINE_MS: regexMatchingDeadlineMsSchema,
     REA_REGEX_WORKER_HEAP_REQUEST_MIB: regexWorkerHeapRequestMiBSchema,
     REA_CAPTURE_DECODER_OLD_GENERATION_MIB:

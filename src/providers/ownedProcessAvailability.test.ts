@@ -200,8 +200,8 @@ describe("Linux ownership prerequisite discovery", () => {
       Object.assign(new Error("spawn ps ENOENT"), { code: "ENOENT" }),
     );
     const wrappedMissing = new AnalysisCapabilityUnavailableError(
-      "jadx",
-      "inspect_jadx_client",
+      "adb",
+      "inspect_adb_client",
       "prerequisite failed",
       {
         cause: psMissing,
@@ -223,8 +223,8 @@ describe("Linux ownership prerequisite discovery", () => {
       "EIO",
     );
     const wrappedEio = new AnalysisCapabilityUnavailableError(
-      "jadx",
-      "inspect_jadx_client",
+      "adb",
+      "inspect_adb_client",
       "prerequisite failed",
       {
         cause: eioError,

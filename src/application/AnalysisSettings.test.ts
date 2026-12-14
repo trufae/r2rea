@@ -154,7 +154,6 @@ it("lists artifact.member_count for the ZIP consumers outside artifact inventory
       provider: "web-network-capture",
       operation: "inspect_web_network_capture",
     },
-    { provider: "jadx", operation: "inspect_android_jni_bindings" },
   ] as const)
     expect(
       inspected(store, scope).settings.map(({ setting }) => setting),
@@ -179,7 +178,6 @@ it("lists zstd.max_frames for every operation that enforces the cap", () => {
     "inspect_go_binary",
     "inspect_rust_binary",
     "inspect_il2cpp_metadata",
-    "inspect_android_jni_bindings",
   ])
     expect(
       inspected(store, { operation }).settings.map(({ setting }) => setting),
@@ -198,7 +196,6 @@ it("lists zstd.max_frames for every operation that enforces the cap", () => {
     "go-build-info",
     "rust-auditable",
     "il2cpp-metadata",
-    "jadx",
   ])
     expect(
       inspected(store, { provider }).settings.map(({ setting }) => setting),
@@ -234,7 +231,6 @@ it("exposes provider controls and rejects invalid settings", () => {
     "open_binary",
     "export_web_scripts",
     "inspect_analysis_view",
-    "inspect_android_package",
     "capture_process_scenario",
   ]) {
     expect(
@@ -247,18 +243,6 @@ it("exposes provider controls and rejects invalid settings", () => {
       ]),
     );
   }
-  expect(
-    inspected(store, {
-      provider: "jadx",
-      operation: "inspect_android_package",
-    }).settings.map(({ setting }) => setting),
-  ).toEqual(
-    expect.arrayContaining([
-      "windows.change_time_drift_ms",
-      "windows.change_time_settle_poll_ms",
-      "windows.change_time_settle_max_polls",
-    ]),
-  );
   for (const [setting, value] of [
     ["asar.max_header_bytes", null],
     ["asar.max_listing_bytes", 0],

@@ -300,14 +300,8 @@ check(
   /\b2_?147_?483_?647\b/u,
   [
     "src/domain/analysisResourceLimits.ts",
-    // JADX MCP `limit` argument: a Java int, not a duration.
-    "src/android/JadxAnalysis.ts",
-    // JVM `-XX:ActiveProcessorCount`: a Java int processor count.
-    "src/android/JadxConfiguration.ts",
     // TShark `-c` packet count: a C int, not a duration.
     "src/domain/captures/packetCapture.ts",
-    // DEX static `int` value range.
-    "src/domain/android/androidAnalysis.ts",
     // Signed 32-bit bitmask operand range.
     "src/domain/javascript/javascriptSemanticResources.ts",
     // Java int parsing for Ghidra launch properties.
@@ -729,7 +723,6 @@ checkCounted(
 // kind belong to BinaryReader (src/domain/binaryContainer.ts) and
 // the ParseFailure algebra (src/domain/parseFailure.ts), not to each parser.
 const PARSER_FOLDERS = [
-  "src/android/",
   "src/apkSignature/",
   "src/artifacts/",
   "src/dotnet/",
@@ -749,7 +742,6 @@ const PARSER_FOLDERS = [
   "src/rust/",
   "src/v8/",
   ...[
-    "android",
     "apkSignature",
     "apple",
     "electron",
@@ -788,28 +780,14 @@ checkCounted(
 // An input fault is a ParseFailureError; a broken internal assumption is a
 // defect, not an input fault, and throws invariantViolation from
 // src/domain/internalInvariant so callers never read it as bad bytes.
-// Process-lifecycle owners in parser folders read their private helper's
-// replies through schemas; their plain throws report the helper's startup,
-// handshake and cleanup outcomes, which are process failures, not parse faults.
-const PROCESS_LIFECYCLE_OWNERS = ["src/android/JadxWorkspaceRoot.ts"];
 const PLAIN_THROW = /throw new (?:Error|TypeError|RangeError)\(/gu;
 checkCounted(
   "plain Error, TypeError or RangeError thrown by a parser (throw a ParseFailureError from src/domain/parseFailure for an input fault, or invariantViolation from src/domain/internalInvariant for a broken internal assumption)",
   "parser-plain-throw",
-  parserFiles.filter((file) => !PROCESS_LIFECYCLE_OWNERS.includes(file.path)),
+  parserFiles,
   PLAIN_THROW,
   [],
 );
-// The lifecycle owners' existing process-failure throws are counted, so a
-// parse fault or defect added there later cannot hide behind the exemption.
-checkCounted(
-  "plain Error, TypeError or RangeError thrown by a parser-folder process-lifecycle owner (keep its existing process-failure throws; throw a ParseFailureError for an input fault or invariantViolation for a broken internal assumption)",
-  "lifecycle-plain-throw",
-  parserFiles.filter((file) => PROCESS_LIFECYCLE_OWNERS.includes(file.path)),
-  PLAIN_THROW,
-  [],
-);
-
 // A per-format failure class restates the ParseFailure algebra under its own
 // spelling and needs its own catch-site translation; parsers throw a
 // ParseFailureError instead. A subclass of ParseFailureError (such as

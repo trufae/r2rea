@@ -31,7 +31,6 @@ import { ARTIFACT_TOOL_CONTRACTS } from "./artifactToolContracts.js";
 import { RELEASE_EXPOSURE_TOOL_CONTRACTS } from "./releaseExposureToolContracts.js";
 import { MANAGED_TOOL_CONTRACTS } from "./managed/managedToolContracts.js";
 import { FIRMWARE_TOOL_CONTRACTS } from "./firmware/firmwareToolContracts.js";
-import { ANDROID_TOOL_CONTRACTS } from "./android/androidToolContracts.js";
 import { APKTOOL_TOOL_CONTRACTS } from "./apktool/apktoolToolContracts.js";
 import { PCAP_TOOL_CONTRACTS } from "./pcap/pcapToolContracts.js";
 import { FLUTTER_TOOL_CONTRACTS } from "./flutter/flutterToolContracts.js";
@@ -92,7 +91,6 @@ const CATALOG_CONTRACT_GROUPS = {
   MANAGED_TOOL_CONTRACTS,
   PROTOBUF_DESCRIPTOR_TOOL_CONTRACTS,
   MANAGED_FEATURE_INVENTORY_TOOL_CONTRACTS,
-  ANDROID_TOOL_CONTRACTS,
   APKTOOL_TOOL_CONTRACTS,
   PCAP_TOOL_CONTRACTS,
   FLUTTER_TOOL_CONTRACTS,

@@ -91,7 +91,6 @@ export type AvailabilityPolicy = {
   readonly optionalProviderLoadFailures?: OptionalProviderLoadFailures;
   readonly commandProviderFailures?: CommandProviderLaunchFailures;
   readonly firmwareExtractionEnabled?: boolean;
-  readonly androidAnalysisAvailability?: ProviderAvailability;
   readonly adbAnalysisAvailability?: ProviderAvailability;
   readonly apktoolAnalysisAvailability?: ProviderAvailability;
   readonly javascriptRecoveryEnabled?: boolean;
@@ -583,21 +582,6 @@ const workflowAvailabilityFor = (
   }
   if (name === "trace_web_module_imports")
     return webModuleImportAvailability(policy);
-  if (kind === "android-provider")
-    return policy.androidAnalysisAvailability?.status === "available"
-      ? { reason: "available", remediation: null }
-      : {
-          reason:
-            policy.androidAnalysisAvailability?.code === "unsupported_host"
-              ? "unsupported_host"
-              : policy.androidAnalysisAvailability?.code ===
-                  "runtime_unavailable"
-                ? "provider_unavailable"
-                : "provider_missing",
-          remediation:
-            policy.androidAnalysisAvailability?.remediation ??
-            UNCONFIGURED_JADX_REMEDIATION,
-        };
   if (kind === "adb-provider")
     return ownerProbeAvailability(
       policy.adbAnalysisAvailability,
@@ -637,15 +621,6 @@ const workflowAvailabilityFor = (
     );
   return null;
 };
-
-/**
- * Repair when no Android JADX provider is configured. It names no release so
- * it cannot drift from the pinned engine the Android boundary reports.
- */
-export const UNCONFIGURED_JADX_REMEDIATION = toolSetupRemediation(
-  "jadx",
-  "Set REA_JADX_MCP_JAR to a caller-supplied jadx-headless-mcp JAR (r2rea doctor --provider jadx names its download URL and SHA-256) and provide a full JDK on Linux, macOS, or Windows x64 with its matching bundled native controls.",
-);
 
 const firmwareRemediation = (operation: "extract_firmware"): string => {
   const requirement =

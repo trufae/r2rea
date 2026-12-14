@@ -7,13 +7,6 @@ import {
   eachOf,
   type RetainedViewOperationName,
 } from "./retainedViewOperations.js";
-import {
-  androidClassSummaryViewResultSchema,
-  androidJniSummaryViewResultSchema,
-  androidMethodSummaryViewResultSchema,
-  androidPackageSummaryViewResultSchema,
-  androidReferencesSummaryViewResultSchema,
-} from "./summarySchemas/androidSummarySchemas.js";
 import { apiContractSummaryViewResultSchema } from "./summarySchemas/apiContractSummarySchemas.js";
 import { apkSignatureSummaryViewResultSchema } from "./summarySchemas/apkSignatureSummarySchema.js";
 import { apktoolResourcesSummaryViewResultSchema } from "./summarySchemas/apktoolResourcesSummarySchemas.js";
@@ -142,10 +135,6 @@ const retainedSummaryViewResultSchemas = {
   inspect_managed_members: managedMemberSummaryViewResultSchema,
   inspect_web_network_capture: webNetworkCaptureSummaryViewResultSchema,
   capture_browser_scenario: browserScenarioSummaryViewResultSchema,
-  inspect_android_package: androidPackageSummaryViewResultSchema,
-  inspect_android_jni_bindings: androidJniSummaryViewResultSchema,
-  inspect_android_class: androidClassSummaryViewResultSchema,
-  inspect_android_method: androidMethodSummaryViewResultSchema,
   inspect_pcap_capture: pcapCaptureSummaryViewResultSchema,
   inspect_dart_aot: dartAotSummaryViewResultSchema,
   inspect_il2cpp_metadata: il2cppMetadataSummaryViewResultSchema,
@@ -173,7 +162,6 @@ const retainedSummaryViewResultSchemas = {
   inspect_web_page: webPageSummaryViewResultSchema,
   observe_web_execution: webExecutionSummaryViewResultSchema,
   decode_android_resources: apktoolResourcesSummaryViewResultSchema,
-  trace_android_references: androidReferencesSummaryViewResultSchema,
   extract_artifact: artifactExtractionSummaryViewResultSchema,
   inspect_nuget_nupkg: nugetNupkgSummaryViewResultSchema,
   inspect_vsix_package: vsixPackageSummaryViewResultSchema,

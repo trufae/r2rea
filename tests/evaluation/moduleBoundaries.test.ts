@@ -195,7 +195,7 @@ describe("incremental module import boundaries", () => {
   it.each([
     ["src/domain/probe.ts", "../application/Workflow.js", false],
     ["src/domain/probe.ts", "../browser/Provider.js", false],
-    ["src/contracts/probe.ts", "../android/Provider.js", false],
+    ["src/contracts/probe.ts", "../apktool/Provider.js", false],
     ["src/contracts/probe.ts", "../cli.js", false],
     ["src/contracts/probe.ts", "../composition/android.js", false],
     [
@@ -237,7 +237,7 @@ describe("incremental module import boundaries", () => {
     ],
     ["src/artifacts/inventory/probe.ts", "../AsarArtifactReader.js", true],
     ["src/domain/probe.test.ts", "../composition/firmware.js", false],
-    ["src/application/probe.ts", "../android/JadxProvider.js", false],
+    ["src/application/probe.ts", "../apktool/ApktoolProvider.js", false],
     ["src/application/probe.ts", "../composition/android.js", false],
     ["src/server/probe.ts", "../firmware/FirmwareProvider.js", false],
     ["src/server/probe.ts", "../browser/CdpBrowserProvider.js", false],
@@ -256,23 +256,23 @@ describe("incremental module import boundaries", () => {
     ["src/contracts/probe.ts", "../domain/result.js", true],
     ["src/application/probe.ts", "../domain/result.js", true],
     ["src/composition/probe.ts", "../ghidra/Provider.js", true],
-    ["src/composition/probe.ts", "../android/JadxProvider.js", true],
+    ["src/composition/probe.ts", "../apktool/ApktoolProvider.js", true],
     ["src/composition/probe.ts", "../firmware/FirmwareProvider.js", true],
     ["src/domain/android/probe.ts", "./types.js", true],
     ["src/domain/javascript/probe.ts", "./types.js", true],
     ["src/domain/inspector/probe.ts", "./types.js", true],
     ["src/domain/firmware/probe.ts", "../android/types.js", true],
-    ["src/domain/android/probe.ts", "../../android/JadxProvider.js", false],
-    ["src/application/android/probe.ts", "../../domain/android/types.js", true],
+    ["src/domain/android/probe.ts", "../../apktool/ApktoolProvider.js", false],
+    ["src/application/apktool/probe.ts", "../../domain/android/types.js", true],
     [
-      "src/application/android/probe.ts",
-      "../../android/JadxProvider.js",
+      "src/application/apktool/probe.ts",
+      "../../apktool/ApktoolProvider.js",
       false,
     ],
-    ["src/application/runtime.ts", "../android/JadxProvider.js", false],
+    ["src/application/runtime.ts", "../apktool/ApktoolProvider.js", false],
     [
-      "src/application/android/runtime.ts",
-      "../../android/JadxProvider.js",
+      "src/application/apktool/runtime.ts",
+      "../../apktool/ApktoolProvider.js",
       false,
     ],
     [
@@ -367,15 +367,15 @@ describe("package-map module ownership", () => {
 
 describe("module import syntax and source discovery", () => {
   it.each([
-    'import { value } from "../android/Provider.js";',
-    'import type { Value } from "../android/Provider.js";',
-    'export { value } from "../android/Provider.js";',
-    'export * from "../android/Provider.js";',
-    'type Value = import("../android/Provider.js").Value;',
-    'const loaded = import("../android/Provider.js");',
-    "const loaded = import(`../android/Provider.js`);",
-    'import provider = require("../android/Provider.js");',
-    'import { value } from "../domain/../android/Provider.js";',
+    'import { value } from "../apktool/Provider.js";',
+    'import type { Value } from "../apktool/Provider.js";',
+    'export { value } from "../apktool/Provider.js";',
+    'export * from "../apktool/Provider.js";',
+    'type Value = import("../apktool/Provider.js").Value;',
+    'const loaded = import("../apktool/Provider.js");',
+    "const loaded = import(`../apktool/Provider.js`);",
+    'import provider = require("../apktool/Provider.js");',
+    'import { value } from "../domain/../apktool/Provider.js";',
     'const loaded = import("../%61ndroid/Provider.js?view=one#fragment");',
   ])("checks the resolved owner in %s", (source) => {
     // Host path admission uses node:path without a domain-to-platform exception.
@@ -407,7 +407,7 @@ describe("module import syntax and source discovery", () => {
     expect(
       inspectModuleBoundaries(
         "src/domain/probe.ts",
-        '// import("../android/Provider.js");\nconst text = \'import("../android/Provider.js")\';',
+        '// import("../apktool/Provider.js");\nconst text = \'import("../apktool/Provider.js")\';',
         process.cwd(),
       ),
     ).toEqual([]);
@@ -469,7 +469,7 @@ describe("module import syntax and source discovery", () => {
     );
     await writeFile(
       join(temporary, "src/domain/probe.ts"),
-      'export * from "../android/Provider.js";',
+      'export * from "../apktool/Provider.js";',
     );
     const result = spawnSync(process.execPath, [verifier], {
       cwd: temporary,

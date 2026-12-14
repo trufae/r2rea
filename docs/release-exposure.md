@@ -54,7 +54,7 @@ padding does not supply an RVA mapping.
 
 `text.credential_markers` matches provider-prefixed forms such as a PEM private-key header and documented vendor token prefixes. The report contains the rule id and location only. Matched bytes, previews, lengths, and hashes of matched bytes are omitted.
 
-`native.hardening`, `macho.hardened_runtime`, and `android.manifest` are `not_assessed` where they can apply. Their next probes are `inspect_binary_hardening`, `inspect_signature`, and `inspect_android_package`.
+`native.hardening`, `macho.hardened_runtime`, and `android.manifest` are `not_assessed` where they can apply. Their next probes are `inspect_binary_hardening`, `inspect_signature`, and `inspect_with_radare2` with `apk_manifest`.
 
 ## Checks that cannot apply
 
