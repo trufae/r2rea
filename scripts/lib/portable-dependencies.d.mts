@@ -14,4 +14,5 @@ export function portableDependencies(
   lock: { packages: Record<string, PortableLockEntry> },
   platform: string,
   architecture: string,
+  libc?: string,
 ): Promise<{ path: string; version: string }[]>;

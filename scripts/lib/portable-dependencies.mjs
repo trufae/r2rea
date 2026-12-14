@@ -1,13 +1,22 @@
 import { lstat, readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
 
-export async function portableDependencies(root, lock, platform, architecture) {
+export async function portableDependencies(
+  root,
+  lock,
+  platform,
+  architecture,
+  libc,
+) {
   const platformMismatch = (entry) =>
     !matchesPlatform(entry.os, platform) ||
     !matchesPlatform(entry.cpu, architecture) ||
-    // Windows has no libc. npm rejects supplied libc selectors there, even
-    // negative-only, `any`, or empty lists that would match another selector.
-    (platform === "win32" && Boolean(entry.libc));
+    // A missing host libc keeps the previous Windows behavior: skip every
+    // libc-conditional package. Windows has no libc, even when a negative-only,
+    // `any`, or empty selector would otherwise match.
+    (libc === undefined
+      ? Boolean(entry.libc)
+      : !matchesPlatform(entry.libc, libc));
   const present = new Set();
   for (const [path, entry] of Object.entries(lock.packages)) {
     if (!path || entry.dev) continue;

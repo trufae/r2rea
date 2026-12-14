@@ -8,13 +8,13 @@
     "url": "https://github.com/trufae/r2rea",
     "source": "github"
   },
-  "version": "7.0.0",
+  "version": "0.1.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "r2rea",
-      "version": "7.0.0",
+      "version": "0.1.0",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

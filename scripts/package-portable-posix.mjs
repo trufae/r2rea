@@ -93,11 +93,18 @@ for (const path of [
 const lock = JSON.parse(
   await readFile(join(root, "package-lock.json"), "utf8"),
 );
+const libc =
+  process.platform === "linux"
+    ? (process.report?.getReport?.().header?.glibcVersionRuntime
+      ? "glibc"
+      : "musl")
+    : undefined;
 const dependencies = await portableDependencies(
   root,
   lock,
   process.platform,
   process.arch,
+  libc,
 );
 
 await mkdir(output);

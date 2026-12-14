@@ -73,6 +73,40 @@ it("requires matching-host native dependencies of an enabled package", async () 
   ).resolves.toHaveLength(2);
 });
 
+it("selects the host libc variant of an enabled native dependency", async () => {
+  const root = await installed(
+    "node_modules/lzma",
+    "node_modules/lzma-linux-x64-gnu",
+  );
+  const packages = {
+    "": { dependencies: { lzma: "1" } },
+    "node_modules/lzma": dependency({
+      optionalDependencies: {
+        "lzma-linux-x64-gnu": "1",
+        "lzma-linux-x64-musl": "1",
+      },
+    }),
+    "node_modules/lzma-linux-x64-gnu": dependency({
+      optional: true,
+      os: ["linux"],
+      cpu: ["x64"],
+      libc: ["glibc"],
+    }),
+    "node_modules/lzma-linux-x64-musl": dependency({
+      optional: true,
+      os: ["linux"],
+      cpu: ["x64"],
+      libc: ["musl"],
+    }),
+  };
+  await expect(
+    portableDependencies(root, { packages }, "linux", "x64", "glibc"),
+  ).resolves.toEqual([
+    { path: "node_modules/lzma", version: "1.0.0" },
+    { path: "node_modules/lzma-linux-x64-gnu", version: "1.0.0" },
+  ]);
+});
+
 it("requires transitive dependencies when the root optional provider is installed", async () => {
   const root = await installed("node_modules/frida");
   const packages = {

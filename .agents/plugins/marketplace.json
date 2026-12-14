@@ -9,7 +9,7 @@
       "source": {
         "source": "npm",
         "package": "r2rea",
-        "version": "7.0.0"
+        "version": "0.1.0"
       },
       "policy": {
         "installation": "AVAILABLE",

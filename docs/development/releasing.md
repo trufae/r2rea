@@ -393,8 +393,8 @@ gh workflow run release.yml --ref release/5.0.0 \
 
 Publication uses the exact merged bot PR revision without preparing or updating
 another PR. npm verification completes before Release Please creates the public
-release and tag. Release tags are bare numeric versions, such as `7.0.0`;
-they have no `v` or component prefix. Releases before `7.0.0` used
+release and tag. Release tags are bare numeric versions, such as `0.1.0`;
+they have no `v` or component prefix. Releases before `0.1.0` used
 `rea-agents-` tags. The MCP Registry job uses the same verified commit.
 Stable versions publish to npm's `latest` tag; prerelease versions publish to
 the `next` tag so they cannot replace the stable install by default.
@@ -473,7 +473,7 @@ tag is an ancestor of main:
 
 ```bash
 git fetch origin main --tags
-git merge-base --is-ancestor 7.0.0 origin/main
+git merge-base --is-ancestor 0.1.0 origin/main
 ```
 
 Close the superseded main proposal before merging the synchronization PR.
