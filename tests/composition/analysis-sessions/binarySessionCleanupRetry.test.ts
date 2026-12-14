@@ -1,3 +1,4 @@
+import { ProviderAdapterError } from "../../../src/domain/providerAdapterError.js";
 import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it, onTestFinished, vi } from "vitest";
@@ -11,7 +12,6 @@ import type {
   AnalysisProvider,
 } from "../../../src/ports/AnalysisProvider.js";
 import { AnalysisCancelledError } from "../../../src/domain/analysisErrorCore.js";
-import { HopperStartError } from "../../../src/hopper/HopperErrors.js";
 import { projectAnalysisError } from "../../../src/domain/analysisErrorProjection.js";
 import { ProviderCleanupError } from "../../../src/domain/providerCleanupError.js";
 import { err, ok as resultOk } from "../../../src/domain/result.js";
@@ -300,7 +300,7 @@ it.each(["provider failure", "caller cancellation"] as const)(
   async (outcome) => {
     const controller = new AbortController();
     const reason = { stage: "startup health" };
-    const startupFailure = new HopperStartError();
+    const startupFailure = new ProviderAdapterError("radare2", "start");
     const fixture = await retryFixture(async () => {
       if (outcome === "provider failure") return err(startupFailure);
       controller.abort(reason);
@@ -423,7 +423,11 @@ it("keeps failed restoration resources available for a close retry", async () =>
     const index = ++created;
     return {
       execute: () =>
-        Promise.resolve(index === 1 ? ok(null) : err(new HopperStartError())),
+        Promise.resolve(
+          index === 1
+            ? ok(null)
+            : err(new ProviderAdapterError("radare2", "start")),
+        ),
       close: async () => {
         if (index !== 3) return resultOk(null);
         if (!allowed)

@@ -3,16 +3,10 @@ import { mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { createTestTempDirectory } from "../../tests/fixtures/temporaryDirectory.js";
-import {
-  createSupportedUbuntu,
-  FakeSetupHost,
-  options,
-} from "./Setup.fixture.js";
+import { FakeSetupHost, options } from "./Setup.fixture.js";
 import { runSetup } from "./Setup.js";
 import { currentClientRegistrationCommand } from "./ClientRegistrationIdentity.js";
 import { CURRENT_ENTRYPOINT_PATH } from "../process/CurrentEntrypointPath.js";
-import { discoverSetupState } from "./SetupPlan.js";
-import type { DoctorReport } from "./Doctor.js";
 import type { SetupConfirmation } from "./SetupTypes.js";
 import type { MsixPackageView } from "./MsixPackageStorage.js";
 import {
@@ -79,7 +73,6 @@ const cursorClient = (
 describe("setup workflow", () => {
   it("omits an aligned managed skill from an otherwise empty plan", async () => {
     const host = new FakeSetupHost();
-    host.hopper = "/Applications/Hopper";
     host.skill = "unchanged";
     const result = await runSetup(options(false), host);
     expect(result.status).toBe("ready");
@@ -88,46 +81,7 @@ describe("setup workflow", () => {
     expect(host.skillInstalls).toBe(0);
   });
 
-  it("installs missing Linux demo dependencies for existing Hopper", async () => {
-    const host = new FakeSetupHost("linux");
-    host.distribution = createSupportedUbuntu();
-    host.hopper = "/opt/hopper/bin/Hopper";
-    host.linuxDemoRuntimeMissing = true;
-    const result = await runSetup(
-      { ...options(false), structured: false },
-      host,
-      () => Promise.resolve(true),
-    );
-    expect(result.status).toBe("ready");
-    expect(host.hopperInstalls).toBe(1);
-    expect(result.plannedActions.map(({ kind }) => kind)).toContain(
-      "install_hopper",
-    );
-  });
-
-  it("does not reinstall Hopper for an unsupported configured path", async () => {
-    const host = new FakeSetupHost("linux");
-    host.distribution = createSupportedUbuntu();
-    host.hopper = "/custom/Hopper";
-    host.unsupportedHopperVersion = true;
-    const result = await runSetup(
-      {
-        ...options(true),
-        clientIds: [],
-        installSkill: false,
-        proposeHopper: false,
-        readinessScope: { providers: ["hopper"] },
-      },
-      host,
-    );
-    expect(result.status).toBe("needs_human");
-    expect(host.hopperInstalls).toBe(0);
-    expect(result.plannedActions.map(({ kind }) => kind)).not.toContain(
-      "install_hopper",
-    );
-  });
-
-  it("blocks malformed client configuration before Hopper or file mutation", async () => {
+  it("blocks malformed client configuration before file mutation", async () => {
     const host = new FakeSetupHost();
     host.clients = [codexClient()];
     host.clientInspections.set("codex", {
@@ -136,20 +90,18 @@ describe("setup workflow", () => {
     });
 
     const result = await runSetup(
-      { ...options(true, true), clientIds: ["codex"] },
+      { ...options(true), clientIds: ["codex"] },
       host,
     );
 
     expect(result.status).toBe("needs_human");
     expect(result.remediation).toBe("Codex: Repair the existing TOML.");
-    expect(host.hopperInstalls).toBe(0);
     expect(host.configurations).toBe(0);
     expect(host.skillInstalls).toBe(0);
   });
 
   it("blocks malformed configuration before unrelated writes with an existing provider", async () => {
     const host = new FakeSetupHost();
-    host.hopper = "/Applications/Hopper";
     host.skill = "unchanged";
     host.clients = [
       {
@@ -181,7 +133,6 @@ describe("setup workflow", () => {
 
   it("writes the same Kiro agent configuration that setup shows for approval", async () => {
     const host = new FakeSetupHost();
-    host.hopper = "/Applications/Hopper";
     const client: SetupClient = setupClientAt(
       "kiro",
       "/fixture/home/.kiro/settings/mcp.json",
@@ -225,233 +176,10 @@ describe("setup workflow", () => {
       configure.mock.calls.map(([selected]) => selected.configPath),
     ).toEqual([agentPath]);
   });
-
-  it("plans a client update when Hopper installation changes its desired environment", async () => {
-    const host = new FakeSetupHost();
-    host.clients = [codexClient()];
-    host.clientInspections.set("codex", { status: "already_current" });
-
-    const result = await runSetup(
-      { ...options(false, true), clientIds: ["codex"] },
-      host,
-    );
-
-    expect(
-      result.plannedActions.map(({ id, operation }) => ({
-        id,
-        operation,
-      })),
-    ).toContainEqual({
-      id: "configure_client:codex",
-      operation: "update",
-    });
-    expect(host.configurations).toBe(0);
-  });
-});
-
-describe("optional Hopper installation failures", () => {
-  it("reports a failed Hopper installation and still configures the selected clients", async () => {
-    // Hopper is optional; a package conflict must not cost the approved client
-    // registrations and skill (#5113).
-    const host = new FakeSetupHost();
-    host.hopperInstallSucceeds = false;
-    host.clients = [cursorClient({ configPath: "/cursor.json" })];
-    const result = await runSetup(
-      {
-        ...options(true, true),
-        clientIds: ["cursor"],
-        skillClientIds: ["cursor"],
-      },
-      host,
-    );
-    expect(result.status).toBe("needs_human");
-    expect(result.code).toBe("download_failed");
-    expect(result.remediation).toBe("Download failed.");
-    expect(result.appliedActions).not.toContain("installed_hopper");
-    expect(host.configurations).toBe(1);
-    expect(host.configuredProviderEnvironments).toEqual([{}]);
-    expect(host.skillInstalls).toBe(1);
-  });
-
-  it("keeps the Hopper failure when a client write also fails", async () => {
-    const host = new FakeSetupHost();
-    host.hopperInstallSucceeds = false;
-    host.clients = [cursorClient({ configPath: "/cursor.json" })];
-    host.clientResults.set("cursor", { status: "failed", reason: "write" });
-    const result = await runSetup(
-      { ...options(true, true), clientIds: ["cursor"] },
-      host,
-    );
-    expect(result.code).toBe("download_failed");
-    expect(result.remediation).toContain("Download failed.");
-    expect(result.remediation).toContain("could not be updated");
-    expect(result.clients.cursor).toMatchObject({
-      status: "failed",
-      reason: "write",
-    });
-    expect(host.configurations).toBe(1);
-  });
-
-  it("keeps the Hopper repair steps when the skill install also fails", async () => {
-    const host = new FakeSetupHost();
-    host.hopperInstallSucceeds = false;
-    host.skill = "failed";
-    host.clients = [cursorClient({ configPath: "/cursor.json" })];
-    const result = await runSetup(
-      {
-        ...options(true, true),
-        clientIds: ["cursor"],
-        skillClientIds: ["cursor"],
-      },
-      host,
-    );
-    expect(result.code).toBe("skill_install_failed");
-    expect(result.remediation).toContain("Download failed.");
-    expect(result.remediation).toContain("injected skill write failure");
-    expect(host.skillInstalls).toBe(1);
-  });
-
-  it("returns the failed Hopper request facts beside its code, including after a later failure", async () => {
-    const download = {
-      request: "package",
-      url: "https://www.hopperapp.com:443/downloader/public/Hopper-demo.dmg",
-      kind: "http_status",
-      httpStatus: 503,
-    } as const;
-    const ready = new FakeSetupHost();
-    ready.hopperInstallSucceeds = false;
-    ready.hopperInstallFailure = {
-      status: "failed",
-      code: "download_failed",
-      remediation: "Package returned HTTP 503.",
-      download,
-    };
-    expect(await runSetup(options(true, true), ready)).toMatchObject({
-      status: "needs_human",
-      code: "download_failed",
-      remediation: "Package returned HTTP 503.",
-      download,
-    });
-
-    const skillFailure = new FakeSetupHost();
-    skillFailure.hopperInstallSucceeds = false;
-    skillFailure.hopperInstallFailure = ready.hopperInstallFailure;
-    skillFailure.skill = "failed";
-    skillFailure.clients = [cursorClient({ configPath: "/cursor.json" })];
-    expect(
-      await runSetup(
-        {
-          ...options(true, true),
-          clientIds: ["cursor"],
-          skillClientIds: ["cursor"],
-        },
-        skillFailure,
-      ),
-    ).toMatchObject({ code: "skill_install_failed", download });
-  });
-
-  it("omits request facts when the Hopper failure observed none", async () => {
-    const host = new FakeSetupHost();
-    host.hopperInstallSucceeds = false;
-    expect(await runSetup(options(true, true), host)).not.toHaveProperty(
-      "download",
-    );
-  });
-});
-
-describe("configured Linux Hopper selection", () => {
-  it.each([
-    {
-      label: "offers repair for a discovered broken launcher",
-      configured: false,
-      linkerOk: false,
-      repair: true,
-    },
-    {
-      label: "keeps an explicitly configured broken launcher",
-      configured: true,
-      linkerOk: false,
-      repair: false,
-    },
-    {
-      label: "keeps a healthy discovered launcher",
-      configured: false,
-      linkerOk: true,
-      repair: false,
-    },
-  ])("$label", async ({ configured, linkerOk, repair }) => {
-    const host = new FakeSetupHost("linux");
-    host.distribution = createSupportedUbuntu();
-    host.hopper = "/opt/hopper/bin/Hopper";
-    host.hopperLauncherConfigured = configured;
-    const initial = await host.initialSetupState();
-    expect(initial.providerConfigured).toBe(true);
-    // A linker failure ends discovery before version and demo probes run.
-    const doctor: DoctorReport = {
-      ...(await host.doctor()),
-      healthy: linkerOk,
-      environment_healthy: linkerOk,
-      checks: [
-        {
-          name: "hopper-shared-libraries",
-          ok: linkerOk,
-          classification: linkerOk ? "healthy" : "missing_dependency",
-          detail: linkerOk
-            ? "shared libraries available"
-            : "libQt5Core.so.5 => not found",
-        },
-      ],
-    };
-    const discovery = await discoverSetupState({
-      host,
-      providerConfigured: initial.providerConfigured,
-      forceHopperInstall: false,
-      proposeHopper: true,
-      hopperLauncherConfigured: configured,
-      initialDoctor: doctor,
-    });
-    expect(discovery.installHopper).toBe(repair);
-  });
-
-  it("keeps an explicitly configured launcher even when demo checks fail", async () => {
-    const host = new FakeSetupHost("linux");
-    host.distribution = createSupportedUbuntu();
-    host.hopper = "/opt/hopper/bin/Hopper";
-    host.hopperLauncherConfigured = true;
-    host.linuxDemoRuntimeMissing = true;
-    const doctor = await host.doctor();
-    const initial = await host.initialSetupState();
-    const discovery = await discoverSetupState({
-      host,
-      providerConfigured: initial.providerConfigured,
-      forceHopperInstall: false,
-      proposeHopper: true,
-      hopperLauncherConfigured: true,
-      initialDoctor: doctor,
-    });
-    expect(discovery.installHopper).toBe(false);
-  });
-
-  it("still offers repair for an unconfigured REA managed install", async () => {
-    const host = new FakeSetupHost("linux");
-    host.distribution = createSupportedUbuntu();
-    host.hopper = "/opt/hopper/bin/Hopper";
-    host.unsupportedHopperVersion = true;
-    const initial = await host.initialSetupState();
-    const discovery = await discoverSetupState({
-      host,
-      providerConfigured: initial.providerConfigured,
-      forceHopperInstall: false,
-      proposeHopper: true,
-      initialDoctor: await host.doctor(),
-    });
-    expect(discovery.installHopper).toBe(true);
-  });
 });
 
 it("offers shared skill intent when the detected personal copy is current", async () => {
   const host = new FakeSetupHost();
-  host.hopper = "/Applications/Hopper";
   host.clients = [setupClientAt("claude_code", "/claude.json")];
   host.skillNeedsInstall = (clients) => Promise.resolve(clients.length === 0);
   const result = await runSetup(
@@ -469,12 +197,7 @@ it("offers shared skill intent when the detected personal copy is current", asyn
   expect(result.plannedActions).toEqual([
     expect.objectContaining({
       id: "install_skill",
-      target: join(
-        host.homeDirectory,
-        ".agents",
-        "skills",
-        "r2rea",
-      ),
+      target: join(host.homeDirectory, ".agents", "skills", "r2rea"),
     }),
   ]);
   expect(host.configurations).toBe(0);
@@ -484,7 +207,6 @@ it("offers shared skill intent when the detected personal copy is current", asyn
 describe("setup workflow action selection", () => {
   it("executes only actions selected by the interactive adapter", async () => {
     const host = new FakeSetupHost();
-    host.hopper = "/Applications/Hopper";
     host.skill = "unchanged";
     host.clients = [codexClient(), cursorClient()];
 
@@ -508,7 +230,6 @@ describe("setup workflow action selection", () => {
 
   it("preflights only selected clients and offers supported clients without markers", async () => {
     const host = new FakeSetupHost();
-    host.hopper = "/Applications/Hopper";
     host.skill = "unchanged";
     host.clients = [];
     host.availableClients = [codexClient(), cursorClient()];
@@ -535,7 +256,6 @@ describe("setup workflow action selection", () => {
 
   it("does not default to a foreign command registered under the r2rea key", async () => {
     const host = new FakeSetupHost();
-    host.hopper = "/Applications/Hopper";
     host.skill = "unchanged";
     host.clients = [setupClientAt("codex", "/codex.toml")];
     host.productRegistrations = [
@@ -612,7 +332,6 @@ describe("setup configuration failure recovery", () => {
     ],
   ] as const)("explains %s configuration recovery", async (reason, message) => {
     const host = new FakeSetupHost();
-    host.hopper = "/Applications/Hopper";
     host.clients = [
       {
         name: "internal_client_key",
@@ -648,12 +367,10 @@ describe("setup configuration failure recovery", () => {
     expect(host.configurations).toBe(1);
     expect(host.skillDirectoryValidations).toEqual([]);
     expect(host.skillInstalls).toBe(0);
-    expect(host.hopperInstalls).toBe(0);
   });
 
   it("names the recovery backup that holds the restored original after a readback failure", async () => {
     const host = new FakeSetupHost();
-    host.hopper = "/Applications/Hopper";
     host.clients = [cursorClient({ configPath: "/agent.json" })];
     const backupPath = `/agent.json.rea.backup.${"a".repeat(64)}.recovery`;
     host.clientResults.set("cursor", {
@@ -674,7 +391,6 @@ describe("setup configuration failure recovery", () => {
 describe("MSIX Claude Desktop setup", () => {
   it("discloses which file MSIX Claude Desktop reads and that it must be quit", async () => {
     const host = new FakeSetupHost("win32");
-    host.hopper = join(PROFILE, "Hopper");
     host.skill = "unchanged";
     host.clients = [msixClaudeDesktop("direct")];
 
@@ -707,7 +423,6 @@ describe("MSIX Claude Desktop setup", () => {
 
   it("refuses AppData writes from a process the MSIX package started", async () => {
     const host = new FakeSetupHost("win32");
-    host.hopper = join(PROFILE, "Hopper");
     host.skill = "unchanged";
     const vscode = join(ROAMING, "Code", "User", "mcp.json");
     host.clients = [
@@ -764,7 +479,6 @@ describe("MSIX Claude Desktop setup", () => {
     await symlink(privateRoaming, roaming, "junction");
 
     const host = new FakeSetupHost("win32");
-    host.hopper = join(home, "Hopper");
     host.skill = "unchanged";
     host.clients = supportedClients(home, "win32", {
       APPDATA: roaming,
@@ -800,7 +514,6 @@ describe("MSIX Claude Desktop setup", () => {
 
   it("refuses registrations whose launcher only one MSIX package can see", async () => {
     const host = new FakeSetupHost("win32");
-    host.hopper = join(PROFILE, "Hopper");
     host.registrationCommandBlocker = "Install REA outside the package.";
     host.clients = [codexClient()];
 
@@ -853,29 +566,6 @@ describe("setup tool family scope", () => {
     expect(host.configuredProviderEnvironments).toContainEqual({
       REA_MCP_TOOL_FAMILIES: "session,application",
     });
-  });
-
-  it("still offers Hopper on an unconfigured machine when a scope is set", async () => {
-    const host = new FakeSetupHost("darwin");
-    host.version = "14.5";
-    host.skill = "unchanged";
-    host.clients = [cursorClient({ configPath: "/cursor.json" })];
-
-    const result = await runSetup(
-      {
-        ...options(false),
-        clientIds: ["cursor"],
-        toolFamilies: "session",
-        proposeHopper: true,
-      },
-      host,
-    );
-
-    // The advertised family scope is a registration setting, not provider
-    // discovery; it must not suppress the Hopper installation offer.
-    expect(result.plannedActions.map(({ kind }) => kind)).toContain(
-      "install_hopper",
-    );
   });
 });
 

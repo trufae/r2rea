@@ -1,3 +1,4 @@
+import { ProviderAdapterError } from "../../../src/domain/providerAdapterError.js";
 import { fixedAnalysisMcpConnector } from "../../fixtures/fixedAnalysisMcpConnector.js";
 import { callOk } from "../../support/mcp/toolResult.js";
 import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
@@ -7,7 +8,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { OFFICIAL_TOOL_CONTRACTS } from "../../../src/contracts/officialToolContracts.js";
 import { toolContract } from "../../../src/contracts/toolContracts.js";
 import { jsonObjectSchema } from "../../../src/domain/jsonValue.js";
-import { HopperRemoteError } from "../../../src/hopper/HopperErrors.js";
 import { err } from "../../../src/domain/result.js";
 import { observed as ok } from "../../fixtures/analysisExecution.js";
 import type { JsonValue } from "../../../src/domain/jsonValue.js";
@@ -174,7 +174,7 @@ describe("official tool input contracts", () => {
   });
 });
 
-describe("official Hopper proxy tools", () => {
+describe("official proxy tools", () => {
   it("delivers every batch naming readback key in structured and text Evidence", async () => {
     const readback = JSON.parse(
       '{"0x1000":true,"__proto__":false,"constructor":true}',
@@ -206,7 +206,8 @@ describe("official Hopper proxy tools", () => {
 
   it("returns stable safe MCP error content", async () => {
     const client = await connect({
-      execute: () => Promise.resolve(err(new HopperRemoteError(-1, "denied"))),
+      execute: () =>
+        Promise.resolve(err(new ProviderAdapterError("radare2", "read"))),
     });
     const result = await client.callTool({
       name: "list_documents",

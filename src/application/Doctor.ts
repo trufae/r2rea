@@ -15,14 +15,12 @@ import {
   AnalysisCleanupLease,
   ArtifactResourceScope,
 } from "../resources/index.js";
-import { constants } from "node:fs";
-import { access, realpath, stat } from "node:fs/promises";
+import { realpath } from "node:fs/promises";
 import { posix, win32 } from "node:path";
 import type { RetainedResourceScope } from "../ports/AnalysisProvider.js";
 import type {
   DoctorCheck,
   DoctorProviderInspection,
-  DoctorProviderSetting,
 } from "../ports/DoctorProviderInspection.js";
 import {
   inspectNativeAnalysisConfiguration,
@@ -33,7 +31,6 @@ import {
   omitEnvironmentSettings,
   snapshotEnvironment,
 } from "../process/snapshotEnvironment.js";
-import { appendCallerPath } from "../filesystem/callerPath.js";
 
 import { analysisErrorRemediationAction } from "../domain/analysisErrorPresentation.js";
 import { BinaryTargetError } from "../domain/configurationErrors.js";
@@ -48,17 +45,6 @@ import {
   javaScriptRuntime,
   type JavaScriptRuntime,
 } from "../domain/runtimeVersion.js";
-import { installedCaskAppdir, probeHomebrew } from "./homebrew.js";
-import { readMacHopperRenamedLauncherCandidates } from "../hopperPaths/MacHopperPaths.js";
-import {
-  inspectLinuxHopperLauncher,
-  linuxSharedLibrariesAvailable,
-  readLinuxDistribution,
-  type LinuxDistribution,
-} from "./LinuxHopper.js";
-import type { Result } from "../domain/result.js";
-import type { HopperReleaseError } from "./HopperReleaseFeed.js";
-import type { VerifiedLinuxHopperLauncher } from "./LinuxHopperPublisher.js";
 import {
   readInstalledSkillIdentity,
   type InstalledSkillIdentity,
@@ -119,48 +105,26 @@ export interface DoctorProviderConfiguration {
 
 /** Read-only host capabilities required by diagnostics. */
 export interface DoctorHost {
-  readonly radare2Only?: boolean;
   readonly signal?: AbortSignal;
   readonly platform: NodeJS.Platform;
   readonly architecture: NodeJS.Architecture;
   readonly runtime: JavaScriptRuntime;
   readonly homeDirectory: string;
-  readonly configuredHopperPath?: string;
   /**
    * Settings `parseConfig` rejects before native analysis starts.
    * Undefined means this host did not run that admission.
    */
   readonly nativeConfiguration?: NativeAnalysisConfigurationInspection;
-  readonly configuredIlspyCmdPath?: string;
   /** Package runner (npx/bunx) that launched this process, when one did. */
   readonly packageRunner?: NonNullable<
     ReturnType<typeof invokingPackageRunner>
   >;
   macosVersion(): Promise<string | undefined>;
-  linuxDistribution(): Promise<LinuxDistribution | undefined>;
   /** Route-specific target admission details from the host. */
   inspectTarget(path: string): Promise<DoctorCheck>;
-  /** Filesystem presence only; linker readiness must not select another launcher. */
-  executable(path: string): Promise<boolean>;
-  linuxHopperLinkerCheck?(path: string): Promise<DoctorCheck>;
-  inspectLinuxHopper(
-    path: string,
-  ): Promise<Result<VerifiedLinuxHopperLauncher, HopperReleaseError>>;
-  linuxDemoRuntimeCheck(): Promise<DoctorCheck>;
-  /** macOS Hopper Python observations; an uncomposed host reports no check. */
-  macHopperPythonCheck?(launcherPath: string): Promise<DoctorCheck>;
-  /** Homebrew cask launcher; consulted only where macOS bundles are probed. */
-  brewHopperPath(): Promise<string | undefined>;
-  /** Renamed `Hopper*.app` launchers; consulted only where macOS bundles are probed. */
-  manualHopperPaths(): Promise<readonly string[]>;
   providerInspections?(
     clients: readonly string[],
   ): Promise<readonly DoctorProviderInspection[]>;
-  /** Select the provider-only view while retaining this host's other authority. */
-  forProviderDiagnostics?(clients: readonly string[]): Promise<{
-    readonly host: DoctorProviderProbeHost;
-    readonly configuration: DoctorProviderConfiguration;
-  }>;
   /** Resolve a parsed upstream request budget from the effective client environment. */
   resolveProviderRequestBudget?: ProviderRequestBudgetResolver;
   /** `rea` launchers in PATH order, each with the installation it resolves to. */
@@ -176,41 +140,9 @@ export interface DoctorHost {
     ownedProviderSetting?: OwnedProviderSetting,
     observeProbeSetting?: (client: string, name: string, value: string) => void,
   ): Promise<readonly ClientRegistrationStatus[]>;
-  ilspyCmdVersion?(path: string): Promise<string | undefined>;
   /** Desktop build host facts; read only when that scope is selected. */
   desktopBuildFacts?(clientIds: readonly string[]): Promise<DesktopBuildFacts>;
 }
-
-export type DoctorProviderProbeHost = Pick<
-  DoctorHost,
-  | "platform"
-  | "architecture"
-  | "homeDirectory"
-  | "configuredHopperPath"
-  | "nativeConfiguration"
-  | "configuredIlspyCmdPath"
-  | "executable"
-  | "linuxHopperLinkerCheck"
-  | "macosVersion"
-  | "linuxDistribution"
-  | "inspectLinuxHopper"
-  | "linuxDemoRuntimeCheck"
-  | "macHopperPythonCheck"
-  | "brewHopperPath"
-  | "manualHopperPaths"
-  | "providerInspections"
-  | "ilspyCmdVersion"
->;
-
-/** Effective settings of the path-based checks. */
-export type StaticDoctorProviderSettings = Readonly<
-  Partial<
-    Record<
-      "HOPPER_LAUNCHER_PATH" | "REA_ILSPY_CMD_PATH" | "REA_WABT_BIN_DIRECTORY",
-      DoctorProviderSetting
-    >
-  >
->;
 
 /** Structured result returned by the read-only doctor workflow. */
 export interface DoctorReport {
@@ -225,8 +157,6 @@ export interface DoctorReport {
   readonly informational_checks: readonly DoctorCheck[];
   /** Audit-wide reports only: the set-up workflow and the command scoped to it. */
   readonly configured_scope?: DoctorConfiguredScopeReport;
-  readonly hopperPath?: string;
-  readonly staticProviderSettings?: StaticDoctorProviderSettings;
   readonly providerInspections?: readonly DoctorProviderInspection[];
   readonly checks: readonly DoctorCheck[];
   readonly identity?: DoctorIdentity;
@@ -358,10 +288,6 @@ const inspectDoctor = async (
     informational_checks:
       scope.mode === "audit-wide" ? [] : scoped.informationalChecks,
     ...(configured === undefined ? {} : { configured_scope: configured }),
-    ...(facts.hopperPath === undefined ? {} : { hopperPath: facts.hopperPath }),
-    ...(facts.staticProviderSettings === undefined
-      ? {}
-      : { staticProviderSettings: facts.staticProviderSettings }),
     ...(providers.providerInspections === undefined
       ? {}
       : { providerInspections: providers.providerInspections }),
@@ -377,8 +303,6 @@ interface DoctorFacts {
   /** The skill copies read for this run's clients, before projection. */
   readonly skillIdentity: InstalledSkillIdentity | undefined;
   readonly providers: DoctorProviderState;
-  readonly hopperPath?: string;
-  readonly staticProviderSettings?: StaticDoctorProviderSettings;
 }
 
 const collectDoctorFacts = async (
@@ -386,27 +310,10 @@ const collectDoctorFacts = async (
   host: DoctorHost,
   scope: DoctorScopeReport,
 ): Promise<DoctorFacts> => {
-  const {
-    checks: diagnosticChecks,
-    hopperPath,
-    configuredHopperPath,
-    staticProviderSettings,
-    providerInspections,
-  } = await collectDoctorDiagnostics(target, host, scope.clients);
-  const providers = doctorProviderState(diagnosticChecks, {
-    hopperPath,
-    configuredHopperPath,
-    providerInspections,
-  });
-  const { hopperAvailable } = providers;
-  const selections = providerSettingSelections(
-    providerInspections,
-    hopperAvailable &&
-      hopperPath === configuredHopperPath &&
-      staticProviderSettings?.HOPPER_LAUNCHER_PATH?.source !== "config"
-      ? hopperPath
-      : undefined,
-  );
+  const { checks: diagnosticChecks, providerInspections } =
+    await collectDoctorDiagnostics(target, host, scope.clients);
+  const providers = { providerInspections };
+  const selections = providerSettingSelections(providerInspections);
   const identity = await collectDoctorIdentity(host, scope, selections);
   return {
     checks: [
@@ -422,31 +329,8 @@ const collectDoctorFacts = async (
     identity: identity.value,
     skillIdentity: identity.skillIdentity,
     providers,
-    ...(hopperPath === undefined ? {} : { hopperPath }),
-    ...(staticProviderSettings === undefined ? {} : { staticProviderSettings }),
   };
 };
-
-/** Hopper and provider readiness from one diagnostic collection. */
-const doctorProviderState = (
-  checks: readonly DoctorCheck[],
-  diagnostics: {
-    readonly hopperPath?: string | undefined;
-    readonly configuredHopperPath?: string | undefined;
-    readonly providerInspections?:
-      | readonly DoctorProviderInspection[]
-      | undefined;
-  },
-): DoctorProviderState => ({
-  hopperAvailable:
-    diagnostics.hopperPath !== undefined &&
-    checks
-      .filter(({ name }) => name.startsWith("hopper"))
-      .every(({ ok }) => ok),
-  hopperConfigured: diagnostics.configuredHopperPath !== undefined,
-  hopperDiscovered: diagnostics.hopperPath !== undefined,
-  providerInspections: diagnostics.providerInspections,
-});
 
 /**
  * Judge the configured workflow from the facts its suggested command collects.
@@ -506,7 +390,7 @@ const collectClientFacts = async (
         ? []
         : [skillIdentityCheck(skillIdentity, toolCount)]),
     ],
-    providers: doctorProviderState(diagnostics.checks, diagnostics),
+    providers: { providerInspections: diagnostics.providerInspections },
     skillIdentity,
   };
 };
@@ -566,7 +450,6 @@ interface ProviderSettingSelection {
 
 const providerSettingSelections = (
   inspections: readonly DoctorProviderInspection[] | undefined,
-  configuredHopperPath: string | undefined,
 ): readonly ProviderSettingSelection[] => [
   ...(inspections ?? [])
     .filter(({ available }) => available)
@@ -576,16 +459,6 @@ const providerSettingSelections = (
         copyableProviderRegistrationSettings(inspection),
       ),
     })),
-  // Startup probes the fixed and renamed locations on its own, so only an
-  // explicit path is something this terminal selected for the server.
-  ...(configuredHopperPath === undefined
-    ? []
-    : [
-        {
-          provider: "hopper",
-          settings: { HOPPER_LAUNCHER_PATH: configuredHopperPath },
-        },
-      ]),
 ];
 
 /** Render what the registration comparison established without inferring its effective environment. */
@@ -1008,7 +881,6 @@ export interface RetainedProviderRequestBudgetResolver {
 
 /** Optional outer-adapter diagnostics composed without reversing dependencies. */
 export interface SystemDoctorHostOptions {
-  readonly radare2Only?: boolean;
   readonly savedDefaults?: ReadonlySet<string> | undefined;
   readonly signal?: AbortSignal;
   readonly platform?: NodeJS.Platform;
@@ -1028,19 +900,6 @@ export interface SystemDoctorHostOptions {
     configuration: DoctorProviderConfiguration,
   ) => Promise<readonly DoctorProviderInspection[]>;
   readonly resolveProviderRequestBudget?: RetainedProviderRequestBudgetResolver;
-  readonly linuxDemoRuntimeCheck?: (
-    resourceScope: RetainedResourceScope,
-    signal: AbortSignal,
-    environment: Readonly<NodeJS.ProcessEnv>,
-  ) => Promise<DoctorCheck>;
-  readonly macHopperPythonCheck?: (input: {
-    readonly launcherPath: string;
-    /** Bounded, owner-tracked command execution. */
-    readonly run: typeof execFileOutput;
-    readonly resourceScope: RetainedResourceScope;
-    readonly signal: AbortSignal;
-    readonly environment: Readonly<NodeJS.ProcessEnv>;
-  }) => Promise<DoctorCheck>;
   readonly desktopBuildFacts?: (
     input: DesktopBuildFactsInput,
   ) => Promise<DesktopBuildFacts>;
@@ -1083,8 +942,7 @@ export const systemDoctorHost = (
   const environment = options.environment ?? process.env;
 
   const execute = options.execFileOutput ?? execFileOutput;
-  // These commands report short host facts, not analysis output. Reuse the
-  // ILSpy probe's ten-second allowance and bound each captured stream to 64 KiB.
+  // Keep the host version and executable location probes bounded.
   // Baseline diagnostics must work without provider ownership prerequisites.
   const hostExecFileOutput: typeof execFileOutput = (command, args, input) =>
     resources.track(async () => {
@@ -1180,121 +1038,16 @@ export const systemDoctorHost = (
       configuration,
     );
 
-  const providerProbeHost = (
-    probeEnvironment: Readonly<NodeJS.ProcessEnv>,
-  ): DoctorProviderProbeHost => {
-    const probeHome =
-      probeEnvironment === environment
-        ? homeDirectory
-        : homeDirectoryFromEnvironment(probeEnvironment, platform);
-    const probeCommandEnvironment = { env: probeEnvironment };
-    return {
-      platform,
-      architecture,
-      homeDirectory: probeHome,
-      // The platform facts are host-scoped, not environment-scoped: a selected
-      // client's environment changes paths and settings, not the machine.
-      macosVersion: () =>
-        readMacosVersion(hostExecFileOutput, commandEnvironment),
-      linuxDistribution: () => readLinuxDistribution(architecture),
-      ...(probeEnvironment.HOPPER_LAUNCHER_PATH === undefined
-        ? {}
-        : { configuredHopperPath: probeEnvironment.HOPPER_LAUNCHER_PATH }),
-      nativeConfiguration: inspectNativeAnalysisConfiguration(
-        snapshotEnvironment(probeEnvironment, platform),
-      ),
-      ...(probeEnvironment.REA_ILSPY_CMD_PATH === undefined
-        ? {}
-        : { configuredIlspyCmdPath: probeEnvironment.REA_ILSPY_CMD_PATH }),
-      executable: executableFileExists,
-      linuxHopperLinkerCheck: (path) =>
-        inspectLinuxHopperLinker(
-          path,
-          hostExecFileOutput,
-          probeCommandEnvironment,
-        ),
-      linuxDemoRuntimeCheck: () =>
-        options.linuxDemoRuntimeCheck === undefined
-          ? uncomposedLinuxDemoRuntimeCheck()
-          : options.linuxDemoRuntimeCheck(
-              resourceScope,
-              inspectionSignal,
-              probeEnvironment,
-            ),
-      ...(options.macHopperPythonCheck === undefined
-        ? {}
-        : {
-            macHopperPythonCheck: (launcherPath: string) =>
-              options.macHopperPythonCheck!({
-                launcherPath,
-                run: hostExecFileOutput,
-                resourceScope,
-                signal: inspectionSignal,
-                environment: probeEnvironment,
-              }),
-          }),
-      inspectLinuxHopper: (path) =>
-        inspectLinuxHopperLauncher(path, probeEnvironment),
-      async brewHopperPath() {
-        return probeHomebrew(async (command) => {
-          let caskroom: string;
-          try {
-            // Without a cask argument, `--caskroom` does not load Homebrew's
-            // cask API, so doctor writes no Homebrew cache files.
-            caskroom = (
-              await hostExecFileOutput(
-                command,
-                ["--caskroom"],
-                probeCommandEnvironment,
-              )
-            ).stdout.trim();
-          } catch (cause: unknown) {
-            if (cause instanceof AnalysisCancelledError) throw cause;
-            // best-effort cleanup: optional Homebrew probing; absence means uninstalled.
-            void cause;
-            return undefined;
-          }
-          const appdir = await installedCaskAppdir(
-            caskroom,
-            "hopper-disassembler",
-            probeHome,
-          );
-          return appdir === undefined
-            ? undefined
-            : appendCallerPath(
-                appdir,
-                "Hopper Disassembler.app/Contents/MacOS/hopper",
-              );
-        });
-      },
-      manualHopperPaths: () =>
-        readMacHopperRenamedLauncherCandidates(probeHome),
-      async ilspyCmdVersion(path) {
-        try {
-          await access(path, constants.X_OK);
-          return firstIlspyVersionLine(
-            (
-              await hostExecFileOutput(
-                path,
-                ["--version"],
-                probeCommandEnvironment,
-              )
-            ).stdout,
-          );
-        } catch (cause: unknown) {
-          if (cause instanceof AnalysisCancelledError) throw cause;
-          // best-effort cleanup: optional version probing; failure means unavailable.
-          void cause;
-          return undefined;
-        }
-      },
-    };
-  };
-  const terminalProbeHost = providerProbeHost(environment);
   const host: DoctorHost = {
-    radare2Only: options.radare2Only === true,
     ...(options.signal === undefined ? {} : { signal: options.signal }),
-    ...terminalProbeHost,
+    platform,
+    architecture,
+    homeDirectory,
+    macosVersion: () =>
+      readMacosVersion(hostExecFileOutput, commandEnvironment),
+    nativeConfiguration: inspectNativeAnalysisConfiguration(
+      snapshotEnvironment(environment, platform),
+    ),
     ...(packageRunner === undefined ? {} : { packageRunner }),
     runtime: javaScriptRuntime(process.versions),
     async inspectTarget(path) {
@@ -1337,30 +1090,6 @@ export const systemDoctorHost = (
             resources.track(async () =>
               inspectProviders(clients, await selectConfiguration(clients)),
             ),
-        }),
-    ...(options.selectProviderConfiguration === undefined
-      ? {}
-      : {
-          forProviderDiagnostics: (clients) =>
-            resources.track(async () => {
-              const configuration = await selectConfiguration(clients);
-              return {
-                configuration,
-                host: {
-                  ...(configuration.environment === environment
-                    ? terminalProbeHost
-                    : providerProbeHost(configuration.environment)),
-                  ...(options.providerInspections === undefined
-                    ? {}
-                    : {
-                        providerInspections: () =>
-                          resources.track(() =>
-                            inspectProviders(clients, configuration),
-                          ),
-                      }),
-                },
-              };
-            }),
         }),
     ...(resolveProviderRequestBudget === undefined
       ? {}
@@ -1491,72 +1220,6 @@ const readMacosVersion = async (
   }
 };
 
-const executableFileExists = async (path: string): Promise<boolean> => {
-  try {
-    await access(path, constants.X_OK);
-    return (await stat(path)).isFile();
-  } catch (cause: unknown) {
-    if (cause instanceof AnalysisCancelledError) throw cause;
-    // best-effort cleanup: optional executable probing; failure means unavailable.
-    void cause;
-    return false;
-  }
-};
-
-/** Inspect the selected launcher without letting a failure change its identity. */
-const inspectLinuxHopperLinker = async (
-  path: string,
-  run: typeof execFileOutput,
-  options: { readonly env: NodeJS.ProcessEnv },
-): Promise<DoctorCheck> => {
-  const name = "hopper-shared-libraries";
-  try {
-    const linked = await run("ldd", [path], options);
-    const ready = linuxSharedLibrariesAvailable(
-      `${linked.stdout}\n${linked.stderr}`,
-    );
-    return {
-      name,
-      ok: ready,
-      classification: ready ? "healthy" : "missing_dependency",
-      detail: path,
-      ...(ready
-        ? {}
-        : {
-            remediation:
-              "Install the missing shared libraries reported by ldd for this Hopper launcher, then rerun r2rea doctor.",
-            details: { path, stdout: linked.stdout, stderr: linked.stderr },
-          }),
-    };
-  } catch (cause: unknown) {
-    if (cause instanceof AnalysisCancelledError) throw cause;
-    const output = execFileOutputFailure(cause);
-    return {
-      name,
-      ok: false,
-      classification: "unknown",
-      detail: `${path}: ${errorMessage(cause)}`,
-      remediation:
-        "Ensure ldd can inspect the selected Hopper launcher, then rerun r2rea doctor.",
-      details: {
-        path,
-        ...(output === undefined
-          ? {}
-          : { captured_output: { ...execFileFailureCapturedOutput(output) } }),
-      },
-    };
-  }
-};
-
-const uncomposedLinuxDemoRuntimeCheck = (): Promise<DoctorCheck> =>
-  Promise.resolve({
-    name: "hopper-demo-runtime",
-    ok: false,
-    classification: "config_drift",
-    detail: "Linux Hopper private-display diagnostics were not composed",
-    remediation: "Run r2rea doctor through the production CLI adapter.",
-  });
-
 const uniqueLines = (value: string): string[] => [
   ...new Set(
     value
@@ -1565,6 +1228,3 @@ const uniqueLines = (value: string): string[] => [
       .filter((line) => line.length > 0),
   ),
 ];
-
-const firstIlspyVersionLine = (value: string): string | undefined =>
-  uniqueLines(value).find((line) => line.startsWith("ilspycmd:"));

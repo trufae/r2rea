@@ -1,5 +1,4 @@
-import { createFakeJdk } from "../tests/fixtures/android/jadxJavaHome.js";
-import { mkdir, realpath, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { expect, it as test, vi } from "vitest";
@@ -11,380 +10,14 @@ import {
   selectedProviderSettings,
   settingAffectsProbe,
 } from "./doctorRuntime.js";
-import { DOCTOR_PROVIDER_IDS } from "./domain/doctorProviderIds.js";
-import { providerRegistrationEnvironment } from "./application/SetupRegistrationEnvironment.js";
 import { createTestTempDirectory } from "../tests/fixtures/temporaryDirectory.js";
-import { writeJadxJarInventory } from "../tests/fixtures/android/jadxJar.js";
-import * as privateDisplay from "./hopper/LinuxPrivateDisplayProbe.js";
-import * as pythonRuntime from "./application/LinuxHopperPython.js";
-import { err, ok } from "./domain/result.js";
-import { AnalysisError } from "./domain/analysisErrorBase.js";
+import { err } from "./domain/result.js";
 import { AnalysisCancelledError } from "./domain/analysisErrorCore.js";
-import {
-  createDoctorHostFixture,
-  scopeChecksOf,
-} from "./application/Doctor.fixture.js";
-import {
-  runDoctor,
-  runDoctorOwned,
-  systemDoctorHost,
-} from "./application/Doctor.js";
-import { MAC_HOPPER_SYSTEM_LAUNCHER } from "./hopperPaths/MacHopperPaths.js";
 import { waitForAbortable } from "./process/AbortablePromise.js";
 import * as commands from "./process/ExecFileOutput.js";
-import { AnalysisCleanupLease } from "./resources/AnalysisCleanupLease.js";
 import { CURRENT_ENTRYPOINT_PATH } from "./process/CurrentEntrypointPath.js";
 import * as configurationFiles from "./application/ClientConfigurationFiles.js";
 import { RegularFileCleanupFailure } from "./filesystem/OwnedRegularFile.js";
-
-const readyDisplay = {
-  ok: true,
-  strategy: "direct",
-  diagnostic: {
-    component: "hopper_private_display",
-    operation: "probe",
-    reason: "ready",
-    socket_directory: "/tmp/.X11-unix",
-    socket_directory_mode: "1777",
-    mount_read_only: false,
-    effective_socket_directory_mode: "1777",
-    effective_mount_read_only: false,
-    wsl: false,
-    strategy: "direct",
-    fallback_reason: null,
-    xvfb_stderr_bytes: 0,
-    status: "ready",
-    failure_code: null,
-  },
-} as const satisfies privateDisplay.LinuxPrivateDisplaySelection;
-
-test.each([undefined, "controlled close refusal"])(
-  "propagates runtime-probe cancellation through owned doctor cleanup: %s",
-  async (cleanupFailure) => {
-    const controller = new AbortController();
-    const reason = { request: "cancel Python runtime inspection" };
-    const display = vi
-      .spyOn(privateDisplay, "selectLinuxPrivateDisplayStrategy")
-      .mockResolvedValue(readyDisplay);
-    const python = vi
-      .spyOn(pythonRuntime, "inspectLinuxHopperPythonRuntime")
-      .mockImplementation(async (_environment, signal) => {
-        expect(signal?.aborted).toBe(false);
-        controller.abort(reason);
-        expect(signal?.reason).toBe(reason);
-        return err(
-          new pythonRuntime.LinuxHopperPythonError(
-            "cancelled",
-            "Controlled runtime cancellation",
-            reason,
-          ),
-        );
-      });
-    const systemHost = createSystemDoctorHost({}, controller.signal);
-    const close = vi.fn(async () => {
-      await systemHost.close?.();
-      return cleanupFailure;
-    });
-    try {
-      const failure = await runDoctorOwned(
-        undefined,
-        createDoctorHostFixture({
-          platform: "linux",
-          configuredHopperPath: "/fixture/Hopper",
-          signal: controller.signal,
-          linuxDemoRuntimeCheck: systemHost.linuxDemoRuntimeCheck,
-          close,
-        }),
-      ).then(
-        () => undefined,
-        (cause: unknown) => cause,
-      );
-      if (!(failure instanceof AnalysisError))
-        throw new Error("Expected a doctor cancellation failure");
-      const primary = failure.cleanupPrimary ?? failure;
-      expect(primary).toBeInstanceOf(AnalysisCancelledError);
-      expect(primary.cause).toBe(reason);
-      expect(primary.diagnostics).toMatchObject({
-        hopper_demo_runtime: {
-          private_display: readyDisplay.diagnostic,
-          embedded_python: { status: "unknown", reason: "cancelled" },
-        },
-      });
-      expect(close).toHaveBeenCalledTimes(1);
-      if (cleanupFailure === undefined) expect(failure).toBe(primary);
-      else expect(failure.cleanupIncomplete).toBe(true);
-    } finally {
-      try {
-        await systemHost.close?.();
-      } finally {
-        python.mockRestore();
-        display.mockRestore();
-      }
-    }
-  },
-);
-
-test("retains a failed display-probe owner until doctor closure confirms release", async () => {
-  let released = false;
-  const lease = new AnalysisCleanupLease(async () => {
-    if (!released) throw new Error("Fixture probe remains owned");
-  }, ["fixture-private-display-probe"]);
-  const display = vi
-    .spyOn(privateDisplay, "selectLinuxPrivateDisplayStrategy")
-    .mockResolvedValue({
-      ok: false,
-      strategy: "unavailable",
-      exitCode: 70,
-      diagnostic: {
-        ...readyDisplay.diagnostic,
-        status: "error",
-        failure_code: "private_display_unavailable",
-        strategy: "unavailable",
-        reason: "probe_timeout",
-      },
-      cleanup: {
-        status: "pending",
-        lease,
-        reason: "Fixture probe remains owned",
-      },
-    });
-  const host = createSystemDoctorHost({});
-  try {
-    const failure = await host.linuxDemoRuntimeCheck().then(
-      () => undefined,
-      (cause: unknown) => cause,
-    );
-    if (!(failure instanceof AnalysisError))
-      throw new Error("Expected retained probe cleanup failure");
-    expect(failure.cleanupIncomplete).toBe(true);
-    expect(failure.cleanupResources).toEqual(["fixture-private-display-probe"]);
-    await expect(host.close?.()).rejects.toMatchObject({
-      cleanupIncomplete: true,
-    });
-    expect(failure.cleanupIncomplete).toBe(true);
-    released = true;
-    expect(await host.close?.()).toBeUndefined();
-    expect(failure.cleanupIncomplete).toBe(false);
-    expect(failure.cleanupResources).toEqual([]);
-  } finally {
-    released = true;
-    await host.close?.();
-    display.mockRestore();
-  }
-});
-
-test.each(["unavailable", "unknown"] as const)(
-  "does not report a healthy Hopper runtime when Python is %s",
-  async (state) => {
-    const display = vi
-      .spyOn(privateDisplay, "selectLinuxPrivateDisplayStrategy")
-      .mockResolvedValue(readyDisplay);
-    const python = vi
-      .spyOn(pythonRuntime, "inspectLinuxHopperPythonRuntime")
-      .mockResolvedValue(
-        state === "unavailable"
-          ? ok({
-              interpreter: "/usr/bin/python3",
-              version: [3, 14],
-              library: {
-                status: "unavailable",
-                path: "/usr/lib/libpython3.14.so.1.0",
-                reason: "No such file",
-              },
-            })
-          : err(
-              new pythonRuntime.LinuxHopperPythonError(
-                "query_failed",
-                "Fixture query failed",
-              ),
-            ),
-      );
-    try {
-      const check = await createSystemDoctorHost({}).linuxDemoRuntimeCheck?.();
-      expect(check).toMatchObject({
-        name: "hopper-demo-runtime",
-        ok: false,
-        classification:
-          state === "unavailable" ? "missing_dependency" : "unknown",
-        details: {
-          private_display: readyDisplay.diagnostic,
-          embedded_python: {
-            scope: "system_interpreter",
-            hopper_interpreter: "unknown",
-            ...(state === "unavailable"
-              ? { status: "observed", library: { status: "unavailable" } }
-              : { status: "unknown", reason: "query_failed" }),
-          },
-        },
-      });
-      expect(check?.remediation).toContain(
-        state === "unavailable"
-          ? "r2rea setup --install-hopper"
-          : "Retry r2rea doctor",
-      );
-    } finally {
-      python.mockRestore();
-      display.mockRestore();
-    }
-  },
-);
-
-test.each([true, false])(
-  "interrupts the Hopper display readiness check when doctor is cancelled: cancel=%s",
-  async (cancel) => {
-    const controller = new AbortController();
-    const reason = { request: "cancel doctor display check" };
-    let enter!: () => void;
-    const entered = new Promise<void>((resolve) => {
-      enter = resolve;
-    });
-    let release!: () => void;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const selected = vi
-      .spyOn(privateDisplay, "selectLinuxPrivateDisplayStrategy")
-      .mockImplementation(async (options) => {
-        enter();
-        await waitForAbortable(gate, options.signal);
-        return readyDisplay;
-      });
-    const inspected = vi
-      .spyOn(pythonRuntime, "inspectLinuxHopperPythonRuntime")
-      .mockImplementation(async (_environment, signal) =>
-        signal?.aborted === true
-          ? err(
-              new pythonRuntime.LinuxHopperPythonError(
-                "cancelled",
-                "Fixture cancellation",
-                signal.reason,
-              ),
-            )
-          : ok({
-              interpreter: "/usr/bin/python3",
-              version: [3, 14],
-              library: {
-                status: "loadable",
-                path: "/fixture/libpython.so",
-              },
-            }),
-      );
-    const system = createSystemDoctorHost({}, controller.signal);
-    let settled = false;
-    const pending = runDoctorOwned(
-      undefined,
-      createDoctorHostFixture({
-        platform: "linux",
-        configuredHopperPath: "/fixture/Hopper",
-        signal: controller.signal,
-        linuxDemoRuntimeCheck: system.linuxDemoRuntimeCheck,
-        close: async () => {
-          await system.close?.();
-          return undefined;
-        },
-      }),
-      { providers: ["hopper"] },
-    )
-      .then(
-        (report) => ({ report, error: undefined }),
-        (error: unknown) => ({ report: undefined, error }),
-      )
-      .finally(() => {
-        settled = true;
-      });
-    await withVerifierCleanup(async () => {
-      await awaitAcknowledgement(entered, pending, "display selection");
-      expect(selected.mock.calls).toHaveLength(1);
-      if (cancel) {
-        controller.abort(reason);
-        const result = await pending;
-        const selectedSignal = selected.mock.calls[0]?.[0].signal;
-        expect(selectedSignal?.aborted).toBe(true);
-        expect(selectedSignal?.reason).toBe(reason);
-        expect(inspected).not.toHaveBeenCalled();
-        expect(result.error).toBeInstanceOf(AnalysisCancelledError);
-        expect((result.error as Error).cause).toBe(reason);
-      } else {
-        expect(settled).toBe(false);
-        expect(inspected).not.toHaveBeenCalled();
-        release();
-        const result = await pending;
-        expect(result.error).toBeUndefined();
-        expect(result.report?.checks).toContainEqual(
-          expect.objectContaining({ name: "hopper-demo-runtime", ok: true }),
-        );
-      }
-    }, [
-      release,
-      async () => {
-        await pending;
-      },
-      async () => {
-        await system.close?.();
-      },
-      () => inspected.mockRestore(),
-      () => selected.mockRestore(),
-    ]);
-  },
-);
-
-test("joins display finalization before preserving a late cancellation", async () => {
-  const controller = new AbortController();
-  const reason = { phase: "display finalization" };
-  let enter!: () => void;
-  const entered = new Promise<void>((resolve) => {
-    enter = resolve;
-  });
-  let release!: () => void;
-  const finalized = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const selected = vi
-    .spyOn(privateDisplay, "selectLinuxPrivateDisplayStrategy")
-    .mockImplementation(async () => {
-      // Controlled selector finalization: cancellation must not detach this wait.
-      enter();
-      await finalized;
-      return readyDisplay;
-    });
-  const inspected = vi
-    .spyOn(pythonRuntime, "inspectLinuxHopperPythonRuntime")
-    .mockRejectedValue(
-      new Error("Python inspection must not start after cancellation"),
-    );
-  const system = createSystemDoctorHost({}, controller.signal);
-  let settled = false;
-  const pending = system.linuxDemoRuntimeCheck!()
-    .then(
-      () => undefined,
-      (error: unknown) => error,
-    )
-    .finally(() => {
-      settled = true;
-    });
-  await withVerifierCleanup(async () => {
-    await awaitAcknowledgement(entered, pending, "display finalization");
-    controller.abort(reason);
-    await Promise.resolve();
-    expect(settled).toBe(false);
-    expect(inspected).not.toHaveBeenCalled();
-    release();
-    const failure = await pending;
-    expect(failure).toBeInstanceOf(AnalysisCancelledError);
-    expect((failure as Error).cause).toBe(reason);
-    expect(inspected).not.toHaveBeenCalled();
-  }, [
-    release,
-    async () => {
-      await pending;
-    },
-    async () => {
-      await system.close?.();
-    },
-    () => inspected.mockRestore(),
-    () => selected.mockRestore(),
-  ]);
-});
 
 test("cancels Mastra Code's Git lookup and waits for the command to settle", async () => {
   const home = await createTestTempDirectory("rea-doctor-mastra-cancellation-");
@@ -450,96 +83,6 @@ test("cancels Mastra Code's Git lookup and waits for the command to settle", asy
   ]);
 });
 
-test("rejects a pre-aborted caller before the Hopper display check", async () => {
-  const controller = new AbortController();
-  controller.abort("pre-aborted");
-  const runtime = vi.fn();
-  await expect(
-    runDoctorOwned(
-      undefined,
-      createDoctorHostFixture({
-        platform: "linux",
-        signal: controller.signal,
-        linuxDemoRuntimeCheck: runtime,
-      }),
-    ),
-  ).rejects.toBeInstanceOf(AnalysisCancelledError);
-  expect(runtime).not.toHaveBeenCalled();
-});
-
-test("preserves both X11 and Python failures and their independent remediation", async () => {
-  const display = vi
-    .spyOn(privateDisplay, "selectLinuxPrivateDisplayStrategy")
-    .mockResolvedValue({
-      ok: false,
-      strategy: "unavailable",
-      exitCode: 80,
-      diagnostic: {
-        ...readyDisplay.diagnostic,
-        status: "error",
-        failure_code: "x11_socket_directory_unusable",
-      },
-    });
-  const python = vi
-    .spyOn(pythonRuntime, "inspectLinuxHopperPythonRuntime")
-    .mockResolvedValue(
-      ok({
-        interpreter: "/usr/bin/python3",
-        version: [3, 14],
-        library: { status: "unknown", reason: "No INSTSONAME" },
-      }),
-    );
-  try {
-    const check = await createSystemDoctorHost({}).linuxDemoRuntimeCheck?.();
-    expect(check).toMatchObject({
-      ok: false,
-      classification: "config_drift",
-      details: {
-        private_display: { failure_code: "x11_socket_directory_unusable" },
-        embedded_python: { status: "observed", library: { status: "unknown" } },
-      },
-    });
-    expect(check?.remediation).toContain("user and mount namespaces");
-    expect(check?.remediation).toContain("shared-runtime configuration");
-  } finally {
-    python.mockRestore();
-    display.mockRestore();
-  }
-});
-
-const it = test.skipIf(process.platform === "win32");
-
-it("exposes jadx through the doctor provider selector", () => {
-  expect(DOCTOR_PROVIDER_IDS).toContain("jadx");
-});
-
-it("carries a validated REA_JADX_MCP_JAR into the provider registration environment", async () => {
-  const root = await createTestTempDirectory("rea-jadx-registration-");
-  const jar = join(root, "jadx-headless-mcp.jar");
-  const javaHome = await createFakeJdk(root);
-  await writeJadxJarInventory(jar);
-
-  const host = createSystemDoctorHost({
-    REA_JADX_MCP_JAR: jar,
-    JAVA_HOME: javaHome,
-  });
-  const inspections = await host.providerInspections?.([]);
-  expect(inspections?.map(({ id }) => id)).toContain("jadx");
-
-  const environment = providerRegistrationEnvironment(inspections ?? []);
-  expect(environment).toMatchObject({
-    REA_JADX_MCP_JAR: await realpath(jar),
-  });
-});
-
-it("omits REA_JADX_MCP_JAR from the provider registration environment when it is not configured", async () => {
-  const host = createSystemDoctorHost({});
-  const inspections = await host.providerInspections?.([]);
-
-  const environment = providerRegistrationEnvironment(inspections ?? []);
-  expect(environment).not.toHaveProperty("REA_JADX_MCP_JAR");
-});
-
 const dshRegistrationHeader = [
   "- insert:",
   "    - id: r2rea-mcp",
@@ -577,16 +120,14 @@ const opencodeRegistration = (
 test("probes the selected client's registration environment instead of the terminal's", async () => {
   const home = await createTestTempDirectory("rea-opencode-doctor-env-");
   await opencodeRegistration(home, {
-    GHIDRA_INSTALL_DIR: "/opt/ghidra",
-    REA_JADX_MCP_JAR: "/opt/jadx.jar",
+    REA_R2_COMMAND: "/opt/radare2",
   });
   const host = createSystemDoctorHost({ HOME: home });
   try {
     const inspections = await host.providerInspections?.(["opencode"]);
-    expect(inspections?.find(({ id }) => id === "ghidra")?.configured).toBe(
+    expect(inspections?.find(({ id }) => id === "radare2")?.configured).toBe(
       true,
     );
-    expect(inspections?.find(({ id }) => id === "jadx")?.configured).toBe(true);
   } finally {
     await host.close?.();
   }
@@ -650,11 +191,11 @@ test.each(["native", "legacy user alias"] as const)(
 
 test("keeps reading this terminal when no client is selected", async () => {
   const home = await createTestTempDirectory("rea-opencode-doctor-ambient-");
-  await opencodeRegistration(home, { GHIDRA_INSTALL_DIR: "/opt/ghidra" });
+  await opencodeRegistration(home, { REA_R2_COMMAND: "/opt/radare2" });
   const host = createSystemDoctorHost({ HOME: home });
   try {
     const inspections = await host.providerInspections?.([]);
-    expect(inspections?.find(({ id }) => id === "ghidra")?.configured).toBe(
+    expect(inspections?.find(({ id }) => id === "radare2")?.configured).toBe(
       false,
     );
   } finally {
@@ -668,11 +209,11 @@ test("keeps a selected client without a registration on the setup's settings", a
   );
   const host = createSystemDoctorHost({
     HOME: home,
-    GHIDRA_INSTALL_DIR: "/opt/ghidra",
+    REA_R2_COMMAND: "/opt/radare2",
   });
   try {
     const inspections = await host.providerInspections?.(["opencode"]);
-    expect(inspections?.find(({ id }) => id === "ghidra")?.configured).toBe(
+    expect(inspections?.find(({ id }) => id === "radare2")?.configured).toBe(
       true,
     );
   } finally {
@@ -681,59 +222,31 @@ test("keeps a selected client without a registration on the setup's settings", a
 });
 
 test("decides whether an unresolved setting is one the probe actually reads", () => {
-  // JADX resolves Java from an explicit JAVA_HOME, so a PATH it never consults
-  // must not make the whole provider unknown.
-  expect(
-    settingAffectsProbe("jadx", "PATH", { JAVA_HOME: "/opt/java" }, "linux"),
-  ).toBe(false);
-  expect(settingAffectsProbe("jadx", "PATH", {}, "linux")).toBe(true);
-  // Only Windows refuses an existing Ghidra project.
-  expect(
-    settingAffectsProbe("ghidra", "REA_GHIDRA_PROJECT_PATH", {}, "darwin"),
-  ).toBe(false);
-  expect(
-    settingAffectsProbe("ghidra", "REA_GHIDRA_PROJECT_PATH", {}, "win32"),
-  ).toBe(true);
   expect(
     settingAffectsProbe(
-      "jadx",
-      "JAVA_HOME",
-      { JAVA_HOME: "/opt/java" },
-      "linux",
-    ),
-  ).toBe(true);
-  // Ghidra still looks either the install directory or the JDK up on PATH.
-  expect(
-    settingAffectsProbe(
-      "ghidra",
+      "radare2",
       "PATH",
-      { GHIDRA_INSTALL_DIR: "/opt/ghidra" },
-      "linux",
-    ),
-  ).toBe(true);
-  expect(
-    settingAffectsProbe(
-      "ghidra",
-      "PATH",
-      { GHIDRA_INSTALL_DIR: "/opt/ghidra", JAVA_HOME: "/opt/java" },
+      { REA_R2_COMMAND: "/opt/radare2" },
       "linux",
     ),
   ).toBe(false);
+  expect(settingAffectsProbe("radare2", "PATH", {}, "linux")).toBe(true);
+  expect(settingAffectsProbe("radare2", "PATHEXT", {}, "linux")).toBe(false);
+  expect(settingAffectsProbe("radare2", "PATHEXT", {}, "win32")).toBe(true);
 });
 
 test("lets a selected client keep the terminal settings its registration omits", async () => {
   const home = await createTestTempDirectory("rea-opencode-doctor-overlay-");
-  await opencodeRegistration(home, { REA_JADX_MCP_JAR: "/opt/jadx.jar" });
+  await opencodeRegistration(home, { PATH: "/opt/bin" });
   const host = createSystemDoctorHost({
     HOME: home,
-    GHIDRA_INSTALL_DIR: "/opt/ghidra",
+    REA_R2_COMMAND: "/opt/radare2",
   });
   try {
     const inspections = await host.providerInspections?.(["opencode"]);
-    expect(inspections?.find(({ id }) => id === "ghidra")?.configured).toBe(
+    expect(inspections?.find(({ id }) => id === "radare2")?.configured).toBe(
       true,
     );
-    expect(inspections?.find(({ id }) => id === "jadx")?.configured).toBe(true);
   } finally {
     await host.close?.();
   }
@@ -748,24 +261,22 @@ test("does not fill a registration's unresolvable expression from the terminal",
     join(home, ".dsh/cordis.patch.yml"),
     [
       ...dshRegistrationHeader,
-      "          GHIDRA_INSTALL_DIR: !!js caller.ghidra",
-      "          REA_JADX_MCP_JAR: /opt/jadx.jar",
+      "          REA_R2_COMMAND: !!js caller.radare2",
       "",
     ].join("\n"),
     { flag: "w" },
   );
   const host = createSystemDoctorHost({
     HOME: home,
-    GHIDRA_INSTALL_DIR: "/opt/ghidra",
+    REA_R2_COMMAND: "/opt/radare2",
   });
   try {
     const inspections = await host.providerInspections?.(["dsh"]);
-    expect(inspections?.find(({ id }) => id === "ghidra")).toMatchObject({
+    expect(inspections?.find(({ id }) => id === "radare2")).toMatchObject({
       configured: null,
       available: null,
       checks: [expect.objectContaining({ classification: "unknown" })],
     });
-    expect(inspections?.find(({ id }) => id === "jadx")?.configured).toBe(true);
   } finally {
     await host.close?.();
   }
@@ -783,7 +294,7 @@ test("keeps a Qwen registration's variable expression out of the probe", async (
         r2rea: {
           command: "r2rea",
           args: ["mcp"],
-          env: { PATH: "${PATH}:/opt/jdk/bin" },
+          env: { PATH: "${PATH}:/opt/r2/bin" },
         },
       },
     }),
@@ -795,7 +306,7 @@ test("keeps a Qwen registration's variable expression out of the probe", async (
   });
   try {
     const inspections = await host.providerInspections?.(["qwen_code"]);
-    expect(inspections?.find(({ id }) => id === "jadx")?.checks).toEqual([
+    expect(inspections?.find(({ id }) => id === "radare2")?.checks).toEqual([
       expect.objectContaining({
         code: "registration_environment_unknown",
         classification: "unknown",
@@ -813,35 +324,35 @@ test.each([["win32"], ["linux"]] as const)(
     const settings = selectedProviderSettings(
       {
         environment: {
-          ghidra_install_dir: "/opt/ghidra",
-          rea_jadx_mcp_jar: "/opt/jadx.jar",
+          rea_r2_command: "/opt/radare2",
+          path: "/opt/bin",
         },
-        unresolved: new Set(["rea_ghidra_startup_timeout_ms"]),
+        unresolved: new Set(["pathext"]),
       },
       {
-        GHIDRA_INSTALL_DIR: "/terminal/ghidra",
-        REA_JADX_MCP_JAR: "/terminal/jadx.jar",
-        REA_GHIDRA_STARTUP_TIMEOUT_MS: "60000",
+        REA_R2_COMMAND: "/terminal/radare2",
+        PATH: "/terminal/bin",
+        PATHEXT: "60000",
         OTHER: "kept",
       },
       platform,
     );
     if (platform === "win32") {
       expect(settings).toEqual({
-        GHIDRA_INSTALL_DIR: "/opt/ghidra",
-        REA_JADX_MCP_JAR: "/opt/jadx.jar",
+        REA_R2_COMMAND: "/opt/radare2",
+        PATH: "/opt/bin",
         OTHER: "kept",
       });
     } else {
       // POSIX names are case-sensitive: the lowercase registration keys are
       // separate settings and the terminal's uppercase ones survive.
       expect(settings).toEqual({
-        GHIDRA_INSTALL_DIR: "/terminal/ghidra",
-        REA_JADX_MCP_JAR: "/terminal/jadx.jar",
-        ghidra_install_dir: "/opt/ghidra",
-        rea_ghidra_startup_timeout_ms: undefined,
-        rea_jadx_mcp_jar: "/opt/jadx.jar",
-        REA_GHIDRA_STARTUP_TIMEOUT_MS: "60000",
+        REA_R2_COMMAND: "/terminal/radare2",
+        PATH: "/terminal/bin",
+        rea_r2_command: "/opt/radare2",
+        pathext: undefined,
+        path: "/opt/bin",
+        PATHEXT: "60000",
         OTHER: "kept",
       });
     }
@@ -914,284 +425,4 @@ test("retries a retained registration-file close after a failed retry", async ()
     read.mockRestore();
     await host.close?.();
   }
-});
-
-test("scopes local provider readiness independently of manual registration status", async () => {
-  const home = await createTestTempDirectory("rea-doctor-registration-scope-");
-  const hopper = join(home, "hopper");
-  await writeFile(hopper, "#!/bin/sh\nexit 0\n", { mode: 0o700 });
-  await mkdir(join(home, ".grokbot"));
-  await mkdir(join(home, ".config/opencode"), { recursive: true });
-  await writeFile(join(home, ".config/opencode/opencode.json"), "not JSON");
-  const doctorHost = () =>
-    createSystemDoctorHost(
-      {
-        HOME: home,
-        HOPPER_LAUNCHER_PATH: hopper,
-        GHIDRA_INSTALL_DIR: "/opt/ghidra",
-      },
-      undefined,
-      { platform: "darwin", architecture: "arm64" },
-    );
-  const terminal = await runDoctorOwned(undefined, doctorHost());
-  const manual = await runDoctorOwned(undefined, doctorHost(), {
-    clients: ["grok_bot"],
-  });
-  expect(terminal.hopperPath).toBe(hopper);
-  expect(manual.hopperPath).toBe(hopper);
-  expect(manual.scope_checks).toContainEqual(
-    expect.objectContaining({
-      name: "registration:grok_bot",
-      ok: false,
-      remediation: expect.stringContaining("hosted computer"),
-    }),
-  );
-
-  const malformed = await runDoctorOwned(undefined, doctorHost(), {
-    clients: ["opencode"],
-    providers: ["ghidra"],
-  });
-  expect(malformed.hopperPath).toBeUndefined();
-  expect(malformed.checks).toContainEqual(
-    expect.objectContaining({
-      name: "hopper",
-      ok: false,
-      classification: "unknown",
-    }),
-  );
-  expect(
-    malformed.providerInspections?.find(({ id }) => id === "ghidra"),
-  ).toMatchObject({
-    configured: null,
-    available: null,
-    checks: [expect.objectContaining({ classification: "unknown" })],
-  });
-  expect(malformed.scope_checks).toContainEqual(
-    expect.objectContaining({
-      name: "ghidra",
-      ok: false,
-      classification: "unknown",
-    }),
-  );
-  expect(malformed.scope_checks).not.toContainEqual(
-    expect.objectContaining({
-      name: "provider:ghidra",
-      classification: "missing_analysis_engine",
-    }),
-  );
-});
-
-test("keeps a known provider configuration when only its Java setting is unresolved", async () => {
-  const home = await createTestTempDirectory("rea-dsh-doctor-partial-");
-  await mkdir(join(home, ".dsh"), { recursive: true });
-  await writeFile(
-    join(home, ".dsh/cordis.patch.yml"),
-    [
-      ...dshRegistrationHeader,
-      "          GHIDRA_INSTALL_DIR: /opt/ghidra",
-      "          JAVA_HOME: !!js caller.java",
-      "",
-    ].join("\n"),
-  );
-  const host = createSystemDoctorHost({
-    HOME: home,
-    JAVA_HOME: "/terminal/java",
-  });
-  try {
-    const inspections = await host.providerInspections?.(["dsh"]);
-    expect(inspections?.find(({ id }) => id === "ghidra")).toMatchObject({
-      configured: true,
-      available: null,
-      checks: [expect.objectContaining({ classification: "unknown" })],
-    });
-  } finally {
-    await host.close?.();
-  }
-});
-
-test.each([
-  {
-    kind: "discovery needs HOME",
-    homeUnknown: true,
-    available: "fallback",
-    classification: "unknown",
-    timeout: { inherited: "0", classification: "config_drift" },
-  },
-  {
-    kind: "discovery needs USERPROFILE",
-    homeUnknown: false,
-    available: "fallback",
-    classification: "unknown",
-  },
-  {
-    kind: "literal HOME wins over unknown USERPROFILE",
-    homeUnknown: false,
-    available: "literal",
-    classification: "healthy",
-  },
-  {
-    kind: "system launcher wins before HOME is needed",
-    homeUnknown: true,
-    available: "system",
-    classification: "healthy",
-    timeout: {
-      value: "!!js caller.timeout",
-      inherited: "120000",
-      classification: "unknown",
-    },
-  },
-  {
-    kind: "explicit launcher bypasses HOME discovery",
-    homeUnknown: true,
-    available: "explicit",
-    classification: "healthy",
-    timeout: {
-      value: '"120000"',
-      inherited: "0",
-      classification: "healthy",
-    },
-  },
-])(
-  "keeps Hopper selection exact when $kind",
-  async ({ homeUnknown, available, classification, timeout }) => {
-    const home = await createTestTempDirectory("rea-dsh-hopper-home-");
-    const explicit = join(home, "explicit-hopper");
-    const literalHome = join(home, "client-home");
-    const fallbackHome = join(home, "fallback-home");
-    const userLauncher = (account: string) =>
-      join(
-        account,
-        "Applications",
-        "Hopper Disassembler.app",
-        "Contents",
-        "MacOS",
-        "hopper",
-      );
-    const found =
-      available === "system"
-        ? MAC_HOPPER_SYSTEM_LAUNCHER
-        : available === "explicit"
-          ? explicit
-          : userLauncher(available === "literal" ? literalHome : fallbackHome);
-    await mkdir(join(home, ".dsh"));
-    await writeFile(
-      join(home, ".dsh", "cordis.patch.yml"),
-      [
-        ...dshRegistrationHeader,
-        `          XDG_CONFIG_HOME: ${JSON.stringify(join(home, "config"))}`,
-        ...(homeUnknown
-          ? [
-              "          HOME: !!js caller.home",
-              `          USERPROFILE: ${JSON.stringify(fallbackHome)}`,
-            ]
-          : [
-              `          HOME: ${JSON.stringify(available === "literal" ? literalHome : "")}`,
-              "          USERPROFILE: !!js caller.profile",
-            ]),
-        ...(available === "explicit"
-          ? [`          HOPPER_LAUNCHER_PATH: ${JSON.stringify(explicit)}`]
-          : []),
-        ...(timeout?.value === undefined
-          ? []
-          : [`          REA_HOPPER_STARTUP_TIMEOUT_MS: ${timeout.value}`]),
-      ].join("\n"),
-    );
-    const host = createSystemDoctorHost(
-      {
-        HOME: home,
-        USERPROFILE: fallbackHome,
-        REA_HOPPER_STARTUP_TIMEOUT_MS: timeout?.inherited,
-      },
-      undefined,
-      { platform: "darwin", architecture: "arm64" },
-    );
-    const report = await runDoctor(
-      undefined,
-      {
-        ...host,
-        async forProviderDiagnostics(clients) {
-          const selected = await host.forProviderDiagnostics!(clients);
-          return {
-            ...selected,
-            host: {
-              ...selected.host,
-              executable: async (path) => path === found,
-              manualHopperPaths: async () => [],
-              brewHopperPath: async () => undefined,
-            },
-          };
-        },
-      },
-      { clients: ["dsh"], providers: ["hopper"] },
-    );
-    expect(report.checks.find(({ name }) => name === "hopper")).toMatchObject({
-      classification,
-      detail:
-        classification === "healthy"
-          ? found
-          : expect.stringContaining(homeUnknown ? "HOME" : "USERPROFILE"),
-    });
-    expect(report.hopperPath).toBe(
-      classification === "healthy" ? found : undefined,
-    );
-    expect(
-      scopeChecksOf(report).filter(
-        ({ name }) => name === "hopper-startup-timeout",
-      ),
-    ).toEqual(
-      timeout === undefined
-        ? []
-        : [
-            expect.objectContaining({
-              ok: timeout.classification === "healthy",
-              classification: timeout.classification,
-              detail: expect.stringContaining("REA_HOPPER_STARTUP_TIMEOUT_MS"),
-            }),
-          ],
-    );
-  },
-);
-
-test("keeps a Qwen PATH expression unresolved for provider readiness", async () => {
-  const home = await createTestTempDirectory("rea-qwen-doctor-path-");
-  const javaHome = await createFakeJdk(home);
-  const jar = join(home, "jadx.jar");
-  await writeJadxJarInventory(jar);
-  await mkdir(join(home, ".qwen"), { recursive: true });
-  await writeFile(
-    join(home, ".qwen/settings.json"),
-    JSON.stringify({
-      mcpServers: {
-        r2rea: {
-          command: "node",
-          args: ["r2rea"],
-          env: { PATH: "${PATH}", REA_JADX_MCP_JAR: jar },
-        },
-      },
-    }),
-  );
-  const host = createSystemDoctorHost({
-    HOME: home,
-    PATH: join(javaHome, "bin"),
-  });
-  try {
-    const inspections = await host.providerInspections?.(["qwen_code"]);
-    expect(inspections?.find(({ id }) => id === "jadx")).toMatchObject({
-      configured: true,
-      available: null,
-      checks: [expect.objectContaining({ classification: "unknown" })],
-    });
-  } finally {
-    await host.close?.();
-  }
-});
-
-it("composes the macOS Hopper Python probe outside the shared doctor host", async () => {
-  const composed = createSystemDoctorHost({});
-  const shared = systemDoctorHost({ environment: {} });
-
-  expect(composed.macHopperPythonCheck).toBeTypeOf("function");
-  expect(shared.macHopperPythonCheck).toBeUndefined();
-  await composed.close?.();
-  await shared.close?.();
 });

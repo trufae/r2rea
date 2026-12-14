@@ -25,10 +25,6 @@ export interface DoctorScopeReport {
 
 /** Provider facts that decide which providers a scope can select. */
 export interface DoctorProviderState {
-  readonly hopperAvailable: boolean;
-  readonly hopperConfigured: boolean;
-  /** A launcher was found, whether or not its later checks pass. */
-  readonly hopperDiscovered?: boolean;
   readonly providerInspections: readonly DoctorProviderInspection[] | undefined;
 }
 
@@ -66,8 +62,7 @@ export interface DoctorConfiguredSelection {
 
 /**
  * Select the registered clients with the configured or discovered providers;
- * absent when nothing is set up. Hopper is selected by presence, not
- * readiness, so a found but failing Hopper stays visible.
+ * absent when nothing is set up.
  */
 export const selectConfiguredDoctorScope = (
   clients: readonly string[],
@@ -77,9 +72,6 @@ export const selectConfiguredDoctorScope = (
     ...(providers.providerInspections ?? [])
       .filter(({ configured }) => configured)
       .map(({ id }) => id),
-    ...(providers.hopperConfigured || providers.hopperDiscovered === true
-      ? ["hopper"]
-      : []),
   ]);
   return clients.length === 0 && selectedProviders.length === 0
     ? undefined
@@ -179,11 +171,9 @@ export const doctorHealthy = (
     // Validate the supplied setting independently of provider discovery.
     if (
       providerInspections === undefined ||
-      name === "hopper-startup-timeout" ||
       !isProviderCheck(name, providerInspections)
     )
       return false;
-    if (isHopperCheck(name)) return !providers.hopperConfigured;
     return !providerInspections.some(
       ({ id, configured }) => configured && doctorProviderCheckName(id, name),
     );
@@ -191,7 +181,6 @@ export const doctorHealthy = (
   return (
     requiredChecksPass &&
     (providerInspections === undefined ||
-      providers.hopperAvailable ||
       providerInspections.some(({ available }) => available))
   );
 };
@@ -230,14 +219,8 @@ export const scopeDoctorChecks = (
       ? requiredDesktopBuildChecks(input.checks)
       : selectedProviderChecksFor(providerId, providerChecks, input.providers),
   );
-  const hopperHostChecks = input.scope.providers.includes("hopper")
-    ? input.checks.filter(({ name }) => name === "host")
-    : [];
-  // parseConfig rejects these before the MCP server starts. Hopper's own
-  // scope already includes hopper-startup-timeout through its provider checks.
   const blocksMcpStartup = (check: DoctorCheck): boolean =>
-    check.name.startsWith("runtime-configuration:") ||
-    check.name === "hopper-startup-timeout";
+    check.name.startsWith("runtime-configuration:");
   const blocksProcess = (check: DoctorCheck): boolean => {
     const setting = check.details?.setting;
     return (
@@ -248,19 +231,12 @@ export const scopeDoctorChecks = (
   };
   const exercisesMcpStartup =
     input.scope.clients.length > 0 || input.scope.providers.length > 0;
-  const startupChecks = (
-    exercisesMcpStartup
-      ? input.checks.filter(blocksMcpStartup)
-      : input.checks.filter(blocksProcess)
-  ).filter(
-    (check) =>
-      check.name !== "hopper-startup-timeout" ||
-      !input.scope.providers.includes("hopper"),
-  );
+  const startupChecks = exercisesMcpStartup
+    ? input.checks.filter(blocksMcpStartup)
+    : input.checks.filter(blocksProcess);
   const scopeChecks = [
     ...coreChecks,
     ...startupChecks,
-    ...hopperHostChecks,
     ...selectedProviderChecks,
     ...clientChecks,
     ...environmentChecks,
@@ -271,7 +247,6 @@ export const scopeDoctorChecks = (
     healthy:
       coreChecks.every(({ ok }) => ok) &&
       startupChecks.every(({ ok }) => ok) &&
-      hopperHostChecks.every(({ ok }) => ok) &&
       clientChecks.every(({ ok }) => ok) &&
       skillChecks.every(({ ok }) => ok) &&
       selectedProviderChecks.every(({ ok }) => ok),
@@ -298,13 +273,10 @@ const registrationEnvironmentInScope = (
   );
 };
 
-const isHopperCheck = (name: string): boolean => name.startsWith("hopper");
-
 const isProviderCheck = (
   name: string,
   inspections: readonly DoctorProviderInspection[] | undefined,
 ): boolean =>
-  isHopperCheck(name) ||
   inspections?.some(({ id }) => doctorProviderCheckName(id, name)) === true;
 
 const selectedProviderChecksFor = (
@@ -313,15 +285,11 @@ const selectedProviderChecksFor = (
   providers: DoctorProviderState,
 ): readonly DoctorCheck[] => {
   const selected = checks.filter(({ name }) =>
-    providerId === "hopper"
-      ? isHopperCheck(name)
-      : doctorProviderCheckName(providerId, name),
+    doctorProviderCheckName(providerId, name),
   );
   const available =
-    providerId === "hopper"
-      ? providers.hopperAvailable
-      : providers.providerInspections?.find(({ id }) => id === providerId)
-          ?.available === true;
+    providers.providerInspections?.find(({ id }) => id === providerId)
+      ?.available === true;
   if (available || selected.some(({ ok }) => !ok)) return selected;
   return [
     ...selected,

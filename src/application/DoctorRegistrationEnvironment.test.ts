@@ -105,30 +105,6 @@ it("does not gate health or name unaffected providers", async () => {
   );
 });
 
-it.each([
-  ["/custom/Hopper", { HOPPER_LAUNCHER_PATH: "/custom/Hopper" }],
-  // A default location is found again without this terminal's environment.
-  [undefined, {}],
-])(
-  "includes Hopper only for an explicit available path (%s)",
-  async (configuredHopperPath, expected) => {
-    const { host: selectedHost, requested } = recordingHost(
-      configuredHopperPath === undefined ? {} : { configuredHopperPath },
-    );
-    await runDoctor(undefined, selectedHost);
-    expect(requested).toEqual([expected]);
-  },
-);
-
-it("does not include an explicit Hopper path that fails its checks", async () => {
-  const { host: selectedHost, requested } = recordingHost({
-    configuredHopperPath: "/custom/missing",
-    executable: () => Promise.resolve(false),
-  });
-  await runDoctor(undefined, selectedHost);
-  expect(requested).toEqual([{}]);
-});
-
 it("compares a caller selection as setup spells it", async () => {
   const home = await createTestTempDirectory("rea-doctor-spelling-");
   await writeFile(

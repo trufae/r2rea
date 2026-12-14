@@ -7,7 +7,6 @@ import {
 import type { AnalysisError } from "../../../src/domain/analysisErrorBase.js";
 import type { JsonValue } from "../../../src/domain/jsonValue.js";
 import { err, type Result } from "../../../src/domain/result.js";
-import { HopperRemoteError } from "../../../src/hopper/HopperErrors.js";
 import type {
   AnalysisExecution,
   AnalysisOperationPort,
@@ -78,10 +77,10 @@ const ghidraShaped = (calls: Call[]): AnalysisOperationPort => ({
 });
 
 /**
- * Hopper reports the imported name without its library or symbol facts, and
+ * The fixture reports the imported name without its library or symbol facts, and
  * answers incoming references only for an address outside every procedure.
  */
-const hopperShaped = (calls: Call[]): AnalysisOperationPort => ({
+const unqualifiedImports = (calls: Call[]): AnalysisOperationPort => ({
   execute: async (operation, parameters) => {
     calls.push({ operation, parameters: { ...parameters } });
     const selector = parameters.address ?? parameters.procedure;
@@ -97,18 +96,18 @@ const hopperShaped = (calls: Call[]): AnalysisOperationPort => ({
       case "xrefs":
         return selector === "0x18007d2fc" || selector === "VirtualAlloc"
           ? observed(CALL_SITES)
-          : hopperMiss(operation, String(selector));
+          : procedureMiss(operation, String(selector));
       case "procedure_callers":
         if (selector === "0x18009a000")
           return err(new AnalysisCancelledError("procedure_callers"));
         // An address inside a procedure would select that whole procedure.
         return selector === "0x18007d2fc" || selector === "0x401004"
           ? observed(CALLERS)
-          : hopperMiss(operation, String(selector));
+          : procedureMiss(operation, String(selector));
       case "resolve_containing_procedure":
         return containment(String(parameters.address));
       default:
-        return hopperMiss(operation, String(selector));
+        return procedureMiss(operation, String(selector));
     }
   },
 });
@@ -171,21 +170,6 @@ const containment = (address: string) =>
               },
       );
 
-const hopperMiss = (
-  operation: string,
-  value: string,
-): Result<AnalysisExecution, AnalysisError> =>
-  err(
-    new HopperRemoteError(-32000, "No procedure exists", {
-      diagnosticType: "selector_not_found",
-      operation,
-      selector:
-        value === "VirtualAlloc"
-          ? { value, source: "symbol", address: "0x18007d2fc" }
-          : { value, source: "unresolved" },
-    }),
-  );
-
 const call = async (
   analysis: AnalysisOperationPort,
   name: string,
@@ -235,9 +219,9 @@ describe("one name selector resolves the same way for every native operation", (
     ).toEqual(["0x18004a168"]);
   });
 
-  it("resolves the Hopper imported name and asks incoming operations by address", async () => {
+  it("resolves the unqualified imported name and asks incoming operations by address", async () => {
     const calls: Call[] = [];
-    const analysis = hopperShaped(calls);
+    const analysis = unqualifiedImports(calls);
     expect(
       await call(analysis, "find_xrefs_to_name", { name: "VirtualAlloc" }),
     ).toEqual({
@@ -257,7 +241,7 @@ describe("one name selector resolves the same way for every native operation", (
   });
 
   it("leaves a library-qualified name unresolved where the provider reports no library, naming the observed spelling", async () => {
-    const analysis = hopperShaped([]);
+    const analysis = unqualifiedImports([]);
     const candidates = [{ address: "0x18007d2fc", name: "VirtualAlloc" }];
     expect(
       await call(analysis, "find_xrefs_to_name", {
@@ -289,7 +273,7 @@ describe("one name selector resolves the same way for every native operation", (
 
   it("keeps the provider's refusal when the shared owner resolves nothing", async () => {
     expect(
-      await call(hopperShaped([]), "procedure_callers", {
+      await call(unqualifiedImports([]), "procedure_callers", {
         procedure: "missing_fn",
       }),
     ).toMatchObject({
@@ -305,7 +289,7 @@ describe("one name selector resolves the same way for every native operation", (
   it("keeps the provider's refusal of a name inside a procedure instead of selecting that procedure", async () => {
     const calls: Call[] = [];
     expect(
-      await call(hopperShaped(calls), "procedure_callers", {
+      await call(unqualifiedImports(calls), "procedure_callers", {
         procedure: "inner",
       }),
     ).toMatchObject({
@@ -320,7 +304,7 @@ describe("one name selector resolves the same way for every native operation", (
 
   it("reports a retry's own failure rather than the earlier name refusal", async () => {
     expect(
-      await call(hopperShaped([]), "procedure_callers", {
+      await call(unqualifiedImports([]), "procedure_callers", {
         procedure: "timeout_label",
       }),
     ).toMatchObject({ error: { code: "cancelled" } });
@@ -342,7 +326,7 @@ describe("one name selector resolves the same way for every native operation", (
 
   it("reports a containment lookup failure instead of the earlier name refusal", async () => {
     expect(
-      await call(hopperShaped([]), "procedure_callers", {
+      await call(unqualifiedImports([]), "procedure_callers", {
         procedure: "containment_timeout",
       }),
     ).toMatchObject({ error: { code: "cancelled" } });

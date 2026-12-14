@@ -9,65 +9,7 @@ import { systemDoctorHost } from "../../../src/application/Doctor.js";
 import { AnalysisCancelledError } from "../../../src/domain/analysisErrorCore.js";
 import { ExecFileOutputCancelledError } from "../../../src/process/ExecFileOutput.js";
 
-it("threads the selected host and environment into system diagnostics", async () => {
-  const environment = {
-    HOME: "/selected/home",
-    HOPPER_LAUNCHER_PATH: "/selected/bin/hopper",
-    PATH: "/selected/bin",
-  };
-  const calls: Array<{
-    command: string;
-    arguments: readonly string[];
-    environment: NodeJS.ProcessEnv | undefined;
-  }> = [];
-  const host = systemDoctorHost({
-    platform: "linux",
-    architecture: "x64",
-    environment,
-    execFileOutput: async (command, arguments_, options) => {
-      expect(options).toMatchObject({
-        timeout: 10_000,
-        maxBuffer: 64 * 1024,
-        stopSignal: "SIGTERM",
-        signal: expect.any(AbortSignal),
-      });
-      calls.push({ command, arguments: arguments_, environment: options?.env });
-      if (command === "/usr/bin/sw_vers") return commandOutput("15.0\n");
-      if (command === "ldd") return commandOutput("linux-vdso.so.1");
-      if (command === "which") return commandOutput("/selected/bin/rea\n");
-      throw new Error(`Unexpected diagnostic command: ${command}`);
-    },
-  });
-
-  expect(host.homeDirectory).toBe("/selected/home");
-  expect(host.platform).toBe("linux");
-  expect(host.architecture).toBe("x64");
-  await host.installationLaunchers?.();
-  expect(await host.macosVersion()).toBe("15.0");
-  expect(await host.executable(process.execPath)).toBe(true);
-  expect(calls.map(({ command }) => command)).toEqual([
-    "which",
-    "/usr/bin/sw_vers",
-  ]);
-  await host.linuxHopperLinkerCheck?.(process.execPath);
-
-  expect(calls.map(({ command }) => command)).toEqual([
-    "which",
-    "/usr/bin/sw_vers",
-    "ldd",
-  ]);
-  expect(
-    calls.every(({ environment: observed }) => observed === environment),
-  ).toBe(true);
-});
-
-it.each([
-  "macosVersion",
-  "installationLaunchers",
-  "brewHopperPath",
-  "linuxHopperLinkerCheck",
-  "ilspyCmdVersion",
-] as const)(
+it.each(["macosVersion", "installationLaunchers"] as const)(
   "preserves cancellation through the %s fallback",
   async (operation) => {
     const reason = { request: "stop diagnostics" };
@@ -79,7 +21,7 @@ it.each([
       },
     });
     try {
-      await expect(host[operation]?.(process.execPath)).rejects.toMatchObject({
+      await expect(host[operation]?.()).rejects.toMatchObject({
         _tag: "AnalysisCancelledError",
         cause: reason,
       });
@@ -205,111 +147,6 @@ it.skipIf(process.platform === "win32")(
     }
   },
 );
-
-it("does not report a directory as an available executable", async () => {
-  const host = systemDoctorHost({
-    platform: "darwin",
-    architecture: "arm64",
-    environment: {},
-    execFileOutput: () => Promise.reject(new Error("unexpected command")),
-  });
-
-  await expect(host.executable(dirname(process.execPath))).resolves.toBe(false);
-  await expect(host.executable(process.execPath)).resolves.toBe(true);
-});
-
-it.each([
-  [{ default: { appdir: "/Applications" } }, "/Applications"],
-  [
-    {
-      default: { appdir: "/Applications" },
-      env: { appdir: "/Env Apps" },
-      explicit: { appdir: "~/Tools" },
-    },
-    "HOME/Tools",
-  ],
-  [
-    { default: { appdir: "/Applications" }, env: { appdir: "/Env Apps" } },
-    "/Env Apps",
-  ],
-])(
-  "locates the Hopper cask from its Caskroom receipt without a cask command (%j)",
-  async (config, expectedAppdir) => {
-    const root = await createTestTempDirectory("rea-doctor-caskroom-");
-    const caskroom = join(root, "Caskroom");
-    const metadata = join(caskroom, "hopper-disassembler", ".metadata");
-    await mkdir(metadata, { recursive: true });
-    await writeFile(join(metadata, "config.json"), JSON.stringify(config));
-    const calls: (readonly string[])[] = [];
-    const host = systemDoctorHost({
-      platform: "darwin",
-      environment: { HOME: join(root, "home") },
-      execFileOutput: async (_command, arguments_) => {
-        calls.push(arguments_);
-        return commandOutput(`${caskroom}\n`);
-      },
-    });
-
-    expect(await host.brewHopperPath()).toBe(
-      join(
-        expectedAppdir.replace("HOME", join(root, "home")),
-        "Hopper Disassembler.app/Contents/MacOS/hopper",
-      ),
-    );
-    // A cask argument makes Homebrew fetch and cache its API data.
-    expect(calls).toEqual([["--caskroom"]]);
-  },
-);
-
-it.skipIf(process.platform === "win32").each(["absolute", "home"])(
-  "preserves symlink traversal in the cask appdir (%s)",
-  async (spelling) => {
-    const root = await createTestTempDirectory("rea-doctor-cask-path-");
-    const home = join(root, "home");
-    const caskroom = join(root, "Caskroom");
-    const metadata = join(caskroom, "hopper-disassembler", ".metadata");
-    const target = join(root, "selected", "nested");
-    await mkdir(home, { recursive: true });
-    await mkdir(target, { recursive: true });
-    await mkdir(metadata, { recursive: true });
-    await symlink(target, join(home, "apps"));
-    const suffix = "Hopper Disassembler.app/Contents/MacOS/hopper";
-    const selected = join(root, "selected", suffix);
-    await mkdir(dirname(selected), { recursive: true });
-    await writeFile(selected, "selected Hopper");
-    const appdir = spelling === "home" ? "~/apps/.." : `${home}/apps/..`;
-    await writeFile(
-      join(metadata, "config.json"),
-      JSON.stringify({ explicit: { appdir } }),
-    );
-    const host = systemDoctorHost({
-      platform: "darwin",
-      environment: { HOME: home },
-      execFileOutput: async () => commandOutput(`${caskroom}\n`),
-    });
-    const discovered = await host.brewHopperPath();
-    expect(discovered).toBe(`${home}/apps/../${suffix}`);
-    expect(await readFile(discovered!, "utf8")).toBe("selected Hopper");
-  },
-);
-
-it("reports no Homebrew Hopper when the cask has no receipt", async () => {
-  const caskroom = await createTestTempDirectory("rea-doctor-caskroom-");
-  const calls: (readonly string[])[] = [];
-  const host = systemDoctorHost({
-    platform: "darwin",
-    environment: { HOME: caskroom },
-    execFileOutput: async (_command, arguments_) => {
-      calls.push(arguments_);
-      return commandOutput(`${caskroom}\n`);
-    },
-  });
-
-  expect(await host.brewHopperPath()).toBeUndefined();
-  expect(new Set(calls.map((arguments_) => arguments_.join(" ")))).toEqual(
-    new Set(["--caskroom"]),
-  );
-});
 
 it("groups the Windows npm shims `where` lists under one installation", async () => {
   const npm = "C:\\Users\\user\\AppData\\Roaming\\npm";

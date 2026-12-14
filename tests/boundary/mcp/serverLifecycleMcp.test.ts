@@ -1,3 +1,4 @@
+import { ProviderAdapterError } from "../../../src/domain/providerAdapterError.js";
 import { fixedAnalysisMcpConnector } from "../../fixtures/fixedAnalysisMcpConnector.js";
 import { structured, text } from "../../support/mcp/toolResult.js";
 import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
@@ -6,7 +7,6 @@ import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { afterEach, expect, it } from "vitest";
 import { phaseArrival, phaseGate } from "../../support/lifecycleHarness.js";
 
-import { HopperRemoteError } from "../../../src/hopper/HopperErrors.js";
 import { err } from "../../../src/domain/result.js";
 import { observed as ok } from "../../fixtures/analysisExecution.js";
 import { createServer } from "../../../src/server/createServer.js";
@@ -547,7 +547,7 @@ const connect = fixedAnalysisMcpConnector(resources, "integration-test");
 it("projects remote failures without provider or bridge details", async () => {
   const client = await connect({
     execute: () =>
-      Promise.resolve(err(new HopperRemoteError(-32000, "bridge timeout"))),
+      Promise.resolve(err(new ProviderAdapterError("radare2", "read"))),
   });
 
   const result = await client.callTool({

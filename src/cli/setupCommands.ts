@@ -348,11 +348,9 @@ const setupRunOptions = (
   const installSkill = options.skill ?? agentIntegrationSelected;
   return {
     approved: options.yes && !options.dryRun,
-    installHopper: false,
     structured: input.structuredOutput || options.dryRun,
     dryRun: options.dryRun,
     allDetectedClients: options.allDetected,
-    proposeHopper: false,
     ...(hasSelectedClients ? { clientIds: options.client } : {}),
     ...(hasSkillClients ? { skillClientIds: options.skillClient } : {}),
     ...(hasExplicitScope ? { installSkill } : {}),

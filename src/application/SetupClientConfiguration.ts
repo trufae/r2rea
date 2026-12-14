@@ -333,7 +333,7 @@ const configureClientDocument = async (
   if (!desiredResult.ok) return desiredReadbackFailure(desiredResult.error);
   const desired = desiredResult.value;
   // The settings written now can differ from the ones inspection admitted,
-  // for example a Hopper path set by an installation earlier in this setup.
+  // for example a radare2 path selected for this registration.
   const override = inlineOverrideBlocker(
     client,
     files.value,

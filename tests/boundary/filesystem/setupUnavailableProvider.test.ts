@@ -11,7 +11,7 @@ import { readClientRegistrationStatuses } from "../../../src/application/ClientR
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 
 describe("setup with configured but unavailable providers", () => {
-  it("preserves Hopper settings and makes the second setup perform no writes", async () => {
+  it("preserves radare2 settings and makes the second setup perform no writes", async () => {
     const root = await createTestTempDirectory("rea-setup-unavailable-");
     const client = supportedClients(root, "darwin", {}).find(
       (candidate) => candidate.name === "cursor",
@@ -20,9 +20,8 @@ describe("setup with configured but unavailable providers", () => {
     const original = '{"theme":"dark"}\n';
     await mkdir(dirname(client.configPath), { recursive: true });
     await writeFile(client.configPath, original);
-    const environment = { HOPPER_LAUNCHER_PATH: "/custom/Hopper" };
+    const environment = { REA_R2_COMMAND: "/custom/radare2" };
     const doctor = createDoctorHostFixture({
-      executable: () => Promise.resolve(false),
       clientRegistrations: () =>
         readClientRegistrationStatuses(root, undefined, {
           platform: "darwin",
@@ -31,14 +30,14 @@ describe("setup with configured but unavailable providers", () => {
       providerInspections: () =>
         Promise.resolve([
           {
-            id: "hopper",
+            id: "radare2",
             configured: true,
             available: false,
             providerVersion: "6",
             registrationEnvironment: environment,
             checks: [
               {
-                name: "hopper-license",
+                name: "radare2-version",
                 ok: false,
                 code: "unavailable",
                 detail: "Runtime license is unavailable",
@@ -58,7 +57,7 @@ describe("setup with configured but unavailable providers", () => {
       ...options(true),
       clientIds: ["cursor"],
       installSkill: false,
-      proposeHopper: false,
+      proposeradare2: false,
       // This lane checks registration effects; no deep provider is required.
       readinessScope: { clients: [], providers: [], skill: false },
     };

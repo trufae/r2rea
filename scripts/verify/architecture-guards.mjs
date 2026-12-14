@@ -258,15 +258,6 @@ check(
   ["src/process/SignalAbort.ts"],
 );
 
-// Hopper's error types live with the Hopper adapter. Shared layers read the
-// provider-neutral facts every AnalysisError carries (ownPresentation,
-// providerWide, providerRequest) and never import a provider's error types.
-check(
-  "import of Hopper error types outside src/hopper (use the provider-neutral AnalysisError facts)",
-  files.filter((file) => !file.path.startsWith("src/hopper/")),
-  /from "\.{1,2}\/(?:[\w-]+\/)*HopperErrors\.js"/u,
-);
-
 // An unrecognised command outcome is reported only by the shared outcome
 // classifier, which attaches the outcome it examined; a provider reports it
 // through the dialect's `unclassified` callback.
@@ -324,8 +315,6 @@ check(
 );
 
 // Native inventory results parse once against their named fact contract.
-// Hopper's reply table and the advertised output schemas own their protocol
-// and catalog contracts.
 check(
   "native inventory rows parsed outside their fact contract (use executeFact or a contract from src/domain/native/nativeOperationFacts)",
   files,
@@ -333,7 +322,6 @@ check(
   [
     "src/domain/native/nativeInventory.ts",
     "src/domain/native/nativeOperationFacts.ts",
-    "src/hopper/HopperReplyContracts.ts",
     "src/contracts/toolOutputSchemaGroups.ts",
   ],
 );

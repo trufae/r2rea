@@ -392,7 +392,6 @@ export const createSystemDoctorHost = (
     return read;
   };
   return systemDoctorHost({
-    radare2Only: true,
     environment,
     platform,
     architecture: host.architecture,

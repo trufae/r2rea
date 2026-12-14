@@ -194,7 +194,7 @@ export const runUninstall = async (
     items.push({
       name: "analysis_engine",
       status: "retained",
-      detail: "Hopper is not owned by REA uninstall.",
+      detail: "R2REA leaves your radare2 installation in place.",
     });
     const reported = collapseUninstallItems(
       projectSharedRegistrations(items, clients),

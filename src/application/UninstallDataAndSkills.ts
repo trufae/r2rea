@@ -2,7 +2,6 @@ import { appendCallerPath } from "../filesystem/callerPath.js";
 import { basename, dirname } from "node:path";
 import { isEnoentError } from "./ClientConfigPath.js";
 import { defaultDarwinHelperCacheDirectory } from "../process/DarwinHelperCache.js";
-import { linuxHopperReleaseCacheDirectory } from "./LinuxHopperCacheDirectory.js";
 
 import {
   isManagedSkillManifest,
@@ -30,11 +29,6 @@ export const purgeSelectedData = async (
   // The ownership helper cache has no caller-selected location to retain.
   if (platform === "darwin")
     directories.push(defaultDarwinHelperCacheDirectory(home));
-  if (platform === "linux") {
-    const hopper = linuxHopperReleaseCacheDirectory(environment, home);
-    if (hopper.ok) directories.push(hopper.value);
-    else items.push(item("hopper-releases", "failed", hopper.error.message));
-  }
   // Legacy upstream caches and caller-selected provider directories are
   // outside the fork's ownership, even if they still exist on this host.
   const root = appendCallerPath(home, ".r2rea");

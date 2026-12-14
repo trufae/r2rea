@@ -9,7 +9,6 @@ import {
 } from "@clack/prompts";
 
 import {
-  SYSTEM_PACKAGE_MANAGER_TARGET,
   type SetupAction,
   type SetupConfirmationDecision,
   type SetupConfirmationContext,
@@ -367,8 +366,6 @@ const reviewTitle = (action: SetupAction): string => {
       return action.id === "install_skill:claude_code"
         ? "Add r2rea's guide for Claude Code"
         : "Add r2rea's guide for your AI agents";
-    case "install_hopper":
-      return "Install Hopper, a tool for analyzing compiled programs";
     case "install_agentenv":
       return `Install ${action.label}`;
     case "pack_build_runtime":
@@ -379,8 +376,6 @@ const reviewTitle = (action: SetupAction): string => {
 const reviewTarget = (action: SetupAction): string => {
   if (action.backupPath !== undefined)
     return `Changes ${action.target} (a backup is kept at ${action.backupPath})`;
-  if (action.target === SYSTEM_PACKAGE_MANAGER_TARGET)
-    return "Uses your system's package manager";
   // An install can replace an existing copy, such as a changed r2rea guide.
   switch (action.operation) {
     case "create":

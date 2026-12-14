@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createSupportedUbuntu, FakeSetupHost } from "./Setup.fixture.js";
+import { FakeSetupHost } from "./Setup.fixture.js";
 import { runSetup } from "./Setup.js";
 import { AnalysisCancelledError } from "../domain/analysisErrorCore.js";
 import type {
@@ -41,7 +41,6 @@ const desktopHost = (facts: Partial<DesktopBuildSetupFacts> = {}) => {
   };
   const host = Object.assign(new FakeSetupHost("linux"), { desktopBuild });
   host.clients = [setupClientAt("claude_code", "/claude.json")];
-  host.hopper = "/opt/hopper/bin/Hopper";
   host.skill = "unchanged";
   return { host, calls };
 };
@@ -51,7 +50,6 @@ const desktopOptions = (
   extra: Partial<SetupOptions> = {},
 ): SetupOptions => ({
   approved,
-  installHopper: false,
   structured: true,
   clientIds: ["claude_code"],
   desktopBuild: true,
@@ -271,22 +269,21 @@ describe("r2rea setup --desktop-build", () => {
     );
   });
 
-  it("re-checks each client with its build settings after installing Hopper", async () => {
+  it("re-checks each client with its build settings", async () => {
     const { host } = desktopHost({
       recorded: { claude_code: ["REA_DOCKER_COMMAND"] },
     });
-    host.distribution = createSupportedUbuntu();
     const checked: SetupProviderEnvironment[] = [];
-    host.clientNeedsConfigure = (_, environment) => {
+    const inspect = host.inspectClientConfiguration;
+    host.inspectClientConfiguration = (client, environment, command) => {
       checked.push(environment);
-      return Promise.resolve(true);
+      return inspect(client, environment, command);
     };
 
-    await runSetup(desktopOptions(true, { installHopper: true }), host);
+    await runSetup(desktopOptions(true), host);
 
     expect(checked).toEqual([
       {
-        HOPPER_LAUNCHER_PATH: "/manual/Hopper",
         REA_AGENT_ENV_COMMAND: SETTINGS.REA_AGENT_ENV_COMMAND,
         REA_BUILD_COMPUTER_REA_ARCHIVE: ARCHIVE,
       },

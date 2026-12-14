@@ -29,13 +29,6 @@ import {
   type DoctorScope,
 } from "./Doctor.js";
 import {
-  installLinuxHopper,
-  LinuxHopperTemporaryCleanupOwner,
-  systemLinuxHopperInstallHost,
-} from "./LinuxHopper.js";
-import { installMacHopper, systemMacHopperInstallHost } from "./MacHopper.js";
-import { linuxHopperReleaseCacheDirectory } from "./LinuxHopperCacheDirectory.js";
-import {
   clientEvidencePaths,
   resolveSupportedClients,
   type SetupClient,
@@ -54,11 +47,6 @@ import {
 } from "./SetupClientConfiguration.js";
 import { failedConfigurationMessage } from "./SetupClients.js";
 import {
-  setupInstallFailure,
-  setupInstallerDiagnostic,
-  type SetupHopperInstallResult,
-} from "./SetupInstallFailure.js";
-import {
   explicitSetupRegistrationEnvironment,
   providerRegistrationEnvironment,
 } from "./SetupRegistrationEnvironment.js";
@@ -70,7 +58,6 @@ import type {
 import { SetupCleanupOwner } from "./SetupCleanupOwner.js";
 import { bindRegularFileCleanup } from "../process/RegularFileRead.js";
 import { CURRENT_ENTRYPOINT_PATH } from "../process/CurrentEntrypointPath.js";
-import { analysisProviderSelectorSchema } from "../domain/providerSelection.js";
 import { systemDesktopBuildSetupHost } from "../desktop/DesktopBuildSetupHost.js";
 import { clientEnvironment } from "./SetupPlan.js";
 import { errorMessage } from "../kernel/errorMessage.js";
@@ -124,7 +111,7 @@ export const hostRemediation = (host: SetupHost): string | undefined =>
     ? undefined
     : `Install ${SUPPORTED_NODE_VERSION_PROSE} and rerun setup.`;
 
-/** Production setup effects for Hopper, agent configuration, and the canonical skill directory. */
+/** Production setup effects for client registration and skill installation. */
 export const systemSetupHost = (
   selectedDoctorHost: DoctorHost | undefined = undefined,
   environment: Readonly<NodeJS.ProcessEnv> = process.env,
@@ -135,76 +122,33 @@ export const systemSetupHost = (
     systemDoctorHost({ environment, registrationScope: "user" });
   const platform = doctorHost.platform;
   const { homeDirectory } = doctorHost;
-  const macHopperHost =
-    platform === "darwin"
-      ? systemMacHopperInstallHost(homeDirectory, environment, () =>
-          doctorHost.macosVersion(),
-        )
-      : undefined;
   const resources = new ArtifactResourceScope();
-  const linuxDistribution = () => doctorHost.linuxDistribution();
-  const linuxHopperHost = systemLinuxHopperInstallHost(
-    environment,
-    linuxDistribution,
-  );
-  const pendingLinuxHopperCleanup = new LinuxHopperTemporaryCleanupOwner();
-  const macCleanup = {
-    rejectedPrefix: "Hopper host cleanup failed",
-    close: async () => macHopperHost?.close?.(),
-  };
-  const temporaryCleanup = {
-    rejectedPrefix: "Linux Hopper cleanup retry failed",
-    close: () => pendingLinuxHopperCleanup.retry(linuxHopperHost.cleanup),
-  };
-  const publisherCleanup = {
-    rejectedPrefix: "Linux Hopper publisher cleanup failed",
-    close: async () => {
-      await linuxHopperHost.close?.();
-    },
-  };
   const registration = setupRegistration(platform, homeDirectory, environment);
   const cleanup = new SetupCleanupOwner([
-    macCleanup,
     {
       rejectedPrefix: "Doctor host cleanup failed",
       close: async () => doctorHost.close?.(),
     },
-    temporaryCleanup,
-    publisherCleanup,
     { close: () => resources.close() },
   ]);
   return {
     platform,
     homeDirectory,
-    ...(platform === "linux"
-      ? {
-          linuxHopperReleaseCache:
-            linuxHopperReleaseCacheDirectory(environment),
-        }
-      : {}),
     skillDestinations: (clientIds) =>
       skillDestinations(homeDirectory, clientIds, environment, platform),
     ...registration,
     nodeVersion: process.versions.node,
-    macosVersion: () => doctorHost.macosVersion(),
-    linuxDistribution,
     close: () => cleanup.close(),
     initialSetupState: async (
       scope?: DoctorScope,
     ): Promise<SetupInitialState> => {
       const diagnosis = await runDoctor(undefined, doctorHost, scope);
-      const hopperSetting =
-        diagnosis.staticProviderSettings?.HOPPER_LAUNCHER_PATH;
       const providerEnvironment: SetupProviderEnvironment = {
         ...omitEnvironmentSettings(
           {
             ...providerRegistrationEnvironment(
               diagnosis.providerInspections ?? [],
             ),
-            ...(diagnosis.hopperPath === undefined ||
-            hopperSetting?.source === "config"
-              ? {}
-              : { HOPPER_LAUNCHER_PATH: diagnosis.hopperPath }),
             ...explicitSetupRegistrationEnvironment(environment),
           },
           savedDefaults,
@@ -213,108 +157,11 @@ export const systemSetupHost = (
           ? userConfigRegistrationFallback(environment, platform)
           : {}),
       };
-      const requestedProvider = analysisProviderSelectorSchema.safeParse(
-        environment.REA_ANALYSIS_PROVIDER,
-      );
       return {
-        ...(diagnosis.hopperPath === undefined
-          ? {}
-          : { hopperPath: diagnosis.hopperPath }),
-        ...(diagnosis.hopperPath !== undefined &&
-        (hopperSetting === undefined
-          ? diagnosis.hopperPath === environment.HOPPER_LAUNCHER_PATH
-          : hopperSetting.source !== "auto")
-          ? { hopperLauncherConfigured: true }
-          : {}),
-        providerConfigured:
-          diagnosis.hopperPath !== undefined ||
-          diagnosis.providerInspections?.some(
-            ({ configured }) => configured,
-          ) === true ||
-          providerEnvironment.REA_JEB_MCP_URL !== undefined ||
-          (requestedProvider.success && requestedProvider.data !== "auto"),
         providerEnvironment,
         doctor: diagnosis,
       };
     },
-    installHopper: (replaceExisting, signal) =>
-      resources.run<SetupHopperInstallResult>(async () => {
-        const publisher = platform === "linux" ? publisherCleanup : macCleanup;
-        const cancellation = signal === undefined ? {} : { signal };
-        cleanup.admit(publisher);
-        try {
-          if (platform === "linux") {
-            const result = await installLinuxHopper(
-              linuxHopperHost,
-              cancellation,
-            );
-            if (result.cleanupFailure !== undefined) {
-              pendingLinuxHopperCleanup.retain(result.cleanupFailure);
-              cleanup.admit(temporaryCleanup);
-            }
-            if (result.status === "installed")
-              return { status: "installed", launcherPath: result.launcherPath };
-            const failure = setupInstallFailure(result.reason, {
-              packageFailure: result.packageFailure,
-              platform: "linux",
-              download: result.download,
-              distribution: result.distribution,
-            });
-            // A failed vendor request is already described by its owned facts.
-            const detail =
-              result.download !== undefined
-                ? undefined
-                : (result.verificationFailure?.message ??
-                  result.pythonRuntimeFailure?.message ??
-                  (result.operationFailure === undefined
-                    ? undefined
-                    : `${result.operationFailure.operation}${result.operationFailure.path === undefined ? "" : ` at ${result.operationFailure.path}`}: ${result.operationFailure.systemCode === undefined ? "" : `${result.operationFailure.systemCode}: `}${result.operationFailure.detail}`));
-            return detail !== undefined
-              ? {
-                  ...failure,
-                  remediation: `${detail} ${failure.remediation}`,
-                }
-              : failure;
-          }
-          if (macHopperHost === undefined)
-            return setupInstallFailure("unsupported_host");
-          const result = await installMacHopper(
-            { replaceExisting, ...cancellation },
-            macHopperHost,
-          );
-          if (result.status === "installed")
-            return {
-              status: "installed",
-              launcherPath: result.launcherPath,
-              ...(result.openFailure === undefined
-                ? {}
-                : {
-                    warning: `Hopper was installed, but macOS could not open it: ${result.openFailure}. Open ${result.launcherPath} manually to complete first-run setup.`,
-                  }),
-              ...(result.cleanupFailure === undefined
-                ? {}
-                : { cleanupFailure: result.cleanupFailure }),
-            };
-          const failure = setupInstallFailure(result.reason, {
-            download: result.download,
-          });
-          const diagnostic = setupInstallerDiagnostic(result.diagnostic);
-          return {
-            ...failure,
-            remediation: [
-              failure.remediation,
-              ...(diagnostic === undefined
-                ? []
-                : [`Installer detail: ${diagnostic}`]),
-              ...(result.cleanupFailure === undefined
-                ? []
-                : [result.cleanupFailure]),
-            ].join(" "),
-          };
-        } finally {
-          cleanup.admit(publisher);
-        }
-      }),
     detectedClients: () => detectClients(homeDirectory, platform, environment),
     supportedClients: () =>
       resolveSupportedClients(

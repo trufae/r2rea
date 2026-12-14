@@ -10,9 +10,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createTestTempDirectory } from "../tests/fixtures/temporaryDirectory.js";
 
 import { createDoctorHostFixture } from "./application/Doctor.fixture.js";
-import * as macHopperInstaller from "./application/MacHopper.js";
 import { runSetup } from "./application/Setup.js";
-import { discoverSetupState } from "./application/SetupPlan.js";
 import { options } from "./application/Setup.fixture.js";
 import { systemSetupHost } from "./application/SetupHost.js";
 import { systemUninstallHost } from "./application/Uninstall.js";
@@ -21,29 +19,6 @@ import { PRODUCT_IDENTITY } from "./identity.js";
 import { snapshotEnvironment } from "./process/snapshotEnvironment.js";
 
 afterEach(() => vi.unstubAllEnvs());
-
-it.each([undefined, "/caller/tools with spaces/ilspycmd"])(
-  "preserves the explicit ILSpy path %s without inventing an unset value",
-  async (selected) => {
-    const host = systemSetupHost(
-      createDoctorHostFixture({
-        ...(selected === undefined ? {} : { configuredIlspyCmdPath: selected }),
-        ilspyCmdVersion: async () => "ilspycmd 9.1.0",
-      }),
-      selected === undefined ? {} : { REA_ILSPY_CMD_PATH: selected },
-    );
-    try {
-      const state = await host.initialSetupState();
-      expect(state.providerEnvironment.REA_ILSPY_CMD_PATH).toBe(selected);
-      if (selected !== undefined)
-        expect(state.doctor.checks).toContainEqual(
-          expect.objectContaining({ name: "ilspycmd", ok: true }),
-        );
-    } finally {
-      await host.close?.();
-    }
-  },
-);
 
 it("plans setup and uninstall against selected home and client overrides", async () => {
   const root = await createTestTempDirectory("rea-selected-setup-");
@@ -113,38 +88,6 @@ it("composes provider diagnostics from selected configuration rather than ambien
   expect(JSON.stringify(inspections)).not.toContain("/ambient/");
 });
 
-it("includes the macOS Hopper installer diagnostic in setup remediation", async () => {
-  const install = vi
-    .spyOn(macHopperInstaller, "installMacHopper")
-    .mockResolvedValue({
-      status: "failed",
-      reason: "mount",
-      diagnostic: "hdiutil attach exited 1:\n\u001b[31mresource busy\u001b[0m",
-    });
-  const host = systemSetupHost(
-    createDoctorHostFixture({ platform: "darwin" }),
-    { HOME: "/fixture/home", USERPROFILE: "/fixture/home" },
-  );
-  try {
-    const result = await host.installHopper(false);
-    expect(result).toMatchObject({
-      status: "failed",
-      code: "mount_failed",
-      remediation: expect.stringContaining(
-        "Installer detail: hdiutil attach exited 1: resource busy",
-      ),
-    });
-    if (result.status !== "failed") throw new Error("expected setup failure");
-    expect(result.remediation).not.toContain("\u001b");
-  } finally {
-    try {
-      await host.close?.();
-    } finally {
-      install.mockRestore();
-    }
-  }
-});
-
 it("preserves a validated selected JEB endpoint in setup registrations without claiming live readiness", async () => {
   const root = await createTestTempDirectory("rea-jeb-setup-");
   const endpoint = "http://127.0.0.1:8425/mcp/";
@@ -184,98 +127,6 @@ it("preserves a validated selected JEB endpoint in setup registrations without c
   }
 });
 
-it.each([
-  {
-    name: "registration-only settings",
-    environment: {
-      REA_ANALYSIS_PROVIDER: "auto",
-      REA_BRIDGE_MAX_REQUEST_BYTES: "33554432",
-      REA_GHIDRA_STARTUP_TIMEOUT_MS: "2700000",
-      REA_HOPPER_STARTUP_TIMEOUT_MS: "120000",
-      REA_MCP_INPUT_SCHEMA_PROFILE: "compact",
-      REA_MCP_TOOL_CATALOG_PROFILE: "hot-cold",
-      REA_CAPTURE_DECODER_OLD_GENERATION_MIB: "256",
-      REA_REGEX_MATCHING_DEADLINE_MS: "10000",
-      REA_REGEX_WORKER_HEAP_REQUEST_MIB: "256",
-      REA_MCP_INITIALIZE_BUDGET_MS: "16000",
-      REA_MCP_TOOLS_LIST_BUDGET_MS: "6000",
-      REA_MCP_FIRST_CATALOG_BUDGET_MS: "21000",
-      REA_MCP_DOCTOR_DEADLINE_MS: "31000",
-      REA_WINDOWS_CHANGE_TIME_DRIFT_MS: "4000",
-      REA_WINDOWS_CHANGE_TIME_SETTLE_POLL_MS: "50",
-      REA_WINDOWS_CHANGE_TIME_SETTLE_MAX_POLLS: "80",
-    },
-    providerConfigured: false,
-    installHopper: true,
-  },
-  {
-    name: "an explicit unready provider selection",
-    environment: { REA_ANALYSIS_PROVIDER: "ghidra" },
-    providerConfigured: true,
-    installHopper: false,
-  },
-])(
-  "derives Hopper proposal behavior from setup-host facts for $name",
-  async ({ environment, providerConfigured, installHopper }) => {
-    const doctorHost = createDoctorHostFixture({
-      platform: "darwin",
-      executable: () => Promise.resolve(false),
-    });
-    const setupHost = systemSetupHost(doctorHost, {
-      HOME: "/fixture/home",
-      USERPROFILE: "/fixture/home",
-      ...environment,
-    });
-    try {
-      const initial = await setupHost.initialSetupState();
-      expect(initial.providerConfigured).toBe(providerConfigured);
-      if ("REA_MCP_INPUT_SCHEMA_PROFILE" in environment) {
-        expect(initial.providerEnvironment).toMatchObject({
-          REA_ANALYSIS_PROVIDER: "auto",
-          REA_BRIDGE_MAX_REQUEST_BYTES: "33554432",
-          REA_GHIDRA_STARTUP_TIMEOUT_MS: "2700000",
-          REA_HOPPER_STARTUP_TIMEOUT_MS: "120000",
-          REA_MCP_INPUT_SCHEMA_PROFILE: "compact",
-          REA_MCP_TOOL_CATALOG_PROFILE: "hot-cold",
-          REA_CAPTURE_DECODER_OLD_GENERATION_MIB: "256",
-          REA_REGEX_MATCHING_DEADLINE_MS: "10000",
-          REA_REGEX_WORKER_HEAP_REQUEST_MIB: "256",
-          REA_MCP_INITIALIZE_BUDGET_MS: "16000",
-          REA_MCP_TOOLS_LIST_BUDGET_MS: "6000",
-          REA_MCP_FIRST_CATALOG_BUDGET_MS: "21000",
-          REA_MCP_DOCTOR_DEADLINE_MS: "31000",
-          REA_WINDOWS_CHANGE_TIME_DRIFT_MS: "4000",
-          REA_WINDOWS_CHANGE_TIME_SETTLE_POLL_MS: "50",
-          REA_WINDOWS_CHANGE_TIME_SETTLE_MAX_POLLS: "80",
-        });
-      } else {
-        expect(initial.providerEnvironment).not.toHaveProperty(
-          "REA_BRIDGE_MAX_REQUEST_BYTES",
-        );
-        expect(initial.providerEnvironment).not.toHaveProperty(
-          "REA_REGEX_MATCHING_DEADLINE_MS",
-        );
-        expect(initial.providerEnvironment).not.toHaveProperty(
-          "REA_REGEX_WORKER_HEAP_REQUEST_MIB",
-        );
-        expect(initial.providerEnvironment).not.toHaveProperty(
-          "REA_MCP_INITIALIZE_BUDGET_MS",
-        );
-      }
-      const discovery = await discoverSetupState({
-        host: setupHost,
-        providerConfigured: initial.providerConfigured,
-        forceHopperInstall: false,
-        proposeHopper: true,
-        initialDoctor: initial.doctor,
-      });
-      expect(discovery.installHopper).toBe(installHopper);
-    } finally {
-      await setupHost.close?.();
-    }
-  },
-);
-
 it("passes only selected environment to updater subprocesses and drops npm invocation identity", async () => {
   vi.stubEnv("REA_UPDATE_MARKER", "ambient");
   const result = await updateCommands.runProbe(
@@ -310,55 +161,6 @@ it.each([
     expect(withoutPackageRunnerIdentity(environment, "win32")).toEqual({
       NPM_CONFIG_USER_AGENT: userAgent,
     });
-  },
-);
-
-it.each([
-  {
-    architecture: "x64",
-    hopperSetupSupported: true,
-    code: "download_failed",
-    downloads: 1,
-  },
-  {
-    architecture: "arm64",
-    hopperSetupSupported: false,
-    code: "unsupported_host",
-    downloads: 0,
-  },
-] as const)(
-  "installs Linux Hopper from the selected doctor host's $architecture classification",
-  async ({ architecture, hopperSetupSupported, code, downloads }) => {
-    // Installation must follow the doctor host's facts, never the ambient
-    // os-release and process.arch. A refused download keeps the supported case
-    // from writing or invoking a package manager.
-    const fetch = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValue(new Response(null, { status: 403 }));
-    const host = systemSetupHost(
-      createDoctorHostFixture({
-        platform: "linux",
-        architecture,
-        linuxDistribution: () =>
-          Promise.resolve({
-            id: "ubuntu",
-            versionId: "24.04",
-            packageFamily: "deb",
-            hopperSetupSupported,
-          }),
-      }),
-      { HOME: "/fixture/home" },
-    );
-    try {
-      expect(await host.installHopper(false)).toMatchObject({
-        status: "failed",
-        code,
-      });
-      expect(fetch).toHaveBeenCalledTimes(downloads);
-    } finally {
-      fetch.mockRestore();
-      await host.close?.();
-    }
   },
 );
 

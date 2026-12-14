@@ -1,170 +1,37 @@
-import { mkdir } from "node:fs/promises";
-import { toolSetupRemediation } from "../domain/toolSetupRemediation.js";
-import { join, posix } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
 
-import { defaultHopperLauncherPath } from "../hopperPaths/HopperLauncherDiscovery.js";
 import { SUPPORTED_NODE_VERSION_PROSE } from "../domain/runtimeVersion.js";
 import type { ClientRegistrationStatus } from "./ClientRegistrationStatus.js";
 import {
   createDoctorHostFixture as host,
   scopeChecksOf,
-  ubuntu2404Distribution,
 } from "./Doctor.fixture.js";
 import { runDoctor, systemDoctorHost, type DoctorHost } from "./Doctor.js";
-import { err } from "../domain/result.js";
-import { HopperReleaseError } from "./HopperReleaseFeed.js";
-import { MAC_HOPPER_SYSTEM_LAUNCHER } from "../hopperPaths/MacHopperPaths.js";
-import { createTestTempDirectory } from "../../tests/fixtures/temporaryDirectory.js";
 
 const configurationHost = (
   environment: Readonly<NodeJS.ProcessEnv>,
 ): DoctorHost => ({
   ...systemDoctorHost({ environment: { ...environment } }),
   ...host({
+    providerInspections: async () => [
+      {
+        id: "radare2",
+        configured: true,
+        available: true,
+        providerVersion: "6.1.0",
+        registrationEnvironment: {},
+        checks: [],
+      },
+    ],
     installationLaunchers: () => Promise.resolve([]),
     clientRegistrations: () => Promise.resolve([]),
   }),
 });
 
-describe("doctor Hopper startup timeout", () => {
-  const timeoutHost = (
-    value: string | undefined,
-    overrides: Partial<DoctorHost> = {},
-  ): DoctorHost => ({
-    ...systemDoctorHost({
-      environment:
-        value === undefined ? {} : { REA_HOPPER_STARTUP_TIMEOUT_MS: value },
-    }),
-    ...host({
-      installationLaunchers: () => Promise.resolve([]),
-      clientRegistrations: () => Promise.resolve([]),
-      ...overrides,
-    }),
-  });
-
-  it.each([
-    ["0", true, false],
-    ["120000", true, true],
-    ["0", false, false],
-    ["120000", false, true],
-    [undefined, false, true],
-  ] as const)(
-    "checks timeout %s with Hopper present=%s and an available peer",
-    async (value, hopperPresent, healthy) => {
-      const selectedHost = timeoutHost(value, {
-        executable: () => Promise.resolve(hopperPresent),
-        providerInspections: () =>
-          Promise.resolve([
-            {
-              id: "ghidra",
-              configured: true,
-              available: true,
-              providerVersion: null,
-              registrationEnvironment: {},
-              checks: [],
-            },
-          ]),
-      });
-      const result = await runDoctor(undefined, selectedHost);
-      expect(result.healthy).toBe(healthy);
-      expect(result.environment_healthy).toBe(healthy);
-      const timeoutCheck = result.checks.find(
-        ({ name }) => name === "hopper-startup-timeout",
-      );
-      if (value === undefined) expect(timeoutCheck).toBeUndefined();
-      else expect(timeoutCheck).toMatchObject({ ok: value !== "0" });
-    },
-  );
-
-  it("requires the configured Hopper timeout and its correction in Hopper scope", async () => {
-    const scope = { providers: ["hopper"] };
-    const invalid = await runDoctor(undefined, timeoutHost("0"), scope);
-    expect(invalid.healthy).toBe(false);
-    expect(invalid.scope_checks).toContainEqual(
-      expect.objectContaining({
-        name: "hopper-startup-timeout",
-        ok: false,
-        classification: "config_drift",
-        remediation: expect.stringContaining("REA_HOPPER_STARTUP_TIMEOUT_MS"),
-      }),
-    );
-    const valid = await runDoctor(undefined, timeoutHost("2147483647"), scope);
-    expect(valid.healthy).toBe(true);
-    expect(valid.scope_checks).toContainEqual(
-      expect.objectContaining({
-        name: "hopper-startup-timeout",
-        ok: true,
-        detail: "REA_HOPPER_STARTUP_TIMEOUT_MS=2147483647",
-      }),
-    );
-  });
-
-  it("keeps an invalid Hopper timeout informational when no provider is selected", async () => {
-    const selectedHost = timeoutHost("0");
-    const result = await runDoctor(undefined, selectedHost, { providers: [] });
-    expect(result.healthy).toBe(true);
-    expect(result.informational_checks).toContainEqual(
-      expect.objectContaining({
-        name: "hopper-startup-timeout",
-        ok: false,
-      }),
-    );
-  });
-
-  it("requires an invalid Hopper timeout for a ready non-Hopper provider", async () => {
-    const ghidra = {
-      providerInspections: () =>
-        Promise.resolve([
-          {
-            id: "ghidra" as const,
-            configured: true,
-            available: true,
-            providerVersion: "12.1.4",
-            registrationEnvironment: { GHIDRA_INSTALL_DIR: "/tools/ghidra" },
-            checks: [
-              {
-                name: "configuration",
-                ok: true as const,
-                code: null,
-                detail: "/tools/ghidra",
-                remediation: null,
-                classification: "healthy" as const,
-              },
-            ],
-          },
-        ]),
-    };
-    const blocked = await runDoctor(undefined, timeoutHost("abc", ghidra), {
-      providers: ["ghidra"],
-    });
-    expect(blocked.healthy).toBe(false);
-    expect(scopeChecksOf(blocked)).toContainEqual(
-      expect.objectContaining({
-        name: "hopper-startup-timeout",
-        ok: false,
-        classification: "config_drift",
-      }),
-    );
-    expect(
-      scopeChecksOf(blocked).filter(
-        ({ name }) => name === "hopper-startup-timeout",
-      ),
-    ).toHaveLength(1);
-
-    const ready = await runDoctor(undefined, timeoutHost("120000", ghidra), {
-      providers: ["ghidra"],
-    });
-    expect(ready.healthy).toBe(true);
-    expect(ready.scope_checks).toContainEqual(
-      expect.objectContaining({ name: "hopper-startup-timeout", ok: true }),
-    );
-  });
-});
-
 describe("doctor native analysis configuration", () => {
   it.each([
-    ["REA_ANALYSIS_PROVIDER", "Hopper"],
+    ["REA_ANALYSIS_PROVIDER", "Radare2"],
     ["REA_REGEX_MATCHING_DEADLINE_MS", "0"],
     ["REA_BRIDGE_MAX_REQUEST_BYTES", "7463"],
     ["REA_CAPTURE_DECODER_OLD_GENERATION_MIB", "7"],
@@ -173,19 +40,15 @@ describe("doctor native analysis configuration", () => {
     ["REA_MCP_TOOLS_LIST_BUDGET_MS", "0"],
     ["REA_MCP_FIRST_CATALOG_BUDGET_MS", "0"],
     ["REA_MCP_DOCTOR_DEADLINE_MS", "0"],
-    ["REA_GHIDRA_STARTUP_TIMEOUT_MS", "abc"],
-    ["REA_GHIDRA_CANCEL_GRACE_MS", "99"],
-    ["REA_GHIDRA_CHECKPOINT_SAVE_WAIT_MS", "49"],
     ["REA_SWIFTC_COMPILE_TIMEOUT_MS", "0"],
     ["REA_LOG_LEVEL", "verbose"],
-    ["REA_GHIDRA_COMPILER_SPEC_ID", "gcc"],
   ] as const)(
-    "rejects %s before scoped Hopper readiness reports success",
+    "rejects %s before scoped Radare2 readiness reports success",
     async (setting, value) => {
       const result = await runDoctor(
         undefined,
         configurationHost({ [setting]: value }),
-        { providers: ["hopper"] },
+        { providers: ["radare2"] },
       );
 
       expect(result.healthy).toBe(false);
@@ -200,84 +63,14 @@ describe("doctor native analysis configuration", () => {
           details: { setting },
         }),
       );
-      expect(
-        result.checks.some(({ name }) => name === "hopper-startup-timeout"),
-      ).toBe(false);
     },
   );
-
-  it.each([
-    ["REA_GHIDRA_STARTUP_TIMEOUT_MS", "abc"],
-    ["HOPPER_LOADER_ARGS_JSON", "{"],
-    ["REA_GHIDRA_COMPILER_SPEC_ID", "gcc"],
-    ["CALLER_SETTING", "private\0value"],
-  ] as const)(
-    "keeps a valid supplied Hopper timeout when %s rejects native admission",
-    async (setting, value) => {
-      const result = await runDoctor(
-        undefined,
-        configurationHost({
-          [setting]: value,
-          REA_HOPPER_STARTUP_TIMEOUT_MS: "120001",
-        }),
-        { providers: ["hopper"] },
-      );
-      expect(result.healthy).toBe(false);
-      expect(scopeChecksOf(result)).toContainEqual(
-        expect.objectContaining({
-          name: "hopper-startup-timeout",
-          ok: true,
-          detail: "REA_HOPPER_STARTUP_TIMEOUT_MS=120001",
-        }),
-      );
-      expect(scopeChecksOf(result)).toContainEqual(
-        expect.objectContaining({
-          name: `runtime-configuration:${setting}`,
-          ok: false,
-        }),
-      );
-    },
-  );
-
-  it("reports an invalid Hopper timeout alongside an unrelated NUL admission refusal", async () => {
-    const result = await runDoctor(
-      undefined,
-      configurationHost({
-        CALLER_SETTING: "private\0value",
-        REA_HOPPER_STARTUP_TIMEOUT_MS: "0",
-      }),
-      { providers: ["hopper"] },
-    );
-    expect(result.healthy).toBe(false);
-    expect(scopeChecksOf(result)).toContainEqual(
-      expect.objectContaining({
-        name: "hopper-startup-timeout",
-        ok: false,
-        detail: expect.stringMatching(
-          /REA_HOPPER_STARTUP_TIMEOUT_MS.*positive decimal integer/i,
-        ),
-      }),
-    );
-    expect(scopeChecksOf(result)).toContainEqual(
-      expect.objectContaining({
-        name: "runtime-configuration:CALLER_SETTING",
-        ok: false,
-        detail: expect.stringContaining("NUL"),
-      }),
-    );
-    expect(
-      scopeChecksOf(result).filter(
-        ({ name }) => name === "hopper-startup-timeout",
-      ),
-    ).toHaveLength(1);
-    expect(JSON.stringify(result.checks)).not.toContain("private");
-  });
 
   it("keeps a lowercase provider preference ready for the selected engine", async () => {
     const result = await runDoctor(
       undefined,
-      configurationHost({ REA_ANALYSIS_PROVIDER: "hopper" }),
-      { providers: ["hopper"] },
+      configurationHost({ REA_ANALYSIS_PROVIDER: "radare2" }),
+      { providers: ["radare2"] },
     );
 
     expect(result.healthy).toBe(true);
@@ -291,36 +84,21 @@ describe("doctor native analysis configuration", () => {
   it("keeps an invalid native setting informational when nothing starts MCP", async () => {
     const result = await runDoctor(
       undefined,
-      configurationHost({ REA_GHIDRA_STARTUP_TIMEOUT_MS: "abc" }),
+      configurationHost({ REA_REGEX_MATCHING_DEADLINE_MS: "abc" }),
       { providers: [] },
     );
 
     expect(result.healthy).toBe(true);
     expect(result.environment_healthy).toBe(false);
     expect(scopeChecksOf(result).map(({ name }) => name)).not.toContain(
-      "runtime-configuration:REA_GHIDRA_STARTUP_TIMEOUT_MS",
+      "runtime-configuration:REA_REGEX_MATCHING_DEADLINE_MS",
     );
     expect(result.informational_checks).toContainEqual(
       expect.objectContaining({
-        name: "runtime-configuration:REA_GHIDRA_STARTUP_TIMEOUT_MS",
+        name: "runtime-configuration:REA_REGEX_MATCHING_DEADLINE_MS",
         ok: false,
       }),
     );
-  });
-
-  it("does not treat a JEB-only timeout as native analysis configuration", async () => {
-    const result = await runDoctor(
-      undefined,
-      configurationHost({ REA_JEB_MCP_TIMEOUT_MS: "abc" }),
-      { providers: ["hopper"] },
-    );
-
-    expect(result.healthy).toBe(true);
-    expect(
-      result.checks.some(({ name }) =>
-        name.startsWith("runtime-configuration:"),
-      ),
-    ).toBe(false);
   });
 });
 
@@ -340,44 +118,30 @@ describe("doctor MCP startup readiness", () => {
     clientRegistrations: () => Promise.resolve([alignedCodex]),
   });
 
-  const ghidra = "runtime-configuration:REA_GHIDRA_STARTUP_TIMEOUT_MS";
+  const deadline = "runtime-configuration:REA_REGEX_MATCHING_DEADLINE_MS";
   const logLevel = "runtime-configuration:REA_LOG_LEVEL";
-  const malformedGhidra = { REA_GHIDRA_STARTUP_TIMEOUT_MS: "abc" };
+  const invalidDeadline = { REA_REGEX_MATCHING_DEADLINE_MS: "abc" };
   it.each([
     {
       kind: "registered client with invalid native settings",
       scope: { clients: ["codex"] },
-      environment: malformedGhidra,
-      required: [ghidra],
+      environment: invalidDeadline,
+      required: [deadline],
       advisory: [],
     },
     {
       kind: "skill with invalid process and native settings",
       scope: { skill: true },
-      environment: { ...malformedGhidra, REA_LOG_LEVEL: "verbose" },
+      environment: { ...invalidDeadline, REA_LOG_LEVEL: "verbose" },
       required: [logLevel],
-      advisory: [ghidra],
+      advisory: [deadline],
     },
     {
       kind: "skill with only invalid native settings",
       scope: { skill: true },
-      environment: malformedGhidra,
+      environment: invalidDeadline,
       required: [],
-      advisory: [ghidra],
-    },
-    {
-      kind: "registered client with invalid Hopper timeout",
-      scope: { clients: ["codex"] },
-      environment: { REA_HOPPER_STARTUP_TIMEOUT_MS: "abc" },
-      required: ["hopper-startup-timeout"],
-      advisory: [],
-    },
-    {
-      kind: "registered client and Hopper with invalid Hopper timeout",
-      scope: { clients: ["codex"], providers: ["hopper"] },
-      environment: { REA_HOPPER_STARTUP_TIMEOUT_MS: "abc" },
-      required: ["hopper-startup-timeout"],
-      advisory: [],
+      advisory: [deadline],
     },
   ])(
     "reports startup admission for $kind",
@@ -390,10 +154,7 @@ describe("doctor MCP startup readiness", () => {
       const startupFailures = (checks: typeof result.checks) =>
         checks
           .filter(
-            ({ name, ok }) =>
-              !ok &&
-              (name.startsWith("runtime-configuration:") ||
-                name === "hopper-startup-timeout"),
+            ({ name, ok }) => !ok && name.startsWith("runtime-configuration:"),
           )
           .map(({ name }) => name);
 
@@ -505,7 +266,6 @@ describe("doctor", () => {
       host({
         runtime: { id: "node", version: "20.0.0" },
         macosVersion: () => Promise.resolve("11.7"),
-        executable: () => Promise.resolve(false),
       }),
     );
     expect(
@@ -514,9 +274,7 @@ describe("doctor", () => {
       ),
     ).toEqual({
       node: `Install ${SUPPORTED_NODE_VERSION_PROSE}.`,
-      host: "REA supports macOS 12+, Linux distributions with a recognized apt, dnf, or pacman package family, and the experimental Windows x64 Ghidra P0 boundary; automated Hopper setup on Linux additionally requires an x86_64 host running Ubuntu 24.04+, Fedora 41+, Nobara 44+, Arch Linux, CachyOS, or Omarchy.",
-      hopper:
-        "Automated Hopper setup is unavailable on this host: Upgrade to macOS 12 or newer. Configure radare2, or set HOPPER_LAUNCHER_PATH to an existing launcher.",
+      host: "Check your radare2 installation with r2rea doctor --provider radare2 on macOS 12+, Linux or Windows x64.",
     });
   });
 
@@ -541,7 +299,6 @@ describe("doctor", () => {
         platform: "win32",
         architecture: "x64",
         macosVersion: () => Promise.resolve(undefined),
-        executable: () => Promise.resolve(false),
       }),
     );
     const arm = await runDoctor(
@@ -550,7 +307,6 @@ describe("doctor", () => {
         platform: "win32",
         architecture: "arm64",
         macosVersion: () => Promise.resolve(undefined),
-        executable: () => Promise.resolve(false),
       }),
     );
 
@@ -561,118 +317,6 @@ describe("doctor", () => {
     expect(arm.checks.find(({ name }) => name === "host")).toMatchObject({
       ok: false,
       detail: "win32 arm64",
-    });
-  });
-
-  it.each([
-    [
-      undefined,
-      "Hopper does not run on Windows, so setup cannot install it. For native analysis, install radare2 and run r2rea doctor --provider radare2.",
-    ],
-    [
-      "C:\\tools\\Hopper.exe",
-      "Hopper does not run on Windows, so setup cannot install it. Remove HOPPER_LAUNCHER_PATH. For native analysis, install radare2 and run r2rea doctor --provider radare2.",
-    ],
-  ])(
-    "names the providers Windows can run instead of Hopper setup (launcher %s)",
-    async (configuredHopperPath, remediation) => {
-      const result = await runDoctor(
-        undefined,
-        host({
-          platform: "win32",
-          architecture: "x64",
-          ...(configuredHopperPath === undefined
-            ? {}
-            : { configuredHopperPath }),
-          macosVersion: () => Promise.resolve(undefined),
-          // Even an executable launcher cannot run: the provider refuses win32.
-          executable: () => Promise.resolve(true),
-        }),
-      );
-      expect(result.checks.find(({ name }) => name === "hopper")).toEqual({
-        name: "hopper",
-        ok: false,
-        classification: "unsupported_host",
-        detail: configuredHopperPath ?? "win32",
-        remediation,
-      });
-    },
-  );
-  it("detects a manual configured Hopper before Homebrew", async () => {
-    let brewProbes = 0;
-    const result = await runDoctor(
-      undefined,
-      host({
-        configuredHopperPath: "/manual/Hopper",
-        executable: (path) => Promise.resolve(path === "/manual/Hopper"),
-        brewHopperPath: () => {
-          brewProbes += 1;
-          return Promise.resolve(undefined);
-        },
-      }),
-    );
-    expect(result.hopperPath).toBe("/manual/Hopper");
-    expect(result.healthy).toBe(true);
-    expect(brewProbes).toBe(0);
-  });
-
-  it("reports optional BYO ilspycmd diagnostics only when configured", async () => {
-    const result = await runDoctor(
-      undefined,
-      host({
-        configuredIlspyCmdPath: "/tools/ilspycmd",
-        ilspyCmdVersion: (path) =>
-          Promise.resolve(
-            path === "/tools/ilspycmd" ? "ilspycmd: 9.1.0.7988" : undefined,
-          ),
-      }),
-    );
-    expect(result.healthy).toBe(true);
-    expect(result.checks).toContainEqual({
-      name: "ilspycmd",
-      ok: true,
-      classification: "healthy",
-      detail: "/tools/ilspycmd (ilspycmd: 9.1.0.7988)",
-    });
-  });
-
-  it("reports configured ilspycmd drift without installing it", async () => {
-    const result = await runDoctor(
-      undefined,
-      host({
-        configuredIlspyCmdPath: "/missing/ilspycmd",
-        ilspyCmdVersion: () => Promise.resolve(undefined),
-      }),
-    );
-    expect(result.healthy).toBe(false);
-    expect(result.checks).toContainEqual({
-      name: "ilspycmd",
-      ok: false,
-      classification: "config_drift",
-      detail: "/missing/ilspycmd",
-      remediation: expect.stringMatching(
-        /REA_ILSPY_CMD_PATH.*runnable ilspycmd/i,
-      ),
-    });
-  });
-
-  it("does not fall back when the configured Hopper launcher is invalid", async () => {
-    const configuredPath = "/invalid/custom/hopper";
-    const result = await runDoctor(
-      undefined,
-      host({ configuredHopperPath: configuredPath }),
-    );
-
-    expect(result.hopperPath).toBeUndefined();
-    expect(result.healthy).toBe(false);
-    expect(result.checks.find(({ name }) => name === "hopper")).toEqual({
-      name: "hopper",
-      ok: false,
-      classification: "config_drift",
-      detail: configuredPath,
-      remediation: expect.stringMatching(
-        /HOPPER_LAUNCHER_PATH.*executable Hopper launcher/i,
-      ),
     });
   });
 });
@@ -1040,574 +684,6 @@ describe("Grok Bot readiness", () => {
       }),
     );
   });
-});
-
-describe("doctor scoped readiness", () => {
-  it("keeps agent readiness independent of Hopper host requirements", async () => {
-    const result = await runDoctor(
-      undefined,
-      host({
-        platform: "linux",
-        linuxDistribution: () =>
-          Promise.resolve({
-            id: "nixos",
-            packageFamily: undefined,
-            hopperSetupSupported: false,
-          }),
-        clientRegistrations: () =>
-          Promise.resolve([
-            {
-              client: "codex",
-              config_path: "/home/user/.codex/config.toml",
-              command_identity: "owned",
-              command: ["rea", "mcp"],
-              state: "aligned",
-              remediation: null,
-            },
-          ]),
-      }),
-      { clients: ["codex"] },
-    );
-
-    expect(result).toMatchObject({
-      healthy: true,
-      environment_healthy: false,
-      scope: { mode: "explicit", clients: ["codex"], providers: [] },
-    });
-    expect(scopeChecksOf(result).map(({ name }) => name)).toEqual([
-      "node",
-      "registration:codex",
-    ]);
-    expect(result.informational_checks).toContainEqual(
-      expect.objectContaining({ name: "host", ok: false }),
-    );
-  });
-
-  it("accepts a Debian-family host that has no tested Hopper package", async () => {
-    const result = await runDoctor(
-      undefined,
-      host({
-        platform: "linux",
-        macosVersion: () => Promise.resolve(undefined),
-        linuxDistribution: () =>
-          Promise.resolve({
-            id: "kali",
-            versionId: "2026.3",
-            packageFamily: "deb",
-            hopperSetupSupported: false,
-          }),
-      }),
-    );
-
-    expect(result.checks).toContainEqual(
-      expect.objectContaining({
-        name: "host",
-        ok: true,
-        detail: "kali 2026.3",
-      }),
-    );
-  });
-
-  it("requires explicitly selected providers instead of any available provider", async () => {
-    const ghidra = {
-      id: "ghidra",
-      configured: true,
-      available: true,
-      providerVersion: "12.1.4",
-      registrationEnvironment: { GHIDRA_INSTALL_DIR: "/tools/ghidra" },
-      checks: [
-        {
-          name: "configuration",
-          ok: true as const,
-          code: null,
-          detail: "/tools/ghidra",
-          remediation: null,
-          classification: "healthy" as const,
-        },
-      ],
-    };
-    const noHopper = host({
-      executable: () => Promise.resolve(false),
-      providerInspections: () => Promise.resolve([ghidra]),
-    });
-
-    const hopper = await runDoctor(undefined, noHopper, {
-      providers: ["hopper"],
-    });
-    expect(hopper).toMatchObject({
-      healthy: false,
-      environment_healthy: true,
-    });
-
-    const selectedGhidra = await runDoctor(undefined, noHopper, {
-      providers: ["ghidra"],
-    });
-    expect(selectedGhidra.healthy).toBe(true);
-  });
-});
-
-describe("doctor Linux and Hopper discovery", () => {
-  it("accepts an officially supported Linux distribution", async () => {
-    const path = "/home/user/.local/share/rea/hopper/bin/Hopper";
-    const result = await runDoctor(
-      undefined,
-      host({
-        platform: "linux",
-        macosVersion: () => Promise.resolve(undefined),
-        linuxDistribution: ubuntu2404Distribution,
-        configuredHopperPath: path,
-        executable: (candidate) => Promise.resolve(candidate === path),
-      }),
-    );
-    expect(result.healthy).toBe(true);
-    expect(result.hopperPath).toBe(path);
-  });
-  it.each([
-    { unknown: "HOME", cache: undefined, classification: "unknown" },
-    { unknown: "XDG_CACHE_HOME", cache: undefined, classification: "unknown" },
-    { unknown: "HOME", cache: "/fixture/cache", classification: "healthy" },
-  ])(
-    "audits a known Linux launcher with unresolved $unknown and cache $cache",
-    async ({ unknown, cache, classification }) => {
-      const path = "/fixture/Hopper";
-      const provider = host({ platform: "linux", configuredHopperPath: path });
-      const inspectLinuxHopper = vi.fn(provider.inspectLinuxHopper);
-      const result = await runDoctor(
-        undefined,
-        {
-          ...provider,
-          async forProviderDiagnostics() {
-            return {
-              host: { ...provider, inspectLinuxHopper },
-              configuration: {
-                environment: {
-                  HOPPER_LAUNCHER_PATH: path,
-                  XDG_CACHE_HOME: cache,
-                },
-                unresolved: new Set([unknown]),
-              },
-            };
-          },
-        },
-        { providers: ["hopper"] },
-      );
-      expect(result.hopperPath).toBe(path);
-      expect(result.checks).toContainEqual(
-        expect.objectContaining({
-          name: "hopper",
-          ok: true,
-          detail: path,
-        }),
-      );
-      expect(result.checks).toContainEqual(
-        expect.objectContaining({
-          name: "hopper-version",
-          classification,
-          detail:
-            classification === "healthy"
-              ? path
-              : expect.stringContaining(unknown),
-        }),
-      );
-      expect(inspectLinuxHopper).toHaveBeenCalledTimes(
-        classification === "healthy" ? 1 : 0,
-      );
-    },
-  );
-
-  it("reports missing Linux demo-session dependencies", async () => {
-    const result = await runDoctor(
-      undefined,
-      host({
-        platform: "linux",
-        macosVersion: () => Promise.resolve(undefined),
-        linuxDistribution: ubuntu2404Distribution,
-        linuxDemoRuntimeCheck: () =>
-          Promise.resolve({
-            name: "hopper-demo-runtime",
-            ok: false,
-            classification: "missing_dependency",
-            remediation: "Install Xvfb, xauth, Python 3, libX11, and libXtst.",
-          }),
-      }),
-    );
-    expect(result.healthy).toBe(false);
-    expect(
-      result.checks.find(({ name }) => name === "hopper-demo-runtime"),
-    ).toMatchObject({
-      ok: false,
-      classification: "missing_dependency",
-      remediation: expect.stringContaining("xauth"),
-    });
-  });
-  it("does not offer Hopper setup on a Windows host", async () => {
-    const result = await runDoctor(
-      undefined,
-      host({
-        platform: "win32",
-        architecture: "x64",
-        macosVersion: () => Promise.resolve(undefined),
-        executable: () => Promise.resolve(false),
-      }),
-    );
-    const hopper = result.checks.find(({ name }) => name === "hopper");
-    expect(hopper?.ok).toBe(false);
-    expect(hopper?.classification).toBe("unsupported_host");
-    expect(hopper?.remediation).toContain("does not run on Windows");
-    expect(hopper?.remediation).toContain("install radare2");
-    expect(hopper?.remediation).not.toContain(
-      "Run r2rea setup to install Hopper",
-    );
-  });
-  it("sends a supported macOS host to the Hopper installer", async () => {
-    const result = await runDoctor(
-      undefined,
-      host({
-        platform: "darwin",
-        macosVersion: () => Promise.resolve("14.0"),
-        executable: () => Promise.resolve(false),
-      }),
-    );
-    expect(
-      result.checks.find(({ name }) => name === "hopper")?.remediation,
-    ).toBe(
-      toolSetupRemediation(
-        "hopper",
-        "Run r2rea setup to install Hopper, or set HOPPER_LAUNCHER_PATH.",
-      ),
-    );
-  });
-  it("explains how to recover from an unsupported configured launcher", async () => {
-    const path = "/custom/Hopper";
-    const result = await runDoctor(
-      undefined,
-      host({
-        platform: "linux",
-        configuredHopperPath: path,
-        linuxDistribution: ubuntu2404Distribution,
-        executable: (candidate) => Promise.resolve(candidate === path),
-        inspectLinuxHopper: () =>
-          Promise.resolve(
-            err(
-              new HopperReleaseError(
-                "unsupported_hopper_build",
-                "Unverified fixture build",
-              ),
-            ),
-          ),
-      }),
-    );
-    expect(
-      result.checks.find(({ name }) => name === "hopper-version")?.remediation,
-    ).toContain("Unset or update HOPPER_LAUNCHER_PATH");
-  });
-  it.each([
-    [
-      "download",
-      "The official Hopper package is unavailable for publisher verification.",
-    ],
-    [
-      "release_metadata",
-      "The official Hopper release metadata could not be read.",
-    ],
-    ["verification_unavailable", "Publisher verification is unavailable."],
-  ] as const)(
-    "does not blame a configured launcher for %s failure",
-    async (reason, message) => {
-      const path = "/custom/Hopper";
-      const result = await runDoctor(
-        undefined,
-        host({
-          platform: "linux",
-          configuredHopperPath: path,
-          linuxDistribution: ubuntu2404Distribution,
-          executable: (candidate) => Promise.resolve(candidate === path),
-          inspectLinuxHopper: () =>
-            Promise.resolve(err(new HopperReleaseError(reason, message))),
-        }),
-      );
-
-      expect(
-        result.checks.find(({ name }) => name === "hopper-version"),
-      ).toMatchObject({
-        classification: "unknown",
-        details: { reason, message },
-        remediation: expect.stringContaining(
-          "publisher verification could not complete",
-        ),
-      });
-      expect(
-        result.checks.find(({ name }) => name === "hopper-version")
-          ?.remediation,
-      ).toContain(message);
-      expect(
-        result.checks.find(({ name }) => name === "hopper-version")
-          ?.remediation,
-      ).not.toContain("does not match");
-    },
-  );
-});
-
-describe("doctor installed Hopper discovery", () => {
-  it("checks the canonical user install after the system launcher", async () => {
-    const userPath =
-      "/fixture/home/Applications/Hopper Disassembler.app/Contents/MacOS/hopper";
-    const checked: string[] = [];
-    const result = await runDoctor(
-      undefined,
-      host({
-        homeDirectory: "/fixture/home",
-        executable: (candidate) => {
-          checked.push(candidate);
-          return Promise.resolve(candidate === userPath);
-        },
-      }),
-    );
-
-    expect(result.hopperPath).toBe(userPath);
-    expect(checked.slice(0, 2)).toEqual([
-      "/Applications/Hopper Disassembler.app/Contents/MacOS/hopper",
-      userPath,
-    ]);
-  });
-
-  it("detects a Homebrew cask installed outside /Applications", async () => {
-    const path =
-      "/opt/homebrew/Caskroom/hopper/Hopper Disassembler.app/Contents/MacOS/hopper";
-    const result = await runDoctor(
-      undefined,
-      host({
-        executable: (candidate) => Promise.resolve(candidate === path),
-        brewHopperPath: () => Promise.resolve(path),
-      }),
-    );
-    expect(result.hopperPath).toBe(path);
-  });
-});
-
-describe("doctor macOS Hopper Python readiness", () => {
-  const hopper = "/Applications/Hopper Disassembler.app/Contents/MacOS/hopper";
-  const missingPython = {
-    name: "hopper-python",
-    ok: false,
-    classification: "config_drift" as const,
-    detail: "PythonPath names a missing file: /missing/Python",
-  };
-
-  it("makes Hopper unavailable when its Python check fails on macOS", async () => {
-    const launchers: string[] = [];
-    const result = await runDoctor(
-      undefined,
-      host({
-        macHopperPythonCheck: (launcher) => {
-          launchers.push(launcher);
-          return Promise.resolve(missingPython);
-        },
-      }),
-      { providers: ["hopper"] },
-    );
-
-    expect(launchers).toEqual([hopper]);
-    expect(result.healthy).toBe(false);
-    expect(result.scope_checks).toContainEqual(
-      expect.objectContaining(missingPython),
-    );
-  });
-
-  it("keeps Hopper ready when its Python check passes on macOS", async () => {
-    const result = await runDoctor(
-      undefined,
-      host({
-        macHopperPythonCheck: () =>
-          Promise.resolve({
-            name: "hopper-python",
-            ok: true,
-            classification: "healthy",
-          }),
-      }),
-      { providers: ["hopper"] },
-    );
-
-    expect(result.healthy).toBe(true);
-    expect(result.scope_checks).toContainEqual(
-      expect.objectContaining({ name: "hopper-python", ok: true }),
-    );
-  });
-
-  it.each(["HOME", "DEVELOPER_DIR"])(
-    "keeps the macOS Python check unknown when the client leaves %s unresolved",
-    async (setting) => {
-      let calls = 0;
-      const provider = host({
-        configuredHopperPath: hopper,
-        macHopperPythonCheck: () => {
-          calls++;
-          return Promise.resolve({
-            name: "hopper-python",
-            ok: true,
-            classification: "unknown",
-          });
-        },
-      });
-      const result = await runDoctor(
-        undefined,
-        {
-          ...provider,
-          async forProviderDiagnostics() {
-            return {
-              host: provider,
-              configuration: {
-                environment: { HOPPER_LAUNCHER_PATH: hopper },
-                unresolved: new Set([setting]),
-              },
-            };
-          },
-        },
-        { providers: ["hopper"] },
-      );
-
-      // The probe would fall back to another HOME or developer directory.
-      expect(calls).toBe(0);
-      expect(result.healthy).toBe(false);
-      expect(result.scope_checks).toContainEqual(
-        expect.objectContaining({
-          name: "hopper-python",
-          ok: false,
-          classification: "unknown",
-          detail: expect.stringContaining(setting),
-        }),
-      );
-    },
-  );
-
-  it.each<{ readonly case: string; readonly overrides: Partial<DoctorHost> }>([
-    { case: "on Linux", overrides: { platform: "linux" } },
-    {
-      case: "without a Hopper launcher",
-      overrides: {
-        executable: () => Promise.resolve(false),
-      },
-    },
-  ])("does not run the macOS Python check $case", async ({ overrides }) => {
-    let calls = 0;
-    const result = await runDoctor(
-      undefined,
-      host({
-        macHopperPythonCheck: () => {
-          calls++;
-          return Promise.resolve(missingPython);
-        },
-        ...overrides,
-      }),
-    );
-
-    expect(calls).toBe(0);
-    expect(result.checks.some(({ name }) => name === "hopper-python")).toBe(
-      false,
-    );
-  });
-});
-
-describe("doctor Hopper discovery matches runtime selection", () => {
-  // Model launchers with runtime's POSIX joins; filesystem work stays native.
-  const launchers = (home: string) => ({
-    macSystem: MAC_HOPPER_SYSTEM_LAUNCHER,
-    renamed: posix.join(
-      home,
-      "Applications/Hopper 5.app/Contents/MacOS/hopper",
-    ),
-    linuxSystem: "/opt/hopper-v4/bin/hopper",
-  });
-  type Launcher = keyof ReturnType<typeof launchers>;
-
-  it.each<[NodeJS.Platform, readonly Launcher[], Launcher | undefined]>([
-    ["darwin", ["linuxSystem"], undefined],
-    ["darwin", ["linuxSystem", "renamed"], "renamed"],
-    ["darwin", ["linuxSystem", "macSystem"], "macSystem"],
-    ["darwin", ["renamed", "macSystem"], "macSystem"],
-    ["linux", ["macSystem", "renamed"], undefined],
-    ["linux", ["macSystem", "linuxSystem"], "linuxSystem"],
-    ["win32", ["macSystem", "linuxSystem", "renamed"], undefined],
-  ])(
-    "on %s with %j executable, selects %s",
-    async (platform, executable, expected) => {
-      // Runtime enumerates renamed bundles from disk; doctor reads its host scan.
-      const home = await createTestTempDirectory("rea-doctor-hopper-");
-      await mkdir(join(home, "Applications/Hopper 5.app"), { recursive: true });
-      const paths = launchers(home);
-      const executables = new Set(executable.map((name) => paths[name]));
-      const probed: string[] = [];
-      let renamedScans = 0;
-      let brewProbes = 0;
-      const result = await runDoctor(
-        undefined,
-        host({
-          platform,
-          homeDirectory: home,
-          executable: (path) => {
-            probed.push(path);
-            return Promise.resolve(executables.has(path));
-          },
-          manualHopperPaths: () => {
-            renamedScans += 1;
-            return Promise.resolve([paths.renamed]);
-          },
-          brewHopperPath: () => {
-            brewProbes += 1;
-            return Promise.resolve(undefined);
-          },
-        }),
-      );
-      const runtime = defaultHopperLauncherPath(platform, home, (path) =>
-        executables.has(path),
-      );
-
-      expect(result.hopperPath).toBe(
-        expected === undefined ? undefined : paths[expected],
-      );
-      // Hopper has no automatic launcher on other platforms; runtime's fixed
-      // fallback there is never probed.
-      if (platform === "win32") expect(probed).toEqual([]);
-      else
-        expect(result.hopperPath).toBe(
-          executables.has(runtime) ? runtime : undefined,
-        );
-      expect(renamedScans).toBe(
-        platform === "darwin" && expected !== "macSystem" ? 1 : 0,
-      );
-      expect(brewProbes).toBe(
-        platform === "darwin" && expected === undefined ? 1 : 0,
-      );
-      if (expected === undefined)
-        expect(
-          result.checks.find(({ name }) => name === "hopper"),
-        ).toMatchObject({
-          ok: false,
-          classification:
-            platform === "win32"
-              ? "unsupported_host"
-              : "missing_analysis_engine",
-        });
-    },
-  );
-});
-
-describe("doctor standard Linux Hopper paths", () => {
-  it.each(["/opt/hopper-v4/bin/hopper", "/usr/bin/hopper"])(
-    "detects Hopper at the standard path %s",
-    async (path) => {
-      const result = await runDoctor(
-        undefined,
-        host({
-          platform: "linux",
-          macosVersion: () => Promise.resolve(undefined),
-          linuxDistribution: ubuntu2404Distribution,
-          executable: (candidate) => Promise.resolve(candidate === path),
-        }),
-      );
-      expect(result.hopperPath).toBe(path);
-    },
-  );
 });
 
 const silentCommand = {

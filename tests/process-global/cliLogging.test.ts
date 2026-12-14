@@ -198,7 +198,6 @@ describe("CLI successful setup outcomes", () => {
       );
       expect(output).toBe(result);
       expect(process.exitCode).toBeUndefined();
-      expect(host.hopperInstalls).toBe(0);
       expect(host.configurations).toBe(0);
       expect(host.skillInstalls).toBe(0);
     },

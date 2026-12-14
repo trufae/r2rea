@@ -1,3 +1,4 @@
+import { ProviderAdapterError } from "../../../src/domain/providerAdapterError.js";
 import { unknownTarget } from "../../../src/domain/targetIdentity.js";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -18,7 +19,6 @@ import {
 import { err } from "../../../src/domain/result.js";
 import { EvidenceIntegrityError } from "../../../src/domain/evidenceErrors.js";
 import { AnalysisCancelledError } from "../../../src/domain/analysisErrorCore.js";
-import { HopperProcessError } from "../../../src/hopper/HopperErrors.js";
 import { processScenarioSchema } from "../../../src/domain/process/processScenario.js";
 import { EvidenceMcpServer } from "../../../src/server/EvidenceMcpServer.js";
 import { createToolResultDelivery } from "../../../src/server/toolResult.js";
@@ -269,48 +269,6 @@ describe("incomplete partial process observations MCP projection", () => {
 });
 
 describe("tool result projection", () => {
-  it("projects private-display diagnostic fields and stderr byte count", () => {
-    const result = delivery.toCallToolResult(
-      err(
-        new HopperProcessError(80, {
-          diagnostic: {
-            component: "hopper_private_display",
-            operation: "launch",
-            status: "error",
-            failure_code: "x11_socket_directory_unusable",
-            reason: "socket_directory_read_only",
-            socket_directory: "/tmp/.X11-unix",
-            socket_directory_mode: "0777",
-            mount_read_only: true,
-            effective_socket_directory_mode: "1777",
-            effective_mount_read_only: false,
-            wsl: true,
-            strategy: "user-mount-namespace",
-            fallback_reason: null,
-            xvfb_stderr_bytes: 512,
-          },
-        }),
-      ),
-      contract,
-    );
-    expect(result.structuredContent).toMatchObject({
-      error: {
-        code: "provider_unavailable",
-        category: "unavailable",
-        details: {
-          failure_code: "x11_socket_directory_unusable",
-          diagnostics: {
-            socket_directory: "/tmp/.X11-unix",
-            mount_read_only: true,
-            wsl: true,
-            strategy: "user-mount-namespace",
-            xvfb_stderr_bytes: 512,
-          },
-        },
-      },
-    });
-  });
-
   it.each<JsonValue>([null, false, 0, "", [], { nested: [false, null, 7] }])(
     "preserves a complete reusable Evidence record for JSON result %j",
     (value) => {
@@ -345,7 +303,7 @@ describe("tool result projection", () => {
 });
 
 describe("untrusted provenance on failed tool results", () => {
-  const failure = () => new HopperProcessError(76);
+  const failure = () => new ProviderAdapterError("radare2", "read");
 
   it("marks an error from a target-content tool", () => {
     const targetContract = toolContract("procedure_pseudo_code");

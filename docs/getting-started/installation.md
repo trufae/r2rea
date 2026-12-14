@@ -467,14 +467,10 @@ one `--target=<path>` argument. `command` is the same invocation quoted for
 PowerShell on Windows and for POSIX shells elsewhere. `configured_scope` is
 omitted when no client or provider is set up.
 
-With one selected client, the Hopper, ilspycmd, Ghidra, JADX and radare2
-checks use its recorded environment over the terminal it inherits. If Doctor cannot read the registration or resolve
-a setting a provider needs, the affected check reports `unknown`. For Ghidra,
-JADX and radare2, the provider's available value is also `null`; its configured
-value is `null` when the configuration setting itself is unknown. A missing
-registration still uses terminal settings for setup. Doctor validates
-`REA_HOPPER_STARTUP_TIMEOUT_MS` independently of launcher discovery and reports
-an unresolved value in the selected registration as `unknown`. A client-started
+With one selected client, doctor checks radare2 using the settings recorded
+for that client over the inherited environment. An unreadable registration or
+unresolved setting can leave availability unknown. With no registration,
+doctor checks the terminal settings. A client-started
 server may receive a different environment, which doctor cannot observe. When an available
 provider relies on a setting that a registration's file does not record, or
 records with other text, doctor adds a non-blocking

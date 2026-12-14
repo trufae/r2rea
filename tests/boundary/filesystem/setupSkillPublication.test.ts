@@ -513,7 +513,7 @@ it("preserves a readback failure with mixed rollback and retryable cleanup failu
   expect(await result.error.retryCleanup()).toEqual([]);
 });
 
-it.each(["settled", "unresolved", "hopper-failed"] as const)(
+it.each(["settled", "unresolved"] as const)(
   "finalizes verified skill installation with %s cleanup and independent outcomes",
   async (scenario) => {
     const home = await createTestTempDirectory("rea-skill-final-host-close-");
@@ -525,8 +525,6 @@ it.each(["settled", "unresolved", "hopper-failed"] as const)(
         return undefined;
       },
     });
-    if (scenario === "hopper-failed") host.hopperInstallSucceeds = false;
-    else host.hopper = "/Applications/Hopper";
     let attempts = 0;
     let blocked = scenario === "unresolved";
     host.installSkill = () =>
@@ -557,7 +555,7 @@ it.each(["settled", "unresolved", "hopper-failed"] as const)(
     const progress: string[] = [];
     const result = await runSetup(
       {
-        ...options(true, scenario === "hopper-failed"),
+        ...options(true),
         clientIds: [],
         installSkill: true,
         onProgress: (event) => {
@@ -586,17 +584,9 @@ it.each(["settled", "unresolved", "hopper-failed"] as const)(
     } else {
       expect(resources.hasPending).toBe(false);
       expect(progress).toEqual(["started", "warning", "completed"]);
-      if (scenario === "settled") {
-        expect(result.status).toBe("ready");
-        expect(result.code).toBeUndefined();
-        expect(result.remediation).toBeUndefined();
-      } else {
-        expect(result).toMatchObject({
-          status: "needs_human",
-          code: "download_failed",
-          remediation: "Download failed.",
-        });
-      }
+      expect(result.status).toBe("ready");
+      expect(result.code).toBeUndefined();
+      expect(result.remediation).toBeUndefined();
     }
   },
 );

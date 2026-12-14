@@ -1627,8 +1627,7 @@ when recommending client deadlines and preserves any existing client deadline.
 When one client is selected, doctor uses that registration's configuration
 location for provider probes. The JSON report lists the effective settings
 and their source (`env`, `config`, or `auto`) under
-`providerInspections[].providerSettings` and `staticProviderSettings` for
-Hopper and ILSpy. Setup leaves values from the saved file in that file so a
+`providerInspections[].providerSettings` for radare2. Setup leaves values from the saved file in that file so a
 later edit takes effect at the next MCP start.
 
 An edit to an existing file retains its original contents in

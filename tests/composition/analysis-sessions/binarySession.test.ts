@@ -15,7 +15,6 @@ import type { JsonValue } from "../../../src/domain/jsonValue.js";
 import type { RecordUnknownInput } from "../../../src/domain/residualUnknown.js";
 import { createAnalysisProfile } from "../../../src/domain/analysisProfile.js";
 import { projectAnalysisError } from "../../../src/domain/analysisErrorProjection.js";
-import { HopperStartError } from "../../../src/hopper/HopperErrors.js";
 import { ProviderAdapterError } from "../../../src/domain/providerAdapterError.js";
 import { ProviderCleanupError } from "../../../src/domain/providerCleanupError.js";
 import { AnalysisCleanupLease } from "../../../src/resources/AnalysisCleanupLease.js";
@@ -48,7 +47,10 @@ import { dirname, extname, join } from "node:path";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 const client = (fail = false): AnalysisClient => ({
-  execute: () => Promise.resolve(fail ? err(new HopperStartError()) : ok(null)),
+  execute: () =>
+    Promise.resolve(
+      fail ? err(new ProviderAdapterError("radare2", "start")) : ok(null),
+    ),
   close: () => Promise.resolve(resultOk(null)),
 });
 

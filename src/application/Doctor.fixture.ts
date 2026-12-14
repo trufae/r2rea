@@ -1,6 +1,5 @@
 import { DEFAULT_CATALOG_IDENTITY } from "../contracts/catalog/catalogIdentity.js";
 import { PRODUCT_IDENTITY } from "../identity.js";
-import { ok } from "../domain/result.js";
 import type { DoctorHost } from "./Doctor.js";
 
 /** Healthy recording host for focused doctor and projection tests. */
@@ -12,29 +11,9 @@ export const createDoctorHostFixture = (
   architecture: "x64",
   runtime: { id: "node", version: "24.22.1" },
   macosVersion: () => Promise.resolve("14.0"),
-  linuxDistribution: () => Promise.resolve(undefined),
   inspectTarget: async (path) => {
     throw new Error(`Unexpected target check for ${path}`);
   },
-  executable: (path) => Promise.resolve(path.includes("Hopper")),
-  inspectLinuxHopper: () =>
-    Promise.resolve(
-      ok({
-        sha256: "0".repeat(64),
-        version: "fixture",
-        primaryFingerprint: "0".repeat(40),
-        signingFingerprint: "1".repeat(40),
-        source: "signed_package_cache" as const,
-      }),
-    ),
-  linuxDemoRuntimeCheck: () =>
-    Promise.resolve({
-      name: "hopper-demo-runtime",
-      ok: true,
-      classification: "healthy",
-    }),
-  brewHopperPath: () => Promise.resolve(undefined),
-  manualHopperPaths: () => Promise.resolve([]),
   installedSkillIdentity: () =>
     Promise.resolve({
       version: PRODUCT_IDENTITY.skillVersion,
@@ -52,11 +31,3 @@ export const scopeChecksOf = <Check>(report: {
     throw new Error("Expected an explicit-scope doctor report");
   return report.scope_checks;
 };
-
-export const ubuntu2404Distribution: DoctorHost["linuxDistribution"] = () =>
-  Promise.resolve({
-    id: "ubuntu",
-    versionId: "24.04",
-    packageFamily: "deb",
-    hopperSetupSupported: true,
-  });

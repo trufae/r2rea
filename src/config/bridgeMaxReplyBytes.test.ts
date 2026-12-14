@@ -1,8 +1,6 @@
 import { expect, it } from "vitest";
 
-import { analysisSettingDefinition } from "../domain/analysisSettingDefinitions.js";
 import { runWithAnalysisOperationSnapshot } from "../domain/analysisOperationSnapshot.js";
-import { HOPPER_OPERATIONS } from "../hopper/HopperProviderMetadata.js";
 import {
   BRIDGE_MAX_REPLY_BYTES_SETTING,
   DEFAULT_BRIDGE_MAX_REPLY,
@@ -10,15 +8,6 @@ import {
 import { ConfigurationError } from "../domain/configurationErrors.js";
 import { parseConfig } from "./parseConfig.js";
 import { runtimeAnalysisConfig } from "./runtimeAnalysisSettings.js";
-
-it("advertises the reply ceiling for every Hopper operation", () => {
-  const advertised = new Set(
-    analysisSettingDefinition("bridge.max_reply_bytes").operations,
-  );
-  expect(
-    [...HOPPER_OPERATIONS].filter((operation) => !advertised.has(operation)),
-  ).toEqual([]);
-});
 
 it("resolves the default, a launch seed, and a runtime override", () => {
   const unset = parseConfig({});
