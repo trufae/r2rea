@@ -26,7 +26,7 @@ export const REVERSE_ENGINEERING_TOOL_CONTRACTS = [
     ),
     kind: "native-provider",
     description:
-      "Inspect one file with radare2 and return its command output and evidence. Use file_headers for identification, classes for DEX, Java and .NET methods, or imports and exports for WebAssembly. Disassemble selects a function by hex address or flag. Disassemble_all decodes the flat file including data. DWARF shows source lines. Architectures needs no file. An empty inventory does not establish absence. Check stderr and output_truncated. Use detail summary to retain the complete observation.",
+      "Inspect one file with radare2 and return its command output and evidence. Use file_headers for identification, classes for DEX, Java and .NET methods, or imports and exports for WebAssembly. Disassemble selects a function by hex address or flag. Disassemble_all decodes the flat file including data. Use dwarf for imported signatures, parameters, variables and locations, dwarf_files and dwarf_lines for source mappings. Signatures, structures, enums, unions, typedefs and basic types come from the merged type database. Architectures needs no file. An empty inventory does not establish absence. Check stderr and output_truncated. Use detail summary to retain the complete observation.",
     inputSchema: radare2InspectionInputSchema,
     outputSchema: analysisDetailOutputSchemaOf(
       commandObservationSchema,

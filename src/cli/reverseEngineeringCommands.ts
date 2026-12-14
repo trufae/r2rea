@@ -184,7 +184,7 @@ export const registerReverseEngineeringCommands = (
     fileInspection,
     {
       description:
-        "Inspect file headers, classes, symbols, imports, exports and code with radare2",
+        "Inspect file headers, classes, symbols, code, DWARF and types with radare2",
       inputBranches: {
         field: "operation",
         values: RADARE2_ARTIFACT_OPERATIONS,

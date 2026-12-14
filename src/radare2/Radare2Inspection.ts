@@ -1,8 +1,17 @@
 import type { Radare2InspectionSelection } from "../domain/reverseEngineering.js";
 import { radare2Command } from "./Radare2Command.js";
 
-/** Only data from the selected file. Optional loaders add support without
- * requiring a second tool catalog or guessing a format from its extension. */
+// These tables can include system libraries and radare2's built-in types.
+const typeTables = {
+  types: "tj",
+  structures: "tsj",
+  signatures: "tfj",
+  enums: "tej",
+  unions: "tuj",
+  typedefs: "ttj",
+} as const;
+
+/** Keep imported debug records separate from the merged type database. */
 const inventory = {
   file_headers: "iIj",
   section_headers: "iSj",
@@ -14,7 +23,10 @@ const inventory = {
   relocations: "irj",
   entry_points: "iej",
   strings: "izj",
-  dwarf: "idj",
+  dwarf: "k anal/dwarf/*",
+  dwarf_lines: "idj",
+  dwarf_files: "idxj",
+  ...typeTables,
   disassemble_all: "pDj $s @ 0 @e:io.va=false",
 } as const;
 
@@ -37,9 +49,17 @@ export const radare2InspectionLimitations = (
   ...(input.operation === "disassemble_all"
     ? ["Flat file decoding includes data. Addresses are file offsets."]
     : []),
-  ...(input.operation === "dwarf"
+  ...(input.operation === "dwarf" ||
+  input.operation === "dwarf_files" ||
+  input.operation === "dwarf_lines" ||
+  Object.hasOwn(typeTables, input.operation)
     ? [
-        "DWARF results cover source lines only. External debug files are outside the input digest.",
+        "Debug information may be partial. External debug and source files are outside the input digest.",
+      ]
+    : []),
+  ...(Object.hasOwn(typeTables, input.operation)
+    ? [
+        "The type database can include built-ins and inferred details. Use dwarf for records attributed to imported debug information.",
       ]
     : []),
 ];

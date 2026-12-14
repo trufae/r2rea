@@ -26,8 +26,39 @@ import {
   AnalysisCancelledError,
   AnalysisInputError,
 } from "../../src/domain/analysisErrorCore.js";
+import { radare2InspectionInputSchema } from "../../src/domain/reverseEngineering.js";
+import {
+  radare2InspectionCommand,
+  radare2InspectionLimitations,
+} from "../../src/radare2/Radare2Inspection.js";
 import { radare2CommandLimitations } from "../../src/radare2/Radare2Command.js";
 import { createTestTempDirectory } from "../fixtures/temporaryDirectory.js";
+
+it.each([
+  ["dwarf", "k anal/dwarf/*", false],
+  ["dwarf_lines", "idj", false],
+  ["dwarf_files", "idxj", false],
+  ["types", "tj", true],
+  ["structures", "tsj", true],
+  ["signatures", "tfj", true],
+  ["enums", "tej", true],
+  ["unions", "tuj", true],
+  ["typedefs", "ttj", true],
+] as const)(
+  "keeps %s results and their provenance separate",
+  (operation, command, merged) => {
+    const path = resolve("example");
+    const input = radare2InspectionInputSchema.parse({ operation, path });
+    expect(radare2InspectionCommand(input).slice(-3)).toEqual([
+      "-c",
+      command,
+      path,
+    ]);
+    const limitations = radare2InspectionLimitations(input).join(" ");
+    expect(limitations).toContain("External debug");
+    expect(limitations.includes("built-ins")).toBe(merged);
+  },
+);
 
 it.each(["fileInspection", "radare2"] as const)(
   "recovers a bounded %s capture after the caller raises output admission",
