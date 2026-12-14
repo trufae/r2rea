@@ -65,6 +65,102 @@ six skips and no failures. R2REA commit `d3ec94734` validates the
 addresses and sizes it consumes independently of this optional field so
 older engines can still report the instruction. Raw evidence is preserved.
 
+## DWARF
+
+R2REA commit `19674f31d` separates the imported records, the source
+mappings and the combined type database. The same operations work with
+`r2rea inspect-with-radare2 FILE OPERATION` and MCP `inspect_with_radare2`.
+The original command output stays in `normalized_result.stdout`.
+
+| Question | R2REA operation | radare2 | How to read the result |
+| --- | --- | --- | --- |
+| What did r2 import for this file? | `dwarf` | `k anal/dwarf/*` | Text records for functions, signatures, parameters, locals, globals, types and locations. These are r2's interpretation of the entries it processed. |
+| Which source files and lines are referenced? | `dwarf_files`, `dwarf_lines` | `idxj`, `idj` | Source paths and address-to-line mappings. Local source text can appear when the referenced file is readable. |
+| What return type and parameters did r2 associate with a function? | `signatures` | `tfj` | Use `tfj NAME` for one entry. Use the imported `typed_name` when it differs from the original name. |
+| What is the layout of a type? | `structures`, `unions` | `tsj`, `tuj` | Check member types, offsets and sizes. Use `tsj NAME` for one structure. |
+| Which other types are known? | `types`, `typedefs`, `enums` | `tj`, `ttj`, `tej` | Basic types, aliases and enum values can include built-ins, library declarations and imported types. |
+
+For a specific lookup, use the original file again. For example,
+`r2rea execute-radare2-command ./program 'tfj distance'` returns one
+signature. Check the debug records first. The type database can supply
+default calling conventions, parameter locations and return registers.
+These values alone do not prove what the compiler emitted.
+
+### What the sample established
+
+On macOS arm64, I compiled this example with Clang, debug information and
+optimizations disabled. The Mach-O check opened the DWARF file **inside**
+the dSYM directly.
+
+```c
+struct R2Point { int x; int y; };
+struct R2Point origin = { 7, 3 };
+int distance(struct R2Point point) { int delta = point.x - point.y; return delta; }
+int main(void) { return distance(origin); }
+```
+
+- `fcn.distance.csig` contained `int distance(R2Point point);`. The
+  parameter record named `point` and the local record named `delta`.
+  The global at `0x100004000` was `origin` of type `R2Point`.
+- `tfj distance` reported an `int` return and one `R2Point` parameter.
+  `tsj R2Point` reported two four-byte integers, `x` at offset 0 and
+  `y` at offset 4. The full structure list also included `NSString`.
+- `idxj` named the source file. `idj` reported address and line records
+  and drew text from the local source. Preserve the identities of the
+  binary, companion debug file and source separately. The input digest
+  covers only the selected file.
+- On radare2's `bins/elf/dwarf3_many_comp_units.elf` fixture, the
+  constructor was available as `Dog_Dog_`. Its first argument was
+  `Dog * const this`. Preserve the source name and the lookup key when
+  correlating results across compilation units.
+
+### Fixes on radare2 master
+
+- `bce5ad0227` fixed `tfcj NAME`. It printed the entire C list even when
+  given a single name. It now shares the JSON formatter with `tfj`.
+  I checked that both the named and full views agree.
+- `cead14b14b` fixed missing signatures. `tfj` and `tfcj` now return
+  `null` with a failed command status for an unknown or non-function
+  name. `tfc` also reports the error. Previously the formatter could
+  invent an empty `void` declaration. An exact recovered argument row
+  remains usable even if no complete declaration exists.
+- `60b8f4cf50` resolves absolute ELF RELA references on a private copy
+  of uncompressed DWARF sections in x86-64 and AArch64 relocatable
+  objects. Before the fix a Clang object had source lines but lost
+  `distance` and `R2Point`, and the global name was the compiler version.
+  Unresolved string offsets pointed at the first string. The fix uses
+  section offsets for debug references and addresses for code and data.
+
+The type and command regression run passed 392 tests with one skip.
+After the ELF change, rebuilding `test_dwarf_info`, `test_dwarf_integration`
+and `test_dwarf` against current headers gave 26 passes. The DWARF command
+suite passed 19 tests with one skip. The new unit case uses an in-memory
+copy of an existing fixture and checks the original bytes.
+
+To repeat the object check, save the sample as `dwarf.c` and run
+
+```sh
+clang -target x86_64-unknown-linux-gnu -gdwarf-4 -O0 -c dwarf.c -o dwarf.o
+r2rea inspect-with-radare2 ./dwarf.o dwarf
+r2rea execute-radare2-command ./dwarf.o 'tsj R2Point'
+```
+
+I also checked `aarch64-unknown-linux-gnu`, both DWARF 4 and 5, and
+`bin.relocs.apply` on and off. All eight combinations recovered the
+signature, local, global, structure and line data. File hashes stayed
+unchanged. The CLI and stdio MCP server both returned imported records.
+
+### Remaining coverage
+
+The records above are a projection. They cannot establish that every
+debug information entry was processed. Split DWARF, automatic companion
+matching, inlined ranges and optimized location lists still need separate
+checks. For these cases keep the compilation unit, file identity, load
+address, active address range and any missing location information with
+the observation. Avoid treating a missing record as evidence that the
+program has no corresponding variable or type. The ELF fix does not
+cover every relocation family or compressed relocatable debug sections.
+
 ## Local findings
 
 - **6502 decoder width.** `Laj` reports an 8-bit decoder. The inherited
