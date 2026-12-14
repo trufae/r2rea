@@ -62,37 +62,3 @@ export interface ProviderOperationHealth {
   readonly exitCode: number | null;
   readonly requests: readonly ProviderOperationRequest[];
 }
-
-/**
- * Choose a recovery action from the observed state.
- * Startup failures keep their existing install or configuration guidance.
- */
-export const providerRetryAction = (
-  state: ProviderOperationState,
-  startupFailure = false,
-): ProviderRetryAction | null => {
-  if (state === "idle") return null;
-  if (startupFailure && state === "exited") return "retry";
-  switch (state) {
-    case "busy":
-      return "wait";
-    case "exited":
-    case "unreachable":
-      return "restart_provider";
-    case "not_started":
-      return "retry";
-    case "unknown":
-      return "unknown";
-  }
-};
-
-/** Use one stage when every retained request agrees, otherwise unknown. */
-export const sharedProviderFailureStage = (
-  requests: readonly ProviderOperationRequest[],
-): ProviderFailureStage | null => {
-  const first = requests[0]?.stage;
-  if (first === undefined) return null;
-  return requests.every((request) => request.stage === first)
-    ? first
-    : "unknown";
-};

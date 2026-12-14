@@ -120,9 +120,7 @@ const PATH_SCOPES = {
     "tests/processOwnershipRunner.ts",
     "tests/composition/reverseEngineering*.test.ts",
     "vitest.reverse-tools.config.ts",
-    "vitest.reverse-tools-semantics.config.ts",
     "stryker.config.mjs",
-    "stryker.semantics.config.mjs",
     "tsconfig.reverse-tools-mutation.json",
     "scripts/prepare-reverse-tools-mutation.mjs",
     "scripts/verify/mutation-target-tsconfig.mjs",
@@ -527,29 +525,6 @@ const PATH_SCOPES = {
     "tests/fixtures/apkSignature/**",
     "tests/acceptance/apkSignature*.test.ts",
   ],
-  javascript_recovery: [
-    ".github/workflows/real-javascript-recovery.yml",
-    "src/javascript/recovery/**",
-    "src/domain/javascript/**",
-    "src/application/javascript/JavaScriptRecovery*.ts",
-    "src/ports/javascript/JavaScriptRecovery*.ts",
-    "src/composition/javascriptRecovery.ts",
-    "src/contracts/javascript/javascriptRecoveryToolContracts.ts",
-    "src/cli/javascriptRecoveryCommands.ts",
-    "src/cli/javascriptApplicationAnalysis.ts",
-    "src/server/createServer.ts",
-    "src/server/sessionAvailabilityPolicy.ts",
-    "src/application/CapabilityInventory.ts",
-    "src/cli.ts",
-    "src/contracts/cliCommandNames.ts",
-    "src/contracts/toolContracts.ts",
-    "src/contracts/toolEffects.ts",
-    ...CLI_LAUNCHER_INPUTS,
-    "src/process/**",
-    "src/resources/SafeOutputTree.ts",
-    "scripts/verify/javascript/recovery.mjs",
-    "scripts/fixtures/javascript-recovery/**",
-  ],
   web_network: [
     ".github/workflows/real-web-network-captures.yml",
     "bridge/mitmproxy/**",
@@ -740,9 +715,6 @@ export const CI_LANES = {
   browser: sameJobs(PATH_SCOPES.browser, ["browser"]),
   evm: sameJobs(PATH_SCOPES.evm, ["evm"]),
   apk_signature: sameJobs(PATH_SCOPES.apk_signature, ["apk_signature"]),
-  javascript_recovery: sameJobs(PATH_SCOPES.javascript_recovery, [
-    "javascript_recovery",
-  ]),
   web_network: sameJobs(PATH_SCOPES.web_network, ["web_network"]),
   web_runtime: sameJobs(PATH_SCOPES.web_runtime, ["web_runtime"]),
   web_source_map: sameJobs(PATH_SCOPES.web_source_map, ["web_source_map"]),
@@ -781,7 +753,3 @@ export const MANUAL_VERIFIERS = [
   "scripts/verify-adb.mjs",
   "scripts/verify-agent-experience.mjs",
 ];
-
-// The OpenCode verifier also runs in the pull-request registration workflow.
-// Keep edits to it out of the manual-only verifier path.
-export const AUTOMATIC_VERIFIERS = ["scripts/verify-opencode-client.mjs"];

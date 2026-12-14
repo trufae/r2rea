@@ -1,7 +1,4 @@
 import { CDP_BROWSER_PROVIDER_IDENTITY } from "../domain/comparisonEvidenceIdentity.js";
-import type { AnalysisSettingsReader } from "../domain/analysisSettings.js";
-import { HOST_PLATFORM } from "../platform/HostPlatform.js";
-import { snapshotEnvironment } from "../process/snapshotEnvironment.js";
 import type {
   OptionalObservationProviders,
   OptionalProviderLoadFailure,
@@ -13,8 +10,6 @@ import {
   PLAYWRIGHT_ELECTRON_ACTIVE_PROVIDER_IDENTITY,
 } from "../browser/providerIdentities.js";
 import { V8_INSPECTOR_PROVIDER_IDENTITY } from "../inspector/providerIdentity.js";
-import type { V8InspectorAdmission } from "../inspector/V8InspectorProvider.js";
-import type { WebBundleAnalysisAdmission } from "../browser/IsolatedWebBundleAnalyzer.js";
 import { err, ok, type Result } from "../domain/result.js";
 import { errorMessage } from "../kernel/errorMessage.js";
 
@@ -23,53 +18,6 @@ export type OptionalObservationFactories = {
   readonly [Port in keyof OptionalObservationProviders]-?: () => Promise<
     NonNullable<OptionalObservationProviders[Port]>
   >;
-};
-
-/** Bind optional provider construction to one caller-selected process environment. */
-export const createOptionalObservationFactories = (
-  selectedEnvironment: Readonly<Record<string, string | undefined>>,
-  settings?: AnalysisSettingsReader,
-): OptionalObservationFactories => {
-  const environment = snapshotEnvironment(
-    selectedEnvironment,
-    HOST_PLATFORM.platform,
-  );
-  let runtimeAdmission: V8InspectorAdmission | undefined;
-  let webBundleAdmission: WebBundleAnalysisAdmission | undefined;
-  return {
-    browserObservation: async () => {
-      const browser = await import("./browserObservation.js");
-      const { WebBundleAnalysisAdmission: Admission } =
-        await import("../browser/IsolatedWebBundleAnalyzer.js");
-      webBundleAdmission ??= new Admission();
-      return browser.createBrowserObservationProvider(
-        webBundleAdmission,
-        environment,
-        settings,
-      );
-    },
-    browserScenarioCapture: async () =>
-      (await import("./browserScenario.js")).createBrowserScenarioProvider(
-        environment,
-      ),
-    electronObservation: async () =>
-      (
-        await import("./electronObservation.js")
-      ).createElectronObservationProvider(environment, settings),
-    electronActiveObservation: async () =>
-      (await import("./electronScenario.js")).createElectronScenarioProvider(
-        environment,
-      ),
-    javascriptRuntimeObservation: async () => {
-      const runtime = await import("./javascriptRuntimeObservation.js");
-      runtimeAdmission ??= new runtime.V8InspectorAdmission();
-      return runtime.createJavaScriptRuntimeObservationProvider(
-        environment,
-        settings,
-        runtimeAdmission,
-      );
-    },
-  };
 };
 
 const loadPort = async <Port>(

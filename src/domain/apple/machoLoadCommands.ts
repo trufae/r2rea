@@ -114,30 +114,6 @@ export const readMachoLoadCommandTableHeader = (
   return issue === null ? parsed : err(issue.message);
 };
 
-export type MachoBoundedCommandTableFailure =
-  | { readonly kind: "malformed"; readonly message: string }
-  | { readonly kind: "limit"; readonly message: string };
-
-/**
- * Canonical header/table admission enforcing both file extent and the bounded
- * load-command byte limit (`MAX_LOAD_COMMAND_BYTES`).
- */
-export const readBoundedMachoLoadCommandTableHeader = (
-  bytes: Uint8Array,
-  fileSize: number,
-  maxCommandBytes = MAX_LOAD_COMMAND_BYTES,
-): Result<MachoHeaderDeclarations | null, MachoBoundedCommandTableFailure> => {
-  const parsed = readMachoLoadCommandTableHeader(bytes, fileSize);
-  if (!parsed.ok) return err({ kind: "malformed", message: parsed.error });
-  if (parsed.value === null) return ok(null);
-  if (parsed.value.commandBytes > maxCommandBytes)
-    return err({
-      kind: "limit",
-      message: `load commands occupy ${String(parsed.value.commandBytes)} bytes, above the ${String(maxCommandBytes)}-byte limit`,
-    });
-  return ok(parsed.value);
-};
-
 /** Walk every declared load-command header through a bounded window reader. */
 export const validateMachoLoadCommandFraming = async (
   table: MachoLoadCommandTableHeader,

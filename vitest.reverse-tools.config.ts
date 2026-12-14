@@ -3,7 +3,6 @@ import { defineConfig } from "vitest/config";
 const REVERSE_TOOL_MODULES = [
   "src/application/reverse/ReverseEngineeringService.ts",
   "src/application/binary/BinarySession.ts",
-  "src/objdump/ObjdumpCommand.ts",
   "src/process/ExecFileOutput.ts",
   "src/server/externalMutationToolHandler.ts",
   "src/server/serviceToolBindings.ts",

@@ -1,6 +1,6 @@
 import { execFile, execFileSync } from "node:child_process";
 import { copyFile, mkdir, symlink, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 
@@ -18,55 +18,39 @@ const runNode = (source: string, ...arguments_: string[]): string =>
   );
 
 describe("reverse-tools mutation configuration", () => {
-  it("loads nonempty targets and distinct report destinations from both actual Stryker configs", () => {
+  it("loads the active targets and report destinations from the Stryker configuration", () => {
     const result = runNode(
-      `const [mainUrl, semanticsUrl] = process.argv.slice(1);
-       const main = await import(mainUrl);
-       const semantics = await import(semanticsUrl);
-       process.stdout.write(JSON.stringify([main.default, semantics.default].map(config => ({
+      `const { default: config } = await import(process.argv[1]);
+       process.stdout.write(JSON.stringify({
          targets: config.mutate.length,
          json: config.jsonReporter?.fileName,
          html: config.htmlReporter?.fileName,
          dryRunOnly: config.dryRunOnly ?? false,
          reporters: config.reporters,
-       }))));`,
+       }));`,
       pathToFileURL(join(root, "stryker.config.mjs")).href,
-      pathToFileURL(join(root, "stryker.semantics.config.mjs")).href,
     );
-    const configs = z
-      .array(
-        z.object({
-          targets: z.number().int().positive(),
-          json: z.string().regex(/^reports\/mutation\/.+\.json$/u),
-          html: z.string().regex(/^reports\/mutation\/.+\.html$/u),
-          dryRunOnly: z.literal(false),
-          reporters: z.array(z.string()),
-        }),
-      )
-      .length(2)
+    const config = z
+      .object({
+        targets: z.number().int().positive(),
+        json: z.literal("reports/mutation/reverse-tools.json"),
+        html: z.literal("reports/mutation/reverse-tools.html"),
+        dryRunOnly: z.literal(false),
+        reporters: z.array(z.string()),
+      })
       .parse(JSON.parse(result));
-    expect(
-      new Set(
-        configs.flatMap(({ json, html }) => [
-          resolve(root, json),
-          resolve(root, html),
-        ]),
-      ).size,
-    ).toBe(4);
-    for (const config of configs)
-      expect(config.reporters).toEqual(
-        expect.arrayContaining(["json", "html"]),
-      );
+    expect(config.reporters).toEqual(expect.arrayContaining(["json", "html"]));
   });
 
-  it("checks each configured project's roots and reports stale includes", async () => {
+  it("checks the mutation checker roots and refuses stale includes and empty targets", async () => {
     const temporary = await createTestTempDirectory("rea-mutation-project-");
     const directory = join(temporary, "checkout#1");
     const verifier = join(
       directory,
       "scripts/verify/mutation-target-tsconfig.mjs",
     );
-    const project = join(directory, "semantics.json");
+    const project = join(directory, "mutation.json");
+    const config = join(directory, "stryker.config.mjs");
     await mkdir(join(directory, "scripts/verify"), { recursive: true });
     await copyFile(
       join(root, "scripts/verify/mutation-target-tsconfig.mjs"),
@@ -79,16 +63,8 @@ describe("reverse-tools mutation configuration", () => {
     );
     await Promise.all([
       writeFile(
-        join(directory, "stryker.config.mjs"),
-        'export default { tsconfigFile: "base.json", mutate: ["main.ts:1-1"] };',
-      ),
-      writeFile(
-        join(directory, "stryker.semantics.config.mjs"),
-        'export default { tsconfigFile: "semantics.json", mutate: ["target.ts:1-1"] };',
-      ),
-      writeFile(
-        join(directory, "base.json"),
-        '{"files":["main.ts","target.ts"]}',
+        config,
+        'export default { tsconfigFile: "mutation.json", mutate: ["target.ts:1-1"] };',
       ),
       writeFile(join(directory, "main.ts"), 'import "./target.js";'),
       writeFile(join(directory, "target.ts"), "export const value = 1;"),
@@ -115,7 +91,17 @@ describe("reverse-tools mutation configuration", () => {
     await expect(verify()).rejects.toMatchObject({
       code: 1,
       stderr: expect.stringMatching(
-        /semantics\.json has a missing include entry: retired\.ts[\s\S]*stryker\.semantics\.config\.mjs requires target\.ts as a root file in semantics\.json/u,
+        /mutation\.json has a missing include entry: retired\.ts[\s\S]*stryker\.config\.mjs requires target\.ts as a root file in mutation\.json/u,
+      ),
+    });
+    await writeFile(
+      config,
+      'export default { tsconfigFile: "mutation.json", mutate: [] };',
+    );
+    await expect(verify()).rejects.toMatchObject({
+      code: 1,
+      stderr: expect.stringContaining(
+        "must select at least one mutation target",
       ),
     });
   });

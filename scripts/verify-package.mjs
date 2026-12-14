@@ -6,7 +6,7 @@ import { PRODUCT_IDENTITY } from "../dist/identity.js";
 import { resolveMcpStartupBudgets } from "../dist/config/mcpStartupBudgets.js";
 import * as prompts from "./verify-package-prompts.mjs";
 import { verifyPackageArtifact } from "./verify-package-artifact.mjs";
-import { verifyPackageCapabilitiesAndSearch } from "./verify-package-capabilities.mjs";
+import { verifyPackageCapabilities } from "./verify-package-capabilities.mjs";
 import { verifyPackageDiscovery } from "./verify-package-discovery.mjs";
 import { verifyPackageEnvironment } from "./verify-package-environment.mjs";
 import { verifyPackageEvidence } from "./verify-package-evidence.mjs";
@@ -14,10 +14,8 @@ import { verifyPackageInstall } from "./verify-package-install.mjs";
 import { verifyPackageUpdate } from "./verify-package-update.mjs";
 import { verifyPackageMcp } from "./verify-package-mcp.mjs";
 import { verifyPackagePack } from "./verify-package-pack.mjs";
-import { verifyPackagePlatform } from "./verify-package-platform.mjs";
 import { verifyPackageSetup } from "./verify-package-setup.mjs";
 import { verifyRepositorySkill } from "./verify-repository-skill.mjs";
-import { verifyManaged } from "./verify-package-managed.mjs";
 import { verifyUnknownProvider } from "./verify-package-unknown-provider.mjs";
 import { createPackageVerifierCommands } from "./lib/verify-package-commands.mjs";
 import { withVerifierCleanup } from "./lib/verifier-cleanup.mjs";
@@ -163,14 +161,6 @@ await withVerifierCleanup(async () => {
       environment: environmentData.environment,
     }),
   );
-  const managed = await runStage("managed analysis CLI", () =>
-    verifyManaged({
-      commands,
-      cli,
-      workspace,
-      environment: environmentData.environment,
-    }),
-  );
   await runStage("unknown provider CLI", () =>
     verifyUnknownProvider({
       commands,
@@ -178,16 +168,8 @@ await withVerifierCleanup(async () => {
       environment: environmentData.environment,
     }),
   );
-  await runStage("platform CLI", () =>
-    verifyPackagePlatform({
-      commands,
-      cli,
-      environment: environmentData.environment,
-    }),
-  );
-  await runStage("capabilities and search CLI", () =>
-    verifyPackageCapabilitiesAndSearch({
-      searchPath: managed.path,
+  await runStage("capabilities CLI", () =>
+    verifyPackageCapabilities({
       commands,
       cli,
       environment: environmentData.environment,
@@ -234,10 +216,8 @@ await withVerifierCleanup(async () => {
   );
   report = {
     cli: true,
-    analysisCli: true,
     artifactCli: true,
-    managedCli: true,
-    managedReconstructionCli: managed.csharp,
+    nativeTargetMcp: true,
     evidenceCli: true,
     incurMcpCommand: PRODUCT_IDENTITY.mcpCommand,
     lifecycleScriptsRequired: false,

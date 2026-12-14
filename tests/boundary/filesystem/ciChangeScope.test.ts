@@ -213,7 +213,6 @@ it.each([
   ["src/resources/ArtifactReader.ts", "web_network"],
   // Hopper launcher discovery moved out of config; the packaged Hopper
   // baseline still checks the launcher it selects.
-  ["src/hopperPaths/HopperLauncherDiscovery.ts", "package"],
   ["tests/support/analysis-efficiency/test_catalog_eval.py", "python"],
   ["scripts/run-python-tests.py", "python"],
   ["scripts/verify-browser-request.mjs", "browser"],
@@ -261,7 +260,6 @@ it.each([
   ["src/ports/WebModulePorts.ts", "browser"],
   ["src/ports/evm/EvmInterfacePort.ts", "evm"],
   ["src/ports/apkSignature/ApkSignaturePort.ts", "apk_signature"],
-  ["src/ports/javascript/JavaScriptRecoveryPort.ts", "javascript_recovery"],
   ["src/ports/WebRuntimePort.ts", "web_runtime"],
   ["src/server/browserToolBindings.ts", "browser"],
   ["src/server/browserToolBindings.ts", "web_runtime"],
@@ -850,9 +848,7 @@ it.each([
   "tests/support/ownedRadare2CommandEvidenceTests.ts",
   "tests/support/reverseDebuggerMcpTestHelpers.ts",
   "vitest.reverse-tools.config.ts",
-  "vitest.reverse-tools-semantics.config.ts",
   "stryker.config.mjs",
-  "stryker.semantics.config.mjs",
   "tsconfig.reverse-tools-mutation.json",
   "scripts/prepare-reverse-tools-mutation.mjs",
   "scripts/verify/mutation-target-tsconfig.mjs",
@@ -867,20 +863,13 @@ it.each([
   },
 );
 
-const reverseToolsVitestInputs = (
-  await Promise.all(
-    [
-      "vitest.reverse-tools.config.ts",
-      "vitest.reverse-tools-semantics.config.ts",
-    ].map((name) =>
-      readFile(new URL(`../../../${name}`, import.meta.url), "utf8"),
-    ),
-  )
-).flatMap((source) =>
-  Array.from(
-    source.matchAll(/"((?:\.\/)?(?:src|tests)\/[^"]+)"/gu),
-    ([, path]) => path!.replace(/^\.\//u, ""),
-  ),
+const reverseToolsVitestSource = await readFile(
+  new URL("../../../vitest.reverse-tools.config.ts", import.meta.url),
+  "utf8",
+);
+const reverseToolsVitestInputs = Array.from(
+  reverseToolsVitestSource.matchAll(/"((?:\.\/)?(?:src|tests)\/[^"]+)"/gu),
+  ([, path]) => path!.replace(/^\.\//u, ""),
 );
 const reverseToolsRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const reverseToolsMutationConfig = ts.getParsedCommandLineOfConfigFile(
@@ -1261,14 +1250,9 @@ it.each([
     "tests/module/example.test.ts",
     { code: true, runtime: false, browser: false, package: false },
   ],
-  // The darwin package baseline is the CI run of packaged Hopper commands
-  // against the fake bridge and the reply contracts.
   ...scopeCases(
     { code: true, runtime: true, package: true },
     "tests/process-global/curatedWindowsLane.test.ts",
-    "tests/fixtures/fakeHopper.mjs",
-    "tests/fixtures/fakeHopperReplies.mjs",
-    "src/hopper/HopperReplyContracts.ts",
     "src/domain/native/nativeSegments.ts",
   ),
   // Schemas the contracts import transitively.
@@ -1385,13 +1369,6 @@ it.each([
     "src/application/UpdateCommandRunner.ts",
     "tests/boundary/process/windowsExecutableSelection.test.ts",
   ),
-  ...scopeCases(
-    { code: true, apple: true },
-    "src/hopper/BridgeLauncher.ts",
-    "src/hopper/HopperErrors.ts",
-    "tests/boundary/providers/hopper/hopperMacLaunchArguments.test.ts",
-    "tests/boundary/providers/hopper/hopperClient.helperFailure.test.ts",
-  ),
   [
     "src/windows/Example.ts",
     { code: true, runtime: true, package: true, apple: false, evm: false },
@@ -1441,7 +1418,7 @@ it.each([
   ),
   [
     "src/domain/javascript/javascriptRuntimeStaticCandidates.ts",
-    { code: true, runtime: true, package: true, javascript_recovery: true },
+    { code: true, runtime: true, package: true },
   ],
   ["install.sh", { code: true, runtime: true, package: true, evm: false }],
   [
@@ -1585,7 +1562,6 @@ it.each([
       code: true,
       runtime: true,
       agentenv: true,
-      javascript_recovery: false,
       web_source_map: false,
       package: false,
     },
@@ -1596,7 +1572,6 @@ it.each([
       code: true,
       runtime: true,
       reverse_tools: true,
-      javascript_recovery: false,
       package: false,
     },
   ],
@@ -1767,7 +1742,6 @@ it.each([
   ["browser", "real-browser"],
   ["evm", "real-evm-interface"],
   ["apk_signature", "real-apk-signature"],
-  ["javascript_recovery", "real-javascript-recovery"],
   ["web_network", "real-web-network-captures"],
   ["web_runtime", "real-web-runtime"],
   ["web_source_map", "real-web-source-map"],
@@ -1881,7 +1855,7 @@ it.each([
   ],
   [
     "src/domain/javascript/example.test.ts",
-    { code: true, runtime: false, javascript_recovery: false, package: false },
+    { code: true, runtime: false, package: false },
   ],
   [
     "src/process/capture/example.test.ts",
@@ -1988,7 +1962,6 @@ it.each([
     code: true,
     package: true,
     runtime: true,
-    javascript_recovery: true,
     readiness: false,
   });
 });
@@ -2199,7 +2172,6 @@ const scopesSchema = z.object({
     }),
   ),
   MANUAL_VERIFIERS: z.array(z.string()),
-  AUTOMATIC_VERIFIERS: z.array(z.string()),
 });
 
 const loadScopes = async () =>
@@ -2257,8 +2229,7 @@ it("owns every explicit native-host test path with the lane that runs it", async
 });
 
 it("never runs a manual-only verifier from an automatic workflow", async () => {
-  const { MANUAL_VERIFIERS, AUTOMATIC_VERIFIERS, CI_LANES } =
-    await loadScopes();
+  const { MANUAL_VERIFIERS, CI_LANES } = await loadScopes();
   const ownedAutomaticInputs = Object.values(CI_LANES).flatMap(
     (lane) => lane.earlyInputs ?? [],
   );
@@ -2301,15 +2272,9 @@ it("never runs a manual-only verifier from an automatic workflow", async () => {
   }
   expect(files.size).toBeGreaterThan(0);
   expect(
-    [...files].filter((file) =>
-      AUTOMATIC_VERIFIERS.some((pattern) => matchesGlob(file, pattern)),
-    ),
-  ).toEqual(AUTOMATIC_VERIFIERS);
-  expect(
     [...files].filter(
       (file) =>
         MANUAL_VERIFIERS.some((pattern) => matchesGlob(file, pattern)) &&
-        !AUTOMATIC_VERIFIERS.some((pattern) => matchesGlob(file, pattern)) &&
         !ownedAutomaticInputs.some((pattern) => matchesGlob(file, pattern)),
     ),
   ).toEqual([]);

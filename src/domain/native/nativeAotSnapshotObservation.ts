@@ -18,6 +18,3 @@ export const nativeAotSnapshotObservationSchema = z.strictObject({
   ]),
   metadata_recovery: nativeMetadataRecoverySummarySchema.optional(),
 });
-export type NativeAotSnapshotObservation = z.infer<
-  typeof nativeAotSnapshotObservationSchema
->;

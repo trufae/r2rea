@@ -5,7 +5,6 @@ import { mayGateTestToDarwin } from "./darwin-gate-candidates.mjs";
 import {
   CI_FLAGS as flags,
   MANUAL_VERIFIERS,
-  AUTOMATIC_VERIFIERS,
   CI_LANES,
   SHARED_BOUNDARY,
   WINDOWS_EXECUTABLE_SELECTION_INPUTS,
@@ -330,10 +329,7 @@ export function planChanges(request, repository) {
         if (testInputs && matchesAny(file, paths)) selected[owner] = true;
       return;
     }
-    if (
-      matchesAny(file, MANUAL_VERIFIERS) &&
-      !matchesAny(file, AUTOMATIC_VERIFIERS)
-    ) {
+    if (matchesAny(file, MANUAL_VERIFIERS)) {
       selected.code = true;
       return;
     }

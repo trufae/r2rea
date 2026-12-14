@@ -25,12 +25,7 @@
     "entry": ["docs/.vitepress/config.ts"]
   },
   "ignoreBinaries": ["^g\\+\\+$"],
-  "ignoreDependencies": [
-    "@stryker-mutator/command-runner",
-    "electron",
-    "esbuild",
-    "webpack"
-  ],
+  "ignoreDependencies": ["electron", "esbuild"],
   "ignoreExportsUsedInFile": true,
   "rules": {
     "files": "error",

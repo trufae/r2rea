@@ -23,10 +23,6 @@ const RELEASE_PRODUCER: ReleaseProducerIdentity = Object.freeze({
   rea_version: PRODUCT_IDENTITY.packageVersion,
 });
 
-/** The REA release, as the producer of results computed in REA's own code. */
-export const releaseProducerIdentity = (): ReleaseProducerIdentity =>
-  RELEASE_PRODUCER;
-
 /**
  * SHA-256 over the named packaged sources in `directory`, in name order, each
  * framed by its name and byte length. A missing source throws: a producer

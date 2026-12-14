@@ -27,11 +27,10 @@ jobs:
       - name: Cache npm package downloads
         id: npm-cache
         uses: ./.github/actions/npm-cache
-      - name: Build radare2 from source (BYO engine; REA never installs it for users)
-        run: |
-          git clone --depth 1 https://github.com/radareorg/radare2 /tmp/radare2-src
-          cd /tmp/radare2-src && sys/install.sh
-          radare2 -version
+      - name: Install radare2 from Git
+        uses: radareorg/github-actions@4ae27a8b29a049ac0fd5119f6eda37ecfc64ead8 # v3
+        with:
+          from-git: true
       - run: npm ci
       - name: Verify one-shot and r2pipe2 session workflows against the real engine
         run: npm run verify:radare2

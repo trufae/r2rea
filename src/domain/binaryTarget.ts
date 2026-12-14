@@ -337,23 +337,6 @@ const declaredFamilies = (
   ...new Set(declarations.map(({ architecture }) => architecture)),
 ];
 
-/**
- * The supported CPU families a validated FAT Mach-O table declares, or null for
- * a non-FAT input. Unlike header parsing, it selects no slice, so it can show
- * that a table excludes a host even when no slice is selectable.
- */
-export const readFatArchitectureFamilies = (
-  bytes: Buffer,
-  fileSize = bytes.length,
-): Result<readonly HeaderArchitecture[], string> | null => {
-  const header = readFatContainerHeader(bytes, fileSize);
-  if (header.state === "not-fat") return null;
-  const declarations = validatedFatDeclarations(bytes, header);
-  return declarations.ok
-    ? ok(declaredFamilies(declarations.value))
-    : declarations;
-};
-
 const parseFatMachO = (
   bytes: Buffer,
   host: NodeJS.Architecture,

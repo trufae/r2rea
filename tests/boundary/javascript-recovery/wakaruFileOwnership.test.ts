@@ -11,6 +11,7 @@ import { recoveryFixture } from "../../fixtures/javascript-recovery/provider.js"
 const fileClose = vi.hoisted(() => ({
   selected: (_path: string): boolean => false,
   denied: false,
+  deniedOpen: undefined as string | undefined,
   deniedRemoval: undefined as string | undefined,
   cancel: undefined as AbortController | undefined,
   handles: [] as FileHandle[],
@@ -29,6 +30,10 @@ vi.mock("node:fs/promises", async (importOriginal) => {
       return actual.rm(...args);
     },
     open: async (...args: Parameters<typeof actual.open>) => {
+      if (typeof args[0] === "string" && args[0] === fileClose.deniedOpen)
+        throw Object.assign(new Error("controlled input access denial"), {
+          code: "EACCES",
+        });
       const handle = await actual.open(...args);
       if (typeof args[0] === "string" && fileClose.selected(args[0])) {
         const close = handle.close.bind(handle);
@@ -48,6 +53,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 afterEach(() => {
   fileClose.selected = () => false;
   fileClose.denied = false;
+  fileClose.deniedOpen = undefined;
   fileClose.deniedRemoval = undefined;
   fileClose.cancel = undefined;
   fileClose.handles = [];
@@ -55,6 +61,28 @@ afterEach(() => {
 
 const linuxX64 = it.skipIf(
   process.platform !== "linux" || process.arch !== "x64",
+);
+
+linuxX64(
+  "reports selected-input permission failure before launching Wakaru",
+  async () => {
+    const fixture = await recoveryFixture();
+    onTestFinished(() => fixture.service.close());
+    fileClose.deniedOpen = fixture.path;
+
+    const outcome = await fixture.service.recover({
+      path: fixture.path,
+      output_directory: fixture.output,
+    });
+    if (outcome.ok) throw new Error("recovery accepted an unreadable input");
+    expect(outcome.error).toMatchObject({
+      _tag: "AnalysisAccessDeniedError",
+      operation: "recover_javascript_sources",
+      path: fixture.path,
+      systemCode: "EACCES",
+    });
+    expect(fixture.launches).toEqual([]);
+  },
 );
 
 linuxX64.each([

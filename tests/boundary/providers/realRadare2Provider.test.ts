@@ -3,18 +3,25 @@ import pino from "pino";
 import { createBinarySession } from "../../../src/composition/binary.js";
 import { parseConfig } from "../../../src/config/parseConfig.js";
 import { commandObservationSchema } from "../../../src/domain/commandObservation.js";
+import { parseEvidence } from "../../../src/domain/evidence.js";
+import { buildManagedPeFixture } from "../../../src/dotnet/ManagedPe.fixture.js";
 import { forensicExt2 } from "../../fixtures/forensicExt2.js";
 import { minimalElfImage } from "../../fixtures/nativeHeaders.js";
 import { createTestTempFile } from "../../fixtures/temporaryDirectory.js";
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
 
 import { describe, expect, it } from "vitest";
 
 import { TestReverseEngineeringService } from "../../support/reverseEngineeringService.js";
+import { cliTest } from "../../support/cli/cliFixture.js";
 import { Radare2SessionManager } from "../../../src/radare2/Radare2SessionManager.js";
-import { parseRadare2Version } from "../../../src/radare2/Radare2Doctor.js";
+import {
+  inspectRadare2Provider,
+  parseRadare2Version,
+} from "../../../src/radare2/Radare2Doctor.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -45,6 +52,88 @@ if (required && version === null)
 describe.skipIf(version === null)(
   `real radare2 provider (${version ?? "unavailable"})`,
   () => {
+    cliTest(
+      "identifies native headers and reads managed classes and CIL",
+      async ({ cli }) => {
+        const environment = { ...process.env, REA_R2_COMMAND: "radare2" };
+        const inspect = async (path: string, ...selection: string[]) => {
+          const result = await cli.run({
+            arguments: ["inspect-with-radare2", path, ...selection, "--json"],
+            environment,
+          });
+          expect(result.exitCode, result.stderr).toBe(0);
+          const evidence = parseEvidence(result.json);
+          expect(evidence.provider.id).toBe("radare2");
+          const observation = commandObservationSchema.parse(
+            evidence.normalized_result,
+          );
+          expect(observation).toMatchObject({
+            exit_code: 0,
+            completion_status: "complete",
+            output_truncated: false,
+          });
+          return { evidence, stdout: observation.stdout };
+        };
+        const headers = await inspect(process.execPath, "file_headers");
+        expect(JSON.parse(headers.stdout).arch).toMatch(/\S/u);
+
+        const bytes = buildManagedPeFixture({
+          ilBody: Buffer.from([0x06, 0x2a]),
+        });
+        const path = await createTestTempFile(
+          "rea-r2-cli-",
+          "fixture.dll",
+          bytes,
+        );
+        const classes = await inspect(path, "classes");
+        expect(classes.evidence.subject).toMatchObject({
+          identity: {
+            sha256: createHash("sha256").update(bytes).digest("hex"),
+          },
+        });
+        const method = JSON.parse(classes.stdout)
+          .find(
+            (entry: { classname: string }) =>
+              entry.classname === "Fixture.Program",
+          )
+          ?.methods?.find((entry: { name: string }) => entry.name === "Main");
+        expect(method).toMatchObject({ lang: "cil", addr: expect.any(Number) });
+        expect(Number.isSafeInteger(method.addr)).toBe(true);
+
+        const address = "0x" + method.addr.toString(16);
+        const body = await inspect(path, "disassemble", "--symbol", address);
+        expect(JSON.parse(body.stdout)).toMatchObject({
+          addr: method.addr,
+          ops: [{ opcode: "ret" }],
+        });
+        const doctor = await inspectRadare2Provider(environment, {
+          includePlugins: true,
+        });
+        const plugins = doctor.checks.find(({ name }) => name === "plugins")
+          ?.details?.plugins;
+        if (
+          Array.isArray(plugins) &&
+          plugins.some(
+            (plugin) =>
+              plugin !== null &&
+              typeof plugin === "object" &&
+              !Array.isArray(plugin) &&
+              plugin.name === "pdq" &&
+              plugin.status === "loaded",
+          )
+        ) {
+          const source = await inspect(
+            path,
+            "csharp_method",
+            "--address",
+            address,
+          );
+          expect(source.stdout).toMatch(/\bvoid\s+Main\s*\(\s*\)/u);
+          expect(source.stdout).toMatch(/\breturn\s*;/u);
+        }
+      },
+    );
+
     it("returns JSON binary information through the one-shot command", async () => {
       const service = new TestReverseEngineeringService();
       const result = await service.executeRadare2Command({

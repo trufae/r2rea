@@ -28,15 +28,6 @@ const readWorkflow = async () =>
       jobs: z.object({
         mutation: z
           .object({
-            strategy: z.object({
-              "fail-fast": z.literal(false),
-              "max-parallel": z.literal(2),
-              matrix: z.object({
-                include: z.array(
-                  z.object({ suite: z.string(), config: z.string() }),
-                ),
-              }),
-            }),
             steps: z.array(stepSchema),
           })
           .passthrough(),
@@ -51,26 +42,18 @@ const readWorkflow = async () =>
       ),
     );
 
-it("runs both complete canonical sweeps independently of PR and release gates", async () => {
+it("runs the complete reverse tools sweep on manual dispatch and retains its reports", async () => {
   const workflow = await readWorkflow();
-  expect(Object.keys(workflow.on).sort()).toEqual(["workflow_dispatch"]);
+  expect(Object.keys(workflow.on)).toEqual(["workflow_dispatch"]);
   const job = workflow.jobs.mutation;
   expect(job["continue-on-error"]).toBeUndefined();
   expect(job.if).toBeUndefined();
-  expect(job.strategy.matrix.include).toEqual([
-    { suite: "reverse-tools", config: "stryker.config.mjs" },
-    {
-      suite: "reverse-tools-semantics",
-      config: "stryker.semantics.config.mjs",
-    },
-  ]);
   const sweep = job.steps.find(
-    (step) => step.env?.MUTATION_CONFIG !== undefined,
+    (step) => step.name === "Run the complete configuration",
   );
-  expect(sweep?.env?.MUTATION_CONFIG).toBe("${{ matrix.config }}");
   expect(sweep?.run?.trim().split("\n")).toEqual([
     "node scripts/prepare-reverse-tools-mutation.mjs",
-    'npx --no-install stryker run "${MUTATION_CONFIG}" --concurrency 4',
+    "npx --no-install stryker run stryker.config.mjs --concurrency 4",
   ]);
   expect(job.steps.some((step) => step.run === "npm run test:prepare")).toBe(
     true,
@@ -80,28 +63,33 @@ it("runs both complete canonical sweeps independently of PR and release gates", 
   );
   expect(upload?.if).toBe("${{ !cancelled() }}");
   expect(upload?.with?.name).toBe(
-    "mutation-${{ matrix.suite }}-${{ github.run_attempt }}",
+    "mutation-reverse-tools-${{ github.run_attempt }}",
   );
   expect(upload?.with?.["retention-days"]).toBe(7);
-  const paths = z.string().parse(upload?.with?.path).trim().split("\n");
-  for (const { suite, config } of job.strategy.matrix.include) {
-    const canonical = z
-      .object({
-        default: z.object({
-          jsonReporter: z.object({ fileName: z.string() }),
-          htmlReporter: z.object({ fileName: z.string() }),
-        }),
-      })
-      .parse(
-        await import(new URL(`../../../${config}`, import.meta.url).href),
-      ).default;
-    expect(
-      paths.map((path) => path.replace("${{ matrix.suite }}", suite)),
-    ).toEqual([
-      canonical.jsonReporter.fileName,
-      canonical.htmlReporter.fileName,
-    ]);
-  }
+  const canonical = z
+    .object({
+      default: z.object({
+        jsonReporter: z.object({ fileName: z.string() }),
+        htmlReporter: z.object({ fileName: z.string() }),
+      }),
+    })
+    .parse(
+      await import(
+        new URL("../../../stryker.config.mjs", import.meta.url).href
+      ),
+    ).default;
+  const reportGuard = job.steps.find(
+    (step) => step.env?.REPORT_BASE !== undefined,
+  );
+  const reportBase = reportGuard?.env?.REPORT_BASE;
+  expect(z.string().parse(upload?.with?.path).trim().split("\n")).toEqual([
+    canonical.jsonReporter.fileName,
+    canonical.htmlReporter.fileName,
+  ]);
+  expect([`${reportBase}.json`, `${reportBase}.html`]).toEqual([
+    canonical.jsonReporter.fileName,
+    canonical.htmlReporter.fileName,
+  ]);
   for (const step of job.steps)
     expect(step["continue-on-error"]).toBeUndefined();
 });
@@ -113,7 +101,7 @@ it("fails a successful sweep when either required report is absent or empty", as
   const command = z.string().parse(guard?.run);
   const guardIndex = steps.indexOf(guard!);
   expect(guardIndex).toBeGreaterThan(
-    steps.findIndex((step) => step.env?.MUTATION_CONFIG),
+    steps.findIndex((step) => step.name === "Run the complete configuration"),
   );
   expect(guardIndex).toBeLessThan(
     steps.findIndex((step) =>

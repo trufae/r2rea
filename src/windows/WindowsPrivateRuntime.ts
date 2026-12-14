@@ -1,4 +1,3 @@
-import { win32 } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 import { z } from "zod";
@@ -340,16 +339,4 @@ export const windowsPrivateRuntime = (
   if (matches.length !== 1 || runtime === undefined)
     throw new Error(`No native private runtime owns ${rootPath}`);
   return runtime;
-};
-
-/** Read a runtime endpoint using the lease that owns its parent directory. */
-export const readWindowsPrivateRuntimeFile = (
-  path: string,
-  maximumBytes: number,
-): string => {
-  const parent = win32.dirname(path);
-  return windowsPrivateRuntime(parent).readFile(
-    win32.basename(path),
-    maximumBytes,
-  );
 };

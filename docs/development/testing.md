@@ -1270,49 +1270,21 @@ mutation results without an additional percentage requirement. Test failures,
 invalid mutation configuration, and runner failures still fail the check.
 Mutation targets cover reviewed production behavior, including signal-terminated
 commands, timeout Evidence, and process exit.
-A second exhaustive pass runs the focused timeout semantics tests against every compilable
-selected mutant to avoid relying on per-test mutation coverage associations;
-Stryker reports compile-error mutants separately because those cannot execute
-tests. Both passes resolve named syntax owners, scoped declarations, guards,
-callbacks, and reviewed expressions from the current TypeScript source; no
-hand-maintained line ranges select mutations. Missing, ambiguous, or malformed
-source targets stop configuration before mutation generation. The selections
-retain their review scope rather than expanding to whole source files. The
-focused suite also exercises affected MCP routes.
-Contract, integration, and real-provider lanes complement these focused tests;
-simulated providers do not establish real-provider behavior.
+Targets resolve named syntax owners and reviewed expressions in the current
+TypeScript source. Missing, ambiguous, or malformed targets fail before the
+runner starts.
 
-Required CI retains fresh reverse-tools coverage and preflights both canonical
-Stryker configurations with `--dryRunOnly`. These preflights resolve the owned
-targets, instrument the source, and execute the real initial tests. Invalid
-configuration, target resolution, and initial test failures still fail the job.
-Before the dry runs, the mutation project guard checks that each suite’s resolved
-targets are root files in its configured TypeScript project.
-Preflights execute no mutants and produce no mutation-outcome report. Both fast
-feedback and full qualification, including exact-revision release qualification,
-require coverage and both preflights. A failed, canceled, skipped or missing
-selected quality job still fails the required gate.
+Required CI measures reverse-tools coverage and runs a Stryker preflight with
+`--dryRunOnly`. The preflight resolves mutation targets, instruments the
+source, and runs the initial tests. The project guard verifies that those
+targets are root files in the TypeScript checker project. Fast feedback and
+full qualification require both coverage and preflight to pass.
 
-The separate **Mutation sweep** workflow runs both complete configurations daily
-and on manual dispatch. Each isolated job has a 90-minute budget and passes
-`--concurrency 4` for its 4-vCPU runner; Stryker divides concurrency between
-TypeScript checkers and test runners, so the configurations' default of 2,
-kept for shared local machines, runs one test runner. The sweep runs
-outside the PR and release publication gates. `ci:full` requests full regression,
-coverage and provider qualification; it does not request a complete mutation
-sweep. Use the Mutation sweep workflow to request that result. Both jobs use the
-canonical configurations, including their per-mutant timeouts and non-blocking
-mutation-score thresholds. `npm run test:mutation:reverse-tools` runs both
-complete passes locally.
-
-The two passes write separate JSON and HTML reports under `reports/mutation/`:
-`reverse-tools` and `reverse-tools-semantics`. Required CI retains focused
-coverage; the sweep retains each configuration's JSON/HTML reports separately.
-Both retain available diagnostics for seven days after failure and skip uploads
-on cancellation. Artifact names identify the tier or configuration and run
-attempt. A successful sweep requires both jobs and their nonempty reports;
-partial diagnostics and preflights do not establish complete mutation outcomes
-or qualify the release revision for mutation coverage.
+Run `npm run test:mutation:reverse-tools` locally or dispatch the **Mutation
+sweep** workflow for the complete sweep. The workflow runs outside the PR and
+release gates and uses four workers on a four-vCPU runner. It requires the
+nonempty JSON and HTML reports under `reports/mutation/` and retains available
+diagnostics for seven days after failure.
 
 Fast CI starts the source-only projects after classification, independently of
 build and static checks, and runs twelve built-dependent shards after the build.

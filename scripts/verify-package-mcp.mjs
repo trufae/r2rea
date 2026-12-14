@@ -61,11 +61,11 @@ const verifyMcpUnknownProvider = async (client, mcpOptions) => {
     throw new Error("packaged MCP accepted an unknown analysis provider");
 };
 
-const verifyMcpOpenAndBind = async (client, mcpOptions) => {
+const verifyMcpBinaryLifecycle = async (client, mcpOptions) => {
   const opened = await client.callTool(
     {
       name: "open_binary",
-      arguments: { path: process.execPath, provider_id: "radare2" },
+      arguments: { path: process.execPath },
     },
     mcpOptions,
   );
@@ -79,14 +79,13 @@ const verifyMcpOpenAndBind = async (client, mcpOptions) => {
     "binary_session",
   );
   if (
-    providerStatus.analysis_provider_binding?.provider?.id !== "radare2" ||
-    providerStatus.analysis_provider_binding?.selection_source !== "request"
+    !providerStatus.open ||
+    providerStatus.analysis_provider_binding !== null ||
+    providerStatus.analysis_provider_candidates.find(
+      ({ provider }) => provider.id === "radare2",
+    )?.availability.status !== "unavailable"
   )
-    throw new Error("packaged MCP omitted its explicit radare2 binding");
-};
-
-const verifyMcpBinaryLifecycle = async (client, mcpOptions) => {
-  await verifyMcpOpenAndBind(client, mcpOptions);
+    throw new Error("packaged MCP did not open its target without radare2");
   // Completion never starts a provider; only an ordinary operation readies it.
   await prompts.verifyPromptCompletion(client, mcpOptions, []);
   const closed = await client.callTool(

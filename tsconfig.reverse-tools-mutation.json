@@ -5,7 +5,6 @@
     "src/application/reverse/ReverseEngineeringService.ts",
     "src/cli/reverseEngineeringCommands.ts",
     "src/domain/analysisResourceLimits.ts",
-    "src/objdump/ObjdumpCommand.ts",
     "src/process/ExecFileOutput.ts",
     "src/server/externalMutationToolHandler.ts",
     "src/server/serviceToolBindings.ts",

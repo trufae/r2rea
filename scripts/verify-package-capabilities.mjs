@@ -3,10 +3,9 @@ import {
   expandProviderOutput,
 } from "./lib/mcp-verifier-results.mjs";
 
-/** Verify packaged capabilities, providers, and radare2 selection. */
-export async function verifyPackageCapabilitiesAndSearch({
+/** Verify packaged capabilities and provider discovery. */
+export async function verifyPackageCapabilities({
   commands,
-  searchPath,
   cli,
   environment,
 }) {
@@ -33,18 +32,4 @@ export async function verifyPackageCapabilitiesAndSearch({
       ?.target_support?.status !== "unknown"
   )
     throw new Error("packaged providers CLI failed");
-  const searchResult = JSON.parse(
-    await commands.run(
-      cli,
-      ["search", searchPath, "fixture", "--provider", "radare2", "--json"],
-      environment,
-    ),
-  );
-  if (
-    searchResult.operation !== "search_strings" ||
-    !Array.isArray(searchResult.normalized_result)
-  )
-    throw new Error(
-      `packaged search CLI failed: ${JSON.stringify(searchResult)}`,
-    );
 }

@@ -70,12 +70,6 @@ export const observeStableFile = (
   options: StableFileHashOptions,
 ): Promise<StableFileObservation> => readStableFile(path, options, "prefix");
 
-/** Hash and retain the identity of the same verified opened descriptor. */
-export const observeStableFileIdentity = (
-  path: string,
-  options: StableFileHashOptions,
-): Promise<StableFileIdentity> => readStableFile(path, options, "identity");
-
 function readStableFile(
   path: string,
   options: StableFileHashOptions,

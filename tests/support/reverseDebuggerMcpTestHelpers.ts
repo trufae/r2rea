@@ -1,6 +1,6 @@
-import { readFile, rm } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 
-import { expect, onTestFinished } from "vitest";
+import { onTestFinished } from "vitest";
 
 import type { createServer } from "../../src/server/createServer.js";
 import {
@@ -8,12 +8,6 @@ import {
   type ApplicationMcpHarness,
 } from "../fixtures/applicationMcpHarness.js";
 import { createTestBinarySession } from "../fixtures/binarySession.js";
-
-export const waitForStartedFile = async (path: string): Promise<void> => {
-  await expect
-    .poll(() => readFile(path, "utf8").catch(() => ""))
-    .toBe("started");
-};
 
 export const createProviderEnvironmentMcpHarness = async (options: {
   readonly directory: string;

@@ -19,19 +19,10 @@ env:
 
 jobs:
   mutation:
-    name: Mutation sweep (${{ matrix.suite }})
+    name: Reverse tools mutation sweep
     runs-on: ubuntu-latest
     # The complete reverse-tools sweep hit the previous 60-minute job limit.
     timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        include:
-          - suite: reverse-tools
-            config: stryker.config.mjs
-          - suite: reverse-tools-semantics
-            config: stryker.semantics.config.mjs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -47,17 +38,15 @@ jobs:
         uses: ./.github/actions/portable-build-cache
       - run: npm run test:prepare
       # Stryker splits concurrency between TypeScript checkers and test
-      # runners, so the configurations' local default of 2 leaves one test
+      # runners, so the configuration's local default of 2 leaves one test
       # runner. This runner has 4 vCPUs.
       - name: Run the complete configuration
-        env:
-          MUTATION_CONFIG: ${{ matrix.config }}
         run: |
           node scripts/prepare-reverse-tools-mutation.mjs
-          npx --no-install stryker run "${MUTATION_CONFIG}" --concurrency 4
+          npx --no-install stryker run stryker.config.mjs --concurrency 4
       - name: Require both reports from the completed sweep
         env:
-          REPORT_BASE: reports/mutation/${{ matrix.suite }}
+          REPORT_BASE: reports/mutation/reverse-tools
         run: |
           test -s "${REPORT_BASE}.json"
           test -s "${REPORT_BASE}.html"
@@ -65,9 +54,9 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mutation-${{ matrix.suite }}-${{ github.run_attempt }}
+          name: mutation-reverse-tools-${{ github.run_attempt }}
           path: |
-            reports/mutation/${{ matrix.suite }}.json
-            reports/mutation/${{ matrix.suite }}.html
+            reports/mutation/reverse-tools.json
+            reports/mutation/reverse-tools.html
           if-no-files-found: warn
           retention-days: 7

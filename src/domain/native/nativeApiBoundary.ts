@@ -109,9 +109,6 @@ const prototypeConflictSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 
-/** One instruction-level disagreement between an inferred prototype and observed code. */
-export type NativePrototypeConflict = z.infer<typeof prototypeConflictSchema>;
-
 export const availableNativeApiBoundarySchema = z
   .object({
     available: z.literal(true),

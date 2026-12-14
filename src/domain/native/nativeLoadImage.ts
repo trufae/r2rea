@@ -296,36 +296,3 @@ export type NativeLoadImage = z.infer<typeof nativeLoadImageSchema>;
 export type NativeLoadImageObservation = z.infer<
   typeof nativeLoadImageObservationSchema
 >;
-
-/** Remove entry-context rows that carry no register observations. */
-export const normalizeNativeLoadImageObservation = (
-  observation: NativeLoadImageObservation,
-): NativeLoadImageObservation => ({
-  ...observation,
-  entry_context: observation.entry_context.filter(
-    ({ registers }) => registers.length > 0,
-  ),
-});
-
-/** One independently compared native import fact. */
-export type NativeLoadImageCheck = z.infer<typeof nativeLoadImageCheckSchema>;
-
-/** Measured provider facts, or a completed comparison retained after interruption. */
-export const nativeLoadImagePartialObservationSchema = z.discriminatedUnion(
-  "stage",
-  [
-    z.strictObject({
-      kind: z.literal("native-load-image"),
-      stage: z.literal("measured"),
-      observations: nativeLoadImageObservationSchema,
-    }),
-    z.strictObject({
-      kind: z.literal("native-load-image"),
-      stage: z.literal("completed"),
-      result: nativeLoadImageSchema,
-    }),
-  ],
-);
-export type NativeLoadImagePartialObservation = z.infer<
-  typeof nativeLoadImagePartialObservationSchema
->;

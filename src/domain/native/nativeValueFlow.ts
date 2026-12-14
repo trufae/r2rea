@@ -55,7 +55,6 @@ export const nativeValueFlowLimitsSchema = z.strictObject({
     .max(MAXIMUM_NATIVE_VALUE_FLOW_RECORDS),
   max_edges: z.int().min(1).max(MAXIMUM_NATIVE_VALUE_FLOW_RECORDS),
 });
-export type NativeValueFlowLimits = z.infer<typeof nativeValueFlowLimitsSchema>;
 
 /** Bounded data-flow observations; STORE is not necessarily a persistent/global write. */
 export const availableNativeValueFlowSchema = z.strictObject({

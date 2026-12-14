@@ -62,6 +62,7 @@ export async function verifyPackageEnvironment({ workspace, evidenceRoot }) {
     GEMINI_CLI_SYSTEM_DEFAULTS_PATH: undefined,
     PATH: `${fakeBin}:${process.env.PATH ?? ""}`,
     REA_ANALYSIS_PROVIDER: "auto",
+    REA_R2_COMMAND: join(fakeBin, "missing-radare2"),
     REA_TARGET_PATH: undefined,
     REA_NPX_LOG: npxLog,
     REA_VERIFY_NODE: process.execPath,

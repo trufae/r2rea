@@ -32,15 +32,6 @@ export const freezeSelectorRecovery = (
     ),
   );
 
-/** Canonical operation facts remain available separately from rendered prose. */
-export const selectorRecoveryOperations = (
-  recovery: SelectorRecovery,
-): readonly string[] => [
-  ...new Set(
-    recovery.flatMap((part) => (part.kind === "operations" ? part.names : [])),
-  ),
-];
-
 /** Rebind a named request parameter inside delegated recovery hints. */
 export const remapSelectorRecoveryParameter = (
   recovery: SelectorRecovery,

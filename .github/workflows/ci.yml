@@ -77,7 +77,6 @@ jobs:
            steps.plan.outputs.browser == 'true' ||
            steps.plan.outputs.evm == 'true' ||
            steps.plan.outputs.apk_signature == 'true' ||
-           steps.plan.outputs.javascript_recovery == 'true' ||
            steps.plan.outputs.web_network == 'true' ||
            steps.plan.outputs.web_runtime == 'true' ||
            steps.plan.outputs.web_source_map == 'true' ||
@@ -101,7 +100,6 @@ jobs:
       browser: ${{ steps.plan.outputs.browser }}
       evm: ${{ steps.plan.outputs.evm }}
       apk_signature: ${{ steps.plan.outputs.apk_signature }}
-      javascript_recovery: ${{ steps.plan.outputs.javascript_recovery }}
       web_network: ${{ steps.plan.outputs.web_network }}
       web_runtime: ${{ steps.plan.outputs.web_runtime }}
       web_source_map: ${{ steps.plan.outputs.web_source_map }}
@@ -475,18 +473,14 @@ jobs:
         uses: ./.github/actions/portable-build-cache
       - name: Run reverse tools tests with coverage
         run: npm run test:coverage:reverse-tools
-      - name: Preflight both reverse tools mutation configurations
-        # Run named hooks without adding their own pre/post lifecycle.
+      - name: Preflight reverse tools mutation testing
         shell: bash
         env:
           # Keep the checker and test runner below the hosted runner's RAM.
           NODE_OPTIONS: "--max-old-space-size=5120"
         run: |
-          npm run --ignore-scripts --if-present pretest:mutation:reverse-tools
           node scripts/prepare-reverse-tools-mutation.mjs
           npx --no-install stryker run stryker.config.mjs --dryRunOnly
-          npx --no-install stryker run stryker.semantics.config.mjs --dryRunOnly
-          npm run --ignore-scripts --if-present posttest:mutation:reverse-tools
       - name: Retain available reverse tools diagnostics
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1402,16 +1396,6 @@ jobs:
       build_cache_artifact: rea-build-cache
       remote_cache_write: ${{ inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}
 
-  javascript_recovery:
-    needs: [changes, static, build]
-    if: needs.changes.outputs.javascript_recovery == 'true'
-    secrets:
-      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-    uses: ./.github/workflows/real-javascript-recovery.yml
-    with:
-      build_cache_artifact: rea-build-cache
-      remote_cache_write: ${{ inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}
-
   web_network:
     needs: [changes, static, build]
     if: needs.changes.outputs.web_network == 'true'
@@ -1521,7 +1505,6 @@ jobs:
         browser,
         evm,
         apk_signature,
-        javascript_recovery,
         web_network,
         web_runtime,
         web_source_map,

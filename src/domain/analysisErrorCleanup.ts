@@ -215,13 +215,6 @@ export const withInheritedCleanupOwnership = <Failure extends AnalysisError>(
 ): Failure =>
   owner.cleanupIncomplete ? failure.bindCleanupDependencies([owner]) : failure;
 
-/** Delegate both cleanup completion and live resource reporting to `owner`. */
-export const withDelegatedCleanupOwner = <Failure extends AnalysisError>(
-  failure: Failure,
-  owner: AnalysisError,
-): Failure =>
-  failure.bindCleanupDependencies([owner]).bindCleanupResourceOwner(owner);
-
 /** Retain `cleanup` as a secondary failure and follow its cleanup completion. */
 export const withSecondaryCleanupFailure = <Failure extends AnalysisError>(
   primary: Failure,
