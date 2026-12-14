@@ -50,3 +50,27 @@ it("keeps the MSIL and inferred C# for one method tied to the same assembly", as
     });
   }
 });
+
+it("reports an unavailable pdq command even when radare2 exits successfully", async () => {
+  const { server, handler } = createReverseEngineeringMcpHarness();
+  const stderr = "ERROR: Invalid pd subcommand\n";
+  const service = new TestReverseEngineeringService({
+    runOwned: async () => ownedOutput("", stderr),
+  });
+  registerReverseEngineeringTools(server, service);
+  const response = await invokeWithLiveSignal(handler("inspect_with_radare2"), {
+    operation: "csharp_method",
+    address: "0x402051",
+    path: "package.json",
+  });
+  expect(response).toMatchObject({
+    structuredContent: {
+      normalized_result: {
+        completion_status: "rejected",
+        exit_code: 0,
+        stderr,
+        refusal: { reason: "invalid_statement", line: stderr.trim() },
+      },
+    },
+  });
+});

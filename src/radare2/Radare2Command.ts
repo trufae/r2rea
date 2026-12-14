@@ -79,8 +79,10 @@ export const radare2CommandRejection = (
 ): CommandRejection | undefined => {
   const line = stderr
     .split(/\r?\n/u)
-    .find((text) =>
-      /^ERROR: Invalid `([^`]+)` subcommand, try `\1\?`$/u.test(text),
+    .find(
+      (text) =>
+        text === "ERROR: Invalid pd subcommand" ||
+        /^ERROR: Invalid `([^`]+)` subcommand, try `\1\?`$/u.test(text),
     );
   if (line === undefined) return undefined;
   return {

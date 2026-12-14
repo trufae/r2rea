@@ -20,6 +20,12 @@ const outcomes = [
     // The refusal line on stderr is classified; process facts stay as observed.
     completion: "rejected",
   },
+  {
+    command: "pdq",
+    stdout: "",
+    stderr: "ERROR: Invalid pd subcommand\n",
+    completion: "rejected",
+  },
   { command: "q", stdout: "", stderr: "", completion: "complete" },
   {
     command: "echo diagnostic",

@@ -50,6 +50,11 @@ plugin reads the optional alias from the register profile. I rebuilt the
 plugin and tested it with both methods. Neither emitted the diagnostic.
 Older installed bundles can still print it.
 
+With plugins disabled, radare2 6.2.7 printed `ERROR: Invalid pd subcommand`
+for the C# request and returned exit code zero. R2REA recognizes that stderr
+diagnostic as a rejected command and preserves the process exit code. Run
+`r2rea doctor --provider radare2` in the same environment to check for pdq.
+
 This checks method discovery, MSIL disassembly and basic arithmetic.
 Generics, async state machines, exception handling and project export
 have no parity claim from this sample. Compare reconstructed C# with

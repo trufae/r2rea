@@ -75,7 +75,7 @@ export const radare2InspectionLimitations = (
     : []),
   ...(input.operation === "csharp_method"
     ? [
-        "Requires a CIL method and the pdq plugin with C# support. Reconstructed C# is an interpretation. Compare it with the MSIL from disassemble at the same address.",
+        "Requires a CIL method and the pdq plugin with C# support. If radare2 rejects pdq, check the plugin with r2rea doctor --provider radare2. Reconstructed C# is an interpretation. Compare it with the MSIL from disassemble at the same address.",
       ]
     : []),
   ...(input.operation.startsWith("dex_")
