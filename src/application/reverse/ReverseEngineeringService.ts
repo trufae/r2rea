@@ -2200,7 +2200,7 @@ const reverseCommandTimeoutGuidance = (provider: string, timeoutMs: number) =>
     phase: `${provider} command deadline`,
     unchanged: `No restart is required. The combined output allowance is separately selected by max_output_bytes (default ${String(DEFAULT_REVERSE_COMMAND_OUTPUT_BYTES)} bytes).`,
     detail:
-      " It covers target preflight, executable identification and the one-shot command (deadlineExpired); it is not a Ghidra or Hopper startup deadline or a debugger session deadline.",
+      " It covers target preflight, executable identification and the one-shot command (deadlineExpired). Debugger sessions use a separate deadline.",
   });
 
 /**

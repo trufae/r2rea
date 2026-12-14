@@ -18,7 +18,6 @@ import { runWithAnalysisOperationSnapshot } from "../domain/analysisOperationSna
 import {
   runtimeAnalysisConfig,
   runtimeAsarHeaderAdmission,
-  runtimeCaptureDecoderHeap,
 } from "../config/runtimeAnalysisSettings.js";
 import { parseConfig } from "../config/parseConfig.js";
 
@@ -289,13 +288,6 @@ it("rejects an out-of-range per-call limit and reads an accepted value from the 
   expect(
     store.update({
       changes: [
-        { setting: "bridge.max_request_bytes", action: "set", value: 1 },
-      ],
-    }).ok,
-  ).toBe(false);
-  expect(
-    store.update({
-      changes: [
         {
           setting: "windows.change_time_settle_max_polls",
           action: "set",
@@ -307,7 +299,6 @@ it("rejects an out-of-range per-call limit and reads an accepted value from the 
   const accepted = store.update({
     changes: [
       { setting: "windows.change_time_drift_ms", action: "set", value: 5000 },
-      { setting: "bridge.max_request_bytes", action: "set", value: 33554432 },
     ],
   });
   expect(accepted.ok).toBe(true);
@@ -315,9 +306,6 @@ it("rejects an out-of-range per-call limit and reads an accepted value from the 
   expect(accepted.value).toMatchObject({
     pending_restart: false,
   });
-  const parsed = parseConfig({});
-  if (!parsed.ok) throw parsed.error;
-  const live = runtimeAnalysisConfig(parsed.value, store.read);
   store.run(() => {
     const windows = resolveWindowsChangeTimeSettle({});
     if (!windows.ok) throw windows.error;
@@ -326,11 +314,6 @@ it("rejects an out-of-range per-call limit and reads an accepted value from the 
       driftSource: "runtime",
       pollSource: "default",
     });
-    expect(live.bridgeMaxRequestBytes).toMatchObject({
-      maximumBytes: 33554432,
-      source: "runtime",
-    });
-    expect(live.hopperStartupTimeoutSource).toBe("default");
   });
 });
 
@@ -378,25 +361,6 @@ it("reads an accepted override before an invalid launch seed", () => {
   });
 });
 
-it("keeps the Hopper startup deadline source through a runtime override", () => {
-  const parsed = parseConfig({ REA_HOPPER_STARTUP_TIMEOUT_MS: "45000" });
-  if (!parsed.ok) throw parsed.error;
-  const store = new AnalysisSettings({});
-  const live = runtimeAnalysisConfig(parsed.value, store.read);
-  expect(live.hopperStartupTimeoutSource).toBe("setting");
-  expect(
-    store.update({
-      changes: [
-        { setting: "hopper.startup_timeout_ms", action: "set", value: 8000 },
-      ],
-    }).ok,
-  ).toBe(true);
-  store.run(() => {
-    expect(live.hopperStartupTimeoutMs).toBe(8000);
-    expect(live.hopperStartupTimeoutSource).toBe("runtime");
-  });
-});
-
 it("retains invalid ASAR seeds across long-lived views and override resets", async () => {
   const environment = {
     REA_ASAR_MAX_HEADER_BYTES: "invalid",
@@ -441,32 +405,33 @@ it("retains invalid ASAR seeds across long-lived views and override resets", asy
     expect(read).toThrow("REA_ASAR_MAX_LISTING_BYTES");
 });
 
-it("retains an invalid capture heap seed through override and reset", () => {
-  const environment = { REA_CAPTURE_DECODER_OLD_GENERATION_MIB: "invalid" };
+it("retains an invalid regex heap seed through override and reset", () => {
+  const environment = { REA_REGEX_WORKER_HEAP_REQUEST_MIB: "invalid" };
   const store = new AnalysisSettings(environment);
-  const heap = runtimeCaptureDecoderHeap(environment, store.read);
-  expect(() => heap.oldGenerationMiB).toThrow(
-    "REA_CAPTURE_DECODER_OLD_GENERATION_MIB",
-  );
-  store.update({
+  const parsed = parseConfig(environment);
+  if (!parsed.ok) throw parsed.error;
+  const heap = runtimeAnalysisConfig(
+    parsed.value,
+    store.read,
+  ).regexWorkerHeapRequest;
+  expect(() => heap.heapMiB).toThrow("REA_REGEX_WORKER_HEAP_REQUEST_MIB");
+  const updated = store.update({
     changes: [
       {
-        setting: "capture.decoder_old_generation_mib",
+        setting: "regex.worker_heap_request_mib",
         action: "set",
         value: 64,
       },
     ],
   });
-  expect(heap).toMatchObject({ oldGenerationMiB: 64, source: "runtime" });
+  if (!updated.ok) throw updated.error;
+  expect(heap.heapMiB).toBe(64);
+  expect(heap.source).toBe("runtime");
   store.update({
-    changes: [
-      { setting: "capture.decoder_old_generation_mib", action: "reset" },
-    ],
+    changes: [{ setting: "regex.worker_heap_request_mib", action: "reset" }],
   });
-  expect(() => heap.oldGenerationMiB).toThrow(
-    "REA_CAPTURE_DECODER_OLD_GENERATION_MIB",
-  );
-  expect(() => heap.source).toThrow("REA_CAPTURE_DECODER_OLD_GENERATION_MIB");
+  expect(() => heap.heapMiB).toThrow("REA_REGEX_WORKER_HEAP_REQUEST_MIB");
+  expect(() => heap.source).toThrow("REA_REGEX_WORKER_HEAP_REQUEST_MIB");
 });
 
 it("includes producer.output_bytes when filtering inspect_analysis_settings by sigrok-recording", () => {

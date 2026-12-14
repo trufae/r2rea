@@ -44,6 +44,11 @@ Environment values take precedence over saved paths. Run `node scripts/rea.mjs -
 `node scripts/rea.mjs mcp` to start the local server. A local `npm link`
 makes the `r2rea` command available on PATH.
 
+To open a file automatically when MCP starts, set `REA_TARGET_PATH` for that
+server. Run `node scripts/print-mcp-config.mjs ./sample.dll` to print an
+example with an absolute path. Setup leaves this per-session choice out
+of client registrations.
+
 The upstream distribution still uses `npx rea-agents setup` and
 `npx rea-agents@latest setup`. Those commands install upstream REA.
 Use the checkout commands above for this fork.

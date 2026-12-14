@@ -16,8 +16,6 @@ import { captureDecoderOldGenerationMiBSchema } from "./captureDecoderHeap.js";
 import { capturePacketJsonExpansionBytesSchema } from "./capturePacketJsonExpansion.js";
 import { parseNativeMatchingAllowance } from "./nativeMatchingAllowance.js";
 import { javaScriptMemberMutationAliasStatesSchema } from "./javascriptMemberMutationAllowance.js";
-import { bridgeMaxRequestBytesSchema } from "./bridgeMaxRequestBytes.js";
-import { bridgeMaxReplyBytesSchema } from "./bridgeMaxReplyBytes.js";
 import { debuggerCommandDeadlineMsSchema } from "./debuggerSessionLimits.js";
 import {
   windowsChangeTimeDriftMsSchema,
@@ -36,7 +34,6 @@ const environmentSchemas: Readonly<Record<string, z.ZodType<number, string>>> =
     REA_ARTIFACT_MEMBER_COUNT: artifactMemberCountSchema,
     REA_ASAR_MAX_HEADER_BYTES: asarMaxHeaderBytesSchema,
     REA_ASAR_MAX_LISTING_BYTES: asarMaxListingBytesSchema,
-    REA_HOPPER_STARTUP_TIMEOUT_MS: providerStartupTimeoutSchema,
     REA_JADX_OPERATION_TIMEOUT_MS: providerStartupTimeoutSchema,
     REA_REGEX_MATCHING_DEADLINE_MS: regexMatchingDeadlineMsSchema,
     REA_REGEX_WORKER_HEAP_REQUEST_MIB: regexWorkerHeapRequestMiBSchema,
@@ -46,10 +43,7 @@ const environmentSchemas: Readonly<Record<string, z.ZodType<number, string>>> =
       capturePacketJsonExpansionBytesSchema,
     REA_JAVASCRIPT_MEMBER_MUTATION_ALIAS_STATES:
       javaScriptMemberMutationAliasStatesSchema,
-    REA_BRIDGE_MAX_REQUEST_BYTES: bridgeMaxRequestBytesSchema,
-    REA_BRIDGE_MAX_REPLY_BYTES: bridgeMaxReplyBytesSchema,
     REA_DEBUGGER_COMMAND_DEADLINE_MS: debuggerCommandDeadlineMsSchema,
-    REA_HOPPER_CALLER_SCAN_BUDGET_MS: providerStartupTimeoutSchema,
     REA_JEB_MCP_TIMEOUT_MS: providerStartupTimeoutSchema,
     REA_PRODUCER_OUTPUT_BYTES: producerOutputBytesSchema,
     REA_WINDOWS_CHANGE_TIME_DRIFT_MS: windowsChangeTimeDriftMsSchema,

@@ -14,9 +14,9 @@ export const openInitialTarget = async (
   { readonly ok: true } | { readonly ok: false; readonly exitCode: 0 | 1 }
 > => {
   if (signal?.aborted) return { ok: false, exitCode: 0 };
-  if (config.hopperTargetPath === undefined) return { ok: true };
-  const opened = await session.open(config.hopperTargetPath, {
-    targetKind: config.hopperTargetKind,
+  if (config.targetPath === undefined) return { ok: true };
+  const opened = await session.open(config.targetPath, {
+    targetKind: "executable",
     ...(signal === undefined ? {} : { signal }),
   });
   if (opened.ok) return { ok: true };

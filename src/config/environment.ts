@@ -24,7 +24,7 @@ import {
 } from "./mcpStartupBudgets.js";
 import { mcpToolsListPageBytesSchema } from "./mcpToolsListPageBudget.js";
 import { mcpToolFamiliesSchema } from "./mcpToolFamilies.js";
-import { parseLoaderArgs, parseStringArray } from "./parsers.js";
+import { parseStringArray } from "./parsers.js";
 import { processStartConfigurationSchema } from "./processStart.js";
 import { parseJebMcpEndpoint } from "./jebMcpEndpoint.js";
 
@@ -63,10 +63,7 @@ const environmentSchema = z.object({
   REA_SWIFTC_COMPILE_TIMEOUT_MS: providerStartupTimeoutSchema.default(
     DEFAULT_SWIFTC_COMPILE_TIMEOUT_MS,
   ),
-  HOPPER_LAUNCHER_PATH: z.string().min(1).optional(),
-  HOPPER_TARGET_PATH: z.string().min(1).optional(),
-  HOPPER_TARGET_KIND: z.enum(["executable", "database"]).default("executable"),
-  HOPPER_LOADER_ARGS_JSON: z.string().optional(),
+  REA_TARGET_PATH: z.string().min(1).optional(),
   REA_LOG_LEVEL: processStartConfigurationSchema.shape.REA_LOG_LEVEL,
   REA_REFERENCE_SECRET_PATTERNS_JSON: z.string().default("[]"),
 });
@@ -119,9 +116,8 @@ export const parseJebMcpTimeoutMs = (
 
 export type Environment = Omit<
   z.infer<typeof environmentSchema>,
-  "HOPPER_LOADER_ARGS_JSON" | "REA_REFERENCE_SECRET_PATTERNS_JSON"
+  "REA_REFERENCE_SECRET_PATTERNS_JSON"
 > & {
-  readonly loaderArgs: readonly string[];
   readonly referenceSecretPatterns: readonly string[];
 };
 
@@ -173,13 +169,8 @@ export const parseEnvironmentValues = (
       }),
     );
   }
-  const {
-    HOPPER_LOADER_ARGS_JSON: encodedLoaderArgs,
-    REA_REFERENCE_SECRET_PATTERNS_JSON: encodedSecretPatterns,
-    ...env
-  } = parsed.data;
-  const loaderArgs = parseLoaderArgs(encodedLoaderArgs);
-  if (!loaderArgs.ok) return loaderArgs;
+  const { REA_REFERENCE_SECRET_PATTERNS_JSON: encodedSecretPatterns, ...env } =
+    parsed.data;
   const secretPatterns = parseStringArray(
     encodedSecretPatterns,
     "REA_REFERENCE_SECRET_PATTERNS_JSON",
@@ -187,7 +178,6 @@ export const parseEnvironmentValues = (
   if (!secretPatterns.ok) return secretPatterns;
   return ok({
     ...env,
-    loaderArgs: loaderArgs.value,
     referenceSecretPatterns: secretPatterns.value,
   });
 };

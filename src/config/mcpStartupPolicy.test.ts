@@ -6,13 +6,9 @@ import {
   recommendedMcpToolTimeoutMs,
 } from "./mcpStartupPolicy.js";
 
-const inputs = {
-  hopperStartupTimeoutMs: 120_000,
-} as const;
-
 describe("MCP registration deadlines", () => {
   it("excludes retired engine startup time from radare2 calls", () => {
-    const active = { ...inputs, analysisProvider: "radare2" };
+    const active = { analysisProvider: "radare2" };
     expect(mcpProviderDeadlineAllowanceMs(active)).toBe(0);
     expect(recommendedMcpToolTimeoutMs(active)).toBe(120_000);
   });

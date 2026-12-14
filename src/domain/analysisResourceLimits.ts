@@ -100,19 +100,6 @@ export const MAXIMUM_GHIDRA_C_PARENTHESIS_DEPTH = 12;
  */
 export const GHIDRA_C_MAX_TYPE_DEPTH = 256;
 
-/** Default absolute deadline for Hopper launch, analysis, bridge, and readiness. */
-export const DEFAULT_HOPPER_STARTUP_TIMEOUT_MS = 120_000;
-
-/**
- * Default wall-clock budget for one Hopper caller-scan reconciliation, in
- * milliseconds. The first page always runs; a later page is not requested
- * after this budget.
- */
-export const DEFAULT_HOPPER_CALLER_SCAN_BUDGET_MS = 2_000;
-
-/** Smallest caller-scan budget. Zero is not a deadline. */
-export const MINIMUM_HOPPER_CALLER_SCAN_BUDGET_MS = 1;
-
 /**
  * Largest delay Node schedules exactly. A `setTimeout` delay above this signed
  * 32-bit bound is clamped to 1 ms, so a deadline past it would expire
@@ -231,26 +218,6 @@ export const DEFAULT_DEBUGGER_COMMAND_DEADLINE_MS = 120_000;
 
 /** Smallest command deadline. Zero is not a deadline; the maximum is MAX_NODE_TIMER_DELAY_MS. */
 export const MINIMUM_DEBUGGER_COMMAND_DEADLINE_MS = 1;
-
-/** Node's single-string ceiling in UTF-16 code units. */
-const NODE_MAX_STRING_LENGTH = 536_870_888;
-
-/** Hopper and Ghidra request payload ceiling. Same bound as the bridge owner. */
-export const DEFAULT_BRIDGE_MAX_REQUEST_BYTES = 16 * 1024 * 1024;
-export const MINIMUM_BRIDGE_MAX_REQUEST_BYTES = 7464;
-export const MAXIMUM_BRIDGE_MAX_REQUEST_BYTES = 536_870_888 - 1;
-
-/**
- * Hopper and Ghidra reply line ceiling, in UTF-8 bytes before the framing LF.
- * The client refuses a longer line, or an unterminated tail past it, instead
- * of retaining it. The default is far above the largest reply the packaged
- * bridge fixtures produce (see `bridgeMaxReplyBytes.ts`). The floor admits the
- * bridge handshake and a full inventory page. A line decodes to at most as many
- * UTF-16 code units as it has bytes, so the maximum is Node's string ceiling.
- */
-export const DEFAULT_BRIDGE_MAX_REPLY_BYTES = 256 * 1024 * 1024;
-export const MINIMUM_BRIDGE_MAX_REPLY_BYTES = 1024 * 1024;
-export const MAXIMUM_BRIDGE_MAX_REPLY_BYTES = NODE_MAX_STRING_LENGTH;
 
 /** MCP client SDK default request timeout. JEB uses it when the setting is unset. */
 export const DEFAULT_JEB_MCP_TIMEOUT_MS = 60_000;

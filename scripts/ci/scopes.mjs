@@ -311,12 +311,6 @@ const PATH_SCOPES = {
     ...CLI_LAUNCHER_INPUTS,
     "install.sh",
     "src/config/**",
-    "src/hopperPaths/**",
-    // The darwin package baseline runs packaged Hopper commands against the
-    // fake bridge, through the reply contracts and the domain schemas they
-    // are built from. Check a change to either side before merge, not after.
-    "tests/fixtures/fakeLauncher.mjs",
-    "tests/fixtures/fakeHopper*.mjs",
     // The contracts import native domain schemas transitively; cover them
     // all rather than a hand list that drifts.
     "src/domain/native/!(*.test).ts",

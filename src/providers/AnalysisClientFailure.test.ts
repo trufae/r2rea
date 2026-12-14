@@ -151,16 +151,12 @@ it("preserves sibling operations, sibling reasons, and remediation action when r
 });
 
 it("keeps the structured limit when a resource refusal changes operation", () => {
-  const limit = analysisSettingLimit(
-    "bridge.max_request_bytes",
-    8192,
-    "runtime",
-  );
+  const limit = analysisSettingLimit("producer.output_bytes", 8192, "runtime");
   const source = new AnalysisResourceConstraintError(
     "radare2_command",
     "transport",
     "status exceeded the ceiling",
-    { max_request_bytes: 8192 },
+    { max_output_bytes: 8192 },
     {
       remediationAction: "Raise the ceiling.",
       retryable: false,
@@ -189,7 +185,7 @@ it("keeps the structured limit when a resource refusal changes operation", () =>
       related_parameters: ["max_output_bytes"],
       related_operations: ["analyze_function"],
       limit: {
-        setting: "bridge.max_request_bytes",
+        setting: "producer.output_bytes",
         effective_value: 8192,
         source: "runtime",
       },

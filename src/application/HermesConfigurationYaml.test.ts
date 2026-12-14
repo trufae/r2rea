@@ -804,7 +804,6 @@ describe("Hermes registration refresh through inherited merges", () => {
       effectiveClientServer(parsed, "r2rea"),
       {
         analysisProvider: "auto",
-        hopperStartupTimeoutMs: 1,
       },
     );
     if (!registration.ok) throw registration.error;

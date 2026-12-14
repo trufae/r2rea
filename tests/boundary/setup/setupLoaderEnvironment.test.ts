@@ -5,7 +5,7 @@ import { createCli } from "../../../src/cli.js";
 import { parseConfig } from "../../../src/config/parseConfig.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 
-it("setup carries explicit Hopper loader selections into Cursor without persisting target or unrelated settings", async () => {
+it("setup keeps the initial target local and updates only selected Cursor settings", async () => {
   const home = await createTestTempDirectory("rea-setup-loader-environment-");
   const path = join(home, ".cursor/mcp.json");
   await mkdir(join(home, ".cursor"));
@@ -13,12 +13,9 @@ it("setup carries explicit Hopper loader selections into Cursor without persisti
   const environment = {
     HOME: home,
     USERPROFILE: home,
-    HOPPER_LAUNCHER_PATH: join(home, "missing-hopper"),
-    GHIDRA_INSTALL_DIR: join(home, "missing-ghidra"),
-    JAVA_HOME: join(home, "missing-java"),
-    HOPPER_LOADER_ARGS_JSON: '["", "--loader", "Mach-O"]',
-    HOPPER_TARGET_PATH: join(home, "per-target"),
-    HOPPER_TARGET_KIND: "executable",
+    PATH: process.env.PATH ?? "",
+    REA_LOG_LEVEL: "warn",
+    REA_TARGET_PATH: join(home, "per-target"),
     CALLER_UNRELATED_SETTING: "do not persist",
   };
   const setup = async () => {
@@ -35,36 +32,24 @@ it("setup carries explicit Hopper loader selections into Cursor without persisti
     );
     return JSON.parse(stdout) as unknown;
   };
-  const loaderFromSavedRegistration = async () => {
+  const levelFromSavedRegistration = async () => {
     const document = JSON.parse(await readFile(path, "utf8"));
     expect(document.caller).toBe("retain");
     const saved = document.mcpServers.r2rea.env;
     expect(saved).not.toHaveProperty("CALLER_UNRELATED_SETTING");
-    expect(saved).not.toHaveProperty("HOPPER_TARGET_PATH");
-    expect(saved).not.toHaveProperty("HOPPER_TARGET_KIND");
+    expect(saved).not.toHaveProperty("REA_TARGET_PATH");
     const config = parseConfig(saved);
     if (!config.ok) throw config.error;
-    return config.value.hopperLoaderArgs;
+    return config.value.logLevel;
   };
 
   expect(await setup()).toMatchObject({ status: "ready" });
-  expect(await loaderFromSavedRegistration()).toEqual([
-    "",
-    "--loader",
-    "Mach-O",
-  ]);
-  const created = await readFile(path, "utf8");
-  expect(JSON.parse(created).mcpServers.r2rea.env.HOPPER_LOADER_ARGS_JSON).toBe(
-    environment.HOPPER_LOADER_ARGS_JSON,
-  );
-  environment.HOPPER_LOADER_ARGS_JSON = "[]";
+  expect(await levelFromSavedRegistration()).toBe("warn");
+  environment.REA_LOG_LEVEL = "debug";
   expect(await setup()).toMatchObject({ status: "ready" });
-  expect(await loaderFromSavedRegistration()).toEqual([]);
+  expect(await levelFromSavedRegistration()).toBe("debug");
   const updated = await readFile(path, "utf8");
-  expect(JSON.parse(updated).mcpServers.r2rea.env.HOPPER_LOADER_ARGS_JSON).toBe(
-    "[]",
-  );
-  environment.HOPPER_LOADER_ARGS_JSON = "{";
+  environment.REA_LOG_LEVEL = "unknown";
   expect(await setup()).toMatchObject({
     status: "needs_human",
     plannedActions: [],

@@ -196,7 +196,7 @@ describe("canonical catalog source composition", () => {
       new URL("../../src/contracts/officialToolContracts", import.meta.url),
     );
     const definitions = fileURLToPath(
-      new URL("../../src/contracts/hopperMemoryContracts", import.meta.url),
+      new URL("../../src/contracts/nativeMemoryContracts", import.meta.url),
     );
     const nested = fileURLToPath(
       new URL(

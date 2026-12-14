@@ -23,7 +23,6 @@ export const mcpDoctorDeadlineRecovery = (budget: McpPhaseBudget): string =>
 /** Parsed startup and upstream request budgets affecting a client's tool deadline. */
 export interface McpToolTimeoutInputs {
   readonly analysisProvider: AnalysisProviderSelector;
-  readonly hopperStartupTimeoutMs: number;
   readonly jebMcpTimeoutMs?: number;
   readonly providerRequestTimeoutMs?: number;
 }
@@ -33,7 +32,6 @@ export const mcpProviderDeadlineAllowanceMs = (
   inputs: McpToolTimeoutInputs,
 ): number => {
   return Math.max(
-    inputs.analysisProvider === "hopper" ? inputs.hopperStartupTimeoutMs : 0,
     inputs.jebMcpTimeoutMs ?? 0,
     inputs.providerRequestTimeoutMs ?? 0,
   );
@@ -47,9 +45,7 @@ export const mcpProviderDeadlineControl = (
   if (inputs.providerRequestTimeoutMs === allowance)
     return "the selected provider's request timeout";
   if (inputs.jebMcpTimeoutMs === allowance) return "jeb.mcp_timeout_ms";
-  return inputs.analysisProvider === "hopper"
-    ? "hopper.startup_timeout_ms"
-    : "the client tool deadline";
+  return "the client tool deadline";
 };
 
 /** Add headroom to the single-request estimate; this is not a bulk-workflow bound. */

@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 
 import { analysisErrorJsonSchema } from "../dist/contracts/analysisErrorJsonSchema.js";
 import { analysisErrorCatalogue } from "../dist/domain/analysisErrorClassification.js";
-import { hopperErrorCatalogue } from "../dist/hopper/HopperErrors.js";
 import { formatGeneratedFile } from "./lib/format-generated-file.mjs";
 import { checkOnly, ensureGeneratedFile } from "./lib/generated-file.mjs";
 
@@ -38,7 +37,7 @@ await ensureGeneratedFile({
   source: [
     Object.keys(columns).join(","),
     // Provider-owned errors present themselves; their providers list their rows.
-    ...[...analysisErrorCatalogue(), ...hopperErrorCatalogue()].map((entry) =>
+    ...analysisErrorCatalogue().map((entry) =>
       Object.values(columns)
         .map((field) => csvField(entry[field]))
         .join(","),

@@ -799,25 +799,19 @@ describe("production MCP doctor child ownership", () => {
   it("omits inherited target selection using the host's environment key identity", async () => {
     const result = await runNoisyDoctorChild(
       `process.stderr.write(JSON.stringify({
-        pathPresent: process.env.HOPPER_TARGET_PATH !== undefined,
-        kindPresent: process.env.HOPPER_TARGET_KIND !== undefined,
-        loaderArgsPresent: process.env.HOPPER_LOADER_ARGS_JSON !== undefined,
-        caseAliasPresent: process.env.hopper_target_kind !== undefined,
+        pathPresent: process.env.REA_TARGET_PATH !== undefined,
+        caseAliasPresent: process.env.rea_target_path !== undefined,
         callerSetting: process.env.REA_MCP_DOCTOR_FIXTURE_SENTINEL,
       }));`,
       {
-        HOPPER_TARGET_PATH: "/fixture/ambient-target",
-        HOPPER_TARGET_KIND: "database",
-        HOPPER_LOADER_ARGS_JSON: '["fixture-loader"]',
-        hopper_target_kind: "caller-case-alias",
+        REA_TARGET_PATH: "/fixture/ambient-target",
+        rea_target_path: "caller-case-alias",
         REA_MCP_DOCTOR_FIXTURE_SENTINEL: "preserved",
       },
     );
     expect(result.healthy).toBe(false);
     expect(JSON.parse(result.diagnostics.stderr)).toEqual({
       pathPresent: false,
-      kindPresent: false,
-      loaderArgsPresent: false,
       caseAliasPresent: process.platform !== "win32",
       callerSetting: "preserved",
     });

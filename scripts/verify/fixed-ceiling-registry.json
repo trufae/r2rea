@@ -396,13 +396,6 @@
       "reason": "Fallback fixed parser syntax ceiling (such as 128 tokens per PTX parameter declaration) so unmapped parser BinaryResourceFailure values stay inside the Result error contract."
     }
   },
-  "src/hopper/HopperCallerReconciliation.ts": {
-    "\"The Hopper caller reconciliation retention allowance\"": {
-      "class": "pending",
-      "issue": 14234,
-      "reason": "The 4 MiB expanded caller-reference report retention budget is a resource policy without a per-call control."
-    }
-  },
   "src/il2cpp/Il2cppGhidraSeeds.ts": {
     "name": {
       "class": "pending",

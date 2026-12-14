@@ -611,7 +611,6 @@ it.each(
     "REA_ANALYSIS_PROVIDER",
     "REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS",
     "REA_GHIDRA_STARTUP_TIMEOUT_MS",
-    "REA_HOPPER_STARTUP_TIMEOUT_MS",
     "REA_JEB_MCP_TIMEOUT_MS",
   ].flatMap((setting) =>
     (["linux", "win32"] as const).map((platform) => ({ setting, platform })),
@@ -685,7 +684,6 @@ it.each(
     const defaults = {
       analysisProvider: "auto",
       ghidraStartupTimeoutMs: 330_000,
-      hopperStartupTimeoutMs: 120_000,
     };
     expect(overridden.value.timeoutInputs).toEqual(
       {
@@ -697,10 +695,6 @@ it.each(
         REA_GHIDRA_STARTUP_TIMEOUT_MS: {
           ...defaults,
           ghidraStartupTimeoutMs: 17_000,
-        },
-        REA_HOPPER_STARTUP_TIMEOUT_MS: {
-          ...defaults,
-          hopperStartupTimeoutMs: 17_000,
         },
         REA_JEB_MCP_TIMEOUT_MS: { ...defaults, jebMcpTimeoutMs: 17_000 },
       }[setting],
@@ -717,7 +711,7 @@ it("retains an unknown companion while deriving unrelated literal timeout facts"
       config:
         env:
           REA_R2_COMMAND: !!js caller.language
-          REA_HOPPER_STARTUP_TIMEOUT_MS: "17000"
+          REA_ANALYSIS_PROVIDER: "radare2"
 `,
       "dsh",
     ),
@@ -729,7 +723,7 @@ it("retains an unknown companion while deriving unrelated literal timeout facts"
   );
   if (!details.ok) throw details.error;
   expect(details.value.unresolvedSettings).toEqual(new Set(["REA_R2_COMMAND"]));
-  expect(details.value.timeoutInputs?.hopperStartupTimeoutMs).toBe(17000);
+  expect(details.value.timeoutInputs?.analysisProvider).toBe("radare2");
 });
 
 it("does not resolve a provider budget from an expression omitted from literal values", async () => {

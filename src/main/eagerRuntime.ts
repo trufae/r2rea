@@ -19,8 +19,8 @@ import { OwnerCancellation } from "../domain/analysisErrorCore.js";
 
 /**
  * Start the long-lived MCP adapter and install idempotent shutdown handlers.
- * The adapter owns its BinarySession for the process lifetime; EOF and process
- * signals close bridge resources without assuming ownership of the Hopper app.
+ * The adapter owns its BinarySession for the process lifetime.
+ * EOF and process signals release resources owned by the session.
  */
 export const runEager = async (
   dependencies: RuntimeDependencies,

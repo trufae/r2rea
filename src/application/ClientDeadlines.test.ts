@@ -8,9 +8,8 @@ import {
 import { clientDeadlines } from "./SupportedClients.js";
 
 const inputs = {
-  analysisProvider: "ghidra",
-  ghidraStartupTimeoutMs: 330_000,
-  hopperStartupTimeoutMs: 120_000,
+  analysisProvider: "radare2",
+  providerRequestTimeoutMs: 330_000,
 } as const;
 const zed = clientDeadlines({ name: "zed" });
 
@@ -29,7 +28,7 @@ describe("client deadline planning", () => {
   });
 
   it("names the provider setting when the client's maximum is too short", () => {
-    const long = { ...inputs, ghidraStartupTimeoutMs: 2_700_000 };
+    const long = { ...inputs, providerRequestTimeoutMs: 2_700_000 };
     const [raised] = planClientDeadlines(zed, { timeout: 60 }, long);
     expect(raised).toMatchObject({
       write: { value: 600 },
@@ -42,7 +41,7 @@ describe("client deadline planning", () => {
     });
     expect(capped).not.toHaveProperty("write");
     expect(clientDeadlineAdvisories("Zed", [capped!], long)).toEqual([
-      "The configured timeout (600 seconds) is shorter than the 2820 seconds REA recommends: its known provider allowance (2700000 ms) plus 120 seconds of operation headroom. Zed caps timeout at 600 seconds, so lower ghidra.startup_timeout_ms or split long work into smaller calls.",
+      "The configured timeout (600 seconds) is shorter than the 2820 seconds REA recommends: its known provider allowance (2700000 ms) plus 120 seconds of operation headroom. Zed caps timeout at 600 seconds, so lower the selected provider's request timeout or split long work into smaller calls.",
     ]);
   });
 

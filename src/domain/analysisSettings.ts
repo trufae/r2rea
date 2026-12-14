@@ -3,7 +3,6 @@ export interface AnalysisSettingValues {
   readonly "asar.max_header_bytes": number;
   readonly "asar.max_listing_bytes": number;
   readonly "artifact.member_count": number;
-  readonly "hopper.startup_timeout_ms": number;
   readonly "jadx.operation_timeout_ms": number;
   readonly "regex.matching_deadline_ms": number;
   readonly "regex.worker_heap_request_mib": number;
@@ -17,11 +16,8 @@ export interface AnalysisSettingValues {
   readonly "yara.max_output_bytes": number;
   readonly "yara.max_matches": number;
   readonly "native.matching_representation_bytes": number;
-  readonly "bridge.max_request_bytes": number;
-  readonly "bridge.max_reply_bytes": number;
   readonly "browser.timeline_retained_bytes": number;
   readonly "debugger.command_deadline_ms": number;
-  readonly "hopper.caller_scan_budget_ms": number;
   readonly "jeb.mcp_timeout_ms": number;
   readonly "producer.output_bytes": number;
   readonly "windows.change_time_drift_ms": number;

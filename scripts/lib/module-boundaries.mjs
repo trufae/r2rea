@@ -32,7 +32,6 @@ const MIGRATED_PROVIDER_ROOTS = new Set([
   "signals",
   "android",
   "firmware",
-  "hopper",
   "inspector",
   "javascript",
 ]);

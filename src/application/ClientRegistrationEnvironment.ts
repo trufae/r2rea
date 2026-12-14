@@ -15,7 +15,6 @@ import type { ClientRegistrationCommandLookup } from "./ClientRegistrationIdenti
 import { HOST_PLATFORM } from "../platform/HostPlatform.js";
 
 import { launchAnalysisSetting } from "../config/analysisSettings.js";
-import { DEFAULT_HOPPER_STARTUP_TIMEOUT_MS } from "../domain/analysisResourceLimits.js";
 import { ConfigurationError } from "../domain/configurationErrors.js";
 import { err, ok, type Result } from "../domain/result.js";
 import {
@@ -63,9 +62,6 @@ interface ResolvedClientRegistrationEnvironmentDetails extends ClientRegistratio
 
 const TIMEOUT_INPUT_SETTINGS: ReadonlySet<string> = new Set([
   "REA_ANALYSIS_PROVIDER",
-  "REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS",
-  "REA_GHIDRA_STARTUP_TIMEOUT_MS",
-  "REA_HOPPER_STARTUP_TIMEOUT_MS",
   "REA_JEB_MCP_TIMEOUT_MS",
 ]);
 
@@ -377,27 +373,11 @@ const validatedDetails = (
     : validated;
 };
 
-const admittedTimeout = (
-  id: Parameters<typeof launchAnalysisSetting>[0],
-  environment: Readonly<Record<string, string | undefined>>,
-  fallback: number,
-): number => {
-  const parsed = launchAnalysisSetting(id, environment);
-  return parsed.ok && parsed.value.value !== null
-    ? parsed.value.value
-    : fallback;
-};
-
 const registrationTimeoutInputs = (
   environment: Readonly<Record<string, string>>,
-): Pick<McpToolTimeoutInputs, "hopperStartupTimeoutMs" | "jebMcpTimeoutMs"> => {
+): Pick<McpToolTimeoutInputs, "jebMcpTimeoutMs"> => {
   const jeb = launchAnalysisSetting("jeb.mcp_timeout_ms", environment);
   return {
-    hopperStartupTimeoutMs: admittedTimeout(
-      "hopper.startup_timeout_ms",
-      environment,
-      DEFAULT_HOPPER_STARTUP_TIMEOUT_MS,
-    ),
     ...(jeb.ok &&
     jeb.value.source === "setting" &&
     jeb.value.value !== null &&

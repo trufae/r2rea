@@ -51,9 +51,6 @@ export const runtimeAnalysisConfig = (
 ): AppConfig => {
   const deadline = config.regexMatchingDeadline;
   const heap = config.regexWorkerHeapRequest;
-  const scan = config.hopperCallerScanBudget;
-  const bridge = config.bridgeMaxRequestBytes;
-  const bridgeReply = config.bridgeMaxReplyBytes;
   const overrides = () =>
     (read === undefined
       ? currentAnalysisOperationSnapshot()?.overrides
@@ -73,30 +70,8 @@ export const runtimeAnalysisConfig = (
     if (value === null) admit(id);
     return value;
   };
-  const bridgeLimit = (
-    id: "bridge.max_request_bytes" | "bridge.max_reply_bytes",
-    seed: AppConfig["bridgeMaxRequestBytes"],
-  ) => ({
-    get maximumBytes() {
-      return numberOverride(id) ?? seed.maximumBytes;
-    },
-    get source() {
-      return settingOverride(id) === undefined ? seed.source : "runtime";
-    },
-  });
   return {
     ...config,
-    get hopperStartupTimeoutMs() {
-      return (
-        numberOverride("hopper.startup_timeout_ms") ??
-        config.hopperStartupTimeoutMs
-      );
-    },
-    get hopperStartupTimeoutSource() {
-      return settingOverride("hopper.startup_timeout_ms") === undefined
-        ? config.hopperStartupTimeoutSource
-        : "runtime";
-    },
     regexMatchingDeadline: {
       get deadlineMs() {
         return (
@@ -119,21 +94,6 @@ export const runtimeAnalysisConfig = (
           : "runtime";
       },
     },
-    hopperCallerScanBudget: {
-      ...scan,
-      get milliseconds() {
-        return (
-          numberOverride("hopper.caller_scan_budget_ms") ?? scan.milliseconds
-        );
-      },
-      get source() {
-        return settingOverride("hopper.caller_scan_budget_ms") === undefined
-          ? scan.source
-          : "runtime";
-      },
-    },
-    bridgeMaxRequestBytes: bridgeLimit("bridge.max_request_bytes", bridge),
-    bridgeMaxReplyBytes: bridgeLimit("bridge.max_reply_bytes", bridgeReply),
   };
 };
 

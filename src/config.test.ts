@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { launchAnalysisSetting } from "./config/analysisSettings.js";
-import { runtimeAnalysisConfig } from "./config/runtimeAnalysisSettings.js";
-import { runWithAnalysisOperationSnapshot } from "./domain/analysisOperationSnapshot.js";
 import { ConfigurationError } from "./domain/configurationErrors.js";
 import {
   inspectNativeAnalysisConfiguration,
@@ -16,8 +14,8 @@ import { projectAnalysisError } from "./domain/analysisErrorProjection.js";
 
 it("still rejects a NUL in an unresolved expression", () => {
   const result = parseEnvironmentValues(
-    { REA_HOPPER_STARTUP_TIMEOUT_MS: "${TIMEOUT}\0private" },
-    new Set(["REA_HOPPER_STARTUP_TIMEOUT_MS"]),
+    { REA_REGEX_MATCHING_DEADLINE_MS: "${TIMEOUT}\0private" },
+    new Set(["REA_REGEX_MATCHING_DEADLINE_MS"]),
   );
   expect(result.ok).toBe(false);
   if (!result.ok) expect(JSON.stringify(result.error)).not.toContain("private");
@@ -37,22 +35,10 @@ it("refuses an unsafe ASAR listing launch value at registration", () => {
   });
 });
 
-it("reports a configuration failure for a NUL in Hopper loader arguments", () => {
-  const result = parseConfig({
-    HOPPER_LOADER_ARGS_JSON: JSON.stringify(["--option", "value\0suffix"]),
-  });
-  if (result.ok)
-    throw new Error("NUL argv cannot be passed to a child process");
-  expect(result.error).toMatchObject({
-    settings: [{ setting: "HOPPER_LOADER_ARGS_JSON" }],
-  });
-  expect(result.error.message).toContain("NUL");
-});
-
 it.each([
   ["unknown value", { CALLER_SETTING: "private\0value" }],
   ["unknown name", { ["CALLER\0SETTING"]: "private value" }],
-  ["known path", { HOPPER_TARGET_PATH: "private\0path" }],
+  ["known path", { REA_TARGET_PATH: "private\0path" }],
 ] as const)(
   "rejects a NUL in an environment %s without exposing its value",
   (_name, environment) => {
@@ -115,26 +101,13 @@ describe("runtime configuration", () => {
     const empty = parseConfig({});
     expect(empty.ok).toBe(true);
     if (empty.ok) {
-      expect(empty.value.hopperTargetPath).toBeUndefined();
+      expect(empty.value.targetPath).toBeUndefined();
       expect(empty.value.analysisProvider).toBe("auto");
-      expect(empty.value.hopperStartupTimeoutMs).toBe(120_000);
-      expect(empty.value.hopperStartupTimeoutSource).toBe("default");
     }
-    const hopperTimeout = parseConfig({
-      REA_HOPPER_STARTUP_TIMEOUT_MS: "45000",
-    });
-    expect(hopperTimeout).toMatchObject({
-      ok: true,
-      value: {
-        hopperStartupTimeoutMs: 45_000,
-        hopperStartupTimeoutSource: "setting",
-      },
-    });
-    const result = parseConfig({ HOPPER_TARGET_PATH: "/usr/bin/true" });
+    const result = parseConfig({ REA_TARGET_PATH: "/usr/bin/true" });
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.value.hopperTargetKind).toBe("executable");
-      expect(result.value.hopperLoaderArgs).toEqual([]);
+      expect(result.value.targetPath).toBe("/usr/bin/true");
       expect(result.value.logLevel).toBe("info");
       expect(result.value.referenceSourcePolicy).toEqual({
         secretPatterns: [],
@@ -143,14 +116,6 @@ describe("runtime configuration", () => {
   });
 
   it("parses one shared provider selector and rejects unstable IDs", () => {
-    expect(
-      parseConfig({
-        REA_ANALYSIS_PROVIDER: "radare2",
-      }),
-    ).toMatchObject({
-      ok: true,
-      value: { analysisProvider: "radare2" },
-    });
     expect(parseConfig({ REA_ANALYSIS_PROVIDER: "radare2" })).toMatchObject({
       ok: true,
       value: { analysisProvider: "radare2" },
@@ -176,113 +141,28 @@ describe("native configuration diagnostics", () => {
     ).toEqual({ issues: [] });
     expect(parseConfig({ REA_JEB_MCP_TIMEOUT_MS: "abc" }).ok).toBe(true);
     const rejected = inspectNativeAnalysisConfiguration({
-      REA_ANALYSIS_PROVIDER: "Hopper",
-      REA_HOPPER_STARTUP_TIMEOUT_MS: "abc",
+      REA_ANALYSIS_PROVIDER: "Radare2",
+      REA_REGEX_MATCHING_DEADLINE_MS: "abc",
     });
     expect(rejected.issues.map(({ setting }) => setting)).toEqual([
       "REA_ANALYSIS_PROVIDER",
-      "REA_HOPPER_STARTUP_TIMEOUT_MS",
+      "REA_REGEX_MATCHING_DEADLINE_MS",
     ]);
     expect(
       parseConfig({
-        REA_ANALYSIS_PROVIDER: "Hopper",
-        REA_HOPPER_STARTUP_TIMEOUT_MS: "abc",
+        REA_ANALYSIS_PROVIDER: "Radare2",
+        REA_REGEX_MATCHING_DEADLINE_MS: "abc",
       }).ok,
     ).toBe(false);
-  });
-
-  it("preserves the timeout's schema cause when aggregate admission stops at NUL", () => {
-    const inspected = inspectNativeAnalysisConfiguration({
-      CALLER_SETTING: "private\0value",
-      REA_HOPPER_STARTUP_TIMEOUT_MS: "0",
-    });
-    expect(inspected.issues).toEqual([
-      {
-        setting: "CALLER_SETTING",
-        constraint:
-          "Environment variable names and values must not contain NUL bytes",
-      },
-      {
-        setting: "REA_HOPPER_STARTUP_TIMEOUT_MS",
-        constraint: "Expected an integer from 1 to 2147483647 ms",
-      },
-    ]);
-    const timeout = inspected.configuredHopperStartupTimeout;
-    if (timeout === undefined || timeout.ok)
-      throw new Error("Expected the configured timeout's independent refusal");
-    expect(timeout.error.cause).toMatchObject({
-      name: "ZodError",
-      issues: [{ message: "must be a positive decimal integer" }],
-    });
-    expect(timeout.error.settings).toEqual([
-      {
-        setting: "REA_HOPPER_STARTUP_TIMEOUT_MS",
-        constraint: "must be a positive decimal integer",
-      },
-    ]);
-  });
-});
-
-describe("runtime target configuration", () => {
-  it("rejects invalid target kinds with actionable environment diagnostics", () => {
-    const result = parseConfig({ HOPPER_TARGET_KIND: "archive" });
-    if (result.ok) throw new Error("Expected invalid target kind");
-    expect(result.error.message).toContain("Invalid REA environment");
-  });
-
-  it("parses database kind and loader arguments", () => {
-    expect(
-      parseConfig({
-        HOPPER_LAUNCHER_PATH: "/custom/hopper",
-        REA_ANALYSIS_PROVIDER: "hopper",
-        HOPPER_TARGET_PATH: "/fixture/sample.hop",
-        HOPPER_TARGET_KIND: "database",
-        HOPPER_LOADER_ARGS_JSON: '["-l","FAT","--aarch64","-l","Mach-O"]',
-      }),
-    ).toMatchObject({
-      ok: true,
-      value: {
-        hopperLauncherPath: "/custom/hopper",
-        analysisProvider: "hopper",
-        hopperTargetPath: "/fixture/sample.hop",
-        hopperTargetKind: "database",
-        hopperLoaderArgs: ["-l", "FAT", "--aarch64", "-l", "Mach-O"],
-        logLevel: "info",
-        referenceSourcePolicy: {
-          secretPatterns: [],
-        },
-      },
-    });
   });
 });
 
 describe("runtime collection configuration", () => {
-  it("preserves empty loader arguments and rejects empty exclusion patterns", () => {
-    expect(
-      parseConfig({ HOPPER_LOADER_ARGS_JSON: '["", " ", "--option"]' }),
-    ).toMatchObject({
-      ok: true,
-      value: { hopperLoaderArgs: ["", " ", "--option"] },
-    });
+  it("rejects empty exclusion patterns", () => {
     expect(parseConfig({ REA_REFERENCE_SECRET_PATTERNS_JSON: '[""]' }).ok).toBe(
       false,
     );
   });
-
-  it.each(["not-json", "{}", '"just a string"', '["ok",1]'])(
-    "rejects invalid loader args: %s",
-    (encoded) => {
-      const result = parseConfig({
-        HOPPER_TARGET_PATH: "/tmp/a",
-        HOPPER_LOADER_ARGS_JSON: encoded,
-      });
-      if (result.ok)
-        throw new Error("expected malformed loader arguments to fail");
-      expect(result.error.message).toContain(
-        encoded === "not-json" ? "valid JSON" : "array of strings",
-      );
-    },
-  );
 
   it("parses supported log levels and rejects unknown levels", () => {
     const configured = parseConfig({ REA_LOG_LEVEL: "debug" });
@@ -312,75 +192,15 @@ describe("runtime collection configuration", () => {
   );
 });
 
-const expectInvalidStartupSeed = (
-  setting: "REA_HOPPER_STARTUP_TIMEOUT_MS",
-  id: "hopper.startup_timeout_ms",
-  value: string,
-  read: (config: ReturnType<typeof runtimeAnalysisConfig>) => number,
-): void => {
-  const result = parseConfig({ [setting]: value });
-  if (!result.ok) throw new Error("runtime seed rejected startup");
-  const live = runtimeAnalysisConfig(result.value);
-  expect(() => read(live)).toThrow(ConfigurationError);
-  const boundary = launchAnalysisSetting(id, { [setting]: value });
-  if (boundary.ok) throw new Error("invalid startup seed was admitted");
-};
-
 describe("configuration failure diagnostics", () => {
-  it.each(["1", "900000", "2147483647"])(
-    "accepts Hopper startup deadline %s in milliseconds",
-    (value) => {
-      expect(
-        parseConfig({ REA_HOPPER_STARTUP_TIMEOUT_MS: value }),
-      ).toMatchObject({
-        ok: true,
-        value: {
-          hopperStartupTimeoutMs: Number(value),
-        },
-      });
-    },
-  );
-
-  it.each(["", "0", "-1", "1.5", "1e3", "invalid", "2147483648"])(
-    "defers a malformed Hopper startup deadline %j until the operation reads it",
-    (value) => {
-      expectInvalidStartupSeed(
-        "REA_HOPPER_STARTUP_TIMEOUT_MS",
-        "hopper.startup_timeout_ms",
-        value,
-        (live) => live.hopperStartupTimeoutMs,
-      );
-      const parsed = parseConfig({ REA_HOPPER_STARTUP_TIMEOUT_MS: value });
-      if (!parsed.ok) throw parsed.error;
-      const live = runtimeAnalysisConfig(parsed.value);
-      expect(
-        runWithAnalysisOperationSnapshot(
-          {
-            revision: 1,
-            overrides: { "hopper.startup_timeout_ms": 8000 },
-          },
-          () => live.hopperStartupTimeoutMs,
-        ),
-      ).toBe(8000);
-    },
-  );
-
   it.each(["1", "90000", "2147483647"])(
-    "accepts Swift compile deadline %s without changing Hopper's deadline",
+    "accepts Swift compile deadline %s",
     (value) => {
       expect(
         parseEnvironmentValues({ REA_SWIFTC_COMPILE_TIMEOUT_MS: value }),
       ).toMatchObject({
         ok: true,
         value: { REA_SWIFTC_COMPILE_TIMEOUT_MS: Number(value) },
-      });
-      expect(
-        parseConfig({ REA_SWIFTC_COMPILE_TIMEOUT_MS: value }),
-      ).toMatchObject({
-        ok: true,
-        value: {
-          hopperStartupTimeoutMs: 120_000,
-        },
       });
     },
   );
@@ -431,15 +251,18 @@ describe("configuration failure diagnostics", () => {
   );
 
   it("names settings rejected by their own parsers", () => {
-    const result = parseConfig({ HOPPER_LOADER_ARGS_JSON: "not-json" });
+    const result = parseConfig({
+      REA_REFERENCE_SECRET_PATTERNS_JSON: "not-json",
+    });
     expect(result.ok).toBe(false);
     if (!result.ok)
       expect(projectAnalysisError(result.error)).toMatchObject({
         details: {
           settings: [
             {
-              setting: "HOPPER_LOADER_ARGS_JSON",
-              constraint: "HOPPER_LOADER_ARGS_JSON must be valid JSON",
+              setting: "REA_REFERENCE_SECRET_PATTERNS_JSON",
+              constraint:
+                "REA_REFERENCE_SECRET_PATTERNS_JSON must be valid JSON",
             },
           ],
         },
@@ -479,21 +302,4 @@ describe("JEB MCP timeout configuration", () => {
       });
     },
   );
-});
-
-describe("Hopper launcher configuration", () => {
-  it("keeps an explicit launcher path unchanged", () => {
-    const configured = "/custom/../Hopper launcher";
-    const parsed = parseConfig({ HOPPER_LAUNCHER_PATH: configured });
-    expect(parsed).toMatchObject({
-      ok: true,
-      value: { hopperLauncherPath: configured },
-    });
-  });
-
-  it("leaves an unset launcher to the Hopper provider's discovery", () => {
-    const parsed = parseConfig({});
-    if (!parsed.ok) throw parsed.error;
-    expect(parsed.value.hopperLauncherPath).toBeUndefined();
-  });
 });

@@ -28,7 +28,7 @@ import {
 } from "../domain/native/nativeDataType.js";
 import { nativeInstructionInputSchema } from "../domain/native/nativeInstruction.js";
 import { functionInstructionInputSchema } from "./functionInstructionContract.js";
-import { HOPPER_MEMORY_TOOL_DEFINITIONS } from "./hopperMemoryContracts.js";
+import { NATIVE_MEMORY_TOOL_DEFINITIONS } from "./nativeMemoryContracts.js";
 import { nativeSearchInput } from "../domain/native/nativeSearch.js";
 import {
   MAX_INSTRUCTION_SEARCH_MATCHES,
@@ -180,25 +180,25 @@ export const OFFICIAL_TOOL_CONTRACTS = [
   official(
     "current_address",
     evidenceEffects,
-    "Return Hopper's current cursor address for the selected document. Use only for interactive navigation state; prefer explicit addresses in reproducible investigations.",
+    "Return the current cursor address for the selected document. Use only for interactive navigation state; prefer explicit addresses in reproducible investigations.",
     z.object({ document }),
   ),
   official(
     "current_procedure",
     evidenceEffects,
-    "Return the analyzed procedure containing Hopper's current cursor. This uses GUI cursor state and is not a procedure-name lookup.",
+    "Return the analyzed procedure containing the current cursor. This uses GUI cursor state and is not a procedure-name lookup.",
     z.object({ document }),
   ),
   official(
     "current_document",
     evidenceEffects,
-    "Return the document currently selected by REA's Hopper bridge.",
+    "Return the document currently selected by the provider.",
     z.object({}),
   ),
   official(
     "goto_address",
     toolEffects({ mutatesSession: true, changesUiState: true }),
-    "Move Hopper's GUI cursor to a mapped address and return the observed cursor address. Interior coordinates snap to the containing analyzed object's start. Unmapped destinations fail without moving the cursor. This changes navigation state but not analysis data; use explicit-address tools for headless workflows.",
+    "Move the GUI cursor to a mapped address and return the observed cursor address. Interior coordinates snap to the containing analyzed object's start. Unmapped destinations fail without moving the cursor. This changes navigation state but not analysis data; use explicit-address tools for headless workflows.",
     z.object({ address, document }),
   ),
   official(
@@ -210,7 +210,7 @@ export const OFFICIAL_TOOL_CONTRACTS = [
   official(
     "list_bookmarks",
     evidenceEffects,
-    "List every bookmark in the selected Hopper document as address and name pairs; unnamed bookmarks retain a null name. Use bookmarks as analyst-authored navigation aids; this does not discover code references.",
+    "List every bookmark in the selected document as address and name pairs; unnamed bookmarks retain a null name. Use bookmarks as analyst-authored navigation aids; this does not discover code references.",
     z.object({ document }),
   ),
   official(
@@ -305,7 +305,7 @@ export const OFFICIAL_TOOL_CONTRACTS = [
     "Read instructions in a function as reported by the active decoder.",
     functionInstructionInputSchema,
   ),
-  ...HOPPER_MEMORY_TOOL_DEFINITIONS.map(
+  ...NATIVE_MEMORY_TOOL_DEFINITIONS.map(
     ({ name, effects, description, inputSchema }) =>
       official(name, effects, description, inputSchema),
   ),
@@ -361,7 +361,7 @@ export const OFFICIAL_TOOL_CONTRACTS = [
       mutatesSession: true,
       mayDiscardData: true,
     }),
-    "Assign an analyst name to one mapped hexadecimal address and report whether the native edit succeeded and exact readback matched. Hopper rejects symbol names exceeding 1024 UTF-16 code units before mutation, and rejects names owned by another address; use set_addresses_names to explicitly move or swap labels among selected addresses. This mutates analysis metadata.",
+    "Assign an analyst name to one mapped hexadecimal address and report whether the native edit succeeded and exact readback matched. This mutates analysis metadata.",
     z.object({ address, name: z.string(), document }),
   ),
   official(
@@ -391,7 +391,7 @@ export const OFFICIAL_TOOL_CONTRACTS = [
       mutatesSession: true,
       mayDiscardData: true,
     }),
-    "Write a regular analysis comment at a hexadecimal address and return whether readback matched. An empty comment clears it. This mutates the Hopper document; use comments to record evidence IDs or reasoning.",
+    "Write a regular analysis comment at a hexadecimal address and return whether readback matched. An empty comment clears it. This mutates the analysis document; use comments to record evidence IDs or reasoning.",
     z.object({ address, comment: z.string(), document }),
   ),
   official(
@@ -401,7 +401,7 @@ export const OFFICIAL_TOOL_CONTRACTS = [
       mutatesSession: true,
       mayDiscardData: true,
     }),
-    "Write an inline instruction comment at a hexadecimal address and return whether readback matched. An empty comment clears it; Hopper may flatten newlines, producing false on exact readback. This mutates analysis metadata.",
+    "Write an inline instruction comment at a hexadecimal address and return whether readback matched. An empty comment clears it. This mutates analysis metadata.",
     z.object({ address, comment: z.string(), document }),
   ),
   official(
@@ -411,7 +411,7 @@ export const OFFICIAL_TOOL_CONTRACTS = [
       mutatesSession: true,
       mayDiscardData: true,
     }),
-    "Remove the bookmark at a mapped hexadecimal address and return whether it is absent. Hopper also permits removing an existing legacy bookmark outside mapped memory. This mutates navigation metadata and does not alter binary bytes.",
+    "Remove the bookmark at a mapped hexadecimal address and return whether it is absent. This mutates navigation metadata and does not alter binary bytes.",
     z.object({ address, document }),
   ),
   official(

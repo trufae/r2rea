@@ -2,21 +2,13 @@ import {
   ConfigurationError,
   type ConfigurationSettingIssue,
 } from "../domain/configurationErrors.js";
-import { err, ok, type Result } from "../domain/result.js";
+import { ok, type Result } from "../domain/result.js";
 import {
   inspectAnalysisSettingSeeds,
   launchAnalysisSetting,
 } from "./analysisSettings.js";
 import type { AnalysisSettingId } from "../domain/analysisSettings.js";
 import { parseEnvironment } from "./environment.js";
-import { providerStartupTimeoutSchema } from "./providerStartupTimeout.js";
-import {
-  DEFAULT_HOPPER_CALLER_SCAN_BUDGET_MS,
-  DEFAULT_HOPPER_STARTUP_TIMEOUT_MS,
-} from "../domain/analysisResourceLimits.js";
-import { DEFAULT_BRIDGE_MAX_REQUEST } from "./bridgeMaxRequestBytes.js";
-import { DEFAULT_BRIDGE_MAX_REPLY } from "./bridgeMaxReplyBytes.js";
-import { hopperCallerScanBudgetFromEnvironment } from "./hopperCallerScanBudget.js";
 import { DEFAULT_REGEX_MATCHING_DEADLINE } from "./regexMatchingDeadline.js";
 import { DEFAULT_REGEX_WORKER_HEAP_REQUEST } from "./regexWorkerHeapRequest.js";
 import { DEFAULT_MCP_TOOLS_LIST_PAGE_BUDGET } from "./mcpToolsListPageBudget.js";
@@ -37,49 +29,22 @@ const nativeAnalysisEnvironment = (
   return appEnvironment;
 };
 
-/** Native admission issues and an explicitly configured timeout's independent facts. */
+/** Launch settings rejected by native configuration. */
 export interface NativeAnalysisConfigurationInspection {
   readonly issues: readonly ConfigurationSettingIssue[];
-  readonly configuredHopperStartupTimeout?: Result<number, ConfigurationError>;
 }
 
 /** Inspect native admission without probing launchers or losing mixed-invalid diagnostics. */
 export const inspectNativeAnalysisConfiguration = (
   environment: Readonly<Record<string, string | undefined>>,
 ): NativeAnalysisConfigurationInspection => {
-  const parsed = parseEnvironment(nativeAnalysisEnvironment(environment));
+  const native = nativeAnalysisEnvironment(environment);
+  const parsed = parseEnvironment(native);
   const issues = [
     ...(parsed.ok ? [] : parsed.error.settings),
-    ...inspectAnalysisSettingSeeds(nativeAnalysisEnvironment(environment)),
+    ...inspectAnalysisSettingSeeds(native),
   ];
-  const configuredTimeout = environment.REA_HOPPER_STARTUP_TIMEOUT_MS;
-  if (configuredTimeout === undefined) return { issues };
-  const admitted = launchAnalysisSetting(
-    "hopper.startup_timeout_ms",
-    environment,
-  );
-  if (parsed.ok && admitted.ok && admitted.value.value !== null)
-    return {
-      issues,
-      configuredHopperStartupTimeout: ok(admitted.value.value),
-    };
-  // Another setting may reject the aggregate before this supplied timeout's
-  // facts are available. Its dedicated diagnostic still uses the same schema.
-  const timeout = providerStartupTimeoutSchema.safeParse(configuredTimeout);
-  return {
-    issues,
-    configuredHopperStartupTimeout: timeout.success
-      ? ok(timeout.data)
-      : err(
-          new ConfigurationError("Invalid REA environment configuration", {
-            cause: timeout.error,
-            settings: timeout.error.issues.map(({ message }) => ({
-              setting: "REA_HOPPER_STARTUP_TIMEOUT_MS",
-              constraint: message,
-            })),
-          }),
-        ),
-  };
+  return { issues };
 };
 
 /** Parse provider configuration and runtime prerequisites at the composition root. */
@@ -98,10 +63,6 @@ export const parseConfig = (
     invalidRuntimeSeeds[id] = result.error;
     return undefined;
   };
-  const hopperStartup = admitted("hopper.startup_timeout_ms");
-  const callerScan = admitted("hopper.caller_scan_budget_ms");
-  const bridgeBytes = admitted("bridge.max_request_bytes");
-  const bridgeReplyBytes = admitted("bridge.max_reply_bytes");
   const regexDeadline = admitted("regex.matching_deadline_ms");
   const regexHeap = admitted("regex.worker_heap_request_mib");
   return ok({
@@ -130,45 +91,11 @@ export const parseConfig = (
       ? {}
       : { mcpToolCatalogProfile: env.REA_MCP_TOOL_CATALOG_PROFILE }),
     analysisProvider: env.REA_ANALYSIS_PROVIDER,
-    hopperLauncherPath: env.HOPPER_LAUNCHER_PATH,
-    hopperStartupTimeoutMs: hopperStartup ?? DEFAULT_HOPPER_STARTUP_TIMEOUT_MS,
-    hopperStartupTimeoutSource:
-      environment.REA_HOPPER_STARTUP_TIMEOUT_MS === undefined ||
-      hopperStartup === undefined
-        ? "default"
-        : "setting",
-    hopperCallerScanBudget: hopperCallerScanBudgetFromEnvironment(
-      callerScan === undefined ||
-        environment.REA_HOPPER_CALLER_SCAN_BUDGET_MS === undefined
-        ? undefined
-        : environment.REA_HOPPER_CALLER_SCAN_BUDGET_MS,
-      callerScan ?? DEFAULT_HOPPER_CALLER_SCAN_BUDGET_MS,
-    ),
-    hopperTargetPath: env.HOPPER_TARGET_PATH,
-    hopperTargetKind: env.HOPPER_TARGET_KIND,
-    hopperLoaderArgs: env.loaderArgs,
+    targetPath: env.REA_TARGET_PATH,
     logLevel: env.REA_LOG_LEVEL,
     referenceSourcePolicy: {
       secretPatterns: env.referenceSecretPatterns,
     },
-    bridgeMaxRequestBytes:
-      bridgeBytes === undefined ||
-      bridgeBytes === null ||
-      environment.REA_BRIDGE_MAX_REQUEST_BYTES === undefined
-        ? DEFAULT_BRIDGE_MAX_REQUEST
-        : {
-            maximumBytes: bridgeBytes,
-            source: "setting",
-          },
-    bridgeMaxReplyBytes:
-      bridgeReplyBytes === undefined ||
-      bridgeReplyBytes === null ||
-      environment.REA_BRIDGE_MAX_REPLY_BYTES === undefined
-        ? DEFAULT_BRIDGE_MAX_REPLY
-        : {
-            maximumBytes: bridgeReplyBytes,
-            source: "setting",
-          },
     regexMatchingDeadline:
       regexDeadline === undefined ||
       regexDeadline === null ||

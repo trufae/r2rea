@@ -47,7 +47,6 @@ override is `source: "runtime"`. The structured field is `update_mode: "runtime"
 | `asar.max_header_bytes`                      | `REA_ASAR_MAX_HEADER_BYTES`                      | `src/domain/analysisResourceLimits.ts`                        | 16777216                                  |     1 |                              268435456 | per operation         |
 | `asar.max_listing_bytes`                     | `REA_ASAR_MAX_LISTING_BYTES`                     | `src/domain/analysisResourceLimits.ts`                        | 67108864                                  |     1 |              `Number.MAX_SAFE_INTEGER` | per operation         |
 | `browser.timeline_retained_bytes`            | none (`timeline_retained_bytes`)                 | `src/domain/analysisResourceLimits.ts`                        | 8388608                                   |     1 |              `Number.MAX_SAFE_INTEGER` | per operation         |
-| `hopper.startup_timeout_ms`                  | `REA_HOPPER_STARTUP_TIMEOUT_MS`                  | `src/domain/analysisResourceLimits.ts`                        | 120000                                    |     1 |                             2147483647 | next provider startup |
 | `jadx.operation_timeout_ms`                  | `REA_JADX_OPERATION_TIMEOUT_MS`                  | `src/domain/analysisResourceLimits.ts`                        | 120000                                    |     1 |                             2147483647 | per operation         |
 | `regex.matching_deadline_ms`                 | `REA_REGEX_MATCHING_DEADLINE_MS`                 | `src/domain/analysisResourceLimits.ts`                        | 5000                                      |     1 |                             2147483647 | per operation         |
 | `regex.worker_heap_request_mib`              | `REA_REGEX_WORKER_HEAP_REQUEST_MIB`              | `src/domain/analysisResourceLimits.ts`                        | 128                                       |     7 |                                  16384 | next worker           |
@@ -80,11 +79,8 @@ reports the current value, source, and range. A rejected Windows ChangeTime laun
 
 | Environment                                   | Owner                                               |                 Default |   Floor |          Maximum | Applies                                                                                                                                                 | Fields                                                           |
 | --------------------------------------------- | --------------------------------------------------- | ----------------------: | ------: | ---------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `REA_BRIDGE_MAX_REQUEST_BYTES`                | `src/config/bridgeMaxRequestBytes.ts`               |                16777216 |    7464 |        536870887 | each bridge request, from the accepted operation snapshot                                                                                               | `update_mode: "runtime"`, `pending_restart: false`               |
-| `REA_BRIDGE_MAX_REPLY_BYTES`                  | `src/config/bridgeMaxReplyBytes.ts`                 |               268435456 | 1048576 |        536870888 | each Hopper or Ghidra request, from the accepted operation snapshot                                                                                     | `update_mode: "runtime"`, `pending_restart: false`               |
 | `REA_CAPTURE_PACKET_JSON_EXPANSION_BYTES`     | `src/config/capturePacketJsonExpansion.ts`          |            137438953472 | 1048576 |     137438953472 | each packet-capture reply before parsing, from the accepted operation snapshot                                                                          | `update_mode: "runtime"`, `pending_restart: false`               |
 | `REA_DEBUGGER_COMMAND_DEADLINE_MS`            | `src/domain/analysisResourceLimits.ts`              |                  120000 |       1 |       2147483647 | each command, from the accepted operation snapshot                                                                                                      | `update_mode: "runtime"`, `pending_restart: false`               |
-| `REA_HOPPER_CALLER_SCAN_BUDGET_MS`            | `src/domain/analysisResourceLimits.ts`              |                    2000 |       1 |       2147483647 | each caller scan, from the accepted operation snapshot                                                                                                  | `update_mode: "runtime"`, `pending_restart: false`               |
 | `REA_JAVASCRIPT_MEMBER_MUTATION_ALIAS_STATES` | `src/domain/analysisResourceLimits.ts`              |                  524288 |       1 |          8388608 | each JavaScript source's member-mutation phase, from the accepted operation snapshot                                                                    | `update_mode: "runtime"`, `pending_restart: false`               |
 | `REA_JEB_MCP_TIMEOUT_MS`                      | `src/jeb/JebMcpConnection.ts`                       | 60000 (MCP SDK default) |       1 |       2147483647 | discovery and each tools/call, from the accepted operation snapshot                                                                                     | `update_mode: "runtime"`, `pending_restart: false`               |
 | `REA_PRODUCER_OUTPUT_BYTES`                   | `src/config/producerOutputBytes.ts`                 |                 4194304 |       1 | 9007199254740991 | each packet capture, signal decode or signal decoder discovery, unless the call passes `producer_limits.output_bytes`; otherwise the operation snapshot | `update_mode: "runtime"`, `pending_restart: false`               |
@@ -159,18 +155,9 @@ or logger.
 | `REA_XPROP_COMMAND`                  | `src/application/desktop/DesktopCaptureFailure.ts` | Caller-selected command.                    |
 | `REA_YARA_COMMAND`                   | `src/application/SetupRegistrationEnvironment.ts`  | Caller-selected command.                    |
 
-`REA_MANAGED_LINUX_HOPPER_LAUNCHER` is a fixed path constant, and
-`REA_WORKFLOW_PROVIDER` is a provider identity object. Neither is an
-environment setting. Names that look like `REA_` but are process protocol, not
-caller settings:
-`REA_ELECTRON_CAPTURE_ARGV`, `REA_BUILD_COMMIT`, `REA_BUILD_COMPUTER_REA_ARCHIVE`, `REA_INSTALL_SCRIPT`,
-`REA_OWNS_PROCESS_LIFETIME`, `REA_PAYLOAD`, `REA_PROCESS_RUN_ID`, `REA_RUN_ID`,
-`REA_SOCKET`, `REA_STATE_FORMAT`, `REA_TARGET_PATH`, `REA_TOKEN`, bridge markers
-such as `REA_COMMAND_COMPLETE_`, and the `ERR_REA_WINDOWS_NATIVE` code.
-`GHIDRA_INSTALL_DIR`, `JAVA_HOME`, `HOPPER_LAUNCHER_PATH`, `HOPPER_TARGET_PATH`,
-`HOPPER_TARGET_KIND`, and `HOPPER_LOADER_ARGS_JSON` are launch configuration
-without the `REA_` prefix. Paths and the provider choice among them stay
-restart-only for the same reason as the table above.
+The MCP server reads `REA_TARGET_PATH` once at startup. Setup leaves this
+per-session choice out of client registrations. Doctor clears the value
+for target-free probes.
 
 ## Static check
 
