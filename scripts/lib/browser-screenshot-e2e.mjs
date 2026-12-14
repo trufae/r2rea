@@ -26,7 +26,6 @@ export async function verifyLargeScreenshotE2e(endpoint, origin) {
   const env = {
     PATH: process.env.PATH ?? "/usr/bin:/bin",
     REA_LOG_LEVEL: "silent",
-    HOPPER_LAUNCHER_PATH: "/rea-unconfigured-deep-provider/hopper",
   };
   let client;
   let transport;

@@ -1,6 +1,6 @@
-import { PROMPT_CONTRACTS } from "../dist/contracts/promptContracts.js";
+import { promptsForToolFamilies } from "../dist/contracts/promptToolFamilyScope.js";
 
-export const names = PROMPT_CONTRACTS.map(({ name }) => name);
+export const names = promptsForToolFamilies(undefined).map(({ name }) => name);
 
 /** Extract the text payload used by packaged MCP smoke assertions. */
 export const mcpText = (result) => {
@@ -19,8 +19,8 @@ export const verifyPromptCatalog = async (client, options, expectedNames) => {
     throw new Error("packaged MCP prompt inventory diverged from contracts");
   const guided = await client.getPrompt(
     {
-      name: "investigate_feature",
-      arguments: { feature: "fixture behavior" },
+      name: "audit_residual_unknowns",
+      arguments: { audit_scope: "fixture behavior" },
     },
     options,
   );
@@ -29,24 +29,24 @@ export const verifyPromptCatalog = async (client, options, expectedNames) => {
   )?.content;
   if (
     guidedText?.type !== "text" ||
-    !guidedText.text.includes("`trace_feature`") ||
+    !guidedText.text.includes("`list_unknowns`") ||
     !guidedText.text.includes("Observations") ||
     !guidedText.text.includes("Unknowns")
   )
     throw new Error("packaged MCP guided prompt rendering failed");
 };
 
-/** Verify completion candidates for the installed provider readiness state. */
+/** Verify completion candidates for the installed investigation. */
 export const verifyPromptCompletion = async (client, options, expected) => {
   const requests = [
     {
-      ref: { type: "ref/prompt", name: "investigate_feature" },
-      argument: { name: "document", value: "fix" },
+      ref: { type: "ref/prompt", name: "audit_residual_unknowns" },
+      argument: { name: "unknown_id", value: "fixture" },
     },
     {
-      ref: { type: "ref/prompt", name: "investigate_feature" },
-      argument: { name: "procedure", value: "fix" },
-      context: { arguments: { document: "fixture" } },
+      ref: { type: "ref/prompt", name: "audit_residual_unknowns" },
+      argument: { name: "evidence_id", value: "fixture" },
+      context: { arguments: { audit_scope: "fixture" } },
     },
   ];
   for (const request of requests) {

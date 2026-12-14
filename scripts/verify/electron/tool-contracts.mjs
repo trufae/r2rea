@@ -109,7 +109,6 @@ bridge.exposeInMainWorld("fixture", {
       ),
       PATH: process.env.PATH,
       REA_LOG_LEVEL: "silent",
-      HOPPER_LAUNCHER_PATH: "/rea-unconfigured/hopper",
     },
     stderr: "pipe",
   });

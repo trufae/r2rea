@@ -8,15 +8,17 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 export const verifyCompleteToolCatalog = async (client, options) => {
   const [
     { requireMcpLifecycleResult, sortVerifierNames },
-    { TOOL_CONTRACTS },
+    { contractsForToolFamilies },
     dialect,
   ] = await Promise.all([
     import("./mcp-verifier-results.mjs"),
-    import("../../dist/contracts/toolContracts.js"),
+    import("../../dist/contracts/toolFamilies.js"),
     import("../../dist/contracts/advertisedDialect.js"),
   ]);
   const listed = await client.listTools(undefined, options);
-  const canonical = sortVerifierNames(TOOL_CONTRACTS.map(({ name }) => name));
+  const canonical = sortVerifierNames(
+    contractsForToolFamilies(undefined).map(({ name }) => name),
+  );
   const observed = sortVerifierNames(listed.tools.map(({ name }) => name));
   if (JSON.stringify(observed) !== JSON.stringify(canonical)) {
     const canonicalNames = new Set(canonical);

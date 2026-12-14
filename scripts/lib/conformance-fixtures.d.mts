@@ -4,7 +4,7 @@ export function parseConformanceFixtureManifest(value: unknown): {
   readonly platform: "darwin" | "linux";
   readonly fixtures: readonly Record<string, unknown>[];
 };
-export const HOPPER_C_ORACLE: Readonly<{
+export const NATIVE_C_ORACLE: Readonly<{
   mainProcedure: "main";
   entryProcedure: "rea_entry";
   branchProcedure: "rea_branch";

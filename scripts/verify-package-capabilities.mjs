@@ -3,9 +3,10 @@ import {
   expandProviderOutput,
 } from "./lib/mcp-verifier-results.mjs";
 
-/** Verify packaged capabilities, providers, and non-Linux search results. */
+/** Verify packaged capabilities, providers, and radare2 selection. */
 export async function verifyPackageCapabilitiesAndSearch({
   commands,
+  searchPath,
   cli,
   environment,
 }) {
@@ -28,31 +29,22 @@ export async function verifyPackageCapabilitiesAndSearch({
         candidate.selected !== false,
     ) ||
     providers.analysis_provider_binding !== null ||
-    candidates.find(({ provider }) => provider?.id === "hopper")?.target_support
-      ?.status !== "unknown"
+    candidates.find(({ provider }) => provider?.id === "radare2")
+      ?.target_support?.status !== "unknown"
   )
     throw new Error("packaged providers CLI failed");
-  if (process.platform !== "linux") {
-    const searchResult = JSON.parse(
-      await commands.run(
-        cli,
-        [
-          "search",
-          process.execPath,
-          "fixture",
-          "--provider",
-          "hopper",
-          "--json",
-        ],
-        environment,
-      ),
+  const searchResult = JSON.parse(
+    await commands.run(
+      cli,
+      ["search", searchPath, "fixture", "--provider", "radare2", "--json"],
+      environment,
+    ),
+  );
+  if (
+    searchResult.operation !== "search_strings" ||
+    !Array.isArray(searchResult.normalized_result)
+  )
+    throw new Error(
+      `packaged search CLI failed: ${JSON.stringify(searchResult)}`,
     );
-    if (
-      searchResult.operation !== "search_strings" ||
-      !Array.isArray(searchResult.normalized_result)
-    )
-      throw new Error(
-        `packaged search CLI failed: ${JSON.stringify(searchResult)}`,
-      );
-  }
 }

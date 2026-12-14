@@ -58,7 +58,7 @@ export const parseConformanceFixtureManifest = (manifest) => {
   return manifest;
 };
 
-export const HOPPER_C_ORACLE = Object.freeze({
+export const NATIVE_C_ORACLE = Object.freeze({
   mainProcedure: "main",
   entryProcedure: "rea_entry",
   branchProcedure: "rea_branch",

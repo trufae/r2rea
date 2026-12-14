@@ -118,8 +118,7 @@ try {
     commands,
     environment: {
       ...environment,
-      hopper_target_kind: "invalid-fixture-kind",
-      HOPPER_LOADER_ARGS_JSON: "{",
+      rea_target_path: "missing-fixture-file",
     },
   });
 
@@ -130,7 +129,7 @@ try {
         process.execPath,
         [entry, "mcp", "doctor", "--json"],
         {
-          env: { ...environment, hopper_target_kind: "invalid-fixture-kind" },
+          env: { ...environment, rea_target_path: "missing-fixture-file" },
           windowsHide: true,
         },
       )

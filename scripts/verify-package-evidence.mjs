@@ -9,7 +9,7 @@ import {
 import { unknownTarget } from "#dist/domain/targetIdentity.js";
 
 /**
- * Round-trip historical reference import and evidence bundles.
+ * Round-trip the evidence bundle through the packaged CLI.
  * @param {{
  *   readonly commands: {
  *     run(
@@ -20,7 +20,6 @@ import { unknownTarget } from "#dist/domain/targetIdentity.js";
  *   };
  *   readonly cli: string;
  *   readonly evidenceRoot: string;
- *   readonly referenceRoot: string;
  *   readonly environment: NodeJS.ProcessEnv;
  * }} options
  */
@@ -28,23 +27,8 @@ export async function verifyPackageEvidence({
   commands,
   cli,
   evidenceRoot,
-  referenceRoot,
   environment,
 }) {
-  const referenceImport = JSON.parse(
-    await commands.run(
-      cli,
-      ["import-reference-source", referenceRoot, "--json"],
-      environment,
-    ),
-  );
-  if (
-    referenceImport.authority !== "historical-reference" ||
-    referenceImport.root_alias !== "$REFERENCE_ROOT" ||
-    referenceImport.relationships?.[0]?.resolution !== "internal" ||
-    JSON.stringify(referenceImport).includes("PACKAGE_SECRET_SENTINEL")
-  )
-    throw new Error("packaged historical reference import CLI failed");
   const sourceBundle = createEvidenceBundle([
     createEvidence(
       unknownTarget("not-observed"),

@@ -36,7 +36,6 @@ const environment = {
   ...process.env,
   HOME: home,
   USERPROFILE: home,
-  HOPPER_LAUNCHER_PATH: join(lab, "missing-hopper"),
   GHIDRA_INSTALL_DIR: join(lab, "missing-ghidra"),
   JAVA_HOME: join(lab, "missing-java"),
 };

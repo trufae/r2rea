@@ -77,14 +77,11 @@ const fixtureRoot = join(evaluationRoot, "targets");
 const account = join(evaluationRoot, "account");
 const codexHome = join(evaluationRoot, "codex");
 const authPath = join(codexHome, "auth.json");
-const skillDestination = join(
-  account,
-  ".agents/skills/r2rea",
-);
+const skillDestination = join(account, ".agents/skills/r2rea");
 const evaluationEnvironment = {
   ...Object.fromEntries(
     Object.entries(process.env).filter(
-      ([name]) => !/^(?:REA_|CODEX_|GHIDRA_|HOPPER_|IDA_)/u.test(name),
+      ([name]) => !/^(?:REA_|CODEX_|GHIDRA_|IDA_)/u.test(name),
     ),
   ),
   HOME: account,

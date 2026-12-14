@@ -7,7 +7,6 @@ Usage: rea setup [options]
 
 Options:
   --yes, -y                               Approve user-owned setup actions without prompting
-  --install-hopper                        Also approve Hopper installation with --yes
   --desktop-build                         Prepare this host for desktop builds: pack REA's build-computer runtime and record the build settings in the selected registrations
   --install-agentenv                      With --desktop-build, also install the agentenv-framework release bundles target with uv
   --client <array>                        Agent integration to configure; repeat for multiple agents

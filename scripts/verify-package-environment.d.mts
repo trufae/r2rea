@@ -1,8 +1,6 @@
 export function verifyPackageEnvironment(input: {
-  readonly root: string;
   readonly workspace: string;
   readonly evidenceRoot: string;
-  readonly referenceRoot: string;
 }): Promise<{
   readonly prefix: string;
   readonly home: string;

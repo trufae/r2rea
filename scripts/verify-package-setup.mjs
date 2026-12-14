@@ -11,7 +11,7 @@ import {
 import { dirname, isAbsolute, join } from "node:path";
 import { parse as parseToml } from "smol-toml";
 
-import { TOOL_CONTRACTS } from "../dist/contracts/toolContracts.js";
+import { contractsForToolFamilies } from "../dist/contracts/toolFamilies.js";
 import { pathExists } from "./lib/verify-package-core.mjs";
 import { parse as parseJsonc } from "jsonc-parser";
 import { skillReferenceIssues } from "./lib/docs-facts.mjs";
@@ -230,10 +230,7 @@ const verifySetupApply = async ({
   cli,
   environment,
   supportedSetupHost,
-  hopperSetupSupported,
 }) => {
-  const hopperStatus =
-    hopperSetupSupported === true ? "needs_confirmation" : "needs_human";
   const firstExecution = await commands.runWithStatus(
     cli,
     ["setup", "--yes", "--all-detected", "--json"],
@@ -256,7 +253,6 @@ const verifySetupApply = async ({
       "codex",
       "--client",
       "cursor",
-      "--install-hopper",
       "--json",
     ],
     environment,
@@ -265,21 +261,18 @@ const verifySetupApply = async ({
   if (supportedSetupHost) {
     if (
       first.status !== "ready" ||
-      second.status !== hopperStatus ||
+      second.status !== "ready" ||
       firstExecution.status !== 0 ||
-      secondExecution.status !== 1 ||
+      secondExecution.status !== 0 ||
       aligned.status !== "ready" ||
       alignedExecution.status !== 0 ||
       aligned.plannedActions.length !== 0 ||
       aligned.appliedActions.length !== 0 ||
-      // A host setup cannot install Hopper on refuses before planning, so
-      // only a supported host shows the installer.
-      second.plannedActions.some(({ kind }) => kind === "install_hopper") !==
-        (hopperSetupSupported === true) ||
+      second.plannedActions.length !== 0 ||
       second.appliedActions.length !== 0
     )
       throw new Error(
-        `packaged setup did not preserve idempotent agent configuration and explicit Hopper reinstall behavior: ${JSON.stringify({ first, aligned, second })}`,
+        `packaged setup did not preserve idempotent agent configuration across repeated selections: ${JSON.stringify({ first, aligned, second })}`,
       );
   } else if (
     first.status !== "needs_human" ||
@@ -395,7 +388,7 @@ const assertAlignedDoctor = async (commands, cli, environment) => {
     alignedDoctorExecution.status !== (alignedDoctor.healthy ? 0 : 1) ||
     alignedDoctor.identity?.skill?.state !== "aligned" ||
     alignedDoctor.identity?.skill?.installed_tool_count !==
-      TOOL_CONTRACTS.length ||
+      contractsForToolFamilies(undefined).length ||
     alignedDoctor.checks?.some(({ name }) => name === "skill:identity")
   )
     throw new Error(
@@ -591,15 +584,11 @@ export async function verifyPackageSetup({
   codexTarget,
   cursorTarget,
   supportedSetupHost,
-  hopperSetupSupported,
   root,
 }) {
   const cliOptions = { commands, cli, environment };
   await verifyMcpAdd({ ...cliOptions, npxLog, home });
-  const skillPath = join(
-    home,
-    ".agents/skills/r2rea/SKILL.md",
-  );
+  const skillPath = join(home, ".agents/skills/r2rea/SKILL.md");
   const siblingSkillPath = join(home, ".agents/skills/unrelated/SKILL.md");
   if (supportedSetupHost) {
     await writeFile(codexTarget, CODEX_ORIGINAL);
@@ -646,7 +635,6 @@ export async function verifyPackageSetup({
   await verifySetupApply({
     ...cliOptions,
     supportedSetupHost,
-    hopperSetupSupported,
   });
   if (supportedSetupHost) {
     await verifyAbsentOpenCodeSetup({ ...cliOptions, home });

@@ -29,7 +29,6 @@ const OWNERS = [
   "evm",
   "firmware",
   "flutter",
-  "hopper",
   "jeb",
   "pcap",
   "sqlite",

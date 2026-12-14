@@ -103,16 +103,3 @@ UnknownRegistryError,reason=revision-conflict,revision_conflict,execution_failur
 UnknownRegistryError,reason=invalid-transition,execution_failure,execution_failure,change_first,false
 UnknownRegistryError,reason=integrity,evidence_integrity_mismatch,execution_failure,never,false
 UnknownRegistryError,reason=constraint,invalid_request,invalid_input,change_first,false
-HopperTimeoutError,,provider_timeout,timeout,same_call,true
-HopperCancelledError,,cancelled,cancelled,same_call,true
-HopperCancelledError,request sent to Hopper,cancelled,cancelled,unknown_outcome,false
-HopperProtocolError,,unreadable_output,execution_failure,never,false
-HopperRemoteError,diagnostic_type=remote,execution_failure,execution_failure,never,false
-HopperRemoteError,diagnostic_type=authorization,execution_failure,unavailable,change_first,false
-HopperRemoteError,diagnostic_type=invalid_request,invalid_request,invalid_input,change_first,false
-HopperRemoteError,diagnostic_type=selector_not_found,invalid_request,invalid_input,change_first,false
-HopperRemoteError,diagnostic_type=capability_unavailable,execution_failure,execution_failure,never,false
-HopperRemoteError,diagnostic_type=bridge_exception,execution_failure,execution_failure,never,false
-HopperProcessError,,provider_unavailable,unavailable,change_first,false
-HopperStartError,,provider_unavailable,unavailable,same_call,true
-HopperStartError,"Apple Events authorization denied, launch arguments not encodable, or another REA session owns the target",provider_unavailable,unavailable,change_first,false

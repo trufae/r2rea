@@ -1,11 +1,11 @@
 import { mkdir, unlink } from "node:fs/promises";
 import { join } from "node:path";
 
-import { TOOL_CONTRACTS } from "../dist/contracts/toolContracts.js";
+import { contractsForToolFamilies } from "../dist/contracts/toolFamilies.js";
 import { PRODUCT_IDENTITY } from "../dist/identity.js";
 import { resolveMcpStartupBudgets } from "../dist/config/mcpStartupBudgets.js";
 import * as prompts from "./verify-package-prompts.mjs";
-import { verifyPackageArtifactAndElectron } from "./verify-package-artifact.mjs";
+import { verifyPackageArtifact } from "./verify-package-artifact.mjs";
 import { verifyPackageCapabilitiesAndSearch } from "./verify-package-capabilities.mjs";
 import { verifyPackageDiscovery } from "./verify-package-discovery.mjs";
 import { verifyPackageEnvironment } from "./verify-package-environment.mjs";
@@ -43,7 +43,6 @@ const fixture = await VerifierFixture.open({
 });
 const workspace = fixture.path;
 const evidenceRoot = join(workspace, "evidence");
-const referenceRoot = join(workspace, "reference-source");
 let tarball;
 let mcpStartup;
 let mcpModuleLoading;
@@ -100,10 +99,8 @@ await withVerifierCleanup(async () => {
   ));
   const environmentData = await runStage("package environment", () =>
     verifyPackageEnvironment({
-      root,
       workspace,
       evidenceRoot,
-      referenceRoot,
     }),
   );
   const { cli, packageRunnerCli } = await runStage("package install", () =>
@@ -151,24 +148,22 @@ await withVerifierCleanup(async () => {
       packageName: PRODUCT_IDENTITY.packageName,
     }),
   );
-  const { supportedSetupHost, hopperSetupSupported } = await runStage(
-    "package discovery",
-    () =>
-      verifyPackageDiscovery({
-        commands,
-        cli,
-        environment: environmentData.environment,
-      }),
+  const { supportedSetupHost } = await runStage("package discovery", () =>
+    verifyPackageDiscovery({
+      commands,
+      cli,
+      environment: environmentData.environment,
+    }),
   );
-  const { artifactArchive } = await runStage("artifact and Electron CLI", () =>
-    verifyPackageArtifactAndElectron({
+  const { artifactArchive } = await runStage("artifact CLI", () =>
+    verifyPackageArtifact({
       commands,
       cli,
       workspace,
       environment: environmentData.environment,
     }),
   );
-  await runStage("managed analysis CLI", () =>
+  const managed = await runStage("managed analysis CLI", () =>
     verifyManaged({
       commands,
       cli,
@@ -192,6 +187,7 @@ await withVerifierCleanup(async () => {
   );
   await runStage("capabilities and search CLI", () =>
     verifyPackageCapabilitiesAndSearch({
+      searchPath: managed.path,
       commands,
       cli,
       environment: environmentData.environment,
@@ -202,7 +198,6 @@ await withVerifierCleanup(async () => {
       commands,
       cli,
       evidenceRoot,
-      referenceRoot,
       environment: environmentData.environment,
     }),
   );
@@ -220,7 +215,6 @@ await withVerifierCleanup(async () => {
       codexTarget: environmentData.codexTarget,
       cursorTarget: environmentData.cursorTarget,
       supportedSetupHost,
-      hopperSetupSupported,
       root,
     }),
   );
@@ -243,9 +237,7 @@ await withVerifierCleanup(async () => {
     analysisCli: true,
     artifactCli: true,
     managedCli: true,
-    managedReconstructionCli: true,
-    managedNativeVerificationCli: true,
-    managedApplicationGraphCli: true,
+    managedReconstructionCli: managed.csharp,
     evidenceCli: true,
     incurMcpCommand: PRODUCT_IDENTITY.mcpCommand,
     lifecycleScriptsRequired: false,
@@ -254,7 +246,6 @@ await withVerifierCleanup(async () => {
       ? "planned-then-idempotent"
       : "unsupported-host-rejected",
     setupPlanReadOnly: supportedSetupHost,
-    existingHopperPreserved: supportedSetupHost,
     clients: supportedSetupHost ? 4 : 0,
     backupReadback: supportedSetupHost,
     failureRecovery: supportedSetupHost,
@@ -262,7 +253,7 @@ await withVerifierCleanup(async () => {
     skill: supportedSetupHost,
     skillReferences: supportedSetupHost,
     repositorySkill,
-    mcpTools: TOOL_CONTRACTS.length,
+    mcpTools: contractsForToolFamilies(undefined).length,
     mcpPrompts: prompts.names.length,
     promptCompletion: true,
     promptCompletionLifecycle: true,

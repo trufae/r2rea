@@ -50,7 +50,6 @@ export async function verifyBrowserSourceMap(
     const env = {
       ...process.env,
       REA_LOG_LEVEL: "silent",
-      HOPPER_LAUNCHER_PATH: "/rea-unconfigured-provider/hopper",
     };
     const cli = async (...args) => {
       const { stdout } = await commands.exec(

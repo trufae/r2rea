@@ -1,22 +1,16 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import { join } from "node:path";
 import { TextReader, Uint8ArrayWriter, ZipWriter } from "@zip.js/zip.js";
 
-/** Run artifact and JavaScript application analysis against packaged fixtures. */
-export async function verifyPackageArtifactAndElectron({
+/** Run artifact analysis against packaged fixtures. */
+export async function verifyPackageArtifact({
   commands,
   cli,
   workspace,
   environment,
 }) {
   const artifactArchive = await verifyPackagedArtifact({
-    commands,
-    cli,
-    workspace,
-    environment,
-  });
-  await verifyPackagedElectronApplication({
     commands,
     cli,
     workspace,
@@ -73,57 +67,6 @@ const verifyPackagedArtifact = async ({
   return artifactArchive;
 };
 
-const verifyPackagedElectronApplication = async ({
-  commands,
-  cli,
-  workspace,
-  environment,
-}) => {
-  const applicationRoot = join(workspace, "electron-app");
-  await mkdir(applicationRoot);
-  await writeFile(
-    join(applicationRoot, "package.json"),
-    '{"name":"packaged-electron-fixture","main":"main.js"}\n',
-  );
-  await writeFile(
-    join(applicationRoot, "main.js"),
-    'const { BrowserWindow, ipcMain } = require("electron");\nnew BrowserWindow({ webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true } });\nipcMain.handle("rea:ping", () => true);\n',
-  );
-  await writeFile(
-    join(applicationRoot, "preload.js"),
-    'const { contextBridge, ipcRenderer } = require("electron");\ncontextBridge.exposeInMainWorld("rea", { ping: () => ipcRenderer.invoke("rea:ping") });\n',
-  );
-  const applicationAnalysis = JSON.parse(
-    await commands.run(
-      cli,
-      [
-        "analyze-javascript-application",
-        applicationRoot,
-        "--detail",
-        "complete",
-        "--json",
-      ],
-      environment,
-    ),
-  );
-  if (
-    applicationAnalysis.operation !== "analyze_javascript_application" ||
-    applicationAnalysis.provider?.id !== "rea-javascript-application" ||
-    applicationAnalysis.normalized_result?.summary?.browser_windows !== 1 ||
-    applicationAnalysis.normalized_result?.summary?.ipc
-      ?.paired_renderer_transmissions !== 1
-  )
-    throw new Error("packaged JavaScript application analysis CLI failed");
-  const routedApplicationAnalysis = JSON.parse(
-    await commands.run(
-      cli,
-      ["analyze", applicationRoot, "--detail", "complete", "--json"],
-      environment,
-    ),
-  );
-  assertRoutedApplicationAnalysis(routedApplicationAnalysis);
-};
-
 const sameArtifactIdentity = (left, right) =>
   isDeepStrictEqual(left?.manifest, right?.manifest) &&
   isDeepStrictEqual(left?.nodes, right?.nodes) &&
@@ -166,15 +109,4 @@ const verifyPackagedArtifactExtraction = async ({
     if (typeof outputRoot === "string")
       await rm(outputRoot, { recursive: true, force: true });
   }
-};
-
-const assertRoutedApplicationAnalysis = (analysis) => {
-  if (
-    analysis.operation !== "analyze_javascript_application" ||
-    analysis.provider?.id !== "rea-javascript-application" ||
-    analysis.normalized_result?.format !== "directory" ||
-    analysis.normalized_result?.summary?.ipc?.paired_renderer_transmissions !==
-      1
-  )
-    throw new Error("packaged routed JavaScript application analysis failed");
 };

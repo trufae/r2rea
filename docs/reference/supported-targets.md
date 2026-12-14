@@ -11,6 +11,7 @@ to run that check for you.
 | File headers and layout | [Offline binary diagnostics](../guides/native/binary-diagnostics.md) for segments, sections, symbols and relocations | radare2 |
 | Saved Linux ELF cores | [Saved ELF cores](../guides/native/recorded-crashes.md) for mappings, thread sections and signal notes | radare2 for loader views, built-in reader for notes |
 | Debug information | [DWARF](../../README.md#file-inspection-and-dwarf) for compilation units, source lines, signatures, variables and types | radare2 and matching debug information |
+| .NET assemblies | [Android and managed files](../../README.md#android-and-managed-files) for method signatures, MSIL and inferred C# | radare2 for CIL, optional `pdq` from r2dq for C# |
 | DEX and Android apps | [Android and managed files](../../README.md#android-and-managed-files) for classes, methods and resources | radare2 for DEX, optional APKTool for resources and ADB for device workflows |
 | Flutter, Hermes and Unity | [Plugin checks](../../README.md#files-and-radare2-plugins) for the formats recognized by the installed engine | Appropriate radare2 plugin and compatible file version |
 | WebAssembly and other file formats | Try `file_headers` and check the loader before interpreting its results | radare2 and a suitable loader |

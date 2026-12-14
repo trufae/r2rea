@@ -163,7 +163,6 @@ const verifyTransports = async (executable, origin) => {
   const env = {
     PATH: process.env.PATH ?? "/usr/bin:/bin",
     REA_LOG_LEVEL: "silent",
-    HOPPER_LAUNCHER_PATH: "/rea-unconfigured-deep-provider/hopper",
   };
   const { stdout } = await promisify(execFile)(
     process.execPath,

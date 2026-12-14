@@ -39,7 +39,6 @@ export async function verifyBrowserScriptExport(
     const env = {
       ...process.env,
       REA_LOG_LEVEL: "silent",
-      HOPPER_LAUNCHER_PATH: "/rea-unconfigured-provider/hopper",
     };
     const cli = exportCli(entrypoint, env);
     const scenario = scriptCaptureScenario(executable, site.origin);
