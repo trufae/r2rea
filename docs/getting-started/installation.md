@@ -56,6 +56,8 @@ not required.
 | Host              | Asset                                  |
 | ----------------- | -------------------------------------- |
 | Linux x64         | `r2rea-VERSION-linux-x64.tar.gz`       |
+| Linux arm64       | `r2rea-VERSION-linux-arm64.tar.gz`     |
+| macOS x64         | `r2rea-VERSION-darwin-x64.tar.gz`      |
 | macOS arm64       | `r2rea-VERSION-darwin-arm64.tar.gz`    |
 
 Download the archive and `SHA256SUMS` from the release, verify the archive,
