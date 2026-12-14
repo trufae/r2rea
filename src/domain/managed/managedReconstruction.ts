@@ -163,6 +163,8 @@ export const managedReconstructionImportResultSchema = z.strictObject({
     metadata_status: managedMetadataStatusSchema,
   }),
   decompiler: decompilerSchema.extend({
+    // Historical records keep the producing tool's family as provenance.
+    family: nonEmptyTextSchema,
     options_sha256: digestSchema,
   }),
   summary: z.strictObject({

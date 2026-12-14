@@ -2,7 +2,10 @@ import { unknownTarget } from "../targetIdentity.js";
 import { describe, expect, it } from "vitest";
 
 import { createEvidence } from "../evidence.js";
-import { managedReconstructionImportInputSchema } from "./managedReconstruction.js";
+import {
+  managedReconstructionImportInputSchema,
+  managedReconstructionImportResultSchema,
+} from "./managedReconstruction.js";
 
 describe("managed reconstruction import input", () => {
   it("accepts more than 50 methods and 100 notes", () => {
@@ -91,4 +94,18 @@ describe("managed reconstruction import input", () => {
     expect(result.methods[0]?.reconstruction.text).toHaveLength(65_537);
     expect(result.decompiler.name).toHaveLength(4_097);
   });
+});
+
+it("preserves the original decompiler family in a saved reconstruction", () => {
+  const saved = {
+    name: "Archived decompiler",
+    version: "1.0",
+    family: "retired-provider",
+    executable_sha256: null,
+    options: ["--original"],
+    options_sha256: "a".repeat(64),
+  };
+  expect(
+    managedReconstructionImportResultSchema.shape.decompiler.parse(saved),
+  ).toEqual(saved);
 });
