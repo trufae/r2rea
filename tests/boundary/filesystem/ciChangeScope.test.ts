@@ -918,7 +918,6 @@ it.each(reverseToolsInputs)(
 it.each([
   "src/README.md",
   "README.md.ts",
-  "bridge/ghidra/provider.py",
   "tests/fixture.test.ts",
   ".github/workflows/ci.yml",
   "unknown-file",
@@ -1358,58 +1357,9 @@ it.each([
       browser: false,
     },
   ],
-  ...scopeCases(
-    { code: true, ghidra_bridge: true, runtime: false, package: false },
-    "scripts/verify-real-ghidra-arm.mjs",
-    "tests/conformance/ghidra/arm-fixture.mjs",
-  ),
   [
     "src/application/ArmElfAttributes.ts",
-    { code: true, ghidra_bridge: true, runtime: true, package: false },
-  ],
-  ...scopeCases(
-    { code: true, ghidra_bridge: true, runtime: false, package: false },
-    "scripts/verify-ghidra-bridge-sources.mjs",
-    "scripts/verify-real-ghidra-project-coverage.mjs",
-    "tests/conformance/ghidra/selected-project-coverage.c",
-    "tests/conformance/ghidra/ReaSelectedProjectSeeds.java",
-    "scripts/verify-ghidra-loader-relocation.mjs",
-    "scripts/verify-ghidra-prototype-conflicts.mjs",
-    "tests/conformance/ghidra/ReaLoaderRelocationProbe.java",
-    "tests/conformance/ghidra/loader-relocation-provider.c",
-  ),
-  [
-    "src/ghidra/GhidraBridgeSources.ts",
-    { code: true, ghidra_bridge: true, runtime: true, package: true },
-  ],
-  [
-    "src/ghidra/GhidraJavaProperties.ts",
-    { code: true, ghidra_bridge: true, runtime: true, package: false },
-  ],
-  [
-    "src/ghidra/GhidraReleasePolicy.ts",
-    { code: true, ghidra_bridge: true, runtime: true },
-  ],
-  [
-    ".github/workflows/ghidra-bridge-sources.yml",
-    { code: false, ghidra_bridge: true, runtime: false, package: false },
-  ],
-  ...scopeCases(
-    { ghidra_bridge: true, runtime: false, package: false },
-    "tests/conformance/ghidra/ReaInstructionContextProbe.java",
-    "tests/conformance/ghidra/ReaComputedCallCoverageProbe.java",
-    "tests/conformance/ghidra/ReaDecodeProbe.java",
-    "tests/conformance/ghidra/ReaPrototypeConflictProbe.java",
-  ),
-  [
-    "bridge/ghidra/Example.java",
-    {
-      code: true,
-      runtime: true,
-      ghidra_bridge: true,
-      package: false,
-      apple: false,
-    },
+    { code: true, runtime: true, package: false },
   ],
   ...scopeCases(
     { code: true, runtime: true, apple: true, package: false, evm: false },
@@ -1540,10 +1490,6 @@ it.each([
       package: false,
       evm: false,
     },
-  ],
-  [
-    "scripts/verify-real-ghidra.mjs",
-    { code: true, runtime: false, package: false, apple: false, evm: false },
   ],
   [
     "scripts/verify-claude-client.mjs",
@@ -1708,7 +1654,7 @@ it.each([
   ],
   [
     "src/domain/javascript/example.ts",
-    { code: true, sqlite: false, ghidra_bridge: false, agentenv: false },
+    { code: true, sqlite: false, agentenv: false },
   ],
 ])("selects the appropriate lanes for %s", async (path, expected) => {
   expect(await classifyPaths([path])).toMatchObject(expected);
@@ -1827,7 +1773,6 @@ it.each([
   ["web_source_map", "real-web-source-map"],
   ["agentenv", "real-agentenv"],
   ["nativeaot", "nativeaot-fixtures"],
-  ["ghidra_bridge", "ghidra-bridge-sources"],
   ["website", "website-check"],
 ])(
   "routes %s through the selector without a duplicate PR trigger",
@@ -2001,10 +1946,6 @@ it.each([
     ".github/workflows/codeql.yml",
     ".github/codeql/production.yml",
   ),
-  [
-    ".github/workflows/real-ghidra-windows.yml",
-    { workflows: true, code: true, package: false, website: false },
-  ],
   ...scopeCases(
     { code: true, fixtures: true, readiness: true, package: false },
     "tests/conformance/c/fixture.c",
@@ -2032,10 +1973,6 @@ it.each([
   [
     "tests/conformance/readiness/report/reconstructionReadiness.test.ts",
     { code: true, readiness: false, runtime: false, package: false },
-  ],
-  [
-    "tests/conformance/ghidra/no-return.c",
-    { code: true, fixtures: false, readiness: false, package: false },
   ],
 ])("preserves scope boundaries for %s", async (path, expected) => {
   expect(await classifyPaths([path])).toMatchObject(expected);

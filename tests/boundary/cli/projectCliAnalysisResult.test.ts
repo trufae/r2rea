@@ -357,7 +357,7 @@ it("names a target failure's alternative operations and providers in each adapte
       {
         related: {
           operations: ["inspect_desktop_application"],
-          providers: ["ghidra"],
+          providers: ["radare2"],
         },
       },
     ),
@@ -368,7 +368,7 @@ it("names a target failure's alternative operations and providers in each adapte
     format: "directory",
     alternatives: {
       operations: ["inspect_desktop_application"],
-      providers: ["ghidra"],
+      providers: ["radare2"],
     },
   };
   // MCP, and Evidence, name the tool and the open_binary argument.
@@ -378,13 +378,13 @@ it("names a target failure's alternative operations and providers in each adapte
     },
     details: {
       related_operations: ["inspect_desktop_application"],
-      related_providers: ["ghidra"],
+      related_providers: ["radare2"],
     },
   });
   expect(projected.remediation.action).toContain("inspect_artifact");
   expect(projected.remediation.action).toContain("inspect_desktop_application");
   expect(projected.remediation.action).toContain(
-    'open_binary with provider_id "ghidra"',
+    'open_binary with provider_id "radare2"',
   );
   // The CLI renders the same table entry with its commands and option.
   const cliProjected = projectCliCommandOutput(projected, context) as {
@@ -405,7 +405,7 @@ it("names a target failure's alternative operations and providers in each adapte
   expect(cliProjected.remediation.action).toContain(
     "r2rea inspect-desktop-application",
   );
-  expect(cliProjected.remediation.action).toContain("--provider ghidra");
+  expect(cliProjected.remediation.action).toContain("--provider radare2");
 });
 
 it("rewrites target recovery when cleanup drops the retry hint", () => {
@@ -567,13 +567,13 @@ it.each([
     const action = runWithAnalysisRefusalSpelling(spelling, () =>
       providerAlternativeRemediation({
         operation: "search_bytes",
-        providerId: "ghidra",
+        providerId: "radare2",
         targetPath: "/selected/target",
         selection,
       }),
     );
     expect(action).not.toContain("open_binary");
-    expect(action).toContain("--provider ghidra");
+    expect(action).toContain("--provider radare2");
     expect(action).toContain('select path "/selected/target"');
     for (const flag of flags) expect(action).toContain(flag);
     expect(action).toContain("then retry the next r2rea search-bytes run");
@@ -584,10 +584,10 @@ it.each([
 it("leaves the MCP provider alternative as the open_binary call", () => {
   const action = providerAlternativeRemediation({
     operation: "search_bytes",
-    providerId: "ghidra",
+    providerId: "radare2",
     targetPath: "/tmp/sample.com",
     selection: {},
   });
-  expect(action).toContain('open_binary with provider_id "ghidra"');
+  expect(action).toContain('open_binary with provider_id "radare2"');
   expect(action).toContain('path "/tmp/sample.com"');
 });

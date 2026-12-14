@@ -392,7 +392,7 @@ describe("Claude Desktop MSIX process view from other roaming folders", () => {
 
   it("spreads its probes so a crowded folder cannot hide a redirected one", () => {
     const crowded = Array.from({ length: 20 }, (_, index) =>
-      join("ghidra", `log-${String(index).padStart(2, "0")}`),
+      join("fixtureNative", `log-${String(index).padStart(2, "0")}`),
     );
     const compared: string[] = [];
     const fileSystem = roamingFileSystem([...crowded, telemetry], (path) => {
@@ -404,7 +404,7 @@ describe("Claude Desktop MSIX process view from other roaming folders", () => {
     expect(viewOf(fileSystem)).toBe("redirected");
     expect(
       compared.filter((path) =>
-        path.startsWith(join(privateRoaming, "ghidra")),
+        path.startsWith(join(privateRoaming, "fixtureNative")),
       ),
     ).toHaveLength(2);
   });

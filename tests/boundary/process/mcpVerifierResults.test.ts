@@ -236,15 +236,15 @@ const namedEvidence = () =>
       rawResult: { engine_name: "entry", source: "symbol table" },
     },
   );
-const ghidraEvidence = () => {
+const fixtureEvidence = () => {
   const provider = {
-    id: "ghidra",
-    name: "Ghidra",
+    id: "fixtureNative",
+    name: "Native fixture",
     version: "12.1.4",
   };
   return createEvidence(
     {
-      path: "/fixture/ghidra-image.elf",
+      path: "/fixture/fixtureNative-image.elf",
       sha256: "b".repeat(64),
       format: "elf",
       architecture: "x86_64",
@@ -257,7 +257,7 @@ const ghidraEvidence = () => {
       rawResult: {
         address: "00401000",
         symbol: "entry",
-        source: "Ghidra symbol table",
+        source: "Native fixture symbol table",
       },
       analysisProfile: createAnalysisProfile(provider, {
         loader: "ElfLoader",
@@ -310,10 +310,10 @@ it("admits matching complete text and structured Evidence and rejects either mal
 });
 
 it.each([false, true])(
-  "keeps Ghidra contract admission separate from Evidence authentication (structured=%s)",
+  "keeps Native fixture contract admission separate from Evidence authentication (structured=%s)",
   async (structured) => {
     const { requireMcpOutput } = await verifierResults();
-    const evidence = ghidraEvidence();
+    const evidence = fixtureEvidence();
     const reply = (value: unknown) => ({
       ...textReply(value),
       ...(structured ? { structuredContent: value } : {}),
@@ -350,7 +350,7 @@ it("rejects disagreement in lifecycle envelope fields that the named schema woul
 
 it("rejects disagreement in complete Evidence provenance before downstream extraction", async () => {
   const { requireMcpOutput } = await verifierResults();
-  const evidence = ghidraEvidence();
+  const evidence = fixtureEvidence();
   expect(() =>
     requireMcpOutput(
       {
@@ -441,7 +441,7 @@ it("requires concrete and composed provider provenance in Evidence text", async 
   ).not.toThrow();
   for (const value of [
     null,
-    { ...concrete, provider: { id: "ghidra" } },
+    { ...concrete, provider: { id: "fixtureNative" } },
     { ...concrete, analysis_profile: { provider: { id: "hopper" } } },
     {
       ...concrete,

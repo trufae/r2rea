@@ -5,7 +5,7 @@ import { executeFunctionAnalysisEvidence } from "./FunctionAnalysisEvidence.js";
 import { AnalysisOutputError } from "../domain/analysisErrorCore.js";
 import { createEvidence, parseEvidence } from "../domain/evidence.js";
 import { createAnalysisProfile } from "../domain/analysisProfile.js";
-import { ghidraFunctionDossier } from "../domain/ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../domain/nativeValues.fixture.js";
 import type { BinaryTarget } from "../domain/binaryTargetTypes.js";
 import { err, ok } from "../domain/result.js";
 import { projectAnalysisError } from "../domain/analysisErrorProjection.js";
@@ -31,7 +31,7 @@ it("does not start function work when admission is already cancelled", async () 
   const analysis = {
     execute: async () => {
       calls++;
-      return ok(createAnalysisExecution(ghidraFunctionDossier(), provider));
+      return ok(createAnalysisExecution(fixtureFunctionDossier(), provider));
     },
   };
   const result = await executeFunctionAnalysisEvidence(
@@ -49,7 +49,7 @@ it("does not start function work when admission is already cancelled", async () 
 it.each(["selected-target", "no-subject", "provider-subject"] as const)(
   "retains the completed dossier and its %s binding after cancellation",
   async (binding) => {
-    const dossier = ghidraFunctionDossier();
+    const dossier = fixtureFunctionDossier();
     const reason = { request: "cancelled after provider observation" };
     const analysisProfile = createAnalysisProfile(provider, {
       language: "x86:LE:64",

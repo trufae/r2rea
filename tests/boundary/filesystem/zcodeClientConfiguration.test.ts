@@ -63,9 +63,7 @@ describe("ZCode configuration paths", () => {
       skillDestinations("/home/a", ["zcode"], {}, process.platform).map(
         ({ path }) => path,
       ),
-    ).toEqual([
-      join("/home/a", ".zcode", "skills", "r2rea"),
-    ]);
+    ).toEqual([join("/home/a", ".zcode", "skills", "r2rea")]);
   });
 });
 
@@ -191,7 +189,7 @@ describe("ZCode .agents fallback preservation", () => {
                 args: ["-y", "r2rea@6.6.0", "mcp"],
                 env: {
                   REA_MCP_INPUT_SCHEMA_PROFILE: "compact",
-                  GHIDRA_INSTALL_DIR: "/caller/ghidra",
+                  REA_R2_COMMAND: "/caller/radare2",
                   CALLER_CHOICE: "keep-me",
                 },
               },
@@ -215,7 +213,7 @@ describe("ZCode .agents fallback preservation", () => {
         args: command.slice(1),
         env: {
           REA_MCP_INPUT_SCHEMA_PROFILE: "compact",
-          GHIDRA_INSTALL_DIR: "/caller/ghidra",
+          REA_R2_COMMAND: "/caller/radare2",
           CALLER_CHOICE: "keep-me",
         },
       });

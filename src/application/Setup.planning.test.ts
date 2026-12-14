@@ -591,10 +591,9 @@ describe("setup workflow lifecycle and provider planning", () => {
     ]);
   });
 
-  it("plans and propagates BYO Ghidra without installing software", async () => {
+  it("plans and propagates a selected radare2 executable without installing software", async () => {
     const host = new FakeSetupHost("linux");
-    host.ghidra = "/opt/ghidra_12.1.4_PUBLIC";
-    host.javaHome = "/usr/lib/jvm/jdk-21";
+    host.r2Command = "/opt/r2/bin/radare2";
     host.doctorHealthy = true;
     host.skill = "unchanged";
     host.clients = [setupClientAt("cursor", "/cursor.json")];
@@ -607,10 +606,7 @@ describe("setup workflow lifecycle and provider planning", () => {
       "configure_client",
     ]);
     expect(plan.plannedActions[0]?.detail).toContain(
-      "GHIDRA_INSTALL_DIR=/opt/ghidra_12.1.4_PUBLIC",
-    );
-    expect(plan.plannedActions[0]?.detail).toContain(
-      "JAVA_HOME=/usr/lib/jvm/jdk-21",
+      "REA_R2_COMMAND=/opt/r2/bin/radare2",
     );
     expect(host.configurations).toBe(0);
 
@@ -620,8 +616,7 @@ describe("setup workflow lifecycle and provider planning", () => {
     );
     expect(applied.status).toBe("ready");
     expect(host.configuredProviderEnvironments).toContainEqual({
-      GHIDRA_INSTALL_DIR: "/opt/ghidra_12.1.4_PUBLIC",
-      JAVA_HOME: "/usr/lib/jvm/jdk-21",
+      REA_R2_COMMAND: "/opt/r2/bin/radare2",
     });
   });
 

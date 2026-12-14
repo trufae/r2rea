@@ -27,7 +27,11 @@ import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 const schemaValidation = createMcpSchemaValidation();
 afterAll(() => schemaValidation.clear());
 
-const GHIDRA = { id: "ghidra", name: "Ghidra", version: "12.1.4" };
+const NATIVE_FIXTURE = {
+  id: "fixtureNative",
+  name: "Native fixture",
+  version: "12.1.4",
+};
 const target = (letter: string) => ({
   path: `/fixtures/${letter}.macho`,
   format: "mach-o" as const,
@@ -36,24 +40,24 @@ const target = (letter: string) => ({
 
 // Synthetic records with the shapes the issue observed; no provider is run.
 const annotation = (letter: string, name: string) =>
-  createEvidence(target(letter), GHIDRA, {
+  createEvidence(target(letter), NATIVE_FIXTURE, {
     operation: "annotate_native_function",
     parameters: { procedure: "0x100000430", name },
     result: { procedure: { address: "0x100000430", name }, comment: "audit" },
   });
 const annotatedA = annotation("a", "audit_entry");
 const annotatedB = annotation("b", "other_entry");
-const pseudocode = createEvidence(target("a"), GHIDRA, {
+const pseudocode = createEvidence(target("a"), NATIVE_FIXTURE, {
   operation: "procedure_pseudo_code",
   parameters: { procedure: "0x100000430" },
   result: "int audit_entry(void) { return 0; }",
 });
-const unretainedSource = createEvidence(target("a"), GHIDRA, {
+const unretainedSource = createEvidence(target("a"), NATIVE_FIXTURE, {
   operation: "xrefs",
   parameters: { address: "0x100000430" },
   result: [],
 });
-const trace = createEvidence(target("a"), GHIDRA, {
+const trace = createEvidence(target("a"), NATIVE_FIXTURE, {
   operation: "trace_feature",
   parameters: { feature: "audit" },
   result: { references: 1 },
@@ -363,7 +367,7 @@ it("keeps canonical bundle delivery distinct from record and metadata pages", as
 });
 
 it("guides an oversized record page toward a smaller selection", async () => {
-  const large = createEvidence(target("c"), GHIDRA, {
+  const large = createEvidence(target("c"), NATIVE_FIXTURE, {
     operation: "procedure_pseudo_code",
     parameters: { procedure: "0x1000" },
     result: "x".repeat(32 * 1024),
@@ -398,7 +402,7 @@ it("guides an oversized record page toward a smaller selection", async () => {
 
 it("pages metadata discovery when complete records and the full summary exceed the response budget", async () => {
   const records = Array.from({ length: 96 }, (_, index) =>
-    createEvidence(target("c"), GHIDRA, {
+    createEvidence(target("c"), NATIVE_FIXTURE, {
       operation: "procedure_pseudo_code",
       parameters: { procedure: `0x${(0x1000 + index).toString(16)}` },
       result: "x".repeat(32 * 1024),
@@ -452,15 +456,19 @@ it("pages metadata discovery when complete records and the full summary exceed t
 it.each(["compact"] as const)(
   "pages filtered metadata without changing summary totals or the unpaged result (%s)",
   async (profile) => {
-    const selectedProfile = createAnalysisProfile(GHIDRA, { mode: "selected" });
-    const otherProfile = createAnalysisProfile(GHIDRA, { mode: "other" });
+    const selectedProfile = createAnalysisProfile(NATIVE_FIXTURE, {
+      mode: "selected",
+    });
+    const otherProfile = createAnalysisProfile(NATIVE_FIXTURE, {
+      mode: "other",
+    });
     const native = (
       letter: string,
       analysisProfile: ReturnType<typeof createAnalysisProfile>,
       procedure: string,
       evidenceLinks: readonly string[] = [],
     ) =>
-      createEvidence(target(letter), GHIDRA, {
+      createEvidence(target(letter), NATIVE_FIXTURE, {
         operation: "analyze_function",
         parameters: { procedure },
         result: { procedure: { address: procedure, name: "entry" } },
@@ -565,7 +573,7 @@ it.each(["compact"] as const)(
 );
 
 it("keeps export recovery when a single metadata row exceeds the response budget", async () => {
-  const large = createEvidence(target("c"), GHIDRA, {
+  const large = createEvidence(target("c"), NATIVE_FIXTURE, {
     operation: "analyze_function",
     parameters: {},
     result: { procedure: { address: "0x1000", name: "x".repeat(32 * 1024) } },

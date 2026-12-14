@@ -109,7 +109,7 @@ const digest = (value) =>
 const simulatedNativeEvidence = (path, sha256) =>
   createEvidence(
     { path, sha256, format: "raw-binary" },
-    { id: "ghidra", name: "Ghidra", version: "simulated" },
+    { id: "fixture", name: "Native fixture", version: "simulated" },
     {
       operation: "binary_overview",
       parameters: {},

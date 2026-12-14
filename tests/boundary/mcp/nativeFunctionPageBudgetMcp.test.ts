@@ -1,7 +1,7 @@
 import { afterAll, expect, it } from "vitest";
 import { ANALYSIS_VIEW_PAGE_BYTES } from "../../../src/domain/analysisView/analysisViewErrors.js";
 import { analysisViewResultSchema } from "../../../src/domain/analysisView/analysisViewResult.js";
-import { ghidraFunctionDossier } from "../../../src/domain/ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../../../src/domain/nativeValues.fixture.js";
 import { functionDossierSchema } from "../../../src/domain/native/functionDossier.js";
 import { createEvidence, parseEvidence } from "../../../src/domain/evidence.js";
 import { createApplicationMcpHarness } from "../../fixtures/applicationMcpHarness.js";
@@ -45,7 +45,7 @@ it.each(["ordinary", "oversized-singleton"] as const)(
             { address: "0x401008", kind: "inline" as const, text: "tail" },
           ];
     const dossier = {
-      ...functionDossierSchema.parse(ghidraFunctionDossier()),
+      ...functionDossierSchema.parse(fixtureFunctionDossier()),
       assembly,
       comments,
     };

@@ -646,7 +646,7 @@ it("reports a capability refusal as retryable once its cleanup settles", () => {
   // The refusal is retryable only after the bound cleanup owner releases, so the
   // flag has to follow the live cleanup state rather than the build-time one.
   const error = new AnalysisCapabilityUnavailableError(
-    "ghidra",
+    "fixtureNative",
     "inspect",
     "the selected provider is unavailable",
     {
@@ -663,7 +663,7 @@ it("reports a capability refusal as retryable once its cleanup settles", () => {
 
 it("keeps a refusal the owner did not mark retryable non-retryable", () => {
   const error = new AnalysisCapabilityUnavailableError(
-    "ghidra",
+    "fixtureNative",
     "inspect",
     "the selected provider is unavailable",
   );

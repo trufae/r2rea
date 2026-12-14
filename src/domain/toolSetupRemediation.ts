@@ -14,8 +14,6 @@ export const EXTERNAL_TOOL_ABOUT = {
     "REA resolves JavaScript modules in a Chromium-based browser such as Google Chrome; setting one up installs that browser.",
   docker:
     "Docker runs programs in isolated containers, and REA builds each desktop environment inside one; setting it up installs Docker Engine.",
-  ghidra:
-    "Ghidra is an open-source reverse-engineering tool that turns compiled programs into readable code; setting it up installs Java and Ghidra.",
   mitmproxy:
     "mitmdump is part of mitmproxy, an open-source tool for capturing and reading web traffic; setting it up installs mitmproxy.",
   procps:

@@ -649,7 +649,6 @@ const PATH_SCOPES = {
     "tests/fixtures/historicalHar.ts",
   ],
   nativeaot: [
-    "bridge/nativeaot/**",
     "scripts/generate-nativeaot-fixtures.mjs",
     "scripts/lib/nativeaot-build.*",
     "tests/fixtures/nativeaot/**",

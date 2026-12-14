@@ -113,7 +113,7 @@ for (const little of [true, false]) {
     const target = await resolve(bytes);
     assert.equal(target.mips.sharedLoad?.status, "complete");
   });
-  it(`records a prelink trailer Ghidra would prefer over PT_LOAD (${little ? "LE" : "BE"})`, async () => {
+  it(`records a prelink trailer Native fixture would prefer over PT_LOAD (${little ? "LE" : "BE"})`, async () => {
     const base = Buffer.alloc(4);
     mipsElfWriters(base, little).u32(0x40000000, 0);
     const target = await resolve(
@@ -174,7 +174,7 @@ for (const little of [true, false]) {
 }
 
 it.each([3, 21])(
-  "keeps every load address and applies Ghidra's first-20-headers base rule only in the profile (%s headers)",
+  "keeps every load address and applies the first-20-headers base rule only in the profile (%s headers)",
   async (count) => {
     const bytes = fixture(true);
     const base = 0x800000;

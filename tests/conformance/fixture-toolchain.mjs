@@ -3,10 +3,10 @@ import { access } from "node:fs/promises";
 import { devNull } from "node:os";
 import { join } from "node:path";
 
-import { importVerifierSource } from "../../../scripts/lib/verifier-source-loader.mjs";
+import { importVerifierSource } from "../../scripts/lib/verifier-source-loader.mjs";
 
 /**
- * The host commands the cross-architecture Ghidra fixtures build and inspect
+ * The host commands the cross-architecture fixtures build and inspect
  * with. Each names the environment variable that selects it and the command
  * used when that variable is unset; fixtures and checks resolve commands only
  * through `fixtureCommand`, so the prerequisite check probes what they run.
@@ -164,7 +164,7 @@ let ownedCommand;
 /** Probes run through the shared owned-command runner, which owns their process group. */
 const runOwnedCommand = async () => {
   ownedCommand ??= importVerifierSource(
-    new URL("../../../src/process/OwnedCommand.ts", import.meta.url).href,
+    new URL("../../src/process/OwnedCommand.ts", import.meta.url).href,
     import.meta.url,
   );
   return (await ownedCommand).runOwnedCommand;

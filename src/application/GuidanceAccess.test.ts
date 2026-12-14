@@ -182,9 +182,9 @@ const nestedGuide = [
   "",
   "## Native targets",
   "",
-  "Annotations in Ghidra last until close.",
+  "Annotations in a fixture session last until close.",
   "",
-  "### Function annotations in Ghidra",
+  "### Function annotations in a fixture session",
   "",
   "Rename functions; annotations last until close.",
   "",
@@ -221,7 +221,7 @@ it("reports a focused subsection without repeating every enclosing parent", asyn
   const matches = await matchesFor("function annotations");
   expect(matches).toEqual([
     expect.objectContaining({
-      heading: "Function annotations in Ghidra",
+      heading: "Function annotations in a fixture session",
       match_scope: "section",
       matched_terms: ["function", "annotations"],
     }),
@@ -235,7 +235,7 @@ it("keeps a parent whose own text holds every term alongside its matching subsec
   expect(
     matches.map(({ heading, match_scope }) => [heading, match_scope]),
   ).toEqual([
-    ["Function annotations in Ghidra", "section"],
+    ["Function annotations in a fixture session", "section"],
     ["Native targets", "section"],
   ]);
   expect(matches[1]?.context).not.toContain("Rename functions");

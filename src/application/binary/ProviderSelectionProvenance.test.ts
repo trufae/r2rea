@@ -30,7 +30,7 @@ const candidate = (
 
 const ROUTE = (candidates: readonly AnalysisProviderCandidateStatus[]) =>
   ({
-    identity: { id: "ghidra", name: "Ghidra", version: "11.2" },
+    identity: { id: "fixtureNative", name: "Native fixture", version: "11.2" },
     capabilities: new Map(),
     profile: null,
     binding: null,
@@ -40,7 +40,10 @@ const ROUTE = (candidates: readonly AnalysisProviderCandidateStatus[]) =>
 it("projects only the stable selection facts onto Evidence provenance", () => {
   const provenance = selectionProvenanceForRoute({
     ...ROUTE([
-      candidate("ghidra", { selected: true, selectionSource: "environment" }),
+      candidate("fixtureNative", {
+        selected: true,
+        selectionSource: "environment",
+      }),
       candidate("ida", {
         availability: {
           status: "unavailable",
@@ -68,7 +71,11 @@ it("projects only the stable selection facts onto Evidence provenance", () => {
       }),
     ]),
     binding: {
-      identity: { id: "ghidra", name: "Ghidra", version: "11.2" },
+      identity: {
+        id: "fixtureNative",
+        name: "Native fixture",
+        version: "11.2",
+      },
       selectionSource: "environment",
     } as unknown as NonNullable<SessionProviderRoute["binding"]>,
   });
@@ -77,7 +84,11 @@ it("projects only the stable selection facts onto Evidence provenance", () => {
     selection_source: "environment",
     candidates: [
       {
-        provider: { id: "ghidra", name: "ghidra provider", version: "1.0" },
+        provider: {
+          id: "fixtureNative",
+          name: "fixtureNative provider",
+          version: "1.0",
+        },
         selected: true,
         availability: "available",
         target_support: "supported",

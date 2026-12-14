@@ -32,7 +32,9 @@ describe("inspectProcedureHardwareInstructions service", () => {
                 "0x08000102: msr msp, r0",
                 "0x08000106: isb",
               ],
-              limitations: ["Ghidra terminal-call truncation possible."],
+              limitations: [
+                "Native fixture terminal-call truncation possible.",
+              ],
             },
             MOCK_PROVIDER,
           ),
@@ -49,7 +51,7 @@ describe("inspectProcedureHardwareInstructions service", () => {
     expect(res.value.matched_instruction_count).toBe(3);
     expect(res.value.summary.distinct_targets).toEqual(["CPS:I", "MSP"]);
     expect(res.value.limitations).toContain(
-      "Ghidra terminal-call truncation possible.",
+      "Native fixture terminal-call truncation possible.",
     );
   });
 

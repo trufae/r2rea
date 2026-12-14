@@ -69,9 +69,9 @@ for (const [version, existing] of [
     `Hermes YAML ${version} ${existing ? "refreshes" : "adds"} REA in an aliased table without changing its source`,
     async ({ cli }) => {
       const { home, config, run } = await hermesProfile(cli);
-      const ghidra = join(home, "missing-ghidra");
+      const radare2 = join(home, "missing-radare2");
       const java = join(home, "missing-java");
-      const environment = { GHIDRA_INSTALL_DIR: ghidra, JAVA_HOME: java };
+      const environment = { REA_R2_COMMAND: radare2, JAVA_HOME: java };
       const original = configuration(version, existing);
       const before = parse(original.text, { version });
       await writeFile(config, original.text);
@@ -88,7 +88,7 @@ for (const [version, existing] of [
         expect(parsed.mcp_servers.r2rea.env).toEqual({
           FLAG: "on",
           HOPPER_LAUNCHER_PATH: process.execPath,
-          GHIDRA_INSTALL_DIR: ghidra,
+          REA_R2_COMMAND: radare2,
           JAVA_HOME: java,
         });
       expect(configured.startsWith(original.defaults)).toBe(true);

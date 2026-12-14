@@ -59,7 +59,7 @@ it.each([
     const proposed = targetSelectionInputs(target);
     const request = openBinaryInputSchema.parse({
       path: target.path,
-      provider_id: "ghidra",
+      provider_id: "fixtureNative",
       ...proposed,
     });
     const reopened = openBinaryLoadSelection(request);

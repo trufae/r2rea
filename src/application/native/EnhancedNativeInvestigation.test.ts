@@ -1,6 +1,6 @@
 import { AnalysisCleanupLease } from "../../resources/AnalysisCleanupLease.js";
 // Fake-backed composition coverage; real provider verification lives in
-// `npm run verify:hopper` and `npm run verify:ghidra`.
+// `npm run verify:hopper` and `npm run verify:fixtureNative`.
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -272,7 +272,11 @@ describe("native UI action trace", () => {
                   references: [],
                   unresolved_calls: [],
                 },
-                { id: "ghidra", name: "Ghidra", version: "fixture" },
+                {
+                  id: "fixtureNative",
+                  name: "Native fixture",
+                  version: "fixture",
+                },
                 { limitations },
               ),
             ),
@@ -291,7 +295,7 @@ describe("native UI action trace", () => {
     const withoutSourceLimitation = await run([]);
 
     expect(withSourceLimitation.limitations).toContain(
-      `Ghidra (ghidra fixture) procedure_references: ${limitation}`,
+      `Native fixture (fixtureNative fixture) procedure_references: ${limitation}`,
     );
     expect(
       withSourceLimitation.limitations.filter((entry) =>

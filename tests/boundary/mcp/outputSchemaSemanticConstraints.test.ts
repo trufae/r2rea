@@ -224,7 +224,11 @@ mcpTest(
     const evidence = (result: JsonValue) =>
       createEvidence(
         unknownTarget("not-observed"),
-        { id: "ghidra", name: "Controlled bridge result", version: "12.1.4" },
+        {
+          id: "fixtureNative",
+          name: "Controlled bridge result",
+          version: "12.1.4",
+        },
         { operation: contract.name, parameters: {}, result },
       );
     let reply = evidence(image);

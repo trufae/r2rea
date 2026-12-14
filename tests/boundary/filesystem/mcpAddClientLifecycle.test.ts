@@ -687,12 +687,12 @@ it.skipIf(platform === "win32")(
     await expect(
       configureClientConfiguration(
         row,
-        { REA_ANALYSIS_PROVIDER: "ghidra" },
+        { REA_ANALYSIS_PROVIDER: "fixtureNative" },
         command,
       ),
     ).resolves.toMatchObject({ status: "configured" });
     expect(await readGooseUserEntry(row.configPath)).toMatchObject({
-      envs: { KEEP: "1", REA_ANALYSIS_PROVIDER: "ghidra" },
+      envs: { KEEP: "1", REA_ANALYSIS_PROVIDER: "fixtureNative" },
     });
 
     // A requested setting over an inherited map keeps the inherited values.
@@ -704,13 +704,13 @@ it.skipIf(platform === "win32")(
     await expect(
       configureClientConfiguration(
         row,
-        { REA_ANALYSIS_PROVIDER: "ghidra" },
+        { REA_ANALYSIS_PROVIDER: "fixtureNative" },
         command,
       ),
     ).resolves.toMatchObject({ status: "configured" });
     expect((await readGooseUserEntry(row.configPath))?.envs).toEqual({
       TEAM_SETTING: "1",
-      REA_ANALYSIS_PROVIDER: "ghidra",
+      REA_ANALYSIS_PROVIDER: "fixtureNative",
     });
 
     // An inherited map under the env alias is replaced under that spelling,
@@ -720,18 +720,18 @@ it.skipIf(platform === "win32")(
     await expect(
       configureClientConfiguration(
         row,
-        { REA_ANALYSIS_PROVIDER: "ghidra" },
+        { REA_ANALYSIS_PROVIDER: "fixtureNative" },
         command,
       ),
     ).resolves.toMatchObject({ status: "configured" });
     expect(await readGooseUserEntry(row.configPath)).toMatchObject({
-      env: { KEEP: "1", REA_ANALYSIS_PROVIDER: "ghidra" },
+      env: { KEEP: "1", REA_ANALYSIS_PROVIDER: "fixtureNative" },
     });
     expect(await readGooseUserEntry(row.configPath)).not.toHaveProperty("envs");
     await expect(
       inspectClientConfiguration(
         row,
-        { REA_ANALYSIS_PROVIDER: "ghidra" },
+        { REA_ANALYSIS_PROVIDER: "fixtureNative" },
         command,
       ),
     ).resolves.toEqual({ status: "already_current" });

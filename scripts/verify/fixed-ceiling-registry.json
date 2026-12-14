@@ -346,12 +346,12 @@
     "\"The IL2CPP native-link allowance\"": {
       "class": "pending",
       "issue": 14235,
-      "reason": "IL2CPP metadata input, native-link candidate and Ghidra seed allowances are resource policies; the ELF pointer index became max_native_index_bytes."
+      "reason": "IL2CPP metadata input and native-link candidate allowances are resource policies; the ELF pointer index became max_native_index_bytes."
     },
     "\"the fixed IL2CPP input allowance\"": {
       "class": "pending",
       "issue": 14235,
-      "reason": "IL2CPP metadata input, native-link candidate and Ghidra seed allowances are resource policies; the ELF pointer index became max_native_index_bytes."
+      "reason": "IL2CPP metadata input and native-link candidate allowances are resource policies; the ELF pointer index became max_native_index_bytes."
     }
   },
   "src/javascript/analysis/JavaScriptAnalysisTransfer.ts": {

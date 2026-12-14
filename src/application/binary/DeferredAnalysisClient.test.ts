@@ -26,17 +26,17 @@ const identity = { id: "controlled", name: "Controlled client", version: "1" };
 
 it.each([
   new AnalysisAccessDeniedError(
-    "ghidra:installation",
+    "fixtureNative:installation",
     "/selected/properties",
     "EACCES",
   ),
   new AnalysisArtifactChangedError(
-    "ghidra:installation",
+    "fixtureNative:installation",
     "/selected/properties",
     "selected name changed",
   ),
   new AnalysisResourceConstraintError(
-    "ghidra:installation",
+    "fixtureNative:installation",
     "file-size",
     "metadata budget",
     { maximum_bytes: 1024 },

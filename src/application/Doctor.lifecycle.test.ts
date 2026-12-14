@@ -82,6 +82,16 @@ it("retains a completed healthy report when cancellation arrives during final cl
       undefined,
       createDoctorHostFixture({
         signal: controller.signal,
+        providerInspections: async () => [
+          {
+            id: "radare2",
+            configured: true,
+            available: true,
+            providerVersion: null,
+            registrationEnvironment: {},
+            checks: [],
+          },
+        ],
         close: cancelDuringCleanup(controller, reason),
       }),
     ),
@@ -94,7 +104,7 @@ it("retains a completed healthy report when cancellation arrives during final cl
 
 it("preserves an inspection-authored physical failure when final cleanup also observes cancellation", async () => {
   const controller = new AbortController();
-  const physical = new ProviderAdapterError("ghidra", "doctor", {
+  const physical = new ProviderAdapterError("radare2", "doctor", {
     diagnostics: { reason: "controlled inspection fault" },
   });
   await expect(

@@ -61,7 +61,7 @@ cliTest(
         "analyze",
         directory,
         "--provider",
-        "ghidra",
+        "fixtureNative",
         "--max-semantic-nodes",
         "5000",
         "--format",

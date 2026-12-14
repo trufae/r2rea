@@ -59,10 +59,7 @@ import { analysisErrorWithCancellation } from "../domain/analysisErrorCancellati
 import type { AnalysisError } from "../domain/analysisErrorBase.js";
 import { stat } from "node:fs/promises";
 import { absoluteCallerPath } from "../filesystem/callerPath.js";
-import {
-  requestsStandaloneDecompile,
-  requiresNativeSourceAdmissionBeforeReplay,
-} from "./binary/AnalysisSnapshotCache.js";
+import { requestsStandaloneDecompile } from "./binary/AnalysisSnapshotCache.js";
 import {
   snapshotBindingMismatch,
   snapshotEvidenceForQuery,
@@ -495,14 +492,9 @@ const runAnalysis = async (
       const bindingProfile =
         route.profile ?? nativeDispatchBindingProfile(route, tool);
       const evidenceProfile = analysisProfileForRoute(route, tool);
-      // A parsed Windows path does not prove Ghidra's native snapshot owner
-      // admitted the selected source; CLI replay must wait for that client.
       if (
         bindingProfile !== undefined &&
         evidenceProfile !== undefined &&
-        !requiresNativeSourceAdmissionBeforeReplay(
-          route.binding?.identity.id,
-        ) &&
         tool !== "trace_native_ui_action" &&
         tool !== "decompile_all" &&
         !requestsStandaloneDecompile(tool, arguments_) &&

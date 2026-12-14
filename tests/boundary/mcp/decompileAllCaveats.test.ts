@@ -31,7 +31,7 @@ const addresses = Array.from(
 
 const longCaveat = "long provider caveat ".repeat(600);
 
-/** A provider that, like Ghidra, names each function's terminal call address. */
+/** A provider that, like Native fixture, names each function's terminal call address. */
 const addressCaveats: AnalysisOperationPort = {
   execute: (operation, parameters) => {
     const observe = (value: unknown, limitations: readonly string[] = []) =>

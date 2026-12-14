@@ -516,7 +516,11 @@ it("retains the recording session's provider selection without changing semantic
     selection_source: "auto-single-candidate" as const,
     candidates: [
       {
-        provider: { id: "ghidra", name: "Ghidra", version: "11.2" },
+        provider: {
+          id: "fixtureNative",
+          name: "Native fixture",
+          version: "11.2",
+        },
         selected: true,
         availability: "available" as const,
         target_support: "supported" as const,
@@ -568,8 +572,8 @@ it("refuses provider selection provenance that names no single provider", () => 
   // Without a separate selected-provider id, a reader can only name the
   // recording session's provider when exactly one candidate claims it.
   for (const candidates of [
-    [candidate("ghidra", false), candidate("ida", false)],
-    [candidate("ghidra", true), candidate("ida", true)],
+    [candidate("fixtureNative", false), candidate("ida", false)],
+    [candidate("fixtureNative", true), candidate("ida", true)],
     [],
   ])
     expect(() =>
@@ -591,7 +595,7 @@ it("refuses a selected provider the registry could never have bound", () => {
     readonly availability: "available" | "unavailable" | "unknown";
     readonly target_support: "supported" | "unsupported" | "unknown";
   }) => ({
-    provider: { id: "ghidra", name: "Ghidra", version: null },
+    provider: { id: "fixtureNative", name: "Native fixture", version: null },
     selected: true,
     ...status,
     rejection_codes: [],

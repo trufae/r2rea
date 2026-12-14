@@ -12,7 +12,7 @@ import type { CliInstance } from "../../../src/cli/types.js";
 import { CLI_COMMANDS } from "../../../src/contracts/cliCommandNames.js";
 import { createEvidence } from "../../../src/domain/evidence.js";
 import { functionDossierSchema } from "../../../src/domain/native/functionDossier.js";
-import { ghidraFunctionDossier } from "../../../src/domain/ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../../../src/domain/nativeValues.fixture.js";
 import { ok } from "../../../src/domain/result.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 
@@ -21,11 +21,11 @@ import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 const cannedCompleteEvidence = () =>
   createEvidence(
     { path: "/fixtures/native.exe", format: "pe", sha256: "a".repeat(64) },
-    { id: "ghidra", name: "Ghidra", version: "12.1.4" },
+    { id: "radare2", name: "radare2", version: "fixture" },
     {
       operation: "analyze_function",
       parameters: { procedure: "main" },
-      result: functionDossierSchema.parse(ghidraFunctionDossier()),
+      result: functionDossierSchema.parse(fixtureFunctionDossier()),
       rawResult: null,
     },
   );
@@ -127,7 +127,7 @@ it("summary delivery returns the compact view and writes a bundle inspect-analys
     kind: "native",
     item: {
       text: functionDossierSchema
-        .parse(ghidraFunctionDossier())
+        .parse(fixtureFunctionDossier())
         .pseudocode.slice(0, 16),
     },
   });

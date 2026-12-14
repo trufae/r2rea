@@ -75,15 +75,17 @@ it("plans setup and uninstall against selected home and client overrides", async
 });
 
 it("composes provider diagnostics from selected configuration rather than ambient configuration", async () => {
-  vi.stubEnv("GHIDRA_INSTALL_DIR", "/ambient/ghidra");
+  vi.stubEnv("REA_R2_COMMAND", "/ambient/radare2");
   vi.stubEnv("REA_IDA_MCP_CONFIG", "/ambient/ida.json");
   const host = createSystemDoctorHost({
-    GHIDRA_INSTALL_DIR: "/selected/ghidra",
+    REA_R2_COMMAND: "/selected/radare2",
     REA_IDA_MCP_CONFIG: "/selected/ida.json",
   });
   const inspections = await host.providerInspections?.([]);
-  expect(inspections?.find(({ id }) => id === "ghidra")?.configured).toBe(true);
-  expect(JSON.stringify(inspections)).toContain("/selected/ghidra");
+  expect(inspections?.find(({ id }) => id === "radare2")?.configured).toBe(
+    true,
+  );
+  expect(JSON.stringify(inspections)).toContain("/selected/radare2");
   expect(JSON.stringify(inspections)).toContain("/selected/ida.json");
   expect(JSON.stringify(inspections)).not.toContain("/ambient/");
 });

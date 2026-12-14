@@ -133,8 +133,7 @@ export const runtimeExhaustion = (
 /**
  * The diagnostics projection of an exhaustion report. The report may lie
  * beyond the retained output, so every error that claims exhaustion carries
- * its source line, with the same omission flags as Ghidra's observed-marker
- * projection.
+ * its source line and the associated omission flags.
  */
 export const runtimeExhaustionReport = ({
   runtime,

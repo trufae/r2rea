@@ -198,7 +198,7 @@ it("advances the version exposed in metadata, installation examples, and plugin 
   const installationBefore = await readFile(installation, "utf8");
   const installationAfter = updated.get(installation) ?? "";
   for (const example of [
-    /npx -y r2rea@(\S+) doctor --provider ghidra --json/gu,
+    /npx -y r2rea@(\S+) doctor --provider radare2 --json/gu,
     /"command":\s*"npx",\s*"args":\s*\["-y",\s*"r2rea@([^"]+)",\s*"mcp"\]/gu,
   ]) {
     expect(

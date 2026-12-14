@@ -1194,7 +1194,7 @@ describe("Opening options of session-targeted contract commands", () => {
         "target-format": "raw-binary",
         architecture: "x86",
         "entry-point": "0x100",
-        provider: "ghidra",
+        provider: "radare2",
         ...(snapshot ? { snapshot: "rel/snapshot.json" } : {}),
       };
       expect(Object.values(description.toContractInput(values))).not.toContain(
@@ -1207,7 +1207,7 @@ describe("Opening options of session-targeted contract commands", () => {
           format: "raw-binary",
           architecture: "x86",
           entry_point: "0x100",
-          provider_id: "ghidra",
+          provider_id: "radare2",
           ...(snapshot ? { snapshot_path: "rel/snapshot.json" } : {}),
         },
       });

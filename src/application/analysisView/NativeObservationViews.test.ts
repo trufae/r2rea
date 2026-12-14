@@ -9,7 +9,7 @@ import {
   type Evidence,
 } from "../../domain/evidence.js";
 import { createAnalysisProfile } from "../../domain/analysisProfile.js";
-import { ghidraFunctionIdentity } from "../../domain/ghidraValues.fixture.js";
+import { fixtureFunctionIdentity } from "../../domain/nativeValues.fixture.js";
 import {
   nativeCallGraphSchema,
   type NativeCallGraph,
@@ -283,7 +283,7 @@ it.each([true, false])(
       ? {
           query_address: "0x401001",
           found: true,
-          procedure: ghidraFunctionIdentity(),
+          procedure: fixtureFunctionIdentity(),
         }
       : {
           query_address: "0x9999",

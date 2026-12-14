@@ -29,14 +29,6 @@ it.each<{
     suppressed: "invalid-stored-bytes",
   },
   {
-    name: "invalid combination of otherwise valid settings",
-    stored: { REA_GHIDRA_LANGUAGE_ID: "x86:LE:64:default" },
-    overrides: { REA_GHIDRA_PROJECT_PATH: "/tmp/selected-project.gpr" },
-    setting: "REA_GHIDRA_LANGUAGE_ID",
-    reported: "check the client configuration and proposed launch overrides",
-    suppressed: "/tmp/selected-project.gpr",
-  },
-  {
     name: "malformed stored environment beside valid overrides",
     stored: { HOPPER_LOADER_ARGS_JSON: "invalid-combined-bytes" },
     overrides: { REA_ASAR_MAX_HEADER_BYTES: "1024" },

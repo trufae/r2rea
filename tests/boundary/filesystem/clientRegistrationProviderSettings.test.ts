@@ -29,7 +29,7 @@ const jsonRegistrationDocument = (
 });
 
 const selected = {
-  GHIDRA_INSTALL_DIR: "/opt/ghidra",
+  REA_RADIFF2_COMMAND: "/opt/radare2",
   JAVA_HOME: "/opt/jdk",
 };
 const entry = (env: unknown) =>
@@ -62,20 +62,20 @@ it.each([
     "a registration with no environment map",
     undefined,
     {
-      unrecorded: ["GHIDRA_INSTALL_DIR", "JAVA_HOME"],
+      unrecorded: ["REA_RADIFF2_COMMAND", "JAVA_HOME"],
       differing: [],
       unresolved: [],
     },
   ],
   [
     "a registration recording only part of the selection",
-    { GHIDRA_INSTALL_DIR: "/opt/ghidra" },
+    { REA_RADIFF2_COMMAND: "/opt/radare2" },
     { unrecorded: ["JAVA_HOME"], differing: [], unresolved: [] },
   ],
   [
     "a registration recording another value",
-    { GHIDRA_INSTALL_DIR: "/opt/other", JAVA_HOME: "/opt/jdk" },
-    { unrecorded: [], differing: ["GHIDRA_INSTALL_DIR"], unresolved: [] },
+    { REA_RADIFF2_COMMAND: "/opt/other", JAVA_HOME: "/opt/jdk" },
+    { unrecorded: [], differing: ["REA_RADIFF2_COMMAND"], unresolved: [] },
   ],
 ])("reports names only for %s", async (_label, env, provider_settings) => {
   expect(await readClaudeCode(env)).toMatchObject({
@@ -85,7 +85,7 @@ it.each([
 });
 
 it.each([
-  ["a non-string value", { GHIDRA_INSTALL_DIR: 1 }],
+  ["a non-string value", { REA_RADIFF2_COMMAND: 1 }],
   ["a peer setting the runtime parser rejects", { REA_LOG_LEVEL: "shout" }],
 ])(
   "leaves a malformed map with %s to the invalid registration result",
@@ -104,9 +104,9 @@ it("omits the comparison when the registration records the selection", async () 
 
 it("keeps recorded values out of the status", async () => {
   const status = await readClaudeCode({
-    GHIDRA_INSTALL_DIR: "/recorded/secret-path",
+    REA_RADIFF2_COMMAND: "/recorded/secret-path",
   });
-  expect(status?.provider_settings?.differing).toEqual(["GHIDRA_INSTALL_DIR"]);
+  expect(status?.provider_settings?.differing).toEqual(["REA_RADIFF2_COMMAND"]);
   expect(JSON.stringify(status)).not.toContain("/recorded/secret-path");
 });
 
@@ -145,7 +145,7 @@ it("retains the comparison on a stale launcher, which setup can still repair", a
   );
   expect(status).toMatchObject({
     state: "stale",
-    provider_settings: { unrecorded: ["GHIDRA_INSTALL_DIR", "JAVA_HOME"] },
+    provider_settings: { unrecorded: ["REA_RADIFF2_COMMAND", "JAVA_HOME"] },
   });
 });
 
@@ -154,7 +154,7 @@ it("reads Codex's environment table", async () => {
   await mkdir(join(home, ".codex"));
   await writeFile(
     join(home, ".codex/config.toml"),
-    `[mcp_servers.r2rea]\ncommand = ${JSON.stringify(process.execPath)}\nargs = [${JSON.stringify(CURRENT_ENTRYPOINT_PATH)}, "mcp"]\nstartup_timeout_sec = 30\ntool_timeout_sec = 3600\n[mcp_servers.r2rea.env]\nGHIDRA_INSTALL_DIR = "/opt/ghidra"\n`,
+    `[mcp_servers.r2rea]\ncommand = ${JSON.stringify(process.execPath)}\nargs = [${JSON.stringify(CURRENT_ENTRYPOINT_PATH)}, "mcp"]\nstartup_timeout_sec = 30\ntool_timeout_sec = 3600\n[mcp_servers.r2rea.env]\nREA_RADIFF2_COMMAND = "/opt/radare2"\n`,
   );
   const [status] = await readClientRegistrationStatuses(
     home,
@@ -202,7 +202,7 @@ it("reads OpenCode's differently named environment member", async () => {
   expect(status).toMatchObject({
     client: "opencode",
     provider_settings: {
-      unrecorded: ["GHIDRA_INSTALL_DIR"],
+      unrecorded: ["REA_RADIFF2_COMMAND"],
       differing: [],
       unresolved: [],
     },
@@ -227,7 +227,7 @@ it("reads the effective view of layered OpenCode files", async () => {
     join(home, ".config/opencode/opencode.json"),
     layer({ JAVA_HOME: "/opt/jdk" }),
   );
-  await writeFile(override, layer({ GHIDRA_INSTALL_DIR: "/opt/ghidra" }));
+  await writeFile(override, layer({ REA_RADIFF2_COMMAND: "/opt/radare2" }));
   const statuses = await readClientRegistrationStatuses(
     home,
     CURRENT_ENTRYPOINT_PATH,
@@ -256,7 +256,7 @@ it("keeps a Cordis expression unresolved instead of absent or different", async 
         command: ${JSON.stringify(process.execPath)}
         args: [${JSON.stringify(CURRENT_ENTRYPOINT_PATH)}, mcp]
         env:
-          GHIDRA_INSTALL_DIR: !!js process.env.GHIDRA_INSTALL_DIR
+          REA_RADIFF2_COMMAND: !!js process.env.REA_RADIFF2_COMMAND
           JAVA_HOME: /opt/other
 `,
   );
@@ -269,7 +269,7 @@ it("keeps a Cordis expression unresolved instead of absent or different", async 
     provider_settings: {
       unrecorded: [],
       differing: ["JAVA_HOME"],
-      unresolved: ["GHIDRA_INSTALL_DIR"],
+      unresolved: ["REA_RADIFF2_COMMAND"],
     },
   });
 });
@@ -282,14 +282,14 @@ it("folds recorded environment names on Windows", () => {
   expect(
     recordedProviderSettings(parsed, undefined, selected, "win32"),
   ).toEqual({
-    unrecorded: ["GHIDRA_INSTALL_DIR"],
+    unrecorded: ["REA_RADIFF2_COMMAND"],
     differing: [],
     unresolved: [],
   });
   expect(
     recordedProviderSettings(parsed, undefined, selected, "linux"),
   ).toEqual({
-    unrecorded: ["GHIDRA_INSTALL_DIR", "JAVA_HOME"],
+    unrecorded: ["REA_RADIFF2_COMMAND", "JAVA_HOME"],
     differing: [],
     unresolved: [],
   });
@@ -325,7 +325,7 @@ it("compares selected Windows aliases once using the winning caller spelling", (
 });
 
 it("does not treat a map it could not read as absent", () => {
-  const servers = { r2rea: { env: { GHIDRA_INSTALL_DIR: 1 } } };
+  const servers = { r2rea: { env: { REA_RADIFF2_COMMAND: 1 } } };
   expect(
     recordedProviderSettings(
       jsonRegistrationDocument(servers),
@@ -336,7 +336,7 @@ it("does not treat a map it could not read as absent", () => {
   ).toEqual({
     unrecorded: [],
     differing: [],
-    unresolved: ["GHIDRA_INSTALL_DIR", "JAVA_HOME"],
+    unresolved: ["REA_RADIFF2_COMMAND", "JAVA_HOME"],
   });
 });
 

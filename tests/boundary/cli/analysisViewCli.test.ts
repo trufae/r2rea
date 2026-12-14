@@ -43,7 +43,7 @@ import {
 import { artifactInspectionResultSchema } from "../../../src/domain/artifactInspection.js";
 import type { JsonValue } from "../../../src/domain/jsonValue.js";
 import { z } from "zod";
-import { ghidraFunctionDossier } from "../../../src/domain/ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../../../src/domain/nativeValues.fixture.js";
 import { evidenceBundleSummarySchema } from "../../../src/domain/evidenceRecordSummary.js";
 import {
   createEvidenceBundle,
@@ -788,11 +788,11 @@ cliTest(
     const root = await createTestTempDirectory("rea-evidence-discovery-cli-");
     const parent = createEvidence(
       { path: "/fixtures/native.exe", format: "pe", sha256: "a".repeat(64) },
-      { id: "ghidra", name: "Ghidra", version: "12.1.4" },
+      { id: "radare2", name: "radare2", version: "fixture" },
       {
         operation: "analyze_function",
         parameters: {},
-        result: ghidraFunctionDossier(),
+        result: fixtureFunctionDossier(),
       },
     );
     const bundle = createEvidenceBundle([parent]);
@@ -1131,16 +1131,16 @@ cliTest(
 );
 
 cliTest(
-  "projects native function pseudocode without requiring Ghidra",
+  "projects native function pseudocode without requiring radare2",
   async ({ cli }) => {
     const root = await createTestTempDirectory("rea-native-view-cli-");
     const parent = createEvidence(
       { path: "/fixtures/native.exe", format: "pe", sha256: "a".repeat(64) },
-      { id: "ghidra", name: "Ghidra", version: "12.1.4" },
+      { id: "radare2", name: "radare2", version: "fixture" },
       {
         operation: "analyze_function",
         parameters: { address: "0x401000" },
-        result: ghidraFunctionDossier(),
+        result: fixtureFunctionDossier(),
       },
     );
     const input = join(root, "native-view.json");

@@ -987,7 +987,7 @@ describe("interactive setup completion", () => {
     host: {
       readonly providers: readonly string[];
       readonly platform: NodeJS.Platform;
-    } = { providers: ["hopper", "ghidra"], platform: "linux" },
+    } = { providers: ["radare2"], platform: "linux" },
   ) =>
     execute(
       process.execPath,
@@ -1035,7 +1035,7 @@ describe("interactive setup completion", () => {
     ]);
 
     expect(stderr).toContain("Agents that can use r2rea: Codex");
-    expect(stderr).toContain("Deep analysis: Hopper and Ghidra");
+    expect(stderr).toContain("Deep analysis: radare2");
     expect(stderr).toContain(
       '"Use r2rea to find out how [a feature] works in [an app on this computer]."',
     );
@@ -1120,7 +1120,7 @@ describe("interactive setup completion", () => {
           "  clients: {},",
           "  doctor: {",
           "    healthy: true,",
-          '    availableProviders: ["hopper", "ghidra", "radare2"],',
+          '    availableProviders: ["radare2"],',
           "    checks: [],",
           "  },",
           "}, {});",
@@ -1129,7 +1129,7 @@ describe("interactive setup completion", () => {
       { cwd: process.cwd(), env: { ...process.env, NO_COLOR: "1" } },
     );
 
-    expect(stderr).toContain("Deep analysis: Hopper, Ghidra, and radare2");
+    expect(stderr).toContain("Deep analysis: radare2");
     expect(stderr).not.toContain("Radare2");
   });
 

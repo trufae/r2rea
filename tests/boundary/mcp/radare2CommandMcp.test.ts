@@ -36,13 +36,21 @@ it("publishes the radare2 workflows without exposing retired tools through famil
     "set_comment",
     "set_inline_comment",
     "annotate_native_function",
+    "inspect_android_package",
+    "inspect_android_class",
+    "inspect_android_jni_bindings",
+    "inspect_android_method",
+    "search_android_classes",
+    "trace_android_references",
+    "inspect_wasm_artifact",
+    "compare_wasm_interfaces",
   ]) {
     expect(names).not.toContain(operation);
   }
   expect(CLI_COMMAND_NAMES).toContain("decompile");
   expect(CLI_COMMAND_NAMES).toContain("execute-radare2-command");
   const retired =
-    /(?:^|[-_])(?:ghidra|ida|kuna|hopper|rizin|cutter|frida|objdump|gdb|jeb)(?:[-_]|$)/iu;
+    /(?:^|[-_])(?:ghidra|jadx|wabt|ida|kuna|hopper|rizin|cutter|frida|objdump|gdb|jeb)(?:[-_]|$)/iu;
   expect(
     [...names, ...CLI_COMMAND_NAMES].filter((name) => retired.test(name)),
   ).toEqual([]);

@@ -81,7 +81,7 @@ const skillDestination = join(account, ".agents/skills/r2rea");
 const evaluationEnvironment = {
   ...Object.fromEntries(
     Object.entries(process.env).filter(
-      ([name]) => !/^(?:REA_|CODEX_|GHIDRA_|IDA_)/u.test(name),
+      ([name]) => !/^(?:REA_|CODEX_|IDA_)/u.test(name),
     ),
   ),
   HOME: account,

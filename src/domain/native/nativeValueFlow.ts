@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAXIMUM_GHIDRA_VALUE_FLOW_RECORDS } from "../analysisResourceLimits.js";
+import { MAXIMUM_NATIVE_VALUE_FLOW_RECORDS } from "../analysisResourceLimits.js";
 
 /** A decompiler p-code varnode location or literal value. */
 export const nativeVarnodeSchema = z.strictObject({
@@ -31,7 +31,7 @@ export const nativePcodeDefUseSchema = z.strictObject({
   input_index: z.int().nonnegative(),
 });
 
-/** Memory and branch operations as directly named by Ghidra p-code. */
+/** Memory and branch operations as directly named by p-code. */
 export const nativePcodeEffectSchema = z.strictObject({
   operation: z.string().min(1),
   kind: z.enum([
@@ -48,12 +48,12 @@ export const nativePcodeEffectSchema = z.strictObject({
 
 /** Accepted projection budgets. */
 export const nativeValueFlowLimitsSchema = z.strictObject({
-  max_operations: z.int().min(1).max(MAXIMUM_GHIDRA_VALUE_FLOW_RECORDS),
+  max_operations: z.int().min(1).max(MAXIMUM_NATIVE_VALUE_FLOW_RECORDS),
   max_inputs_per_operation: z
     .int()
     .min(1)
-    .max(MAXIMUM_GHIDRA_VALUE_FLOW_RECORDS),
-  max_edges: z.int().min(1).max(MAXIMUM_GHIDRA_VALUE_FLOW_RECORDS),
+    .max(MAXIMUM_NATIVE_VALUE_FLOW_RECORDS),
+  max_edges: z.int().min(1).max(MAXIMUM_NATIVE_VALUE_FLOW_RECORDS),
 });
 export type NativeValueFlowLimits = z.infer<typeof nativeValueFlowLimitsSchema>;
 

@@ -6,7 +6,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import type { AnalysisOperationPort } from "../../../src/ports/AnalysisProvider.js";
 import { runDirectAnalysis } from "../../../src/application/DirectAnalysis.js";
 import { functionDossierSchema } from "../../../src/domain/native/functionDossier.js";
-import { ghidraFunctionDossier } from "../../../src/domain/ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../../../src/domain/nativeValues.fixture.js";
 import {
   jsonValueSchema,
   type JsonValue,
@@ -191,7 +191,7 @@ describe("official operation arguments", () => {
 
 describe("official operation arguments", () => {
   it("preserves existing annotations when updates omit them and keeps empty clearing text", async () => {
-    const dossier = functionDossierSchema.parse(ghidraFunctionDossier());
+    const dossier = functionDossierSchema.parse(fixtureFunctionDossier());
     const annotations = {
       address: dossier.procedure.address,
       name: dossier.procedure.name,

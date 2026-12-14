@@ -299,7 +299,7 @@ cliTest(
         "--client",
         "opencode",
         "--provider",
-        "ghidra",
+        "radare2",
         "--json",
       ],
       cwd: home,
@@ -307,21 +307,21 @@ cliTest(
         HOME: home,
         USERPROFILE: home,
         XDG_CONFIG_HOME: join(home, ".config"),
-        GHIDRA_INSTALL_DIR: join(home, "ghidra"),
+        REA_RADIFF2_COMMAND: join(home, "radare2"),
       },
     });
     expect(result.exitCode).toBe(1);
     expect(result.json).toMatchObject({
       providerInspections: expect.arrayContaining([
         expect.objectContaining({
-          id: "ghidra",
+          id: "radare2",
           configured: null,
           available: null,
         }),
       ]),
       scope_checks: expect.arrayContaining([
         expect.objectContaining({
-          name: "ghidra",
+          name: "radare2",
           classification: "unknown",
           ok: false,
         }),
@@ -430,14 +430,14 @@ cliTest(
         mcpServers: {
           r2rea: {
             command: "user-server",
-            env: { GHIDRA_INSTALL_DIR: join(home, "missing-ghidra") },
+            env: { REA_RADIFF2_COMMAND: join(home, "missing-radare2") },
           },
         },
       }),
     );
     const { json: nestedReport } = await doctor(nested, [
       "--provider",
-      "ghidra",
+      "radare2",
     ]);
     expectRegistration(
       nestedReport,
@@ -450,23 +450,23 @@ cliTest(
       !Array.isArray(nestedReport.providerInspections)
     )
       throw new Error("Doctor did not report provider inspections");
-    const ghidra = nestedReport.providerInspections.find(
+    const radare2 = nestedReport.providerInspections.find(
       (inspection: unknown) =>
-        isRecord(inspection) && inspection.id === "ghidra",
+        isRecord(inspection) && inspection.id === "radare2",
     );
-    expect(ghidra).toHaveProperty("configured", null);
-    expect(ghidra).toHaveProperty("available", null);
-    expect(ghidra).toHaveProperty(
+    expect(radare2).toHaveProperty("configured", null);
+    expect(radare2).toHaveProperty("available", null);
+    expect(radare2).toHaveProperty(
       "checks.0.code",
       "project_provider_settings_unapproved",
     );
 
     const { json: disabledReport } = await doctor(
       nested,
-      ["--provider", "ghidra"],
+      ["--provider", "radare2"],
       {
         MASTRACODE_DISABLE_MCP: "1",
-        GHIDRA_INSTALL_DIR: join(home, "missing-terminal-ghidra"),
+        REA_RADIFF2_COMMAND: join(home, "missing-terminal-radare2"),
       },
     );
     expect(disabledReport).toMatchObject({
@@ -483,7 +483,7 @@ cliTest(
       },
       providerInspections: expect.arrayContaining([
         expect.objectContaining({
-          id: "ghidra",
+          id: "radare2",
           checks: expect.not.arrayContaining([
             expect.objectContaining({
               code: "project_provider_settings_unapproved",

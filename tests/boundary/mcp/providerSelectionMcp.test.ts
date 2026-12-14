@@ -551,7 +551,7 @@ it("offers admitted providers and retains unconfigured rejections", async () => 
   const session = composeBinarySession(
     new AnalysisProviderRegistry([
       candidate("beta", starts),
-      candidate("ghidra", starts, false),
+      candidate("fixtureNative", starts, false),
       candidate("alpha", starts),
       candidate("radare2", starts, false),
     ]),
@@ -582,7 +582,7 @@ it("offers admitted providers and retains unconfigured rejections", async () => 
         selection_reason: "ambiguous",
         candidate_ids: ["alpha", "beta"],
         rejections: [
-          { provider_id: "ghidra", code: "not_configured" },
+          { provider_id: "fixtureNative", code: "not_configured" },
           { provider_id: "radare2", code: "not_configured" },
         ],
       },

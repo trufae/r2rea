@@ -17,13 +17,13 @@ import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import type { JsonValue } from "../../../src/domain/jsonValue.js";
 import { ok } from "../../../src/domain/result.js";
 import { functionDossierSchema } from "../../../src/domain/native/functionDossier.js";
-import { ghidraFunctionDossier } from "../../../src/domain/ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../../../src/domain/nativeValues.fixture.js";
 import { InvestigationRecords } from "../../../src/application/investigation/InvestigationRecords.js";
 import { registerServiceTools } from "../../../src/server/serviceToolBindings.js";
 import { recordsWorkflowSession } from "../../fixtures/workflowSession.js";
 import { createMcpSchemaValidation } from "../../fixtures/mcpSchemaValidation.js";
 
-const dossier = functionDossierSchema.parse(ghidraFunctionDossier());
+const dossier = functionDossierSchema.parse(fixtureFunctionDossier());
 const partialCallees = {
   status: "partial" as const,
   limitations: ["Callees: fixture read limit"],
@@ -56,7 +56,11 @@ const connect = async (
       return ok({
         result: observed,
         rawResult: null,
-        provider: { id: "ghidra", name: "Ghidra", version: "12.1.4" },
+        provider: {
+          id: "fixtureNative",
+          name: "Native fixture",
+          version: "12.1.4",
+        },
         limitations: [],
         locations: [],
         sourceEvidence: sources,
@@ -112,7 +116,7 @@ it.each(["analyze_function", "decompile_all"] as const)(
   async (operation) => {
     const source = createEvidence(
       unknownTarget("not-observed"),
-      { id: "ghidra", name: "Ghidra", version: "12.1.4" },
+      { id: "fixtureNative", name: "Native fixture", version: "fixture" },
       {
         operation: "health",
         parameters: { facet: "historical-report" },

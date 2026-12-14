@@ -1,7 +1,7 @@
 $ rea read-bytes --help
 exit: 0
 --- stdout
-rea read-bytes — Read provider memory bytes; Ghidra memory may include loader fixups and differ from file bytes
+rea read-bytes — Read provider memory bytes; memory may include loader fixups and differ from file bytes
 
 Usage: rea read-bytes <path> <address> [options]
 

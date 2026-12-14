@@ -37,7 +37,7 @@ it.each([
   ["a parenthesized host-only command", '"Retry (CLI: `r2rea setup --json`)."'],
   [
     "a parenthesized host-only command with an option",
-    '"(CLI: r2rea doctor --provider ghidra)"',
+    '"(CLI: r2rea doctor --provider radare2)"',
   ],
 ])("keeps %s", (_name, content) => {
   expect(cliTextOutsideCliCount(content)).toBe(0);

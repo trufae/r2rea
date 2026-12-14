@@ -297,10 +297,6 @@ it("selects adapter and packaging tests for every owned bridge group and fails c
         "tests/boundary/process/darwinProcessRunTokenReader.test.ts",
       ],
     ],
-    [
-      "bridge/nativeaot/NativeAotDirectory.java",
-      ["tests/evaluation/package/nativeAotDiagnostics.test.ts"],
-    ],
   ];
   for (const [bridgeFile, expected] of cases)
     expect(selectedFiles(plan([bridgeFile], sources)), bridgeFile).toEqual(

@@ -131,7 +131,7 @@ const infoFor = (
   };
 };
 
-/** procedure_info for an import: Ghidra reports an observed body with no ranges. */
+/** procedure_info for an import: Native fixture reports an observed body with no ranges. */
 const externalInfoFor = (address: string) => ({
   ...infoFor(address),
   basicblock_count: 0,
@@ -165,9 +165,9 @@ const harness = (options?: {
   readonly mismatch?: string;
   readonly unprofiled?: string;
   readonly foreignTarget?: string;
-  /** Per-address caveats, as Ghidra reports terminal calls. */
+  /** Per-address caveats, as Native fixture reports terminal calls. */
   readonly addressCaveats?: boolean;
-  /** Addresses procedure_info classifies as external, as Ghidra does for imports. */
+  /** Addresses procedure_info classifies as external, as Native fixture does for imports. */
   readonly external?: readonly string[];
   readonly exportMetadata?: readonly string[];
 }) => {

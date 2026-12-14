@@ -126,7 +126,7 @@ for (const format of ["dotnet-bundle", "pyinstaller"] as const) {
       XDG_STATE_HOME: workspace.path("state"),
       REA_LOG_LEVEL: "silent",
       HOPPER_LAUNCHER_PATH: workspace.path("unavailable-hopper"),
-      GHIDRA_INSTALL_DIR: workspace.path("unavailable-ghidra"),
+      REA_R2_COMMAND: workspace.path("unavailable-radare2"),
     };
     const outputs: string[] = [];
     const client = new Client(

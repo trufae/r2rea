@@ -38,7 +38,7 @@ import {
 import { jsonObjectSchema } from "../../src/domain/jsonValue.js";
 import { artifactInspectionResultSchema } from "../../src/domain/artifactInspection.js";
 import { ProviderCleanupError } from "../../src/domain/providerCleanupError.js";
-import { ghidraFunctionDossier } from "../../src/domain/ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../../src/domain/nativeValues.fixture.js";
 import {
   createAnalysisProfile,
   type AnalysisProfileCommitment,
@@ -102,7 +102,7 @@ const factories = (
         return options.executionError === undefined
           ? observed(
               operation === "analyze_function"
-                ? ghidraFunctionDossier()
+                ? fixtureFunctionDossier()
                 : { operation, observation: "retained result" },
             )
           : err(options.executionError);

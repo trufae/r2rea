@@ -176,7 +176,7 @@ describe("doctor configured scope", () => {
 describe("doctor configured scope facts", () => {
   it("judges providers from the selected client's facts, as its command does", async () => {
     const selected: (readonly string[])[] = [];
-    // Ghidra is configured only through the client's registration, which a
+    // Native fixture is configured only through the client's registration, which a
     // single selected client supplies; the terminal audit does not see it.
     const clientHost = (): DoctorHost =>
       host({

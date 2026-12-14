@@ -17,7 +17,7 @@ import {
   createJavaScriptApplicationNode,
 } from "../../src/domain/javascript/javascriptApplicationGraph.js";
 import { createJavaScriptSemanticGraph } from "../../src/domain/javascript/javascriptSemanticGraph.js";
-import { ghidraFunctionDossier } from "../../src/domain/ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../../src/domain/nativeValues.fixture.js";
 import { functionDossierSchema } from "../../src/domain/native/functionDossier.js";
 import type { RelationshipCoverage } from "../../src/domain/relationshipCoverage.js";
 
@@ -32,7 +32,7 @@ export const analysisViewNativeEvidence = (
       operation: "analyze_function",
       parameters: { address: "0x401000" },
       result: {
-        ...functionDossierSchema.parse(ghidraFunctionDossier()),
+        ...functionDossierSchema.parse(fixtureFunctionDossier()),
         limitations: ["Fixture dossier caveat"],
       },
       ...(relationshipCoverage === undefined ? {} : { relationshipCoverage }),

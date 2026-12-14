@@ -7,7 +7,7 @@ import {
   VerifierFixture,
   withVerifierFixture,
 } from "../../lib/verifier-fixture.mjs";
-import { requireLaneToolchain } from "../../../tests/conformance/ghidra/fixture-toolchain.mjs";
+import { requireLaneToolchain } from "../../../tests/conformance/fixture-toolchain.mjs";
 import {
   ESP8266_SELECTION,
   assertAgrees,

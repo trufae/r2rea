@@ -169,7 +169,7 @@ it("keeps the structured limit when a resource refusal changes operation", () =>
   );
   const attributed = analysisClientFailureForOperation(
     source,
-    "ghidra",
+    "fixtureNative",
     "binary_overview",
   );
   expect(attributed).toBeInstanceOf(AnalysisResourceConstraintError);
@@ -282,7 +282,7 @@ it("keeps the named integrity check when an artifact change changes operation", 
       "member changed",
       { integrityCheck: "member-identity" },
     ),
-    "ghidra",
+    "fixtureNative",
     "binary_overview",
   );
   expect(projectAnalysisError(attributed)).toMatchObject({

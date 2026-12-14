@@ -226,7 +226,7 @@ describe("read-only NativeAOT PE parser", () => {
     });
   });
 
-  it("does not claim an image mapping when Ghidra rebased the image", () => {
+  it("does not claim an image mapping when the fixture provider rebased the image", () => {
     const bytes = nativeAotPeFixture();
     expect(parseFixture(bytes, "0x180000000").summary.reason).toEqual({
       code: "rebased_image",

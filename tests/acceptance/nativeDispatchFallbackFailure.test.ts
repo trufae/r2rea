@@ -27,7 +27,7 @@ cliTest.skipIf(process.platform !== "darwin")(
           ...process.env,
           REA_ANALYSIS_PROVIDER: "auto",
           HOPPER_LAUNCHER_PATH: join(root, "missing-hopper"),
-          GHIDRA_INSTALL_DIR: join(root, "missing-ghidra"),
+          REA_R2_COMMAND: join(root, "missing-radare2"),
           JAVA_HOME: join(root, "missing-java"),
           REA_IDA_MCP_CONFIG: join(root, "missing-ida-mcp.json"),
         },

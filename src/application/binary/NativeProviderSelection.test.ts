@@ -27,7 +27,7 @@ import {
   summarizeRetainedAnalysis,
 } from "../analysisView/AnalysisViewService.js";
 import { executeFunctionAnalysisEvidence } from "../FunctionAnalysisEvidence.js";
-import { ghidraFunctionDossier } from "../../domain/ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../../domain/nativeValues.fixture.js";
 import {
   completedOperationEvidence,
   bindFreshNativeExecution,
@@ -140,7 +140,7 @@ const fixture = (
   };
 };
 
-it.each(["hopper", "ghidra", "radare2"])(
+it.each(["hopper", "fixtureNative", "radare2"])(
   "attributes fresh %s materializations and preserves historical replay",
   async (id) => {
     const [path] = await createBinarySessionTargets();
@@ -229,9 +229,9 @@ it.each(["hopper", "ghidra", "radare2"])(
 
 it("tags nonretainable native output only when it is materialized, without extra retention", async () => {
   const [path] = await createBinarySessionTargets();
-  const { session } = fixture("ghidra");
+  const { session } = fixture("fixtureNative");
   try {
-    const opened = await session.open(path, { providerId: "ghidra" });
+    const opened = await session.open(path, { providerId: "fixtureNative" });
     if (!opened.ok) throw opened.error;
     const parameters = { address: "0x1000" };
     const executed = await session.execute("read_bytes", parameters);
@@ -287,17 +287,17 @@ it.each([
 
 it("carries native proof through function materialization but not arbitrary execution copies", async () => {
   const [path] = await createBinarySessionTargets();
-  const { session, provider } = fixture("ghidra");
+  const { session, provider } = fixture("fixtureNative");
   try {
-    const opened = await session.open(path, { providerId: "ghidra" });
+    const opened = await session.open(path, { providerId: "fixtureNative" });
     if (!opened.ok) throw opened.error;
     const route = await createTestProviderRouter(provider).resolve(
       opened.value,
-      "ghidra",
+      "fixtureNative",
     );
     if (!route.ok) throw route.error;
     const raw = createAnalysisExecution(
-      ghidraFunctionDossier(),
+      fixtureFunctionDossier(),
       provider.identity(),
       {
         subject: opened.value,
@@ -361,7 +361,7 @@ it("carries native proof through function materialization but not arbitrary exec
 
 it("keeps native CLI materialization provenance and the exact caller path", async () => {
   const [path] = await createBinarySessionTargets();
-  const { session } = fixture("ghidra");
+  const { session } = fixture("fixtureNative");
   const createSession = () => session;
   const result = await runDirectAnalysis(
     {
@@ -375,7 +375,7 @@ it("keeps native CLI materialization provenance and the exact caller path", asyn
     path,
     "read_bytes",
     { address: "0x1000", length: 1 },
-    { providerId: "ghidra" },
+    { providerId: "fixtureNative" },
   );
   if (!result.ok) throw result.error;
   expect(result.value.provider_selection?.selection_source).toBe("request");
@@ -383,7 +383,7 @@ it("keeps native CLI materialization provenance and the exact caller path", asyn
   expect(session.activeTarget()).toBeUndefined();
 });
 
-it.each(["ghidra", "managed-static"])(
+it.each(["fixtureNative", "managed-static"])(
   "preserves %s provenance when a workflow materializes a noncacheable source",
   async (id) => {
     const [path] = await createBinarySessionTargets();
@@ -409,7 +409,7 @@ it.each(["ghidra", "managed-static"])(
       const source = composed.sourceEvidence![0]!;
       expect(source.operation).toBe("read_bytes");
       expect(source.provider_selection?.selection_source).toBe(
-        id === "ghidra" ? "request" : undefined,
+        id === "fixtureNative" ? "request" : undefined,
       );
       expect(composed.value.evidenceLinks).toContain(source.evidence_id);
       expect(session.exportEvidenceBundle().records).toHaveLength(0);
@@ -453,9 +453,9 @@ it.each(["ghidra", "managed-static"])(
 
 it("preserves native selection when a named query is rebound without reusing the address record", async () => {
   const [path] = await createBinarySessionTargets();
-  const { session } = fixture("ghidra");
+  const { session } = fixture("fixtureNative");
   try {
-    const opened = await session.open(path, { providerId: "ghidra" });
+    const opened = await session.open(path, { providerId: "fixtureNative" });
     if (!opened.ok) throw opened.error;
     const parameters = { address: "entry", document: "fixture" };
     const executed = await executeWithNativeSymbolSelection(
@@ -501,8 +501,8 @@ it("preserves native selection when a named query is rebound without reusing the
 });
 
 it.each([
-  ["ghidra", "inline"],
-  ["ghidra", "reference"],
+  ["fixtureNative", "inline"],
+  ["fixtureNative", "reference"],
   ["artifact-graph", "inline"],
   ["artifact-graph", "reference"],
 ] as const)(
@@ -553,7 +553,7 @@ it.each([
       expect(
         session.evidenceForAnalysis(history.evidence_id)?.provider_selection,
       ).toBeUndefined();
-      const expected = id === "ghidra" ? "request" : undefined;
+      const expected = id === "fixtureNative" ? "request" : undefined;
       expect(result.value.provider_selection?.selection_source).toBe(expected);
       const contexts = session
         .exportEvidenceBundle()
@@ -580,7 +580,7 @@ it.each([
   },
 );
 
-it.each(["ghidra", "artifact-graph"])(
+it.each(["fixtureNative", "artifact-graph"])(
   "keeps %s completed recovery provenance when source retention is full",
   async (id) => {
     const [path] = await createBinarySessionTargets();
@@ -625,7 +625,7 @@ it.each(["ghidra", "artifact-graph"])(
       if (completed?.kind !== "unretained-evidence")
         throw new Error("Expected completed Evidence");
       expect(completed.evidence.provider_selection?.selection_source).toBe(
-        id === "ghidra" ? "request" : undefined,
+        id === "fixtureNative" ? "request" : undefined,
       );
       expect(completed.evidence.evidence_links).toEqual([source.evidence_id]);
       expect(source.provider_selection).toBeUndefined();
@@ -650,14 +650,14 @@ it("omits recovery before materialization when authentication headroom is exhaus
   });
   const sources: Evidence[] = [];
   const { session, provider } = fixture(
-    "ghidra",
+    "fixtureNative",
     [],
     "inline",
     sources,
     records,
   );
   try {
-    const opened = await session.open(path, { providerId: "ghidra" });
+    const opened = await session.open(path, { providerId: "fixtureNative" });
     if (!opened.ok) throw opened.error;
     sources.push(
       createEvidence(
@@ -708,9 +708,9 @@ const admitPayloadOnly: RecoveryAdmission = (input, operation, additional) => {
 
 it("admits historical selection bytes before replay copies, while legacy absence fits", async () => {
   const [path] = await createBinarySessionTargets();
-  const { session } = fixture("ghidra");
+  const { session } = fixture("fixtureNative");
   try {
-    const opened = await session.open(path, { providerId: "ghidra" });
+    const opened = await session.open(path, { providerId: "fixtureNative" });
     if (!opened.ok) throw opened.error;
     const parameters = { address: "0x1000", document: "fixture" };
     const issued = await session.execute("address_name", parameters);
@@ -797,9 +797,9 @@ it("includes native selection in the session's first retained-record admission",
   const admission = vi
     .spyOn(records, "admitRecoveryObservation")
     .mockImplementation(admitPayloadOnly);
-  const { session } = fixture("ghidra", [], "inline", [], records);
+  const { session } = fixture("fixtureNative", [], "inline", [], records);
   try {
-    const opened = await session.open(path, { providerId: "ghidra" });
+    const opened = await session.open(path, { providerId: "fixtureNative" });
     if (!opened.ok) throw opened.error;
     const refused = await session.execute("address_name", {
       address: "0x1000",
@@ -839,14 +839,14 @@ it.each(["recover", "omit", "normal"] as const)(
             );
       });
     const { session, calls } = fixture(
-      "ghidra",
+      "fixtureNative",
       ["Shared provider limitation"],
       "reference",
       [],
       records,
     );
     try {
-      const opened = await session.open(path, { providerId: "ghidra" });
+      const opened = await session.open(path, { providerId: "fixtureNative" });
       if (!opened.ok) throw opened.error;
       const parameters = { address: "0x1000", name: "renamed" };
       const result = await session.execute("set_address_name", parameters);

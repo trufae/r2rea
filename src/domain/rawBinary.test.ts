@@ -902,7 +902,7 @@ describe("raw load identity", () => {
   });
 
   // Session identity covers the reported basis; coordinate identity does not
-  // (see GhidraRawProfileDigest.test.ts).
+  // (see the legacy raw profile verifier).
   it("separates a caller-named entry from Reset at the same address", () => {
     const selected = rawLoadIdentity(
       admittedRawLoad({

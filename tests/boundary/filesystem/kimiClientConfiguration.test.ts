@@ -160,24 +160,6 @@ describe("Kimi Code registration lifecycle", () => {
     });
   });
 
-  it("derives a client deadline beyond Node's timer ceiling for an alternative provider selector", async () => {
-    const { client } = await kimiClient();
-    expect(
-      await configureClientConfiguration(
-        client,
-        {
-          REA_ANALYSIS_PROVIDER: "ida",
-          REA_GHIDRA_STARTUP_TIMEOUT_MS: "2147483647",
-        },
-        command,
-      ),
-    ).toMatchObject({ status: "configured" });
-    expect(
-      JSON.parse(await readFile(client.configPath, "utf8")).mcpServers.r2rea
-        .toolTimeoutMs,
-    ).toBe(2_147_603_647);
-  });
-
   it("registers without type, preserves unrelated settings, backs up, and is idempotent", async () => {
     const { home, client } = await kimiClient();
     const original = `{

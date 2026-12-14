@@ -214,7 +214,7 @@ describe("client configuration filesystem lifecycle", () => {
         codexConfigAt(configPath),
         {
           HOPPER_LAUNCHER_PATH: "/Hopper Path",
-          GHIDRA_INSTALL_DIR: "/opt/ghidra",
+          REA_R2_COMMAND: "/opt/radare2",
           JAVA_HOME: "/opt/jdk-21",
         },
         ["r2rea", "mcp"],
@@ -231,7 +231,7 @@ describe("client configuration filesystem lifecycle", () => {
           tool_timeout_sec: 450,
           env: {
             HOPPER_LAUNCHER_PATH: "/Hopper Path",
-            GHIDRA_INSTALL_DIR: "/opt/ghidra",
+            REA_R2_COMMAND: "/opt/radare2",
             JAVA_HOME: "/opt/jdk-21",
           },
         },
@@ -242,7 +242,7 @@ describe("client configuration filesystem lifecycle", () => {
         codexConfigAt(configPath),
         {
           HOPPER_LAUNCHER_PATH: "/Hopper Path",
-          GHIDRA_INSTALL_DIR: "/opt/ghidra",
+          REA_R2_COMMAND: "/opt/radare2",
           JAVA_HOME: "/opt/jdk-21",
         },
         ["r2rea", "mcp"],
@@ -256,7 +256,7 @@ describe("client configuration filesystem lifecycle", () => {
     await mkdir(dirname(configPath), { recursive: true });
     await writeFile(
       configPath,
-      `[mcp_servers.r2rea]\ncommand = "r2rea"\nargs = ["mcp"]\nstartup_timeout_sec = 30\ntool_timeout_sec = 450\n\n[mcp_servers.r2rea.env]\nJAVA_HOME = "/opt/jdk-21"\nHOPPER_LAUNCHER_PATH = "/Hopper Path"\nGHIDRA_INSTALL_DIR = "/opt/ghidra"\n`,
+      `[mcp_servers.r2rea]\ncommand = "r2rea"\nargs = ["mcp"]\nstartup_timeout_sec = 30\ntool_timeout_sec = 450\n\n[mcp_servers.r2rea.env]\nJAVA_HOME = "/opt/jdk-21"\nHOPPER_LAUNCHER_PATH = "/Hopper Path"\nREA_R2_COMMAND = "/opt/radare2"\n`,
     );
 
     const original = await readFile(configPath, "utf8");
@@ -265,7 +265,7 @@ describe("client configuration filesystem lifecycle", () => {
         codexConfigAt(configPath),
         {
           HOPPER_LAUNCHER_PATH: "/Hopper Path",
-          GHIDRA_INSTALL_DIR: "/opt/ghidra",
+          REA_R2_COMMAND: "/opt/radare2",
           JAVA_HOME: "/opt/jdk-21",
         },
         ["r2rea", "mcp"],
@@ -279,30 +279,6 @@ describe("client configuration filesystem lifecycle", () => {
 });
 
 describe("Codex MCP tool deadlines", () => {
-  it("derives the Codex tool deadline from an explicit Ghidra startup allowance", async () => {
-    const home = await createTestTempDirectory("rea-codex-long-timeout-");
-    const configPath = join(home, ".codex/config.toml");
-    await mkdir(dirname(configPath), { recursive: true });
-    expect(
-      await configureClientConfiguration(
-        codexConfigAt(configPath),
-        { REA_GHIDRA_STARTUP_TIMEOUT_MS: "2700001" },
-        ["r2rea", "mcp"],
-      ),
-    ).toMatchObject({ status: "configured" });
-    expect(parseToml(await readFile(configPath, "utf8"))).toEqual({
-      mcp_servers: {
-        r2rea: {
-          command: "r2rea",
-          args: ["mcp"],
-          startup_timeout_sec: 30,
-          tool_timeout_sec: 2821,
-          env: { REA_GHIDRA_STARTUP_TIMEOUT_MS: "2700001" },
-        },
-      },
-    });
-  });
-
   it("raises shorter caller-selected Codex deadlines and keeps longer ones", async () => {
     const home = await createTestTempDirectory("rea-codex-custom-timeout-");
     const configPath = join(home, ".codex/config.toml");
@@ -407,7 +383,7 @@ describe("Grok Build server table edits", () => {
     await writeFile(configPath, original);
     const environment = {
       HOPPER_LAUNCHER_PATH: "/Hopper Path",
-      GHIDRA_INSTALL_DIR: "/opt/ghidra",
+      REA_R2_COMMAND: "/opt/radare2",
       JAVA_HOME: "/opt/jdk-21",
     };
     expect(await configure(environment)).toMatchObject({
@@ -447,7 +423,7 @@ describe("Grok Build server table edits", () => {
             OLD: "1",
             JAVA_HOME: "/opt/jdk-21",
             HOPPER_LAUNCHER_PATH: "/Hopper Path",
-            GHIDRA_INSTALL_DIR: "/opt/ghidra",
+            REA_R2_COMMAND: "/opt/radare2",
           },
         },
       },
@@ -1376,10 +1352,7 @@ describe("client configuration filesystem removal", () => {
   it("uninstalls only owned entries and refuses purge symlinks", async () => {
     const home = await createTestTempDirectory("rea-uninstall-");
     const cursor = join(home, ".cursor/mcp.json");
-    const skill = join(
-      home,
-      ".agents/skills/r2rea/SKILL.md",
-    );
+    const skill = join(home, ".agents/skills/r2rea/SKILL.md");
     await mkdir(dirname(cursor), { recursive: true });
     await mkdir(dirname(skill), { recursive: true });
     await writeFile(
@@ -1723,10 +1696,7 @@ describe("uninstall configuration preflight", () => {
     const home = await createTestTempDirectory("rea-uninstall-stop-");
     const codex = join(home, ".codex/config.toml");
     const cursor = join(home, ".cursor/mcp.json");
-    const skillMarker = join(
-      home,
-      ".agents/skills/r2rea/marker.txt",
-    );
+    const skillMarker = join(home, ".agents/skills/r2rea/marker.txt");
     const managed = [
       skillMarker,
       join(home, ".r2rea/cache/marker.txt"),
@@ -1823,10 +1793,7 @@ describe("client configuration changed during uninstall", () => {
     const home = await createTestTempDirectory("rea-uninstall-race-");
     const codex = join(home, ".codex/config.toml");
     const cursor = join(home, ".cursor/mcp.json");
-    const skill = join(
-      home,
-      ".agents/skills/r2rea/SKILL.md",
-    );
+    const skill = join(home, ".agents/skills/r2rea/SKILL.md");
     const cursorConfig = JSON.stringify({
       mcpServers: { r2rea: { command: "r2rea", args: ["mcp"] } },
     });
@@ -1989,10 +1956,7 @@ describe("skill root client identifier labels", () => {
     const home = await createTestTempDirectory("rea-uninstall-skill-labels-");
     const customClaudeDirectory = join(home, "claude-config");
     const sharedRoot = join(home, ".agents/skills/r2rea");
-    const claudeRoot = join(
-      customClaudeDirectory,
-      "skills/r2rea",
-    );
+    const claudeRoot = join(customClaudeDirectory, "skills/r2rea");
     await mkdir(sharedRoot, { recursive: true });
     await mkdir(claudeRoot, { recursive: true });
     await writeFile(

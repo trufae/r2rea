@@ -308,45 +308,6 @@ async function stageExt4() {
   );
 }
 
-async function stageGhidra(mcpFiles) {
-  if (process.env.GHIDRA_INSTALL_DIR === undefined) {
-    throw new Error(
-      "Firmware Ghidra handoff requires GHIDRA_INSTALL_DIR and Java; see docs/providers/ghidra-provider.md",
-    );
-  }
-
-  const probe = mcpFiles.files.find((f) =>
-    f.relative_path.endsWith("/usr/bin/probe"),
-  );
-  assert.ok(probe !== undefined);
-
-  await callTool("open_binary", { path: probe.path, provider_id: "ghidra" });
-
-  const dossierRaw = await callTool("analyze_function", {
-    procedure: "firmware_probe",
-    detail: "complete",
-  });
-  const dossier = parseEvidence(dossierRaw);
-  assert.equal(
-    dossier.subject.identity.sha256,
-    oracle.files["usr/bin/probe"].sha256,
-  );
-
-  const pseudoRaw = await callTool("procedure_pseudo_code", {
-    detail: "complete",
-    procedure: "firmware_probe",
-  });
-  assert.equal(parseEvidence(pseudoRaw).provider.id, "ghidra");
-  assert.ok(
-    JSON.stringify(dossier.normalized_result).includes("firmware_probe"),
-  );
-
-  await callTool("close_binary", {});
-  console.log(
-    "PASS real Ghidra handoff of the selected extracted host ELF, bound to its digest",
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Entry point
 // ---------------------------------------------------------------------------
@@ -362,11 +323,9 @@ await withVerifierFixture(workFixture, async () => {
   );
   const cli = await stageCli();
   await connectMcp();
-  const mcpFiles = await stageMcp(cli);
+  await stageMcp(cli);
 
   if (process.env.REA_FIRMWARE_VERIFY_EXT4 === "1") await stageExt4();
-  if (process.env.REA_FIRMWARE_VERIFY_GHIDRA === "1")
-    await stageGhidra(mcpFiles);
 
   assert.equal(
     (await hashVerifierFile(firmwarePath, fileResources)).sha256,

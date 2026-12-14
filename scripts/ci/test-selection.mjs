@@ -85,11 +85,6 @@ const BRIDGE_OWNERS = [
     ],
     ownerGlobs: [],
   },
-  {
-    patterns: ["bridge/nativeaot/*.java"],
-    explicitTests: ["tests/evaluation/package/nativeAotDiagnostics.test.ts"],
-    ownerGlobs: ["tests/**/nativeAot*.test.ts"],
-  },
 ];
 const bridgeOwnersFor = (path) =>
   BRIDGE_OWNERS.filter(({ patterns }) =>

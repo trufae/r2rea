@@ -6,7 +6,7 @@ import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { cliTest } from "../../support/cli/cliFixture.js";
 
 cliTest.skipIf(process.platform === "win32")(
-  "setup and doctor do not execute host Java while Ghidra is unconfigured",
+  "setup and doctor do not execute host Java for native analysis",
   async ({ cli }) => {
     const root = await createTestTempDirectory("rea-setup-unconfigured-java-");
     const home = join(root, "home");
@@ -14,7 +14,7 @@ cliTest.skipIf(process.platform === "win32")(
     const marker = join(root, "java-executed");
     await mkdir(home);
     await mkdir(bin);
-    // A host JVM is unrelated to an unconfigured Ghidra provider; running it
+    // A host JVM is unrelated to the radare2 provider; running it
     // exposes setup to that process's cleanup outcome.
     await writeFile(
       join(bin, "java"),

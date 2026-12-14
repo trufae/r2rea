@@ -27,8 +27,8 @@ import { supportedClientRegistrationProfile } from "../../fixtures/clientRegistr
 const command = currentClientRegistrationCommand({
   platform: process.platform,
 });
-const language = "x86:LE:32:default";
-const compiler = "borlandcpp";
+const r2Command = "/opt/bin/radare2";
+const diffCommand = "/opt/bin/radiff2";
 
 it.each(["missing", "empty", "legacy", "native"] as const)(
   "uses effective OpenCode native activation when the upper layer is %s",
@@ -161,8 +161,8 @@ const layered = async (lower: unknown, upper: unknown) => {
 };
 
 it.skipIf(process.platform !== "win32").each([
-  { REA_ANALYSIS_PROVIDER: "ghidra", rea_analysis_provider: "hopper" },
-  { rea_analysis_provider: "hopper", REA_ANALYSIS_PROVIDER: "ghidra" },
+  { REA_ANALYSIS_PROVIDER: "radare2", rea_analysis_provider: "hopper" },
+  { rea_analysis_provider: "hopper", REA_ANALYSIS_PROVIDER: "radare2" },
 ])(
   "keeps explicit overrides above inherited Windows aliases: %j",
   async (lower) => {
@@ -170,7 +170,7 @@ it.skipIf(process.platform !== "win32").each([
     expect(
       await configureClientConfiguration(
         fixture.client,
-        { REA_ANALYSIS_PROVIDER: "ghidra" },
+        { REA_ANALYSIS_PROVIDER: "radare2" },
         command,
       ),
     ).toMatchObject({ status: "configured" });
@@ -190,10 +190,10 @@ it.skipIf(process.platform !== "win32").each([
       HOST_PLATFORM.platform,
     );
     if (!environment.ok) throw environment.error;
-    expect(environment.value.timeoutInputs?.analysisProvider).toBe("ghidra");
+    expect(environment.value.timeoutInputs?.analysisProvider).toBe("radare2");
     expect(environment.value.values).toHaveProperty(
       "REA_ANALYSIS_PROVIDER",
-      "ghidra",
+      "radare2",
     );
     expect(environment.value.values).not.toHaveProperty(
       "rea_analysis_provider",
@@ -202,102 +202,12 @@ it.skipIf(process.platform !== "win32").each([
     expect(
       await configureClientConfiguration(
         fixture.client,
-        { REA_ANALYSIS_PROVIDER: "ghidra" },
+        { REA_ANALYSIS_PROVIDER: "radare2" },
         command,
       ),
     ).toEqual({ status: "unchanged" });
   },
 );
-
-it("validates language/compiler settings in the effective OpenCode environment", async () => {
-  const fixture = await layered(
-    { REA_GHIDRA_LANGUAGE_ID: language },
-    { REA_GHIDRA_COMPILER_SPEC_ID: compiler },
-  );
-  expect(await inspectClientConfiguration(fixture.client, {}, command)).toEqual(
-    { status: "already_current" },
-  );
-  expect(await clientConfigurationAligned(fixture.client, {}, command)).toBe(
-    true,
-  );
-  expect(await fixture.status()).toMatchObject({ state: "aligned" });
-  expect(
-    await configureClientConfiguration(fixture.client, {}, command),
-  ).toEqual({ status: "unchanged" });
-  await fixture.unchanged();
-});
-
-it("rejects a companion absent from the complete layered environment", async () => {
-  const fixture = await layered(
-    { CALLER_SETTING: "keep" },
-    { REA_GHIDRA_COMPILER_SPEC_ID: compiler },
-  );
-  expect(
-    await inspectClientConfiguration(fixture.client, {}, command),
-  ).toMatchObject({
-    status: "invalid",
-    remediation: expect.stringContaining("REA_GHIDRA_COMPILER_SPEC_ID"),
-  });
-  expect(await clientConfigurationAligned(fixture.client, {}, command)).toBe(
-    false,
-  );
-  expect(await fixture.status()).toMatchObject({
-    state: "invalid",
-    remediation: expect.stringContaining("REA_GHIDRA_COMPILER_SPEC_ID"),
-  });
-  expect(
-    await configureClientConfiguration(fixture.client, {}, command),
-  ).toMatchObject({ status: "failed" });
-  await fixture.unchanged();
-});
-
-it("keeps higher-priority values and does not copy inherited settings into the write layer", async () => {
-  const fixture = await layered(
-    {
-      REA_GHIDRA_LANGUAGE_ID: language,
-      HOPPER_LOADER_ARGS_JSON: '["lower"]',
-      ["__proto__"]: "lower caller value",
-    },
-    {
-      REA_GHIDRA_COMPILER_SPEC_ID: compiler,
-      HOPPER_LOADER_ARGS_JSON: '[""]',
-      ["__proto__"]: "selected caller value",
-    },
-  );
-  expect(
-    await configureClientConfiguration(
-      fixture.client,
-      { REA_LOG_LEVEL: "debug" },
-      command,
-    ),
-  ).toMatchObject({ status: "configured" });
-  expect(await readFile(fixture.paths[0]!, "utf8")).toBe(fixture.sources[0]);
-  const configured = expectResultValue(
-    parseClientConfiguration(
-      await readFile(fixture.client.configPath, "utf8"),
-      "opencode",
-    ),
-  );
-  expect(effectiveClientServer(configured, "r2rea")).toHaveProperty(
-    "environment",
-    {
-      REA_GHIDRA_COMPILER_SPEC_ID: compiler,
-      HOPPER_LOADER_ARGS_JSON: '[""]',
-      REA_LOG_LEVEL: "debug",
-      ["__proto__"]: "selected caller value",
-    },
-  );
-  expect(
-    await readFile(`${fixture.client.configPath}.rea.backup`, "utf8"),
-  ).toBe(fixture.sources[1]);
-  expect(await fixture.status()).toMatchObject({ state: "aligned" });
-  expect(await clientConfigurationAligned(fixture.client, {}, command)).toBe(
-    true,
-  );
-  expect(
-    await configureClientConfiguration(fixture.client, {}, command),
-  ).toEqual({ status: "unchanged" });
-});
 
 it("merges caller server names as own keys without inventing absent registrations", () => {
   const lower = expectResultValue(
@@ -356,9 +266,9 @@ it.each([
 );
 
 it("uses inherited settings when creating a missing write layer", async () => {
-  const fixture = await layered({ REA_GHIDRA_LANGUAGE_ID: language }, {});
+  const fixture = await layered({ REA_R2_COMMAND: r2Command }, {});
   await rm(fixture.client.configPath);
-  const overrides = { REA_GHIDRA_COMPILER_SPEC_ID: compiler };
+  const overrides = { REA_RADIFF2_COMMAND: diffCommand };
   expect(
     await inspectClientConfiguration(fixture.client, overrides, command),
   ).toEqual({ status: "create" });
@@ -384,8 +294,8 @@ it("uses inherited settings when creating a missing write layer", async () => {
 
 it("replaces the selected write layer rather than the last loaded layer", async () => {
   const fixture = await layered(
-    { REA_GHIDRA_LANGUAGE_ID: language },
-    { REA_GHIDRA_COMPILER_SPEC_ID: compiler },
+    { REA_R2_COMMAND: r2Command },
+    { REA_RADIFF2_COMMAND: diffCommand },
   );
   const client = { ...fixture.client, configPath: fixture.paths[0]! };
   const overrides = { REA_LOG_LEVEL: "debug" };
@@ -402,7 +312,7 @@ it("replaces the selected write layer rather than the last loaded layer", async 
     ),
   );
   expect(effectiveClientServer(parsed, "r2rea")).toHaveProperty("environment", {
-    REA_GHIDRA_LANGUAGE_ID: language,
+    REA_R2_COMMAND: r2Command,
     ...overrides,
   });
   expect(await readFile(fixture.paths[1]!, "utf8")).toBe(fixture.sources[1]);

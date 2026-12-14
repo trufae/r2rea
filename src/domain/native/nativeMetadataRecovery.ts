@@ -8,7 +8,7 @@ const relatedType = z.strictObject({ address, type: z.string().nullable() });
 /** Runtime-format metadata recovered in an analysis image, with explicit inference boundaries. */
 export const nativeMetadataRecoverySchema = z.strictObject({
   format: z.literal("dotnet-nativeaot"),
-  /** Identifies parser-only facts without claiming Ghidra defined a DataType. */
+  /** Identifies parser-only facts without asserting a database type definition. */
   source: z.enum(["analysis-database", "read-only-derived-overlay"]).optional(),
   status: knownCoverageStatusSchema,
   header_address: address,
@@ -53,8 +53,8 @@ export const nativeMetadataRecoverySummarySchema = z.strictObject({
   format: z.literal("dotnet-nativeaot"),
   analysis_mode: z.literal("read-only-derived-overlay").optional(),
   status: z.enum([...knownCoverageStatusSchema.options, "not_applicable"]),
-  // The read-only parser publishes a code. The optional Ghidra extension
-  // still sends the historical string on not_applicable, unsupported, and
+  // The read-only parser publishes a code. Older reports
+  // used a string on not_applicable, unsupported, and
   // failed image summaries. Both shapes remain valid at this boundary.
   reason: z.union([nativeAotReasonSchema, z.string(), z.null()]),
   analysis_artifact_sha256: z.string().regex(/^[a-f0-9]{64}$/u),

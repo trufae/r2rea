@@ -20,14 +20,14 @@ const clientClosingWith = (cause: unknown): AnalysisClient => ({
 });
 
 it("keeps the leftover resources a typed cleanup failure names", async () => {
-  const leftover = "/tmp/rea-ghidra-fixture";
-  const failure = new ProviderCleanupError("ghidra", [leftover], {
+  const leftover = "/tmp/rea-fixtureNative-fixture";
+  const failure = new ProviderCleanupError("fixtureNative", [leftover], {
     reason: "runtime directory retained",
   });
 
   const closed = await closeAnalysisClient(
     clientClosingWith(failure),
-    "ghidra",
+    "fixtureNative",
   );
 
   expect(closed.ok).toBe(false);
@@ -41,7 +41,7 @@ it("keeps the leftover resources a typed cleanup failure names", async () => {
 it("still reports an untyped close rejection as the provider client", async () => {
   const closed = await closeAnalysisClient(
     clientClosingWith(new Error("unexpected")),
-    "ghidra",
+    "fixtureNative",
   );
 
   expect(closed.ok).toBe(false);

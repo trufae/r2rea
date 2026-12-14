@@ -37,7 +37,7 @@ cliTest(
           USERPROFILE: home,
           FACTORY_HOME_OVERRIDE: selected,
           HOPPER_LAUNCHER_PATH: join(home, "missing-hopper"),
-          GHIDRA_INSTALL_DIR: join(home, "missing-ghidra"),
+          REA_R2_COMMAND: join(home, "missing-radare2"),
           JAVA_HOME: join(home, "missing-java"),
         },
       });
@@ -53,7 +53,7 @@ cliTest(
           args: launcherArgs,
           env: {
             HOPPER_LAUNCHER_PATH: join(home, "missing-hopper"),
-            GHIDRA_INSTALL_DIR: join(home, "missing-ghidra"),
+            REA_R2_COMMAND: join(home, "missing-radare2"),
             JAVA_HOME: join(home, "missing-java"),
           },
         },

@@ -35,15 +35,12 @@ const transport = new StdioClientTransport({
     R2_COLOR: "0",
     R2_UTF8: "0",
     REA_R2_COMMAND: config.r2,
-    REA_ANALYSIS_PROVIDER: "ghidra",
-    GHIDRA_INSTALL_DIR: config.ghidra,
-    JAVA_HOME: config.java,
   },
   stderr: "pipe",
 });
 const diagnostics = [];
 transport.stderr?.on("data", (bytes) => diagnostics.push(bytes));
-const client = new Client({ name: "rea-r2-ghidra-benchmark", version: "1" });
+const client = new Client({ name: "r2rea-benchmark", version: "1" });
 const calls = [];
 let catalog;
 let session;
@@ -99,11 +96,7 @@ async function raw(cmd) {
 }
 async function question() {
   const start = calls.length;
-  if (lane === "ghidra") {
-    for (const address of target.addresses)
-      await call("procedure_pseudo_code", { procedure: address });
-    await call("procedure_assembly", { procedure: target.addresses[0] });
-  } else if (lane === "r2mcp-typed") {
+  if (lane === "r2mcp-typed") {
     for (const address of target.addresses)
       await call("decompile_function", { address, page_size: 10000 });
     await call("disassemble_function", {
@@ -139,10 +132,7 @@ try {
   await client.connect(transport);
   catalog = await client.listTools();
   await writeFile(resolve(output, "catalog.json"), JSON.stringify(catalog));
-  if (lane === "ghidra") {
-    await call("open_binary", { path: target.path, provider_id: "ghidra" });
-    opened = true;
-  } else if (lane === "r2pipe2") {
+  if (lane === "r2pipe2") {
     const result = await call("start_radare2_session", {
       path: target.path,
       initial_commands: ["e asm.dwarf=false", "e scr.utf8=0", "aa"],
@@ -180,8 +170,7 @@ try {
 } finally {
   try {
     if (session) await call("close_radare2_session", { session_id: session });
-    else if (opened)
-      await call(lane === "ghidra" ? "close_binary" : "close_file", {});
+    else if (opened) await call("close_file", {});
   } catch (cause) {
     failure = `${failure ?? ""}\nCleanup: ${cause.stack ?? cause}`;
   }

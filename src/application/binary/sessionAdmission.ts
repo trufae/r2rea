@@ -28,8 +28,6 @@ export type SessionLane =
   | { readonly kind: "bundle_resources" }
   | {
       readonly kind: "analysis";
-      /** The bound engine, when the route bound one. */
-      readonly bindingId: string | undefined;
     };
 
 /**
@@ -41,7 +39,7 @@ export interface SessionRefusal {
   readonly stage: "target" | "lane";
   /** The `binary_session` availability reason this refusal reports. */
   readonly reason: "target_required" | "target_unsupported";
-  readonly blocking: "no_target" | "bundle_resources" | "ephemeral_analysis";
+  readonly blocking: "no_target" | "bundle_resources";
   readonly nextTool: SessionRecoveryTool;
   /** The session fact that refused the operation. */
   readonly cause: string;
@@ -126,8 +124,7 @@ export const admitDeclaredTool = (
 /**
  * Admit a command that may change the bound artifact. It runs on its own
  * path, so it needs no target, but it retires the active analysis: a
- * resource-only session and a Ghidra binding, whose ephemeral edits would be
- * discarded, are closed explicitly first.
+ * resource-only session must be closed explicitly first.
  */
 export const admitExternalMutation = (
   lane: SessionLane,
@@ -146,17 +143,7 @@ export const admitExternalMutation = (
         remediation: `Call ${CLOSE_SESSION} to end the resource-only session, then repeat this command.`,
       };
     case "analysis":
-      return lane.bindingId === "ghidra"
-        ? {
-            stage: "lane",
-            reason: "target_unsupported",
-            blocking: "ephemeral_analysis",
-            nextTool: CLOSE_SESSION,
-            cause:
-              "A Ghidra analysis is active; rebinding after an external command would discard its ephemeral analysis edits.",
-            remediation: `Preserve any Ghidra results you need, call ${CLOSE_SESSION}, then repeat this command.`,
-          }
-        : undefined;
+      return undefined;
   }
 };
 
@@ -168,7 +155,7 @@ export const sessionRefusalError = (
   refusal.blocking === "no_target"
     ? new NoBinaryOpenError(refusal.remediation)
     : new AnalysisCapabilityUnavailableError(
-        refusal.blocking === "bundle_resources" ? "bundle-resources" : "ghidra",
+        "bundle-resources",
         operation,
         refusal.cause,
         {

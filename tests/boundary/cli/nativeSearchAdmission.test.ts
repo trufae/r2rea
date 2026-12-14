@@ -40,7 +40,7 @@ it("forwards the caller's query, scope and paging controls", async () => {
       "--limit",
       "7",
       "--provider",
-      "ghidra",
+      "radare2",
       "--json",
     ],
     { stdout: () => undefined, exit: () => undefined },
@@ -60,7 +60,7 @@ it("forwards the caller's query, scope and paging controls", async () => {
       cursor: "next",
       limit: 7,
     },
-    expect.objectContaining({ providerId: "ghidra" }),
+    expect.objectContaining({ providerId: "radare2" }),
   );
 });
 
@@ -121,7 +121,7 @@ it("forwards admitted original strings and caller-selected search/provider contr
       "--limit",
       "7",
       "--provider",
-      "ghidra",
+      "radare2",
       "--json",
     ],
     { stdout: () => undefined, exit: () => undefined },
@@ -137,7 +137,7 @@ it("forwards admitted original strings and caller-selected search/provider contr
       cursor: "next",
       limit: 7,
     },
-    expect.objectContaining({ providerId: "ghidra" }),
+    expect.objectContaining({ providerId: "radare2" }),
   );
 });
 

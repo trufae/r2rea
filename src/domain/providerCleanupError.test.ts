@@ -12,9 +12,9 @@ const CLOSE_RETRY = { operation: "close_binary" } as const;
 // Guidance comes from its owning formatters; tests check composition, not prose.
 const RETRY_ACTION = cleanupRetryRemediation(CLOSE_RETRY);
 it("preserves the binary cleanup default and an explicitly owned nonbinary operation", () => {
-  expect(new ProviderCleanupError("ghidra", ["database"], {}).operation).toBe(
-    "close_binary",
-  );
+  expect(
+    new ProviderCleanupError("fixtureNative", ["database"], {}).operation,
+  ).toBe("close_binary");
   const error = new ProviderCleanupError(
     "source-map-decoder",
     ["runtime"],

@@ -625,7 +625,7 @@ export const nativeAotSnapshotOverCapacity = (
       limitations: [
         "NativeAOT metadata was not inspected because the captured snapshot exceeded the local source-byte budget.",
         "The artifact digest identifies the selected target; no metadata facts are inferred from the omitted snapshot.",
-        "No Ghidra database types, labels, functions, or bytes are created or changed.",
+        "This parser leaves the file and analysis database unchanged.",
       ],
     },
     maximumSummaryBytes,
@@ -680,7 +680,7 @@ const notApplicable = (
   },
   diagnostics: [],
   limitations: [
-    "This report is derived from the admitted file snapshot; it does not define or annotate Ghidra database types.",
+    "This report is derived from the admitted file snapshot; it does not define or annotate database types.",
   ],
 });
 
@@ -1277,7 +1277,7 @@ const discoverTables = (
   };
 };
 
-/** Parse only the captured x64 PE snapshot. No file reads or Ghidra database writes occur here. */
+/** Parse only the captured x64 PE snapshot. No file reads or database writes occur here. */
 export const parseNativeAotPe = (
   bytes: Buffer,
   expectedSha256: string,
@@ -1494,7 +1494,7 @@ export const parseNativeAotPe = (
             : { code: "ambiguous_frozen_object_region" };
   const reportLimitations = [
     "Only x64 PE32+ with RTR 9.1 is supported.",
-    "No Ghidra database types, labels, functions, or bytes are created or changed.",
+    "This parser leaves the file and analysis database unchanged.",
     "Names are address identities; original managed type names are unavailable.",
     "Metadata rows omitted to fit the NativeAOT report-byte budget are counted explicitly.",
     "Parser work, parser-owned typed buffers, NativeAOT report JSON, and MCP delivery have separate byte budgets; incomplete scans report examined and unexamined coverage.",
@@ -1783,7 +1783,7 @@ export const parseNativeAotPe = (
       diagnostics: [],
       limitations: [
         "Address-derived MethodTable identity; no original managed type name is available.",
-        "This result is parser-derived and does not claim that Ghidra defined a database DataType.",
+        "This result is parser-derived and does not claim a database type definition.",
         "Slot and interface details are generated only for the requested address and bounded by the NativeAOT report-byte budget.",
       ],
     };

@@ -1954,43 +1954,6 @@ describe("selector origin forwarding", () => {
   });
 });
 
-it("requires explicit close before an external mutation of an active Ghidra session", async () => {
-  const [target] = await createBinarySessionTargets();
-  const base = createCacheProvider([]);
-  const identity = { id: "ghidra", name: "Ghidra", version: "fixture" };
-  const session = createTestBinarySession({
-    ...base,
-    identity: () => identity,
-    resolveAnalysisProfile: async () =>
-      resultOk({
-        profile: createAnalysisProfile(identity, { fixture: true }),
-      }),
-    capabilities: () =>
-      base.capabilities().map((capability) => ({
-        ...capability,
-        provider: identity,
-      })),
-  });
-  expect((await session.open(target)).ok).toBe(true);
-  expect(session.providerIdentity().id).toBe("ghidra");
-  const mutate = vi.fn(async () => resultOk("mutated"));
-  const result = await session.withAdmittedExternalMutation(
-    target,
-    undefined,
-    mutate,
-    (_value, error) => error,
-  );
-  if (result.ok) throw new Error("external mutation was admitted");
-  // A session precondition, not unreadable provider output.
-  expect(projectAnalysisError(result.error)).toMatchObject({
-    code: "capability_unavailable",
-    remediation: { action: expect.stringContaining("call close_binary") },
-  });
-  expect(mutate).not.toHaveBeenCalled();
-  expect(session.activeTarget()?.path).toBe(target);
-  await session.close();
-});
-
 describe("reference truncation forwarding", () => {
   const referenceProvider = (
     referencesTruncated: boolean | undefined,

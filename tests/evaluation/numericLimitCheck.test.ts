@@ -382,7 +382,7 @@ it("distinguishes numeric values from unrelated reads in numeric expressions", (
   const discovered = discoverSourceLimits(
     "src/config/limits.ts",
     `
-        const flag = Number(process.env.REA_ANALYSIS_PROVIDER === "ghidra");
+        const flag = Number(process.env.REA_ANALYSIS_PROVIDER === "radare2");
         const conditional = Number(process.env.REA_ANALYSIS_PROVIDER ? 1 : 2);
         const truthy = Number(process.env.REA_ANALYSIS_PROVIDER && 42);
         const indirect = Number(getValue(process.env.REA_ANALYSIS_PROVIDER));

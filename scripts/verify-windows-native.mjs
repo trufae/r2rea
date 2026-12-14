@@ -44,9 +44,6 @@ const native = requireWindowsNativeAuthority();
 const { WindowsPrivateRuntime, windowsPrivateRuntime } = await import(
   pathToFileURL(join(packageRoot, "dist/windows/WindowsPrivateRuntime.js"))
 );
-const { ghidraSessionRoot } = await import(
-  pathToFileURL(join(packageRoot, "dist/ghidra/GhidraSessionRoot.js"))
-);
 const { PrivateRuntimeRoot } = await import(
   pathToFileURL(join(packageRoot, "dist/process/PrivateRuntimeRoot.js"))
 );
@@ -429,12 +426,8 @@ process.stdout.write(JSON.stringify({executable:basename(process.execPath),abiVe
       await sharingParent.close();
     }
     const driveRoot = parse(workspace).root;
-    const runtimeParent = ghidraSessionRoot({
-      base: join(driveRoot, ".Tmp", "scratch"),
-    });
-    assert.equal(runtimeParent, driveRoot);
     const driveRootRuntime = native.call("runtime_create", [
-      runtimeParent,
+      driveRoot,
       "rea-drive-root-",
     ]);
     assertObservedFilesystem(driveRootRuntime);

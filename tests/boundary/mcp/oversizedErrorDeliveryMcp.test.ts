@@ -45,7 +45,7 @@ const failureWithName = (
       {
         path: ["procedure"],
         reason: "invalid_value",
-        message: `Unknown Ghidra procedure name or address: REA_MISSING_${"x".repeat(nameBytes)}`,
+        message: `Unknown Native fixture procedure name or address: REA_MISSING_${"x".repeat(nameBytes)}`,
       },
     ]),
     targetContent,
@@ -320,7 +320,7 @@ it("retains an oversized failed-open receipt with its original error", async () 
           sha256: selected.sha256,
         },
         target_at_open_completion: selected,
-        provider_id_at_open_completion: "ghidra",
+        provider_id_at_open_completion: "fixtureNative",
       },
       false,
     ),
@@ -358,7 +358,7 @@ it("retains an oversized failed-open receipt with its original error", async () 
         code: "invalid_request",
         details: {
           target_at_open_completion: selected,
-          provider_id_at_open_completion: "ghidra",
+          provider_id_at_open_completion: "fixtureNative",
         },
       },
     });

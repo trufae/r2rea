@@ -1,12 +1,12 @@
-export const ghidraFunctionClassification = () => ({
+export const fixtureFunctionClassification = () => ({
   external: false,
   thunk: false,
   thunk_target: null,
   provenance: "ghidra-function-manager" as const,
 });
 
-/** Wire-boundary fixture, not evidence that a real Ghidra run was performed. */
-const ghidraFunctionBody = () => ({
+/** Synthetic wire-format example for native reports. */
+const fixtureFunctionBody = () => ({
   available: true as const,
   provenance: "ghidra-function-body-address-set",
   ranges: [{ start: "0x401000", end: "0x401005" }],
@@ -16,7 +16,7 @@ const ghidraFunctionBody = () => ({
   contains_entry: true,
 });
 
-export const ghidraFunctionIdentity = () => ({
+export const fixtureFunctionIdentity = () => ({
   address: "0x401000",
   name: "fixture_main",
   symbol: {
@@ -26,11 +26,11 @@ export const ghidraFunctionIdentity = () => ({
     type: "function",
     source: "imported" as const,
   },
-  classification: ghidraFunctionClassification(),
-  body: ghidraFunctionBody(),
+  classification: fixtureFunctionClassification(),
+  body: fixtureFunctionBody(),
 });
 
-const ghidraReferenceKind = () => ({
+const fixtureReferenceKind = () => ({
   available: true as const,
   provenance: "ghidra-reference-manager" as const,
   type: "DATA",
@@ -49,15 +49,15 @@ const ghidraReferenceKind = () => ({
   external: false,
 });
 
-export const ghidraReferenceEdge = () => ({
+export const fixtureReferenceEdge = () => ({
   source_address: "0x401001",
   target_address: "0x402000",
-  source_procedure: ghidraFunctionIdentity(),
+  source_procedure: fixtureFunctionIdentity(),
   target_procedure: null,
-  kind: ghidraReferenceKind(),
+  kind: fixtureReferenceKind(),
 });
 
-export const ghidraNativeApiBoundary = () => ({
+export const fixtureNativeNativeApiBoundary = () => ({
   available: true as const,
   provenance: "ghidra-high-function",
   signature_source: "analysis",
@@ -154,11 +154,11 @@ export const ghidraNativeApiBoundary = () => ({
   ],
 });
 
-export const ghidraFunctionDossier = (): JsonValue => {
+export const fixtureFunctionDossier = (): JsonValue => {
   const pseudocode = "int fixture_main(void) { return 42; }";
   return {
     procedure: {
-      ...ghidraFunctionIdentity(),
+      ...fixtureFunctionIdentity(),
       signature: "int fixture_main(void)",
       locals: [],
     },
@@ -178,7 +178,7 @@ export const ghidraFunctionDossier = (): JsonValue => {
     callers: [],
     callees: [],
     incoming_references: [],
-    outgoing_references: [ghidraReferenceEdge()],
+    outgoing_references: [fixtureReferenceEdge()],
     referenced_strings: [
       {
         address: "0x402000",
@@ -188,7 +188,7 @@ export const ghidraFunctionDossier = (): JsonValue => {
     ],
     referenced_names: [],
     basic_blocks: [{ start: "0x401000", end: "0x401006", successors: [] }],
-    native_api: ghidraNativeApiBoundary(),
+    native_api: fixtureNativeNativeApiBoundary(),
     native_value_flow: {
       available: true,
       provenance: "ghidra-high-pcode",
@@ -240,8 +240,8 @@ export const ghidraFunctionDossier = (): JsonValue => {
     ],
     limitations: [
       "Unresolved computed or indirect flows without target addresses are not represented as reference edges.",
-      "Thunk and external classifications are Ghidra FunctionManager observations; they do not resolve targetless calls.",
-      "Pseudocode and assembly are Ghidra-specific representations, not original source or Hopper-equivalent text.",
+      "Thunk and external classifications are Native fixture FunctionManager observations; they do not resolve targetless calls.",
+      "Pseudocode and assembly are provider-specific representations, not original source or Hopper-equivalent text.",
     ],
   };
 };

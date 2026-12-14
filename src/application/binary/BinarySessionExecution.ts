@@ -17,14 +17,12 @@ import type {
   AnalysisExecution,
   AnalysisOperation,
   CapabilityDescriptor,
-  ExecutionOptions,
 } from "../../ports/AnalysisProvider.js";
 import { offeredOperationAlternatives } from "../OperationAlternatives.js";
 import type { ProviderAlternative } from "../OperationAlternatives.js";
 import {
   isSnapshotCacheable,
   requestsStandaloneDecompile,
-  requiresNativeSourceAdmissionBeforeReplay,
 } from "./AnalysisSnapshotCache.js";
 import type { SessionProviderRoute } from "./SessionProviderRouter.js";
 
@@ -55,8 +53,6 @@ interface PrepareSessionExecutionInput {
   readonly active: ActiveExecutionBinding;
   readonly operation: AnalysisOperation;
   readonly parameters: Readonly<Record<string, JsonValue>>;
-  readonly snapshotContext?: ExecutionOptions["snapshotContext"];
-  readonly nativeSourceAdmitted: boolean;
   /** Current availability as binary_session reports it, not the declaration. */
   readonly isOperationAvailable: (operation: AnalysisOperation) => boolean;
   readonly isOperationAdvertised:
@@ -181,13 +177,7 @@ const capabilityRefusal = (
 export const prepareSessionExecution = (
   input: PrepareSessionExecutionInput,
 ): Result<PreparedSessionExecution, AnalysisError> => {
-  const {
-    active,
-    operation,
-    parameters,
-    nativeSourceAdmitted,
-    lookupSnapshot,
-  } = input;
+  const { active, operation, parameters, lookupSnapshot } = input;
   const capability = active.route.capabilities.get(operation);
   if (capability?.available !== true)
     return err(capabilityRefusal(input, capability));
@@ -210,18 +200,10 @@ export const prepareSessionExecution = (
   const profile = profileForCapability(active.profile, capability);
   const cacheable =
     profile !== undefined &&
-    isSnapshotCacheable(
-      operation,
-      capability,
-      parameters,
-      input.snapshotContext,
-    );
-  const cached =
-    cacheable &&
-    (!requiresNativeSourceAdmissionBeforeReplay(capability.provider.id) ||
-      nativeSourceAdmitted)
-      ? lookupSnapshot(active.target, profile, operation, parameters)
-      : undefined;
+    isSnapshotCacheable(operation, capability, parameters);
+  const cached = cacheable
+    ? lookupSnapshot(active.target, profile, operation, parameters)
+    : undefined;
   return ok({ active, capability, profile, cacheable, cached });
 };
 

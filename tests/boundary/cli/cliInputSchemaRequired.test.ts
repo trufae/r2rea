@@ -942,14 +942,6 @@ const selectorDiscovery: readonly SelectorDiscovery[] = [
         name: "procedure",
         preserved: ["use --procedure=<value> for leading dashes"],
       },
-      {
-        group: "options",
-        name: "file-offset",
-        preserved: [
-          "Ghidra source-file byte offset",
-          "mapped internally to an analysis address",
-        ],
-      },
     ],
     representable: [
       { args: { path: TARGET, address: "0x140001010" }, options: {} },

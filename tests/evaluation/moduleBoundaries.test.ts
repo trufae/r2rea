@@ -35,7 +35,7 @@ describe("process capture implementation ownership", () => {
 describe("binary production construction ownership", () => {
   it.each([
     "hopper/HopperProvider.js",
-    "ghidra/GhidraProvider.js",
+    "radare2/Radare2Provider.js",
     "artifacts/ArtifactProvider.js",
     "dotnet/ManagedStaticProvider.js",
     "native/NativeMacOSProvider.js",
@@ -255,7 +255,7 @@ describe("incremental module import boundaries", () => {
     ["src/domain/probe.ts", "./result.js", true],
     ["src/contracts/probe.ts", "../domain/result.js", true],
     ["src/application/probe.ts", "../domain/result.js", true],
-    ["src/composition/probe.ts", "../ghidra/Provider.js", true],
+    ["src/composition/probe.ts", "../radare2/Provider.js", true],
     ["src/composition/probe.ts", "../apktool/ApktoolProvider.js", true],
     ["src/composition/probe.ts", "../firmware/FirmwareProvider.js", true],
     ["src/domain/android/probe.ts", "./types.js", true],
@@ -283,7 +283,7 @@ describe("incremental module import boundaries", () => {
     ["src/domain/probe.test.ts", "../dotnet/ManagedMemberInspector.js", false],
     ["src/server/probe.ts", "../composition/android.js", true],
     ["src/application/probe.ts", "../browser/CdpCaptureValues.js", true],
-    ["src/ghidra/probe.ts", "../generatedPackageMetadata.js", true],
+    ["src/radare2/probe.ts", "../generatedPackageMetadata.js", true],
     ["src/hopper/probe.ts", "../contracts/officialToolContracts.js", true],
   ])("checks %s importing %s", (file, dependency, allowed) => {
     const violations = inspectModuleBoundaries(
@@ -678,7 +678,7 @@ describe("layer baseline ratchet", () => {
 
   /**
    * A tree with one import of another provider folder, one composition import
-   * past ghidra's entry files (beside an import of a declared one) and one
+   * past radare2's entry files (beside an import of a declared one) and one
    * import of a toolkit file past src/resources/index.ts.
    */
   const providerTree = async (baseline: object) => {
@@ -687,10 +687,11 @@ describe("layer baseline ratchet", () => {
       "src/native/Reader.ts": "export type R = 1;\n",
       "src/gpu/Probe.ts":
         'import type { R } from "../native/Reader.js";\nexport type G = R;\n',
-      "src/ghidra/Doctor.ts": "export type D = 1;\n",
-      "src/ghidra/GhidraDoctor.ts": 'export type { D } from "./Doctor.js";\n',
-      "src/composition/ghidra.ts":
-        'import type { D } from "../ghidra/Doctor.js";\nimport type { D as E } from "../ghidra/GhidraDoctor.js";\nexport type C = D | E;\n',
+      "src/radare2/Doctor.ts": "export type D = 1;\n",
+      "src/radare2/Radare2Provider.ts":
+        'export type { D } from "./Doctor.js";\n',
+      "src/composition/radare2.ts":
+        'import type { D } from "../radare2/Doctor.js";\nimport type { D as E } from "../radare2/Radare2Provider.js";\nexport type C = D | E;\n',
       "src/resources/Scope.ts": "export type S = 1;\n",
       "src/resources/index.ts": 'export type { S } from "./Scope.js";\n',
       "src/process/Lease.ts":
@@ -714,7 +715,7 @@ describe("layer baseline ratchet", () => {
     expect(result.status).toBe(1);
     for (const finding of [
       "cross-provider import gpu -> native: 1 imports, baseline 0",
-      "import past the entry file composition -> ghidra: 1 imports, baseline 0",
+      "import past the entry file composition -> radare2: 1 imports, baseline 0",
       "import past the entry file process -> resources: 1 imports, baseline 0",
     ])
       expect(result.stderr).toContain(finding);
@@ -724,7 +725,7 @@ describe("layer baseline ratchet", () => {
   it("lowers stale provider boundary counts when asked and then passes", async () => {
     const root = await providerTree({
       crossProvider: { "gpu -> native": 2, "go -> native": 1 },
-      entry: { "composition -> ghidra": 3, "process -> resources": 1 },
+      entry: { "composition -> radare2": 3, "process -> resources": 1 },
     });
     const stale = run(root);
     expect(stale.status).toBe(1);
@@ -736,7 +737,7 @@ describe("layer baseline ratchet", () => {
       upward: {},
       cycles: [],
       crossProvider: { "gpu -> native": 1 },
-      entry: { "composition -> ghidra": 1, "process -> resources": 1 },
+      entry: { "composition -> radare2": 1, "process -> resources": 1 },
     });
     expect(run(root).status).toBe(0);
   });

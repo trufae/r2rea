@@ -154,7 +154,7 @@ export const measureNativeEntry = async ({
   inputSha,
   ToolFailure,
 }) => {
-  await call("open_binary", { path: values.path, provider_id: "ghidra" });
+  await call("open_binary", { path: values.path, provider_id: "radare2" });
   try {
     // DOS addresses follow the actual admitted load image. A file header
     // offset is not a provider address or proof of runtime execution.

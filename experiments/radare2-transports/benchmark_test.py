@@ -33,9 +33,9 @@ class BenchmarkCleanupTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="rea-benchmark-settings-") as root:
             directory = Path(root)
             environment = {"SESSION": "opaque-transport-credential", "PRIVATE_VALUE": "marked-sensitive",
-                           "GHIDRA_INSTALL_DIR": "/custom/provider", "API_KEY": "ordinary-selected-value"}
+                           "REA_R2_COMMAND": "/custom/provider", "API_KEY": "ordinary-selected-value"}
             config = {"codex": "codex", "model": "fixture", "reasoning": "low", "r2": "/selected/r2",
-                      "ghidra": "/default/ghidra", "java": "/selected/java", "servers": {
+                      "servers": {
                           "fixture": {"command": "provider", "args": ["serve"], "tools": ["inspect"],
                                       "env": environment, "sensitive": {"env": ["PRIVATE_VALUE"]}}}}
             command = agent_command(config, "fixture", directory)
@@ -45,8 +45,7 @@ class BenchmarkCleanupTest(unittest.TestCase):
                 self.assertIn("mcp_servers.engine.env." + key + "=" + json.dumps(value), command)
                 self.assertNotIn(value, saved)
                 self.assertEqual(settings["mcp_servers.engine.env." + key], "[not persisted]")
-            self.assertEqual(settings["mcp_servers.engine.env.REA_R2_COMMAND"], config["r2"])
-            self.assertEqual(settings["mcp_servers.engine.env.JAVA_HOME"], config["java"])
+            self.assertNotIn("mcp_servers.engine.env.JAVA_HOME", settings)
             self.assertEqual(settings["mcp_servers.engine.command"], "provider")
             self.assertEqual(config["servers"]["fixture"]["env"], environment)
 

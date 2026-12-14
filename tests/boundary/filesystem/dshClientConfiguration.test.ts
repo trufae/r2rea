@@ -51,19 +51,19 @@ it("normalizes DSH expression identity on Windows and accepts a literal alias ov
       name: "@deepseek-ai/dsh-mcp-client"
       config:
         env:
-          rea_ghidra_startup_timeout_ms: !!js process.env.STARTUP
+          rea_regex_matching_deadline_ms: !!js process.env.STARTUP
           caller_value: keep
 `);
   const selected = document.environment({}, "effective", "win32");
   expect(selected.ok).toBe(true);
   if (!selected.ok) throw selected.error;
   expect([...selected.value.unresolvedSettings]).toEqual([
-    "REA_GHIDRA_STARTUP_TIMEOUT_MS",
+    "REA_REGEX_MATCHING_DEADLINE_MS",
   ]);
   expect(selected.value.values).toEqual({ caller_value: "keep" });
 
   const overridden = document.environment(
-    { REA_GHIDRA_STARTUP_TIMEOUT_MS: "45000" },
+    { REA_REGEX_MATCHING_DEADLINE_MS: "45000" },
     "effective",
     "win32",
   );
@@ -72,7 +72,7 @@ it("normalizes DSH expression identity on Windows and accepts a literal alias ov
   expect([...overridden.value.unresolvedSettings]).toEqual([]);
   expect(overridden.value.values).toEqual({
     caller_value: "keep",
-    REA_GHIDRA_STARTUP_TIMEOUT_MS: "45000",
+    REA_REGEX_MATCHING_DEADLINE_MS: "45000",
   });
 });
 
@@ -230,7 +230,7 @@ describe("DeepSeek Harness Cordis patch registration", () => {
     const entry = canonicalEntry();
     const config = {
       ...entry.config,
-      env: { GHIDRA_INSTALL_DIR: "/caller/nondefault/ghidra" },
+      env: { REA_R2_COMMAND: "/caller/nondefault/radare2" },
     };
     await writeDshYamlRows(client.configPath, [
       { insert: [{ ...entry, name: "not-the-harness-client", config }] },
@@ -254,13 +254,13 @@ ${extraFields}`;
 
 describe("DeepSeek Harness caller-selected platform", () => {
   it.each([
-    ["win32", { GHIDRA_INSTALL_DIR: "/new", CALLER: "keep" }],
+    ["win32", { REA_R2_COMMAND: "/new", CALLER: "keep" }],
     [
       "linux",
       {
-        ghidra_install_dir: "/old",
+        radare2_install_dir: "/old",
         CALLER: "keep",
-        GHIDRA_INSTALL_DIR: "/new",
+        REA_R2_COMMAND: "/new",
       },
     ],
   ] as const)(
@@ -270,7 +270,7 @@ describe("DeepSeek Harness caller-selected platform", () => {
       await writeFile(
         client.configPath,
         staleRegistrationYaml(`        env:
-          ghidra_install_dir: /old
+          radare2_install_dir: /old
           CALLER: keep
 `),
       );
@@ -280,7 +280,7 @@ describe("DeepSeek Harness caller-selected platform", () => {
         (
           await configureClientConfiguration(
             client,
-            { GHIDRA_INSTALL_DIR: "/new" },
+            { REA_R2_COMMAND: "/new" },
             command,
             undefined,
             platform,
@@ -659,26 +659,6 @@ describe("DeepSeek Harness registration state", () => {
 });
 
 describe("DeepSeek Harness tool call timeout", () => {
-  it("derives a deadline beyond Node's timer ceiling for an overridden provider startup", async () => {
-    const { client } = await harnessClient();
-    expect(
-      (
-        await configureClientConfiguration(
-          client,
-          {
-            REA_ANALYSIS_PROVIDER: "ida",
-            REA_GHIDRA_STARTUP_TIMEOUT_MS: "2147483647",
-          },
-          command,
-        )
-      ).status,
-    ).toBe("configured");
-    expect(
-      cordisPatches(await readFile(client.configPath, "utf8"))[0]?.insert?.[0]
-        ?.config?.toolCallTimeoutMs,
-    ).toBe(2_147_603_647);
-  });
-
   it("preserves a caller-selected positive timeout through a refresh", async () => {
     const { home, client } = await harnessClient();
     const entry = canonicalEntry();
@@ -795,7 +775,7 @@ describe("DeepSeek Harness tool call timeout repair", () => {
       (
         await configureClientConfiguration(
           client,
-          { REA_ANALYSIS_PROVIDER: "ghidra" },
+          { REA_ANALYSIS_PROVIDER: "radare2" },
           command,
         )
       ).status,
@@ -806,7 +786,7 @@ describe("DeepSeek Harness tool call timeout repair", () => {
     ).toEqual({ __jsExpr: "process.env.REA_TOOL_TIMEOUT" });
     expect(refreshed).toContain("# caller timeout");
     expect(cordisPatches(refreshed)[0]?.insert?.[0]?.config?.env).toMatchObject(
-      { REA_ANALYSIS_PROVIDER: "ghidra" },
+      { REA_ANALYSIS_PROVIDER: "radare2" },
     );
   });
 });
@@ -1070,7 +1050,7 @@ describe("DeepSeek Harness entry ownership", () => {
     await writeFile(
       client.configPath,
       staleRegistrationYaml(`        env:
-          GHIDRA_INSTALL_DIR: !!js process.env.GHIDRA_INSTALL_DIR
+          REA_R2_COMMAND: !!js process.env.REA_R2_COMMAND
 `),
     );
 
@@ -1079,17 +1059,17 @@ describe("DeepSeek Harness entry ownership", () => {
     expect(await registration(home)).toMatchObject({ state: "stale" });
     expect((await configureDsh(client)).status).toBe("configured");
     const text = await readFile(client.configPath, "utf8");
-    expect(text).toContain("!!js process.env.GHIDRA_INSTALL_DIR");
+    expect(text).toContain("!!js process.env.REA_R2_COMMAND");
     expect(text).not.toContain("stale-launcher");
     const patches = parseYaml(text, { logLevel: "error" }) as {
       insert: { config: { env?: Record<string, string> } }[];
     }[];
     expect(patches[0]?.insert[0]?.config.env).toEqual({
-      GHIDRA_INSTALL_DIR: "process.env.GHIDRA_INSTALL_DIR",
+      REA_R2_COMMAND: "process.env.REA_R2_COMMAND",
     });
     expect((await configureDsh(client)).status).toBe("unchanged");
     expect(await readFile(client.configPath, "utf8")).toContain(
-      "!!js process.env.GHIDRA_INSTALL_DIR",
+      "!!js process.env.REA_R2_COMMAND",
     );
   });
 });
@@ -1105,7 +1085,7 @@ describe("DeepSeek Harness budget resolver expressions", () => {
     await writeFile(
       client.configPath,
       staleRegistrationYaml(`        env:
-          GHIDRA_INSTALL_DIR: !!js process.env.GHIDRA_INSTALL_DIR
+          REA_R2_COMMAND: !!js process.env.REA_R2_COMMAND
 `),
     );
     const resolver = budgetResolver(45_000);
@@ -1126,7 +1106,7 @@ describe("DeepSeek Harness budget resolver expressions", () => {
         .status,
     ).toBe("configured");
     const text = await readFile(client.configPath, "utf8");
-    expect(text).toContain("!!js process.env.GHIDRA_INSTALL_DIR");
+    expect(text).toContain("!!js process.env.REA_R2_COMMAND");
     expect(text).not.toContain("stale-launcher");
   });
 
@@ -1403,7 +1383,7 @@ describe("DeepSeek Harness alias cleanup", () => {
     await writeFile(
       client.configPath,
       `- insert: []
-  callerExpression: &expr !!js process.env.GHIDRA_INSTALL_DIR
+  callerExpression: &expr !!js process.env.REA_R2_COMMAND
 - insert:
     - id: r2rea-mcp
       name: "@deepseek-ai/dsh-mcp-client"
@@ -1413,7 +1393,7 @@ describe("DeepSeek Harness alias cleanup", () => {
         command: stale-launcher
         args: [mcp]
         env:
-          GHIDRA_INSTALL_DIR: *expr
+          REA_R2_COMMAND: *expr
 `,
     );
 
@@ -1427,7 +1407,7 @@ describe("DeepSeek Harness alias cleanup", () => {
     ).toMatchObject({ state: "stale" });
     expect((await configureDsh(client)).status).toBe("configured");
     expect(await readFile(client.configPath, "utf8")).toContain(
-      "!!js process.env.GHIDRA_INSTALL_DIR",
+      "!!js process.env.REA_R2_COMMAND",
     );
   });
 
@@ -1470,7 +1450,7 @@ describe("DeepSeek Harness root aliases", () => {
         command: first-launcher
         args: [mcp]
         env:
-          GHIDRA_INSTALL_DIR: /absolute/ghidra
+          REA_R2_COMMAND: /absolute/radare2
 - &patch
   id: r2rea-mcp
   config:
@@ -1479,7 +1459,7 @@ describe("DeepSeek Harness root aliases", () => {
     command: aliased-launcher
     args: [mcp]
     env:
-      GHIDRA_INSTALL_DIR: !!js process.env.GHIDRA_INSTALL_DIR
+      REA_R2_COMMAND: !!js process.env.REA_R2_COMMAND
 - id: r2rea-mcp
   config:
     serverName: rea
@@ -1487,7 +1467,7 @@ describe("DeepSeek Harness root aliases", () => {
     command: intervening-launcher
     args: [mcp]
     env:
-      GHIDRA_INSTALL_DIR: /absolute/other-ghidra
+      REA_R2_COMMAND: /absolute/other-radare2
 - *patch
 `,
     );
@@ -1506,8 +1486,8 @@ describe("DeepSeek Harness root aliases", () => {
             config: {
               ...entry.config,
               env: {
-                GHIDRA_INSTALL_DIR: {
-                  __jsExpr: "process.env.GHIDRA_INSTALL_DIR",
+                REA_R2_COMMAND: {
+                  __jsExpr: "process.env.REA_R2_COMMAND",
                 },
               },
             },
@@ -1795,7 +1775,6 @@ describe("DeepSeek Harness runtime environment validation", () => {
   it.each([
     ["HOPPER_LOADER_ARGS_JSON", "{"],
     ["REA_REFERENCE_SECRET_PATTERNS_JSON", '[""]'],
-    ["REA_GHIDRA_COMPILER_SPEC_ID", "borlandcpp"],
   ])("refuses invalid literal %s before writing", async (setting, value) => {
     const { home, client } = await harnessClient();
     const entry = canonicalEntry();
@@ -1819,89 +1798,6 @@ describe("DeepSeek Harness runtime environment validation", () => {
     await expect(
       access(`${client.configPath}.rea.backup`),
     ).rejects.toMatchObject({ code: "ENOENT" });
-  });
-
-  it("keeps an expression-backed companion unknown until a literal override replaces it", async () => {
-    const { home, client } = await harnessClient();
-    const entry = canonicalEntry();
-    const document = parseDocument(
-      stringifyYaml([
-        {
-          insert: [
-            {
-              ...entry,
-              config: {
-                ...entry.config,
-                command: "stale",
-                env: {
-                  REA_GHIDRA_COMPILER_SPEC_ID: "borlandcpp",
-                  CALLER_SETTING: "keep",
-                },
-              },
-            },
-          ],
-        },
-      ]),
-    );
-    for (const setting of [
-      "REA_GHIDRA_LANGUAGE_ID",
-      "HOPPER_LOADER_ARGS_JSON",
-    ]) {
-      const expression = document.createNode(`process.env.${setting}`);
-      expression.tag = "tag:yaml.org,2002:js";
-      document.setIn([0, "insert", 0, "config", "env", setting], expression);
-    }
-    const original = document.toString();
-    await writeFile(client.configPath, original);
-    expect(await inspectClientConfiguration(client, {}, command)).toMatchObject(
-      { status: "update" },
-    );
-    expect(await configureDsh(client)).toMatchObject({ status: "configured" });
-    const configured = await readFile(client.configPath, "utf8");
-    expect(configured).toContain("!!js process.env.REA_GHIDRA_LANGUAGE_ID");
-    expect(configured).toContain("!!js process.env.HOPPER_LOADER_ARGS_JSON");
-    expect(configured).toContain("CALLER_SETTING: keep");
-    expect(await dshStatus(home)).toMatchObject({ state: "aligned" });
-    expect(await configureDsh(client)).toMatchObject({ status: "unchanged" });
-    await expect(
-      inspectClientConfiguration(
-        client,
-        { HOPPER_LOADER_ARGS_JSON: "{" },
-        command,
-      ),
-    ).resolves.toMatchObject({
-      status: "invalid",
-      remediation: expect.stringContaining("HOPPER_LOADER_ARGS_JSON"),
-    });
-    await expect(
-      inspectClientConfiguration(
-        client,
-        { REA_GHIDRA_LANGUAGE_ID: "" },
-        command,
-      ),
-    ).resolves.toMatchObject({
-      status: "invalid",
-      remediation: expect.stringContaining("REA_GHIDRA_LANGUAGE_ID"),
-    });
-    expect(await readFile(client.configPath, "utf8")).toBe(configured);
-    const overrides = {
-      REA_GHIDRA_LANGUAGE_ID: "x86:LE:32:default",
-      HOPPER_LOADER_ARGS_JSON: '[""]',
-    };
-    expect(
-      await configureClientConfiguration(client, overrides, command),
-    ).toMatchObject({ status: "configured" });
-    expect(
-      cordisPatches(await readFile(client.configPath, "utf8"))[0]?.insert?.[0]
-        ?.config?.env,
-    ).toEqual({
-      REA_GHIDRA_COMPILER_SPEC_ID: "borlandcpp",
-      CALLER_SETTING: "keep",
-      ...overrides,
-    });
-    expect(await readFile(`${client.configPath}.rea.backup`, "utf8")).toBe(
-      original,
-    );
   });
 });
 

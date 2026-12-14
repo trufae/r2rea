@@ -309,8 +309,6 @@ def agent_command(config, lane, directory):
     native = lane.startswith("r2mcp")
     custom = config.get("servers", {}).get(lane)
     tools = custom["tools"] if custom else {
-        "ghidra": ["open_binary", "procedure_pseudo_code", "procedure_assembly", "close_binary",
-                   "search_strings", "xrefs", "resolve_containing_procedure", "procedure_callees", "analyze_function"],
         "r2-exec": ["execute_radare2_command"],
         "r2pipe2": ["start_radare2_session", "radare2_command", "close_radare2_session"],
         "r2mcp-raw": ["open_file", "run_command", "close_file"],
@@ -356,9 +354,6 @@ def agent_command(config, lane, directory):
         "mcp_servers.engine.env.R2_COLOR": "0",
         "mcp_servers.engine.env.R2_UTF8": "0",
         "mcp_servers.engine.env.REA_R2_COMMAND": config["r2"],
-        "mcp_servers.engine.env.GHIDRA_INSTALL_DIR": config["ghidra"],
-        "mcp_servers.engine.env.JAVA_HOME": config["java"],
-        "mcp_servers.engine.env.REA_ANALYSIS_PROVIDER": "ghidra",
     }
     for key, value in (custom or {}).get("env", {}).items():
         settings["mcp_servers.engine.env." + key] = value

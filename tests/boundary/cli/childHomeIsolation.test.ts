@@ -6,7 +6,7 @@ import { selectsChildHome } from "../../support/cli/childHome.js";
 import { cliTest, type TestCli } from "../../support/cli/cliFixture.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 
-const SETTING = "GHIDRA_INSTALL_DIR";
+const SETTING = "REA_R2_COMMAND";
 
 /** Save one provider setting in the REA configuration under `home`. */
 const saveSetting = async (home: string, value: string) => {

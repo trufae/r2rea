@@ -39,9 +39,9 @@ it.each([
   {
     platform: "win32",
     env: {
-      rea_analysis_provider: "ghidra",
-      rea_ghidra_startup_timeout_ms: "17000",
-      rea_ghidra_decompile_timeout_seconds: "420",
+      rea_analysis_provider: "radare2",
+      rea_regex_matching_deadline_ms: "17000",
+      rea_producer_output_bytes: "420",
     },
     deadline: 557_000,
   },
@@ -213,7 +213,7 @@ it.skipIf(process.platform !== "win32").each([
   {
     key: "rea_analysis_provider",
     override: "REA_ANALYSIS_PROVIDER",
-    value: "ghidra",
+    value: "radare2",
     duplicate: false,
   },
   { key: "true", override: "TRUE", value: "chosen", duplicate: false },
@@ -221,7 +221,7 @@ it.skipIf(process.platform !== "win32").each([
   {
     key: "rea_analysis_provider",
     override: "REA_ANALYSIS_PROVIDER",
-    value: "ghidra",
+    value: "radare2",
     duplicate: true,
   },
 ])(
@@ -229,7 +229,7 @@ it.skipIf(process.platform !== "win32").each([
   async ({ key, override, value, duplicate }) => {
     const root = await createTestTempDirectory("rea-dsh-alias-comments-");
     const configPath = join(root, "cordis.patch.yml");
-    const source = `- insert:\n    - id: r2rea-mcp\n      name: "@deepseek-ai/dsh-mcp-client"\n      config:\n        serverName: r2rea\n        transport: stdio\n        command: old-rea\n        args: [mcp]\n        env:\n          # retain preceding rationale\n          ${key}: "hopper" # retain inline rationale\n${duplicate ? `          ${override}: "ghidra" # retain winning rationale\n` : ""}          CUSTOM: !!js caller.custom\n`;
+    const source = `- insert:\n    - id: r2rea-mcp\n      name: "@deepseek-ai/dsh-mcp-client"\n      config:\n        serverName: r2rea\n        transport: stdio\n        command: old-rea\n        args: [mcp]\n        env:\n          # retain preceding rationale\n          ${key}: "hopper" # retain inline rationale\n${duplicate ? `          ${override}: "radare2" # retain winning rationale\n` : ""}          CUSTOM: !!js caller.custom\n`;
     await writeFile(configPath, source);
     const client = {
       name: "dsh",
@@ -329,7 +329,7 @@ it
       format: "dsh",
       configPath,
     } as const;
-    const overrides = { REA_ANALYSIS_PROVIDER: "ghidra" };
+    const overrides = { REA_ANALYSIS_PROVIDER: "radare2" };
     const configured = await configureClientConfiguration(
       client,
       overrides,
@@ -340,7 +340,7 @@ it
     });
     const text = await readFile(configPath, "utf8");
     expect(text).not.toContain("rea_analysis_provider:");
-    expect(text).toContain("REA_ANALYSIS_PROVIDER: ghidra");
+    expect(text).toContain("REA_ANALYSIS_PROVIDER: radare2");
     expect(text).toContain("!!js caller.custom");
     const details = clientRegistrationEnvironmentDetails(
       expectResultValue(parseClientConfiguration(text, "dsh")),
@@ -348,7 +348,7 @@ it
       HOST_PLATFORM.platform,
     );
     if (!details.ok) throw details.error;
-    expect(details.value.timeoutInputs?.analysisProvider).toBe("ghidra");
+    expect(details.value.timeoutInputs?.analysisProvider).toBe("radare2");
     expect(
       await configureClientConfiguration(client, overrides, staleOwnedCommand),
     ).toEqual({ status: "unchanged" });
@@ -358,11 +358,11 @@ it
 it.skipIf(process.platform !== "win32").each([
   {
     existing: { rea_analysis_provider: "hopper" },
-    overrides: { REA_ANALYSIS_PROVIDER: "ghidra" },
-    expected: "ghidra",
+    overrides: { REA_ANALYSIS_PROVIDER: "radare2" },
+    expected: "radare2",
   },
   {
-    existing: { REA_ANALYSIS_PROVIDER: "ghidra" },
+    existing: { REA_ANALYSIS_PROVIDER: "radare2" },
     overrides: { rea_analysis_provider: "hopper" },
     expected: "hopper",
   },
@@ -461,11 +461,9 @@ it.each([
       REA_MCP_OUTPUT_SCHEMA_PROFILE: "off",
       REA_MCP_MAX_RESPONSE_BYTES: "33554432",
       REA_BROWSER_EXECUTABLE: join(root, "custom-browser"),
-      GHIDRA_INSTALL_DIR: join(root, "old-ghidra"),
+      REA_RADIFF2_COMMAND: join(root, "old-radare2"),
       HOPPER_LOADER_ARGS_JSON: '["", "--loader", "Mach-O"]',
       REA_REFERENCE_SECRET_PATTERNS_JSON: '["*.private", "local/**"]',
-      REA_GHIDRA_LANGUAGE_ID: "x86:LE:32:default",
-      REA_GHIDRA_COMPILER_SPEC_ID: "borlandcpp",
       CALLER_SETTING: "preserve exactly = caller value",
       ["__proto__"]: "caller prototype setting",
       constructor: "caller constructor setting",
@@ -488,7 +486,7 @@ it.each([
       parseClientConfiguration(original, format),
     );
     await writeFile(configPath, original);
-    const providers = { GHIDRA_INSTALL_DIR: join(root, "new-ghidra") };
+    const providers = { REA_RADIFF2_COMMAND: join(root, "new-radare2") };
     const command = staleOwnedCommand;
     expect(
       await inspectClientConfiguration(client, providers, command),
@@ -565,8 +563,8 @@ it.each(["linux", "win32"] as const)(
 it.each(
   [
     "REA_ANALYSIS_PROVIDER",
-    "REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS",
-    "REA_GHIDRA_STARTUP_TIMEOUT_MS",
+    "REA_PRODUCER_OUTPUT_BYTES",
+    "REA_REGEX_MATCHING_DEADLINE_MS",
   ].flatMap((setting) =>
     (["linux", "win32"] as const).map((platform) => ({ setting, platform })),
   ),
@@ -630,7 +628,7 @@ it.each(
       undefined,
       platform,
       {
-        [setting]: setting === "REA_ANALYSIS_PROVIDER" ? "ghidra" : "17000",
+        [setting]: setting === "REA_ANALYSIS_PROVIDER" ? "radare2" : "17000",
       },
       "effective",
     );
@@ -638,18 +636,18 @@ it.each(
     expect(overridden.value.unresolvedSettings.size).toBe(0);
     const defaults = {
       analysisProvider: "auto",
-      ghidraStartupTimeoutMs: 330_000,
+      radare2StartupTimeoutMs: 330_000,
     };
     expect(overridden.value.timeoutInputs).toEqual(
       {
-        REA_ANALYSIS_PROVIDER: { ...defaults, analysisProvider: "ghidra" },
-        REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS: {
+        REA_ANALYSIS_PROVIDER: { ...defaults, analysisProvider: "radare2" },
+        REA_PRODUCER_OUTPUT_BYTES: {
           ...defaults,
-          ghidraDecompileTimeoutMs: 17_000_000,
+          radare2DecompileTimeoutMs: 17_000_000,
         },
-        REA_GHIDRA_STARTUP_TIMEOUT_MS: {
+        REA_REGEX_MATCHING_DEADLINE_MS: {
           ...defaults,
-          ghidraStartupTimeoutMs: 17_000,
+          radare2StartupTimeoutMs: 17_000,
         },
       }[setting],
     );
@@ -947,11 +945,6 @@ it.each([
     { REA_ASAR_MAX_HEADER_BYTES: "268435457" },
     "REA_ASAR_MAX_HEADER_BYTES",
   ],
-  [
-    "unpaired compiler specification",
-    { REA_GHIDRA_COMPILER_SPEC_ID: "borlandcpp" },
-    "REA_GHIDRA_COMPILER_SPEC_ID",
-  ],
 ] as const)(
   "refuses %s before changing the configuration",
   async (_name, env, setting) => {
@@ -1062,7 +1055,7 @@ it("keeps a typed Qwen setting unresolved without discarding its recorded expres
           r2rea: {
             command: "npx",
             args: ["-y", "r2rea@6.6.0", "mcp"],
-            env: { REA_GHIDRA_STARTUP_TIMEOUT_MS: "${JOBS}" },
+            env: { REA_REGEX_MATCHING_DEADLINE_MS: "${JOBS}" },
           },
         },
       }),
@@ -1079,9 +1072,9 @@ it("keeps a typed Qwen setting unresolved without discarding its recorded expres
   );
   expect(details.ok).toBe(true);
   if (!details.ok) return;
-  expect(details.value.values.REA_GHIDRA_STARTUP_TIMEOUT_MS).toBe("${JOBS}");
+  expect(details.value.values.REA_REGEX_MATCHING_DEADLINE_MS).toBe("${JOBS}");
   expect(details.value.unresolvedSettings).toEqual(
-    new Set(["REA_GHIDRA_STARTUP_TIMEOUT_MS"]),
+    new Set(["REA_REGEX_MATCHING_DEADLINE_MS"]),
   );
 });
 
@@ -1093,7 +1086,7 @@ it("keeps a differently cased Qwen expression unresolved on Windows", () => {
           r2rea: {
             command: "npx",
             args: ["-y", "r2rea@6.6.0", "mcp"],
-            env: { rea_ghidra_startup_timeout_ms: "${JOBS}" },
+            env: { rea_regex_matching_deadline_ms: "${JOBS}" },
           },
         },
       }),
@@ -1112,10 +1105,10 @@ it("keeps a differently cased Qwen expression unresolved on Windows", () => {
   );
   if (!details.ok) throw details.error;
   expect(details.value.unresolvedSettings).toEqual(
-    new Set(["REA_GHIDRA_STARTUP_TIMEOUT_MS"]),
+    new Set(["REA_REGEX_MATCHING_DEADLINE_MS"]),
   );
   expect(details.value.timeoutInputs).toBeUndefined();
-  expect(details.value.values.rea_ghidra_startup_timeout_ms).toBe("${JOBS}");
+  expect(details.value.values.rea_regex_matching_deadline_ms).toBe("${JOBS}");
 });
 
 it.each([

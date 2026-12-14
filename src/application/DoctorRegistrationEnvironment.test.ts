@@ -37,7 +37,7 @@ const recordingHost = (overrides: Partial<DoctorHost>) => {
             state: "aligned",
             remediation: null,
             provider_settings: {
-              unrecorded: ["GHIDRA_INSTALL_DIR"],
+              unrecorded: ["REA_R2_COMMAND"],
               differing: [],
               unresolved: [],
             },
@@ -51,8 +51,8 @@ const recordingHost = (overrides: Partial<DoctorHost>) => {
 const selectedProviders = {
   providerInspections: () =>
     Promise.resolve([
-      inspection("ghidra", { GHIDRA_INSTALL_DIR: "/opt/ghidra" }),
-      inspection("radare2", { REA_R2_COMMAND: "/opt/radare2" }, false),
+      inspection("radare2", { REA_R2_COMMAND: "/opt/radare2" }),
+      inspection("adb", { REA_ADB_PATH: "/opt/adb" }, false),
     ]),
 };
 const CHECK = "registration_environment:cursor";
@@ -62,16 +62,16 @@ it("compares only settings an available provider relied on", async () => {
   await runDoctor(undefined, selectedHost);
   expect(requested).toEqual([
     {
-      GHIDRA_INSTALL_DIR: "/opt/ghidra",
+      REA_R2_COMMAND: "/opt/radare2",
     },
   ]);
 });
 
 it.each([
-  [{ providers: ["ghidra"] }, true],
+  [{ providers: ["radare2"] }, true],
   [{ clients: ["cursor"] }, true],
   [{ clients: ["codex"] }, false],
-  [{ providers: ["radare2"] }, false],
+  [{ providers: ["adb"] }, false],
   [{ skill: true }, false],
 ])("follows the selected scope %j", async (scope, selected) => {
   const report = await runDoctor(
@@ -90,7 +90,7 @@ it("does not gate health or name unaffected providers", async () => {
   const report = await runDoctor(
     undefined,
     recordingHost(selectedProviders).host,
-    { providers: ["ghidra"] },
+    { providers: ["radare2"] },
   );
   expect(report.healthy).toBe(true);
   expect(report.checks).toContainEqual(
@@ -98,7 +98,7 @@ it("does not gate health or name unaffected providers", async () => {
       name: CHECK,
       ok: true,
       classification: "unknown",
-      details: { effective_environment: "unknown", providers: ["ghidra"] },
+      details: { effective_environment: "unknown", providers: ["radare2"] },
     }),
   );
 });
@@ -113,20 +113,17 @@ it("compares a caller selection as setup spells it", async () => {
           command: "/current/r2rea",
           args: ["mcp"],
           env: {
-            GHIDRA_INSTALL_DIR: "/opt/ghidra",
-            JAVA_HOME: "/selected/alias",
+            REA_R2_COMMAND: "/selected/alias",
           },
         },
       },
     }),
   );
   const system = systemDoctorHost({
-    environment: { HOME: home, JAVA_HOME: "/selected/alias" },
+    environment: { HOME: home, REA_R2_COMMAND: "/selected/alias" },
   });
   const statuses = await system.clientRegistrations?.(["claude_code"], {
-    GHIDRA_INSTALL_DIR: "/opt/ghidra",
-    // The provider's observed home; setup records the caller's spelling.
-    JAVA_HOME: "/observed/jdk",
+    REA_R2_COMMAND: "/observed/bin/radare2",
   });
   await system.close?.();
   expect(statuses?.[0]?.client).toBe("claude_code");
@@ -149,7 +146,7 @@ it("states each comparison result without a claim it did not establish", async (
             provider_settings: {
               unrecorded: [],
               differing: ["JAVA_HOME"],
-              unresolved: ["GHIDRA_INSTALL_DIR"],
+              unresolved: ["REA_R2_COMMAND"],
             },
           },
         ]),
@@ -164,8 +161,6 @@ it("states each comparison result without a claim it did not establish", async (
     "what the server cursor starts receives is unknown",
   );
   expect(check?.detail).toContain("It records other values for JAVA_HOME.");
-  expect(check?.detail).toContain(
-    "REA could not resolve its GHIDRA_INSTALL_DIR.",
-  );
+  expect(check?.detail).toContain("REA could not resolve its REA_R2_COMMAND.");
   expect(check?.detail).not.toContain("does not record");
 });

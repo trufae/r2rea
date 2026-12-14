@@ -28,8 +28,7 @@ export class FakeSetupHost implements SetupHost {
   registrationCommand: readonly string[];
   registrationCommandBlocker?: string;
   nodeVersion = "24.22.1";
-  ghidra: string | undefined;
-  javaHome: string | undefined;
+  r2Command: string | undefined;
   skill: "installed" | "unchanged" | "failed" = "installed";
   clients: readonly SetupClient[] = [];
   availableClients: readonly SetupClient[] | undefined;
@@ -55,8 +54,9 @@ export class FakeSetupHost implements SetupHost {
 
   initialSetupState = async (scope?: DoctorScope) => ({
     providerEnvironment: {
-      ...(this.ghidra === undefined ? {} : { GHIDRA_INSTALL_DIR: this.ghidra }),
-      ...(this.javaHome === undefined ? {} : { JAVA_HOME: this.javaHome }),
+      ...(this.r2Command === undefined
+        ? {}
+        : { REA_R2_COMMAND: this.r2Command }),
     },
     doctor: await this.doctor(scope),
   });
@@ -78,7 +78,7 @@ export class FakeSetupHost implements SetupHost {
   };
   clientNeedsConfigure = (
     client: SetupClient,
-    providerEnvironment: SetupProviderEnvironment,
+    _providerEnvironment: SetupProviderEnvironment,
   ): Promise<boolean> => {
     return Promise.resolve(
       this.clientResults.get(client.name)?.status !== "unchanged",

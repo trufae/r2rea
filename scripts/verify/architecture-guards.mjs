@@ -304,7 +304,6 @@ check(
     "src/domain/captures/packetCapture.ts",
     // Signed 32-bit bitmask operand range.
     "src/domain/javascript/javascriptSemanticResources.ts",
-    // Java int parsing for Ghidra launch properties.
   ],
 );
 

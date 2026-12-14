@@ -110,14 +110,14 @@ describe("posixPathCandidates", () => {
 
   it("tries every name in an entry before the next entry", () => {
     expect([
-      ...posixPathCandidates(["ghidra", "ghidraRun"], "/a:/b", {
+      ...posixPathCandidates(["sample-tool", "sample-tool"], "/a:/b", {
         relativeEntries: "skip",
       }),
     ]).toEqual([
-      { path: "/a/ghidra", relativeEntry: false, entry: "/a" },
-      { path: "/a/ghidraRun", relativeEntry: false, entry: "/a" },
-      { path: "/b/ghidra", relativeEntry: false, entry: "/b" },
-      { path: "/b/ghidraRun", relativeEntry: false, entry: "/b" },
+      { path: "/a/sample-tool", relativeEntry: false, entry: "/a" },
+      { path: "/a/sample-tool", relativeEntry: false, entry: "/a" },
+      { path: "/b/sample-tool", relativeEntry: false, entry: "/b" },
+      { path: "/b/sample-tool", relativeEntry: false, entry: "/b" },
     ]);
   });
 
@@ -171,11 +171,11 @@ describe("windowsPathCandidates", () => {
   it("opens a quote only at the start of an entry, so a stray quote cannot hide later entries", () => {
     expect(
       paths(
-        ["ghidra.bat"],
-        { PATH: 'bad"quote;C:\\ghidra;"C:\\a;b"' },
+        ["sample-tool.bat"],
+        { PATH: 'bad"quote;C:\\sample-tool;"C:\\a;b"' },
         { allowBatch: true, cwd: "C:\\" },
       ),
-    ).toEqual(["C:\\ghidra\\ghidra.bat", "C:\\a;b\\ghidra.bat"]);
+    ).toEqual(["C:\\sample-tool\\sample-tool.bat", "C:\\a;b\\sample-tool.bat"]);
   });
 
   it("includes batch launchers only when the caller can start them through cmd.exe", () => {
@@ -265,15 +265,15 @@ describe("windowsPathCandidates", () => {
   it("tries every launcher name in an entry before the next entry", () => {
     expect(
       paths(
-        ["ghidra.bat", "ghidra.exe"],
+        ["sample-tool.bat", "sample-tool.exe"],
         { PATH: "C:\\a;C:\\b" },
         { allowBatch: true, cwd: "C:\\" },
       ),
     ).toEqual([
-      "C:\\a\\ghidra.bat",
-      "C:\\a\\ghidra.exe",
-      "C:\\b\\ghidra.bat",
-      "C:\\b\\ghidra.exe",
+      "C:\\a\\sample-tool.bat",
+      "C:\\a\\sample-tool.exe",
+      "C:\\b\\sample-tool.bat",
+      "C:\\b\\sample-tool.exe",
     ]);
   });
 

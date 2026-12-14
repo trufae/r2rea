@@ -7,7 +7,7 @@ exit: 0
 │
 ◆  Setup will make these changes
 │
-│  Your other settings stay as they are. Setup won't install or update Node.js, npm, Homebrew, Java, or Ghidra.
+│  Your other settings stay as they are. Setup won't install or update Node.js, npm, Homebrew, or Java.
 │
 └  Dry run complete. No changes were made.
 

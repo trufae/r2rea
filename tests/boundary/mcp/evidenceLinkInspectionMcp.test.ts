@@ -29,14 +29,18 @@ import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 const schemaValidation = createMcpSchemaValidation();
 afterAll(() => schemaValidation.clear());
 
-const GHIDRA = { id: "ghidra", name: "Ghidra", version: "12.1.4" };
+const NATIVE_FIXTURE = {
+  id: "fixtureNative",
+  name: "Native fixture",
+  version: "12.1.4",
+};
 const TARGET = {
   path: "/fixtures/a.macho",
   format: "mach-o" as const,
   sha256: "a".repeat(64),
 };
 const record = (operation: string, evidenceLinks: readonly string[] = []) =>
-  createEvidence(TARGET, GHIDRA, {
+  createEvidence(TARGET, NATIVE_FIXTURE, {
     operation,
     parameters: {},
     result: { operation },
@@ -524,7 +528,7 @@ it("updates referrer membership after atomic import and leaves no rows after res
   const path = join(root, "sources.json");
   const relocated = createEvidence(
     { ...TARGET, path: "/moved/a.macho" },
-    GHIDRA,
+    NATIVE_FIXTURE,
     {
       operation: middle.operation,
       parameters: middle.parameters,

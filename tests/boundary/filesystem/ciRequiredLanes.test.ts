@@ -442,7 +442,6 @@ it("binds provider build reuse to the current run while keeping standalone dispa
     "packet_capture",
     "signal_recording",
     "go_binary",
-    "ghidra_bridge",
   ];
   const { build_cache: cacheOutput } = z
     .object({ build_cache: z.string() })
@@ -983,7 +982,6 @@ it("binds each canonical lane to its explicit fast and full workflow jobs", asyn
         "agentenv",
         "go_binary",
         "nativeaot",
-        "ghidra_bridge",
         "website",
       ].map((name) => [name, { fast: [name], full: [name] }]),
     ),

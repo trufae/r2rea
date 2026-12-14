@@ -467,8 +467,8 @@ it("distinguishes unsupported target formats from unavailable provider capabilit
 it("keeps a refusing provider's recovery on a target selection failure", () => {
   const selection = {
     reason: "target_unsupported" as const,
-    requestedProviderId: "ghidra",
-    candidateIds: ["ghidra"],
+    requestedProviderId: "fixtureNative",
+    candidateIds: ["fixtureNative"],
     userMessage: "Unsupported target: the configured extension is x86-64 only.",
   };
   expect(
@@ -829,13 +829,13 @@ describe("analysis error projection: detached provider diagnostics", () => {
     "preserves detached, actionable diagnostics for %s errors",
     (kind) => {
       const diagnostics = {
-        runtime_root: "/tmp/rea-ghidra-fixture",
+        runtime_root: "/tmp/rea-fixtureNative-fixture",
         profile_digest: "a".repeat(64),
         exit_code: 1,
       };
       const error =
         kind === "adapter"
-          ? new ProviderAdapterError("ghidra", "health", { diagnostics })
+          ? new ProviderAdapterError("fixtureNative", "health", { diagnostics })
           : kind === "cancelled"
             ? new AnalysisCancelledError("health", { diagnostics })
             : new AnalysisTimeoutError("health", 250, { diagnostics });
@@ -843,7 +843,7 @@ describe("analysis error projection: detached provider diagnostics", () => {
       expect(error.diagnostics).not.toBe(diagnostics);
       expect(projectAnalysisError(error)).toMatchObject({
         details: {
-          ...(kind === "adapter" ? { provider_id: "ghidra" } : {}),
+          ...(kind === "adapter" ? { provider_id: "fixtureNative" } : {}),
           operation: "health",
           diagnostics,
         },
@@ -857,7 +857,7 @@ describe("analysis error projection: detached provider diagnostics", () => {
 describe("analysis error projection: unclassified failures", () => {
   it.each([
     ["hopper", true],
-    ["ghidra", false],
+    ["fixtureNative", false],
     ["firmware", false],
     ["native-macos", false],
     ["radare2", true],

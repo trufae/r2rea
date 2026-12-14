@@ -50,7 +50,7 @@ const source = (): Extract<NativeLoadImage, { status: "unsupported" }> => ({
 const evidence = (report: NativeLoadImage) =>
   createEvidence(
     { path: "/selected/fixture", sha256: "a".repeat(64), format: "elf" },
-    { id: "ghidra", name: "Ghidra", version: "12.1.4" },
+    { id: "fixtureNative", name: "Native fixture", version: "fixture" },
     {
       operation: "inspect_native_load_image",
       parameters: {},

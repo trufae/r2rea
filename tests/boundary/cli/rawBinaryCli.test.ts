@@ -115,7 +115,7 @@ cliTest(
         "--entry-point",
         "0xffff",
         "--provider",
-        "ghidra",
+        "radare2",
         "--json",
       ],
       environment: { HOME: root, XDG_CONFIG_HOME: root, XDG_CACHE_HOME: root },
@@ -166,7 +166,7 @@ cliTest.for([
         "--entry-point",
         entryPoint,
         "--provider",
-        "ghidra",
+        "radare2",
         "--json",
       ],
       environment: { HOME: root, XDG_CONFIG_HOME: root, XDG_CACHE_HOME: root },
@@ -209,7 +209,7 @@ cliTest(
         "--entry-point",
         "0x8000000",
         "--provider",
-        "ghidra",
+        "radare2",
         "--json",
       ],
       environment: { HOME: root, XDG_CONFIG_HOME: root, XDG_CACHE_HOME: root },
@@ -256,7 +256,7 @@ cliTest(
       },
     });
     expect(result.exitCode).toBe(1);
-    expect(JSON.stringify(result.json)).toMatch(/Hopper|ghidra|Ghidra|hopper/i);
+    expect(JSON.stringify(result.json)).toMatch(/radare2/i);
     expect(JSON.stringify(result.json)).not.toMatch(
       /unsupported binary format/i,
     );

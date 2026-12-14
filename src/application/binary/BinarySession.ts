@@ -74,7 +74,6 @@ import {
   isSnapshotCacheable,
   isSourceEvidenceRetainable,
   oneShotSnapshotReplayRefusal,
-  requiresNativeSourceAdmissionBeforeReplay,
   snapshotNotSavedLimitation,
 } from "./AnalysisSnapshotCache.js";
 import {
@@ -141,7 +140,6 @@ interface SessionBinding extends SessionRun {
   readonly target: BinaryTarget;
   readonly profile: AnalysisProfileCommitment | null;
   readonly profilelessWorkflowProfile?: AnalysisProfileCommitment;
-  nativeSourceAdmitted: boolean;
 }
 
 interface CleanupFailureTracker {
@@ -768,7 +766,6 @@ export class BinarySession
         ? {}
         : { profilelessWorkflowProfile }),
       ...run,
-      nativeSourceAdmitted: false,
     };
     this.#clearRuntimeAvailability();
     this.resetSnapshotInvalidation();
@@ -1119,7 +1116,6 @@ export class BinarySession
       return { kind: "none", cleanupRetry: this.#statusCleanupRetry() };
     return {
       kind: "analysis",
-      bindingId: this.#active.route.binding?.identity.id,
     };
   }
 
@@ -1543,8 +1539,8 @@ export class BinarySession
           resourceScope: this.resourceScope,
           execute: (name, arguments_, options) =>
             this.#execute(name, arguments_, options, Promise.resolve()),
-          lookupCachedExecution: (name, arguments_, options) =>
-            this.lookupCachedExecution(name, arguments_, options),
+          lookupCachedExecution: (name, arguments_) =>
+            this.lookupCachedExecution(name, arguments_),
           retainResolvedExecution: (name, arguments_, execution, options) =>
             this.retainResolvedExecution(name, arguments_, execution, options),
         }),
@@ -1589,8 +1585,6 @@ export class BinarySession
       active: sessionBinding,
       operation: name,
       parameters: arguments_,
-      snapshotContext: options?.snapshotContext,
-      nativeSourceAdmitted: sessionBinding?.nativeSourceAdmitted === true,
       isOperationAvailable: (operation) => this.#currentlyAvailable(operation),
       isOperationAdvertised: options?.isOperationAdvertised,
       unboundOperationError: (operation, route) =>
@@ -1601,13 +1595,7 @@ export class BinarySession
           operation,
         ),
       lookupSnapshot: (target, profile, operation, parameters) =>
-        this.lookupSnapshot(
-          target,
-          profile,
-          operation,
-          parameters,
-          options?.snapshotContext,
-        ),
+        this.lookupSnapshot(target, profile, operation, parameters),
     });
     if (!prepared.ok) return prepared;
     const { active, capability, profile, cacheable, cached } = prepared.value;
@@ -1719,16 +1707,6 @@ export class BinarySession
               limitations: [...observed.value.limitations, refusal],
             }),
           );
-    // A successful Ghidra operation proves this client's native source snapshot
-    // was admitted; a composite health response and parsed path do not.
-    const currentBinding = this.#active;
-    if (
-      execution.ok &&
-      capability.provider.id === "ghidra" &&
-      currentBinding !== undefined &&
-      currentBinding.runId === sessionBinding?.runId
-    )
-      currentBinding.nativeSourceAdmitted = true;
     if (
       this.#runtimeAvailability.observe(
         dispatch,
@@ -1739,7 +1717,7 @@ export class BinarySession
     )
       this.#emitAvailabilityChanged();
     // Source facts belong to the observation, even when this query cannot be
-    // replayed (for example a Ghidra procedure read without a document selector).
+    // replayed (for example a procedure read without a document selector).
     if (execution.ok && execution.value.sourceEvidence !== undefined) {
       const sourcesRecorded = recordEvidenceSources(
         (source) => this.recordEvidence(source),
@@ -1773,9 +1751,6 @@ export class BinarySession
         parameters: arguments_,
         execution: execution.value,
         cacheable,
-        ...(options?.snapshotContext === undefined
-          ? {}
-          : { snapshotContext: options.snapshotContext }),
       });
     return execution;
   }
@@ -1784,7 +1759,6 @@ export class BinarySession
   lookupCachedExecution(
     name: Parameters<AnalysisOperationPort["execute"]>[0],
     arguments_: Readonly<Record<string, JsonValue>>,
-    options?: Pick<ExecutionOptions, "snapshotContext">,
   ): AnalysisExecution | undefined {
     if (this.#shutdownStarted || this.#activeBundleResources !== undefined)
       return undefined;
@@ -1795,23 +1769,10 @@ export class BinarySession
     const profile = profileForCapability(active.profile, capability);
     if (
       profile === undefined ||
-      !isSnapshotCacheable(
-        name,
-        capability,
-        arguments_,
-        options?.snapshotContext,
-      ) ||
-      (requiresNativeSourceAdmissionBeforeReplay(capability.provider.id) &&
-        !active.nativeSourceAdmitted)
+      !isSnapshotCacheable(name, capability, arguments_)
     )
       return undefined;
-    return this.lookupSnapshot(
-      active.target,
-      profile,
-      name,
-      arguments_,
-      options?.snapshotContext,
-    );
+    return this.lookupSnapshot(active.target, profile, name, arguments_);
   }
 
   /**
@@ -1833,12 +1794,7 @@ export class BinarySession
     const profile = profileForCapability(active.profile, capability);
     const cacheable =
       profile !== undefined &&
-      isSnapshotCacheable(
-        operation,
-        capability,
-        parameters,
-        options?.snapshotContext,
-      );
+      isSnapshotCacheable(operation, capability, parameters);
     const refusal =
       options?.snapshotContext === "one-shot-target" &&
       cacheable &&
@@ -1870,9 +1826,6 @@ export class BinarySession
       parameters,
       execution: carrySessionExecutionProvenance(execution, observed),
       cacheable,
-      ...(options?.snapshotContext === undefined
-        ? {}
-        : { snapshotContext: options.snapshotContext }),
     });
   }
 
@@ -1884,7 +1837,6 @@ export class BinarySession
     readonly parameters: Readonly<Record<string, JsonValue>>;
     readonly execution: AnalysisExecution;
     readonly cacheable: boolean;
-    readonly snapshotContext?: ExecutionOptions["snapshotContext"];
   }): Result<AnalysisExecution, AnalysisError> {
     const {
       active,
@@ -1894,11 +1846,9 @@ export class BinarySession
       parameters,
       execution,
       cacheable,
-      snapshotContext,
     } = input;
     if (
       !isSourceEvidenceRetainable(operation, capability, parameters, {
-        snapshotContext,
         requiresSourceEvidence: execution.requiresSourceEvidence === true,
       }) ||
       profile === undefined
@@ -2091,7 +2041,6 @@ export class BinarySession
         ...previous,
         profile: route.profile,
         ...run,
-        nativeSourceAdmitted: false,
       };
       this.#clearRuntimeAvailability();
       return ok(null);

@@ -23,7 +23,7 @@ const analyzedFunction = () => ({
 // Golden projection of Ghidra 12.1.4 list_procedures/list_names on macOS arm64.
 // Source: tests/conformance/swift/type-inventory.swift, compiled with swiftc -O -g.
 // Includes selected procedure entries, all their symbols, and an off-entry metadata symbol.
-export const GHIDRA_SWIFT_INVENTORY = {
+export const SWIFT_INVENTORY = {
   procedures: [
     {
       address: "0x100000858",

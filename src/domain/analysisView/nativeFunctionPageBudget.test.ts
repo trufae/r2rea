@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ANALYSIS_EVIDENCE_PREDICATE } from "../evidence.js";
-import { ghidraFunctionDossier } from "../ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../nativeValues.fixture.js";
 import {
   functionDossierSchema,
   type FunctionDossier,
@@ -19,7 +19,7 @@ const parentFor = (
   evidenceId: PARENT_ID,
   operation: "analyze_function",
   normalizedResult: {
-    ...functionDossierSchema.parse(ghidraFunctionDossier()),
+    ...functionDossierSchema.parse(fixtureFunctionDossier()),
     ...overrides,
   },
   limitations: [],
@@ -57,7 +57,7 @@ const collectValueFlowPages = (parent: AnalysisViewParent, limit = 64) => {
 };
 
 const availableValueFlow = () => {
-  const baseDossier = functionDossierSchema.parse(ghidraFunctionDossier());
+  const baseDossier = functionDossierSchema.parse(fixtureFunctionDossier());
   const flow = baseDossier.native_value_flow;
   if (flow === null || !flow.available) {
     throw new Error("Expected available native_value_flow fixture");

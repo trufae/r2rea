@@ -742,8 +742,8 @@ cliTest.runIf(SQLITE_NATIVE_LIMITS_AVAILABLE)(
       cwd: root,
       environment: {
         REA_LOG_LEVEL: "silent",
-        REA_ANALYSIS_PROVIDER: "ghidra",
-        REA_GHIDRA_HOME: "/unconfigured/ghidra",
+        REA_ANALYSIS_PROVIDER: "radare2",
+        REA_R2_COMMAND: "/unconfigured/radare2",
       },
     });
     expect(result.exitCode, result.stdout + result.stderr).toBe(0);

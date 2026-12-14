@@ -314,7 +314,7 @@ describe("Windows private runtime admitted file close", () => {
     ]);
     expect(readFailure.partialObservation).toBeUndefined();
     const cleanup = new ProviderCleanupError(
-      "ghidra",
+      "fixtureNative",
       readFailure.cleanup?.resources ?? [],
       {},
       { cause: readFailure },
@@ -460,7 +460,7 @@ it("retains bound refusal and failed file close until the same owner recovers", 
   expect(reported.reason).toBe("limit");
   expect(reported.cleanup?.resources).toEqual([admittedFile.requestedPath]);
   const cleanup = new ProviderCleanupError(
-    "ghidra",
+    "fixtureNative",
     reported.cleanup?.resources ?? [],
     {},
     { cause: reported },
@@ -518,7 +518,7 @@ it("keeps runtime cleanup retryable and admission sealed after a file owner rele
   if (!(reported instanceof ArtifactReaderFailure))
     throw new Error("expected cleanup");
   const cleanup = new ProviderCleanupError(
-    "ghidra",
+    "fixtureNative",
     reported.cleanup?.resources ?? [],
     {},
     { cause: reported },

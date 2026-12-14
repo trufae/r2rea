@@ -918,7 +918,7 @@ const retainedInventories = (
     lookup: (id: string) => ledger.get(id),
   };
 };
-const ghidraRow = (side: "1" | "2", index: number) => ({
+const fixtureRow = (side: "1" | "2", index: number) => ({
   address: `0x${(0x400000 + index * 16 + (side === "2" ? 8 : 0)).toString(16)}`,
   value: `subsystem_function_${index}`,
   symbol: {
@@ -937,7 +937,7 @@ it("charges a borrowed retained inventory for its emitted members, not its resid
   const resident = "r".repeat(40_000);
   const { left, right, references, lookup } = retainedInventories((side) =>
     Array.from({ length: 1000 }, (_, i) => ({
-      ...ghidraRow(side, i),
+      ...fixtureRow(side, i),
       provider_note: resident,
     })),
   );
@@ -966,7 +966,7 @@ it("still charges a borrowed inventory's envelope, which matching copies into it
       createEvidence(nativeMatchingTarget(side), nativeMatchingProvider, {
         operation: "list_procedures",
         parameters: {},
-        result: [ghidraRow(side, 0)],
+        result: [fixtureRow(side, 0)],
         limitations: [...limitations],
       }),
     );
@@ -989,9 +989,9 @@ it("still charges a borrowed inventory's envelope, which matching copies into it
     expect(refused.error._tag).toBe("AnalysisResourceConstraintError");
 });
 
-it("matches 20,000 retained Ghidra-shaped rows per side and refuses an oversized side before parsing its rows", async () => {
+it("matches 20,000 retained fixture rows per side and refuses an oversized side before parsing its rows", async () => {
   const large = retainedInventories((side) =>
-    Array.from({ length: 20_000 }, (_, i) => ghidraRow(side, i)),
+    Array.from({ length: 20_000 }, (_, i) => fixtureRow(side, i)),
   );
   const matched = await matchNativeFunctions(
     large.references,
@@ -1005,7 +1005,7 @@ it("matches 20,000 retained Ghidra-shaped rows per side and refuses an oversized
   ).toEqual({ matched: 20_000, only_left: 0, only_right: 0, unresolved: 0 });
   // A malformed final row would be an integrity failure if parsing began.
   const oversized = retainedInventories((side) => [
-    ...Array.from({ length: 50_000 }, (_, i) => ghidraRow(side, i)),
+    ...Array.from({ length: 50_000 }, (_, i) => fixtureRow(side, i)),
     { address: "not an address", value: 1 },
   ]);
   const refused = await matchNativeFunctions(

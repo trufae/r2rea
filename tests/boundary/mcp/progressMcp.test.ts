@@ -72,7 +72,7 @@ describe("ordinary MCP progress and cancellation", () => {
         for (const message of ["import pending", "analysis pending"]) {
           now += 120;
           await options?.progress?.report({
-            phase: "ghidra_startup",
+            phase: "provider_startup",
             completed: 0,
             total: null,
             message,
@@ -101,8 +101,8 @@ describe("ordinary MCP progress and cancellation", () => {
       expect(result.isError).not.toBe(true);
       expect(progress.map(({ message }) => message)).toEqual([
         "current_address: started",
-        "ghidra_startup: import pending",
-        "ghidra_startup: analysis pending",
+        "provider_startup: import pending",
+        "provider_startup: analysis pending",
         "current_address: completed",
       ]);
       progress.forEach((update, index) => {

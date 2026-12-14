@@ -486,7 +486,7 @@ const sessionLane = (status: z.output<typeof statusSchema>): SessionLane =>
   status.session_kind === "bundle_resources"
     ? { kind: "bundle_resources" }
     : status.open
-      ? { kind: "analysis", bindingId: undefined }
+      ? { kind: "analysis" }
       : { kind: "none", cleanupRetry: status.cleanup_retry };
 
 /** The dispatch owner's refusal for a tool that acts on the open target. */

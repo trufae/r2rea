@@ -3,7 +3,7 @@ import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { functionDossierSchema } from "../../../src/domain/native/functionDossier.js";
-import { ghidraFunctionDossier } from "../../../src/domain/ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../../../src/domain/nativeValues.fixture.js";
 import { observed } from "../../fixtures/analysisExecution.js";
 import { closeEnhancedToolResources, connect } from "./enhancedToolsHarness.js";
 
@@ -50,7 +50,7 @@ describe("analyze_function MCP producer validation", () => {
     "native_value_flow",
     "limitations",
   ])("rejects a complete dossier missing %s", async (field) => {
-    const dossier = functionDossierSchema.parse(ghidraFunctionDossier());
+    const dossier = functionDossierSchema.parse(fixtureFunctionDossier());
     const value = structuredClone(dossier) as unknown as Record<
       string,
       unknown
@@ -72,7 +72,7 @@ describe("analyze_function MCP producer validation", () => {
   });
 
   it("rejects a malformed collection in an otherwise complete dossier", async () => {
-    const dossier = functionDossierSchema.parse(ghidraFunctionDossier());
+    const dossier = functionDossierSchema.parse(fixtureFunctionDossier());
     const client = await connect({
       execute: () =>
         Promise.resolve(

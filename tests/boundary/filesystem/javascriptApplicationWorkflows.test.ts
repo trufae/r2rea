@@ -94,7 +94,7 @@ describe("JavaScript application workflows", () => {
         format: "elf",
         architecture: "x86_64",
       },
-      { id: "ghidra", name: "Ghidra", version: "fixture" },
+      { id: "fixtureNative", name: "Native fixture", version: "fixture" },
       {
         operation: "analyze_function",
         parameters: { address: "openProject" },
@@ -194,7 +194,7 @@ describe("JavaScript application comparison workflows", () => {
           format: "elf",
           architecture: "x86_64",
         },
-        { id: "ghidra", name: "Ghidra", version: "fixture" },
+        { id: "fixtureNative", name: "Native fixture", version: "fixture" },
         {
           operation: "analyze_function",
           parameters: { address: `0x${index.toString(16)}` },

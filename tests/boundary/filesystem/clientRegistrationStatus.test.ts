@@ -1,7 +1,6 @@
 import { HOST_PLATFORM } from "../../../src/platform/HostPlatform.js";
 import { chmod, mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
-import { parse as parseToml } from "smol-toml";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,7 +11,6 @@ import {
   readClientRegistrationInspections,
   readClientRegistrationStatuses,
 } from "../../../src/application/ClientRegistrationStatus.js";
-import { configureClientConfiguration } from "../../../src/application/SetupClientConfiguration.js";
 import {
   currentClientRegistrationCommand,
   classifyClientRegistrationCommand,
@@ -21,8 +19,6 @@ import { existingMaintenanceScope } from "../../../src/application/UpdateMainten
 import { ConfigurationError } from "../../../src/domain/configurationErrors.js";
 import { err } from "../../../src/domain/result.js";
 import { PRODUCT_IDENTITY } from "../../../src/identity.js";
-import { CURRENT_ENTRYPOINT_PATH } from "../../../src/process/CurrentEntrypointPath.js";
-import { supportedClientRegistrationProfile } from "../../fixtures/clientRegistrationProfile.js";
 
 beforeEach(clearClientLocationEnvironment);
 afterEach(() => {
@@ -606,83 +602,6 @@ it("reports activation using only the key each client honors", async () => {
     expect(maintenance.clients.includes("devin")).toBe(!disabled);
     expect(maintenance.clients).not.toContain("windsurf");
   }
-});
-
-describe("Ghidra multi-function deadline registration advice", () => {
-  it.each([
-    { provider: "ghidra", timeout: 10, raisedTo: 1050, hasBatchScope: true },
-    { provider: "ghidra", timeout: 1800, hasBatchScope: true },
-    { provider: "hopper", timeout: 1800, hasBatchScope: false },
-  ])(
-    "compares a selected $timeout-second $provider deadline and describes its scope",
-    async ({ provider, timeout, raisedTo, hasBatchScope }) => {
-      const home = await createTestTempDirectory("rea-codex-decompile-scope-");
-      await mkdir(join(home, ".codex"));
-      const entry = CURRENT_ENTRYPOINT_PATH;
-      if (entry === undefined) throw new Error("missing current entrypoint");
-      const configPath = join(home, ".codex/config.toml");
-      // One 600-second Ghidra decompile plus 330 s startup and 120 s headroom
-      // needs 1050 seconds. Setup raises a shorter choice and keeps a longer one.
-      const original = `[mcp_servers.r2rea]\ncommand = ${JSON.stringify(process.execPath)}\nargs = [${JSON.stringify(entry)}, "mcp"]\nstartup_timeout_sec = 30\ntool_timeout_sec = ${timeout}\n[mcp_servers.r2rea.env]\nREA_ANALYSIS_PROVIDER = "${provider}"\nREA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS = "600"\n`;
-      await writeFile(configPath, original);
-      const [status] = await readClientRegistrationStatuses(home, entry, {
-        platform: HOST_PLATFORM.platform,
-        environment: {},
-      });
-      expect(status).toMatchObject({
-        client: "codex",
-        state: raisedTo === undefined ? "aligned" : "stale",
-      });
-      if (raisedTo !== undefined)
-        expect(status?.advisory).toContain(
-          `The configured tool_timeout_sec (${String(timeout)} seconds) is shorter than the ${String(raisedTo)} seconds REA recommends: its known provider allowance (930000 ms) plus 120 seconds of operation headroom. Setup writes tool_timeout_sec = ${String(raisedTo)}; it never lowers a longer value.`,
-        );
-      if (hasBatchScope) {
-        expect(status?.advisory).toContain("single-decompile estimate");
-        expect(status?.advisory).toContain("every attempted function");
-        expect(status?.advisory).toContain("trace_native_values");
-        expect(status?.advisory).toContain("max_functions");
-      } else expect(status?.advisory).toBeUndefined();
-      const configured = await configureClientConfiguration(
-        {
-          name: "codex",
-          registrationProfile: supportedClientRegistrationProfile("codex"),
-          format: "toml",
-          configPath,
-        },
-        {},
-        [process.execPath, entry, "mcp"],
-      );
-      if (raisedTo === undefined) {
-        expect(configured).toMatchObject({ status: "unchanged" });
-        expect(await readFile(configPath, "utf8")).toBe(original);
-        await expect(
-          readFile(`${configPath}.rea.backup`),
-        ).rejects.toMatchObject({ code: "ENOENT" });
-        return;
-      }
-      expect(configured).toMatchObject({ status: "configured" });
-      expect(parseToml(await readFile(configPath, "utf8")).mcp_servers).toEqual(
-        {
-          r2rea: {
-            command: process.execPath,
-            args: [entry, "mcp"],
-            startup_timeout_sec: 30,
-            tool_timeout_sec: raisedTo,
-            env: {
-              REA_ANALYSIS_PROVIDER: provider,
-              REA_GHIDRA_DECOMPILE_TIMEOUT_SECONDS: "600",
-            },
-          },
-        },
-      );
-      const [refreshed] = await readClientRegistrationStatuses(home, entry, {
-        platform: HOST_PLATFORM.platform,
-        environment: {},
-      });
-      expect(refreshed).toMatchObject({ client: "codex", state: "aligned" });
-    },
-  );
 });
 
 describe("launcher and timeout policy", () => {

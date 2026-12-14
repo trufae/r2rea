@@ -1,4 +1,3 @@
-import { HOST_PLATFORM } from "../../platform/HostPlatform.js";
 import type { BinaryTarget } from "../../domain/binaryTargetTypes.js";
 import type { AnalysisProfileCommitment } from "../../domain/analysisProfile.js";
 import type { JsonValue } from "../../domain/jsonValue.js";
@@ -46,7 +45,6 @@ import type {
   AnalysisExecution,
   AnalysisOperation,
   CapabilityDescriptor,
-  ExecutionOptions,
 } from "../../ports/AnalysisProvider.js";
 import { OFFICIAL_TOOL_CONTRACTS } from "../../contracts/officialToolContracts.js";
 import { compareUnicodeCodePoints } from "../../domain/unicodeCodePointOrder.js";
@@ -113,18 +111,6 @@ const replayDocumentSelected = (
   typeof parameters.document === "string";
 
 /**
- * A headless Ghidra session holds exactly one private Program, bound to the
- * caller's target, so a caller's own read without a document selector still
- * names it; GUI defaults do not. Workflow-internal reads carry no context and
- * stay out of the ledger. Whether the read may replay stays with the declared
- * cache policy and effects.
- */
-const isSoleProgramRead = (
-  descriptor: CapabilityDescriptor | undefined,
-  context: ExecutionOptions["snapshotContext"],
-): boolean => context !== undefined && descriptor?.provider.id === "ghidra";
-
-/**
  * Caller and callee walks omit `document`. Their observations are still
  * Evidence. Other document-scoped reads, including `procedure_pseudo_code`
  * from `decompile_all`, already keep each body in the file-backed export.
@@ -143,7 +129,6 @@ export const isSourceEvidenceRetainable = (
   descriptor: CapabilityDescriptor | undefined,
   parameters: Readonly<Record<string, JsonValue>>,
   options: {
-    readonly snapshotContext?: ExecutionOptions["snapshotContext"];
     readonly requiresSourceEvidence?: boolean;
   } = {},
 ): descriptor is CapabilityDescriptor =>
@@ -152,8 +137,7 @@ export const isSourceEvidenceRetainable = (
   (!DOCUMENT_SCOPED_OPERATIONS.has(operation) ||
     typeof parameters.document === "string" ||
     DOCUMENTLESS_SOURCE_EVIDENCE_OPERATIONS.has(operation) ||
-    options.requiresSourceEvidence === true ||
-    isSoleProgramRead(descriptor, options.snapshotContext)) &&
+    options.requiresSourceEvidence === true) &&
   (!CURSOR_DEFAULT_OPERATIONS.has(operation) ||
     typeof parameters.address === "string") &&
   descriptor?.effects.mutatesArtifact === false &&
@@ -161,20 +145,6 @@ export const isSourceEvidenceRetainable = (
     descriptor.cachePolicy === "snapshot" ||
     descriptor.effects.mayWriteFilesystem === false) &&
   descriptor.effects.changesPermissions === false;
-
-/**
- * A session's own read without a document selector is recorded, so a saved
- * snapshot carries it, but it replays only in a session the caller opened from
- * a snapshot. Without one, the same call still asks the live engine, whose own
- * caches make a repeat cheap.
- */
-export const replaysOnlyFromImportedSnapshot = (
-  operation: AnalysisOperation,
-  parameters: Readonly<Record<string, JsonValue>>,
-  context: ExecutionOptions["snapshotContext"],
-): boolean =>
-  context === "session-target" &&
-  !replayDocumentSelected(operation, parameters);
 
 /** Explicit standalone decompiles must run even if a snapshot has a matching entry. */
 export const requestsStandaloneDecompile = (
@@ -190,14 +160,10 @@ export const isSnapshotCacheable = (
   operation: AnalysisOperation,
   descriptor: CapabilityDescriptor | undefined,
   parameters: Readonly<Record<string, JsonValue>>,
-  context?: ExecutionOptions["snapshotContext"],
 ): descriptor is CapabilityDescriptor =>
   !requestsStandaloneDecompile(operation, parameters) &&
-  isSourceEvidenceRetainable(operation, descriptor, parameters, {
-    snapshotContext: context,
-  }) &&
-  (replayDocumentSelected(operation, parameters) ||
-    isSoleProgramRead(descriptor, context)) &&
+  isSourceEvidenceRetainable(operation, descriptor, parameters) &&
+  replayDocumentSelected(operation, parameters) &&
   descriptor.cachePolicy !== "live";
 
 /**
@@ -219,10 +185,9 @@ export const oneShotSnapshotReplayRefusal = ({
   /** The selected profile belongs to the executing provider. */
   readonly profiled: boolean;
 }): string | undefined => {
-  const context = "one-shot-target" as const;
   if (
     profiled &&
-    isSnapshotCacheable(operation, descriptor, parameters, context) &&
+    isSnapshotCacheable(operation, descriptor, parameters) &&
     execution.cachePolicy !== "live"
   )
     return undefined;
@@ -259,11 +224,6 @@ const executionReplayRefusal = (
 const SNAPSHOT_REPLAY_LIMITATION =
   "Loaded from a local REA analysis snapshot; this call did not re-run the provider.";
 
-/** Windows Ghidra must admit the selected source through its native snapshot owner. */
-export const requiresNativeSourceAdmissionBeforeReplay = (
-  providerId: string | undefined,
-): boolean => HOST_PLATFORM.platform === "win32" && providerId === "ghidra";
-
 interface SnapshotRecordingInput {
   readonly target: BinaryTarget;
   readonly profile: AnalysisProfileCommitment;
@@ -284,13 +244,6 @@ export class AnalysisSnapshotCache {
   readonly #workflowEntries = new Map<string, AnalysisSnapshotWorkflowEntry>();
   #target: AnalysisSnapshotTarget | undefined;
   #binding: AnalysisSnapshotBinding | undefined;
-  #imported = false;
-
-  /** Whether the caller staged a snapshot into the current entries. */
-  get holdsImportedSnapshot(): boolean {
-    return this.#imported;
-  }
-
   /** Whether staged entries belong to the supplied target and profile. */
   matches(
     target: BinaryTarget,
@@ -565,7 +518,6 @@ export class AnalysisSnapshotCache {
     const importedEvidence = mergeEvidence(validated.evidence_bundle);
     if (!importedEvidence.ok) return importedEvidence;
     const staged = this.stage(validated);
-    this.#imported = true;
     return ok(staged);
   }
 
@@ -793,7 +745,6 @@ export class AnalysisSnapshotCache {
     this.#entries.clear();
     this.#replayBindings.clear();
     this.#workflowEntries.clear();
-    this.#imported = false;
   }
 
   #hasCapacity(): boolean {

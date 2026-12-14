@@ -119,7 +119,7 @@ it.each(["legacy", "native"] as const)(
   async (dialect) => {
     const { client, projectDirectory, read } = await fixture();
     const upper = join(projectDirectory, "opencode.json");
-    const setting = "REA_GHIDRA_STARTUP_TIMEOUT_MS";
+    const setting = "REA_REGEX_MATCHING_DEADLINE_MS";
     const mcp = (row: unknown) => ({
       mcp: dialect === "native" ? { servers: { r2rea: row } } : { r2rea: row },
     });
@@ -222,7 +222,7 @@ it("uses the same native user row with or without an empty project file", async 
         r2rea: {
           ...localServer("lower"),
           disabled: true,
-          environment: { REA_GHIDRA_STARTUP_TIMEOUT_MS: "invalid" },
+          environment: { REA_REGEX_MATCHING_DEADLINE_MS: "invalid" },
         },
       },
     },

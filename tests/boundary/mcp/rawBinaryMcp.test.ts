@@ -58,10 +58,12 @@ const structured = (result: CallToolResult): Record<string, unknown> => {
   return z.record(z.string(), z.unknown()).parse(result.structuredContent);
 };
 
-const withGhidraFixtureIdentity = (
-  provider: AnalysisProvider,
-): AnalysisProvider => {
-  const identity = { id: "ghidra", name: "Ghidra", version: "12.1.4" };
+const withFixtureIdentity = (provider: AnalysisProvider): AnalysisProvider => {
+  const identity = {
+    id: "fixtureNative",
+    name: "Native fixture",
+    version: "12.1.4",
+  };
   const profile = createAnalysisProfile(identity, { fixture: true });
   return {
     ...provider,
@@ -327,7 +329,7 @@ it.skipIf(process.platform !== "win32")(
     const executed: string[] = [];
     const fixture = createCacheProvider([]);
     const { client } = await connect(
-      withGhidraFixtureIdentity({
+      withFixtureIdentity({
         ...fixture,
         createClient: (target) => {
           created.push(target.sourcePath ?? target.path);
@@ -389,9 +391,8 @@ it.skipIf(process.platform !== "win32")(
     const calls: string[] = [];
     const fixture = createCacheProvider([]);
     // This fixture accepts the alias to isolate cache behavior after admission.
-    // The real Ghidra verifier checks that a junction itself is rejected.
     const { client, session } = await connect(
-      withGhidraFixtureIdentity({
+      withFixtureIdentity({
         ...fixture,
         createClient: () => ({
           execute: (operation) => {

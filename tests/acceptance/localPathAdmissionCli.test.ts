@@ -86,10 +86,6 @@ cliTest(
         field: "binary",
       },
       {
-        arguments: ["inspect-il2cpp-metadata", "unread", "--ghidra-seeds", ""],
-        field: "ghidraSeeds",
-      },
-      {
         arguments: [
           "inspect-web-network-capture",
           "unread",

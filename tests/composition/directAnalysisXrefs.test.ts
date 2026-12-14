@@ -1,13 +1,13 @@
 import { RADARE2_OPERATIONS } from "../../src/domain/radare2Operations.js";
 // Historical snapshot fixture, never registered as an engine.
-const GHIDRA_PROVIDER_IDENTITY = {
-  id: "ghidra",
-  name: "Ghidra",
+const FIXTURE_PROVIDER_IDENTITY = {
+  id: "fixtureNative",
+  name: "Native fixture",
   version: null,
 };
-const GHIDRA_CAPABILITIES = RADARE2_OPERATIONS.map((operation) => ({
+const FIXTURE_CAPABILITIES = RADARE2_OPERATIONS.map((operation) => ({
   operation,
-  provider: GHIDRA_PROVIDER_IDENTITY,
+  provider: FIXTURE_PROVIDER_IDENTITY,
   available: true as const,
   reason: null,
   limitations: [],
@@ -328,18 +328,18 @@ describe("direct CLI cross-reference name resolution", () => {
   );
 });
 
-describe("named Ghidra one-shot snapshot replay", () => {
-  const ghidraSnapshotFixture = () => {
+describe("one-shot snapshot replay with a named provider fixture", () => {
+  const snapshotProviderFixture = () => {
     const profile = createAnalysisProfile(
-      { ...GHIDRA_PROVIDER_IDENTITY, version: "12.1.4" },
+      { ...FIXTURE_PROVIDER_IDENTITY, version: "12.1.4" },
       { fixture: true },
     );
     let starts = 0;
     let failOnStart = false;
     const calls: { operation: string; parameters: unknown }[] = [];
     const provider: AnalysisProvider = {
-      identity: () => GHIDRA_PROVIDER_IDENTITY,
-      capabilities: () => GHIDRA_CAPABILITIES,
+      identity: () => FIXTURE_PROVIDER_IDENTITY,
+      capabilities: () => FIXTURE_CAPABILITIES,
       resolveAnalysisProfile: async () => resultOk({ profile }),
       createClient: () => {
         if (failOnStart)
@@ -467,12 +467,12 @@ describe("named Ghidra one-shot snapshot replay", () => {
       expectedLookupOperations: ["list_names", "xrefs"],
     },
   ])(
-    "saves lookup reads and replays named $tool without restarting Ghidra",
+    "saves lookup reads and replays named $tool without restarting Native fixture",
     async ({ tool, arguments: parameters, expectedLookupOperations }) => {
       const [path] = await createBinarySessionTargets();
       const directory = await createTestTempDirectory("rea-named-snapshot-");
       const snapshotPath = join(directory, "snapshot.json");
-      const provider = ghidraSnapshotFixture();
+      const provider = snapshotProviderFixture();
 
       const first = parseEvidence(
         await runDirectAnalysis(provider.dependencies, path, tool, parameters, {
@@ -518,7 +518,7 @@ describe("named Ghidra one-shot snapshot replay", () => {
 
   it("retains and replays named procedure_callers in session snapshots without re-running lookups", async () => {
     const [path] = await createBinarySessionTargets();
-    const provider = ghidraSnapshotFixture();
+    const provider = snapshotProviderFixture();
     const session = provider.createSession();
     const opened = await session.open(path);
     if (!opened.ok) throw opened.error;

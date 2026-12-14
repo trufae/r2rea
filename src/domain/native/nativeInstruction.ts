@@ -58,7 +58,7 @@ export const nativeInstructionSchema = z.strictObject({
       "outside-memory",
     ])
     .describe(
-      "decoded is an instruction at the address; not-instruction-boundary is inside a listed instruction; data is defined data; outside-memory is outside the program's memory. Ghidra's not-in-listing means the address is in memory with no listed instruction or defined data; no decode was attempted, and memory may be uninitialized.",
+      "decoded is an instruction at the address; not-instruction-boundary is inside a listed instruction; data is defined data; outside-memory is outside the program's memory. not-in-listing means the address is in memory with no listed instruction or defined data; no decode was attempted, and memory may be uninitialized.",
     ),
   procedure: z.string().nullable(),
   containing_instruction: z

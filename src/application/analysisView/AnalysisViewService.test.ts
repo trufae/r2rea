@@ -23,7 +23,7 @@ import {
 } from "../../domain/evidence.js";
 import { inspectAnalysisViewInputSchema } from "../../domain/analysisView/analysisViewRequest.js";
 import { functionDossierSchema } from "../../domain/native/functionDossier.js";
-import { ghidraFunctionDossier } from "../../domain/ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../../domain/nativeValues.fixture.js";
 import {
   inspectAnalysisView,
   inspectAnalysisViewValidated,
@@ -194,11 +194,11 @@ it.each(["new observation", "changed path", "changed name"] as const)(
     const makeParent = (path: string) =>
       createEvidence(
         { path, format: "pe", sha256: "c".repeat(64) },
-        { id: "ghidra", name: "Ghidra", version: "12.1.4" },
+        { id: "fixtureNative", name: "Native fixture", version: "fixture" },
         {
           operation: "analyze_function",
           parameters: {},
-          result: functionDossierSchema.parse(ghidraFunctionDossier()),
+          result: functionDossierSchema.parse(fixtureFunctionDossier()),
         },
       );
     const previous = makeParent("/old/fixture.exe");
@@ -300,10 +300,10 @@ it("carries a retained source snapshot into repeatable shared views", async () =
 it.each(["/fixtures/unknown.exe", ""])(
   "preserves recorded empty native identity fields: path=%j",
   async (path) => {
-    const original = functionDossierSchema.parse(ghidraFunctionDossier());
+    const original = functionDossierSchema.parse(fixtureFunctionDossier());
     const parent = createEvidence(
       { path, format: "pe", sha256: "c".repeat(64) },
-      { id: "ghidra", name: "Ghidra", version: "12.1.4" },
+      { id: "fixtureNative", name: "Native fixture", version: "fixture" },
       {
         operation: "analyze_function",
         parameters: {},
@@ -368,10 +368,10 @@ it("reports inline Evidence identity failures at the complete source path", asyn
 });
 
 it("projects a small native view from an authenticated >10 MiB retained dossier", async () => {
-  const original = functionDossierSchema.parse(ghidraFunctionDossier());
+  const original = functionDossierSchema.parse(fixtureFunctionDossier());
   const parent = createEvidence(
     { path: "/fixtures/large.exe", format: "pe", sha256: "c".repeat(64) },
-    { id: "ghidra", name: "Ghidra", version: "12.1.4" },
+    { id: "fixtureNative", name: "Native fixture", version: "fixture" },
     {
       operation: "analyze_function",
       parameters: { address: "0x401000" },

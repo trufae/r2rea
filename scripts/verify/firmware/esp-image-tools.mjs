@@ -4,7 +4,7 @@ import { createVerifierCommands } from "../../lib/verify-commands.mjs";
 import {
   FIXTURE_TOOLS,
   fixtureCommand,
-} from "../../../tests/conformance/ghidra/fixture-toolchain.mjs";
+} from "../../../tests/conformance/fixture-toolchain.mjs";
 
 // Optional verification tools only; the runtime reader starts no tool. The
 // lanes check the RISC-V commands with requireLaneToolchain("esp") before

@@ -45,7 +45,7 @@ const REA_ENTRY = {
   transport: "stdio",
   command: "/opt/node/bin/node",
   args: ["/opt/r2rea/scripts/rea.mjs", "mcp"],
-  env: { GHIDRA_INSTALL_DIR: "/opt/ghidra" },
+  env: { REA_R2_COMMAND: "/opt/radare2" },
 };
 
 const serializeVibeServers = (
@@ -275,7 +275,7 @@ describe("Mistral Vibe TOML configuration", () => {
       "",
       "# Separated env subtable belonging to r2rea",
       "[mcp_servers.env]",
-      'GHIDRA_INSTALL_DIR = "/old/ghidra"',
+      'REA_R2_COMMAND = "/old/radare2"',
       "",
       "# Sibling server with its own env subtable",
       "[[mcp_servers]]",

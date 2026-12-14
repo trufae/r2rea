@@ -464,7 +464,7 @@ cliTest(
         servers: {
           r2rea: {
             ...openCodeRegistration,
-            environment: { REA_GHIDRA_STARTUP_TIMEOUT_MS: "bad" },
+            environment: { REA_REGEX_MATCHING_DEADLINE_MS: "bad" },
           },
           peer: openCodePeer,
         },

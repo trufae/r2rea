@@ -5,7 +5,7 @@ import {
   createAnalysisExecution,
   type AnalysisOperation,
 } from "../../ports/AnalysisProvider.js";
-import { ghidraReferenceEdge } from "../../domain/ghidraValues.fixture.js";
+import { fixtureReferenceEdge } from "../../domain/nativeValues.fixture.js";
 import { jsonValueSchema } from "../../domain/jsonValue.js";
 import { err, ok } from "../../domain/result.js";
 import {
@@ -423,7 +423,7 @@ describe("native call fallback cancellation", () => {
 
 describe("complete typed native call routes", () => {
   it("preserves computed targets, ambiguity and targetless call sites", async () => {
-    const reference = jsonValueSchema.parse(ghidraReferenceEdge());
+    const reference = jsonValueSchema.parse(fixtureReferenceEdge());
     if (
       reference === null ||
       typeof reference !== "object" ||

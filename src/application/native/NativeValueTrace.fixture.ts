@@ -2,7 +2,7 @@ import {
   createAnalysisExecution,
   type AnalysisOperationPort,
 } from "../../ports/AnalysisProvider.js";
-import { ghidraFunctionDossier } from "../../domain/ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../../domain/nativeValues.fixture.js";
 import { functionDossierSchema } from "../../domain/native/functionDossier.js";
 import { jsonValueSchema } from "../../domain/jsonValue.js";
 import type { AnalysisError } from "../../domain/analysisErrorBase.js";
@@ -121,7 +121,7 @@ export const staticValueGraph = (
   // A production session binds an omitted subject to its opened target.
   const subject =
     options.sessionSubject === true ? {} : { subject: valueTraceSubject };
-  const base = functionDossierSchema.parse(ghidraFunctionDossier());
+  const base = functionDossierSchema.parse(fixtureFunctionDossier());
   const analyzed: string[] = [];
   const resolved: string[] = [];
   const port: AnalysisOperationPort = {

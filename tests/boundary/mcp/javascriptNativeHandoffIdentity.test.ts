@@ -19,7 +19,7 @@ const mcp = fileLocalToolsMcp();
 const nativeObservation = (path: string, sha256: string) =>
   createEvidence(
     { path, sha256, format: "raw-binary" },
-    { id: "ghidra", name: "Ghidra", version: "simulated" },
+    { id: "fixtureNative", name: "Native fixture", version: "simulated" },
     {
       operation: "binary_overview",
       parameters: {},

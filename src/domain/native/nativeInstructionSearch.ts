@@ -4,7 +4,7 @@ import { nativeSearchFields } from "./nativeSearch.js";
 /** Maximum matches delivered by one instruction-search page. */
 export const MAX_INSTRUCTION_SEARCH_MATCHES = 1000;
 
-/** Runtime setting that bounds the instructions one page examines. */
+/** Historical budget identifier retained in saved instruction-search reports. */
 export const INSTRUCTION_SEARCH_BUDGET_SETTING =
   "ghidra.instruction_search_max_instructions";
 
@@ -55,11 +55,7 @@ export const instructionQueryFields = {
       "Operand text. literal mode finds this text inside one operand's provider representation (for example TPIDR_EL0 or fs:); regex mode searches each operand.",
     ),
   mode: nativeSearchFields.mode,
-  // Ghidra matches instruction text, so describe its folding rather than the
-  // shared multi-provider wording.
-  case_sensitive: nativeSearchFields.case_sensitive.describe(
-    "Whether mnemonic and operand matching distinguishes case; scalar is unaffected. Case-insensitive literal matching uses Unicode simple case folding, one character at a time. Regex mode uses Java regular expressions with Unicode-aware case-insensitive matching.",
-  ),
+  case_sensitive: nativeSearchFields.case_sensitive,
   scalar: z
     .string()
     .optional()

@@ -12,12 +12,15 @@ it.each(["win32", "linux"] as const)(
       rea_analysis_provider: "hopper",
       CallerSetting: "retain",
     };
-    const overrides = { REA_ANALYSIS_PROVIDER: "ghidra", Path: "chosen" };
+    const overrides = {
+      REA_ANALYSIS_PROVIDER: "fixtureNative",
+      Path: "chosen",
+    };
     const merged = mergeEnvironmentOverrides(existing, overrides, platform);
     expect(merged).toEqual(
       platform === "win32"
         ? {
-            REA_ANALYSIS_PROVIDER: "ghidra",
+            REA_ANALYSIS_PROVIDER: "fixtureNative",
             CallerSetting: "retain",
             Path: "chosen",
           }
@@ -25,7 +28,7 @@ it.each(["win32", "linux"] as const)(
     );
     expect(Object.isFrozen(merged)).toBe(true);
     expect(existing.rea_analysis_provider).toBe("hopper");
-    expect(overrides.REA_ANALYSIS_PROVIDER).toBe("ghidra");
+    expect(overrides.REA_ANALYSIS_PROVIDER).toBe("fixtureNative");
   },
 );
 

@@ -80,7 +80,6 @@ const excluded = (path: string): boolean =>
 
 it.each([
   "tests/fixtures/fakeHopper.mjs",
-  "tests/conformance/ghidra/riscv-checks.mjs",
   "tests/support/analysis-efficiency/resource-run.py",
   "scripts/fixtures/http3-lab.py",
   "scripts/fixtures/managed/pe.mjs",
@@ -100,7 +99,6 @@ it.each([
   "src/process/ExecFileOutput.ts",
   "src/filesystem/RegularFile.ts",
   "src/application/ClientConfigurationPublication.ts",
-  "bridge/ghidra/ReaGhidraBridge.java",
   "bridge/mitmproxy/capture.py",
   "install.sh",
   "scripts/rea.mjs",
@@ -204,7 +202,6 @@ it("selects affected CodeQL languages on pull requests and fails closed on share
       "tests/boundary/filesystem/ciCodeqlScope.test.ts",
       "src/process/ExecFileOutput.test.ts",
       "docs/development/testing.md",
-      "bridge/ghidra/ReaGhidraBridge.java",
       "scripts/verify/advertised-schemas/engines.py",
       "scripts/verify-real-browser.mjs",
       "scripts/verify-qwen-client.mjs",

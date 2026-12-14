@@ -449,7 +449,7 @@ describe("Pi project-scoped discovery and overrides", () => {
             command: "npx",
             args: ["-y", "r2rea@1.0.0", "mcp"],
             env: {
-              REA_GHIDRA_STARTUP_TIMEOUT_MS: "bad",
+              REA_REGEX_MATCHING_DEADLINE_MS: "bad",
             },
           },
         },
@@ -540,7 +540,7 @@ describe("Pi project-scoped partial overrides", () => {
     const projectConfigPath = await writePiProjectServers(projectDir, {
       r2rea: {
         enabled: true,
-        env: { REA_GHIDRA_STARTUP_TIMEOUT_MS: "invalid-number" },
+        env: { REA_REGEX_MATCHING_DEADLINE_MS: "invalid-number" },
       },
     });
 
@@ -573,7 +573,7 @@ describe("Pi project-scoped inherited environment validation", () => {
             command: "npx",
             args: ["-y", "r2rea@1.0.0", "mcp"],
             env: {
-              REA_GHIDRA_PROGRAM_NAME: "sample",
+              REA_APKTOOL_COMMAND: "sample",
             },
           },
         },

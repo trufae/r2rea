@@ -7,7 +7,7 @@ import {
 } from "../../../src/domain/analysisErrorCore.js";
 import { err } from "../../../src/domain/result.js";
 import { observed as ok } from "../../fixtures/analysisExecution.js";
-import { GHIDRA_SWIFT_INVENTORY } from "../../fixtures/swift/ghidraInventory.js";
+import { SWIFT_INVENTORY } from "../../fixtures/swift/nativeInventory.js";
 import {
   closeEnhancedToolResources,
   connect,
@@ -22,8 +22,8 @@ describe("Golden Swift inventory through MCP", () => {
       execute: async (operation) =>
         ok(
           operation === "list_procedures"
-            ? GHIDRA_SWIFT_INVENTORY.procedures
-            : GHIDRA_SWIFT_INVENTORY.symbols,
+            ? SWIFT_INVENTORY.procedures
+            : SWIFT_INVENTORY.symbols,
         ),
     });
     const classify = async (arguments_: Record<string, string>) => {

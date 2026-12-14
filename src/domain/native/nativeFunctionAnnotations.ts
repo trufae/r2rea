@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { functionDossierSchema } from "../native/functionDossier.js";
 import {
-  DEFAULT_GHIDRA_C_PARENTHESIS_DEPTH,
-  MAXIMUM_GHIDRA_C_PARENTHESIS_DEPTH,
-  MINIMUM_GHIDRA_C_PARENTHESIS_DEPTH,
-  DEFAULT_GHIDRA_SIGNATURE_MAX_UTF16,
-  MAXIMUM_GHIDRA_SIGNATURE_MAX_UTF16,
-  MINIMUM_GHIDRA_C_TEXT_UTF16,
+  DEFAULT_NATIVE_C_PARENTHESIS_DEPTH,
+  MAXIMUM_NATIVE_C_PARENTHESIS_DEPTH,
+  MINIMUM_NATIVE_C_PARENTHESIS_DEPTH,
+  DEFAULT_NATIVE_SIGNATURE_MAX_UTF16,
+  MAXIMUM_NATIVE_SIGNATURE_MAX_UTF16,
+  MINIMUM_NATIVE_C_TEXT_UTF16,
 } from "../analysisResourceLimits.js";
 import {
   droppedCQualifierSchema,
@@ -40,19 +40,19 @@ export const nativeFunctionAnnotationsInputSchema = z
       ),
     signature_max_utf16: z
       .int()
-      .min(MINIMUM_GHIDRA_C_TEXT_UTF16)
-      .max(MAXIMUM_GHIDRA_SIGNATURE_MAX_UTF16)
+      .min(MINIMUM_NATIVE_C_TEXT_UTF16)
+      .max(MAXIMUM_NATIVE_SIGNATURE_MAX_UTF16)
       .optional()
       .describe(
-        `Longest signature to parse, in UTF-16 code units (default ${String(DEFAULT_GHIDRA_SIGNATURE_MAX_UTF16)}); the C parser cannot be cancelled`,
+        `Longest signature to parse, in UTF-16 code units (default ${String(DEFAULT_NATIVE_SIGNATURE_MAX_UTF16)}); the C parser cannot be cancelled`,
       ),
     parenthesis_max_depth: z
       .int()
-      .min(MINIMUM_GHIDRA_C_PARENTHESIS_DEPTH)
-      .max(MAXIMUM_GHIDRA_C_PARENTHESIS_DEPTH)
+      .min(MINIMUM_NATIVE_C_PARENTHESIS_DEPTH)
+      .max(MAXIMUM_NATIVE_C_PARENTHESIS_DEPTH)
       .optional()
       .describe(
-        `Deepest parenthesis nesting to parse (default ${String(DEFAULT_GHIDRA_C_PARENTHESIS_DEPTH)})`,
+        `Deepest parenthesis nesting to parse (default ${String(DEFAULT_NATIVE_C_PARENTHESIS_DEPTH)})`,
       ),
   })
   .refine(
@@ -101,13 +101,13 @@ export const nativeFunctionAnnotationsSchema = z
         .string()
         .min(1)
         .describe(
-          "Ghidra source of the prototype: user_defined is caller-authored; default, analysis and imported are not",
+          "Source of the prototype: user_defined is caller-authored; default, analysis and imported are not",
         ),
       calling_convention: z
         .string()
         .min(1)
         .describe(
-          "Convention Ghidra assigns parameter storage with; unknown when the function has none recorded",
+          "Calling convention used for parameter storage; unknown when the function has none recorded",
         ),
     }),
     dossier: functionDossierSchema,

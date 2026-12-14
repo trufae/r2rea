@@ -10,7 +10,7 @@ import {
   projectJavaScriptFacts,
 } from "./javascriptFactsView.js";
 import { functionDossierSchema } from "../native/functionDossier.js";
-import { ghidraFunctionDossier } from "../ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../nativeValues.fixture.js";
 import { JAVASCRIPT_APPLICATION_EVIDENCE_EXAMPLE } from "../../contracts/javascript/javascriptRuntimeReconciliationExample.js";
 import { ARTIFACT_COMPARISON_EXAMPLE } from "../../contracts/artifactComparisonExample.js";
 import {
@@ -54,7 +54,7 @@ const javascriptParent = (
 });
 
 const nativeParent = (
-  result: unknown = ghidraFunctionDossier(),
+  result: unknown = fixtureFunctionDossier(),
 ): AnalysisViewParent => ({
   predicateType: "rea.analysis",
   evidenceId: "ev_" + "b".repeat(64),
@@ -136,7 +136,7 @@ it("projects a compact analyze_function summary that validates and retains the d
 });
 
 it("keeps omitted optional dossier records unknown in the analyze_function summary", () => {
-  const dossier = functionDossierSchema.parse(ghidraFunctionDossier());
+  const dossier = functionDossierSchema.parse(fixtureFunctionDossier());
   // The fixture omits unresolved_calls and Swift literals, as providers with partial results
   // dossiers and non-Swift targets do: their counts are unknown, not zero.
   const omitted = projectAnalysisView(nativeParent(dossier), {
@@ -185,7 +185,7 @@ it("keeps omitted optional dossier records unknown in the analyze_function summa
 });
 
 it("keeps value-flow counts unknown when value flow is unrecorded or unavailable", () => {
-  const dossier = functionDossierSchema.parse(ghidraFunctionDossier());
+  const dossier = functionDossierSchema.parse(fixtureFunctionDossier());
   const flowCounts = {
     value_flow_operations: null,
     value_flow_def_use: null,
@@ -206,7 +206,7 @@ it("keeps value-flow counts unknown when value flow is unrecorded or unavailable
     },
     unknowns: expect.arrayContaining(["native_value_flow was not recorded"]),
   });
-  // A Ghidra dossier can declare value flow unavailable with a reason.
+  // A Native fixture dossier can declare value flow unavailable with a reason.
   const unavailable = projectAnalysisView(
     nativeParent({
       ...dossier,
@@ -252,7 +252,7 @@ it("keeps value-flow counts unknown when value flow is unrecorded or unavailable
 
 it("keeps provider-unavailable facets unknown in the analyze_function summary", () => {
   // A partial dossier: empty rows with explicit unavailability for several facets.
-  const dossier = functionDossierSchema.parse(ghidraFunctionDossier());
+  const dossier = functionDossierSchema.parse(fixtureFunctionDossier());
   const unsupported = {
     ...dossier,
     comments: [],
@@ -374,7 +374,7 @@ it("rejects invalid native parents, unsupported source operations and singleton 
 });
 
 it("preserves native API limitations and unavailable residual unknowns", () => {
-  const original = functionDossierSchema.parse(ghidraFunctionDossier());
+  const original = functionDossierSchema.parse(fixtureFunctionDossier());
   const view = nativePage("procedure", 0, 64);
   const unavailable = projectAnalysisView(
     nativeParent({
@@ -421,7 +421,7 @@ it("rejects artifact summary views when inspection substep coverage count disagr
 });
 
 it("pages every retained dossier collection and the native API record", () => {
-  const original = functionDossierSchema.parse(ghidraFunctionDossier());
+  const original = functionDossierSchema.parse(fixtureFunctionDossier());
   const page = (
     facet:
       | "basic_blocks"
@@ -496,7 +496,7 @@ it("pages every retained dossier collection and the native API record", () => {
 it("reports the malformed native dossier field", () => {
   const result = projectAnalysisView(
     nativeParent({
-      ...functionDossierSchema.parse(ghidraFunctionDossier()),
+      ...functionDossierSchema.parse(fixtureFunctionDossier()),
       pseudocode: 12,
     }),
     nativePage("pseudocode", 0, 64),
@@ -536,7 +536,7 @@ it.each(["inspect_byte_entropy"] as const)(
 );
 
 it("native pseudocode pages do not split surrogate pairs", () => {
-  const original = functionDossierSchema.parse(ghidraFunctionDossier());
+  const original = functionDossierSchema.parse(fixtureFunctionDossier());
   const parent = nativeParent({ ...original, pseudocode: "ab😀cd" });
   expect(
     projectAnalysisView(parent, nativePage("pseudocode", 3, 2)),
@@ -1444,7 +1444,7 @@ it("bounds repeated view messages even when fewer than 64 source strings are hug
 
 it("preserves selected native facet unavailability instead of an exhausted empty page", () => {
   const parent = nativeParent({
-    ...functionDossierSchema.parse(ghidraFunctionDossier()),
+    ...functionDossierSchema.parse(fixtureFunctionDossier()),
     facet_availability: {
       comments: { available: false, reason: "Typed comments unavailable" },
       references: { available: false, reason: "Typed references unavailable" },

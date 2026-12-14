@@ -1,13 +1,13 @@
 import { RADARE2_OPERATIONS } from "../../../src/domain/radare2Operations.js";
 // Historical snapshot fixture, never registered as an engine.
-const GHIDRA_PROVIDER_IDENTITY = {
-  id: "ghidra",
-  name: "Ghidra",
+const FIXTURE_PROVIDER_IDENTITY = {
+  id: "fixtureNative",
+  name: "Native fixture",
   version: null,
 };
-const GHIDRA_CAPABILITIES = RADARE2_OPERATIONS.map((operation) => ({
+const FIXTURE_CAPABILITIES = RADARE2_OPERATIONS.map((operation) => ({
   operation,
-  provider: GHIDRA_PROVIDER_IDENTITY,
+  provider: FIXTURE_PROVIDER_IDENTITY,
   available: true as const,
   reason: null,
   limitations: [],
@@ -60,7 +60,6 @@ import {
 import {
   createEvidence,
   evidenceSubject,
-  evidenceSubjectTarget,
   parseEvidence,
   type Evidence,
 } from "../../../src/domain/evidence.js";
@@ -68,7 +67,6 @@ import { REA_WORKFLOW_PROVIDER } from "../../../src/domain/investigationProvider
 import { workflowAnalysisProfile } from "../../../src/application/WorkflowAnalysisProfile.js";
 import {
   analysisQueryId,
-  evidenceMatchesEntry,
   createAnalysisSnapshotWorkflowEntry,
   type AnalysisSnapshot,
 } from "../../../src/domain/analysisSnapshot.js";
@@ -354,261 +352,6 @@ const createSnapshotReplayFixture = async (
   };
 };
 
-describe("one-shot Ghidra target snapshots", () => {
-  it("keeps persistent documentless reads out of the provider cache", async () => {
-    const fixture = await createSnapshotReplayFixture("rea-session-code-");
-    const session = createTestBinarySession(
-      fixture.createProvider({
-        profile: createAnalysisProfile(
-          { ...GHIDRA_PROVIDER_IDENTITY, version: "12.1.4" },
-          { fixture: true },
-        ),
-        supportedOperations: ["procedure_pseudo_code"],
-      }),
-    );
-    try {
-      expect((await session.open(fixture.path)).ok).toBe(true);
-      for (let index = 0; index < 2; index++)
-        expect(
-          (
-            await session.execute("procedure_pseudo_code", {
-              procedure: "fixture",
-            })
-          ).ok,
-        ).toBe(true);
-      const snapshot = session.exportAnalysisSnapshot();
-      if (!snapshot.ok) throw snapshot.error;
-      expect(snapshot.value.entries).toEqual([]);
-      expect(snapshot.value.evidence_bundle.records).toEqual([]);
-      expect(
-        fixture.calls.filter((name) => name === "procedure_pseudo_code"),
-      ).toHaveLength(2);
-    } finally {
-      expect((await session.close()).ok).toBe(true);
-    }
-  });
-
-  it.skipIf(process.platform === "win32")(
-    "replays the exact selected-target answer and reruns when provenance is ambiguous",
-    async () => {
-      const fixture = await createSnapshotReplayFixture("rea-one-shot-code-");
-      const profile = createAnalysisProfile(
-        { ...GHIDRA_PROVIDER_IDENTITY, version: "12.1.4" },
-        { fixture: true },
-      );
-      const dependencies = fixture.dependencies(
-        fixture.createProvider({
-          profile,
-          supportedOperations: ["procedure_pseudo_code"],
-        }),
-      );
-      const parameters = { procedure: "fixture" };
-      const query = (selected = dependencies) =>
-        runDirectAnalysis(
-          selected,
-          fixture.path,
-          "procedure_pseudo_code",
-          parameters,
-          { snapshotPath: fixture.snapshotPath },
-        );
-      const first = await query();
-      if (!first.ok) throw first.error;
-      expect(await query()).toEqual(first);
-      expect(fixture.starts).toHaveLength(1);
-      const saved = await readAnalysisSnapshot(fixture.snapshotPath);
-      if (!saved.ok) throw saved.error;
-      expect(saved.value.entries).toMatchObject([
-        { operation: "procedure_pseudo_code", parameters },
-      ]);
-      expect(first.value.caller_input_path).toBe(fixture.path);
-      expect(
-        saved.value.evidence_bundle.records.filter(
-          ({ operation }) => operation === "procedure_pseudo_code",
-        ),
-      ).toEqual([first.value]);
-
-      const parent = first.value;
-      const target = evidenceSubjectTarget(parent.subject);
-      if (target === undefined)
-        throw new Error("Expected a file Evidence subject");
-      const alternative = createEvidence(target, parent.provider, {
-        operation: parent.operation,
-        parameters: parent.parameters,
-        result: parent.normalized_result,
-        rawResult: parent.raw_result,
-        analysisProfile: profile,
-        limitations: parent.limitations,
-        ...(parent.relationship_coverage === null
-          ? {}
-          : { relationshipCoverage: parent.relationship_coverage }),
-        locations: parent.locations,
-        evidenceLinks: [parent.evidence_id],
-      });
-      expect(alternative.evidence_id).not.toBe(parent.evidence_id);
-      const entry = saved.value.entries[0]!;
-      expect(evidenceMatchesEntry(alternative, entry, saved.value)).toBe(true);
-      const written = await withArtifactResourceScope((resources) =>
-        writeAnalysisSnapshot(
-          {
-            ...saved.value,
-            evidence_bundle: createEvidenceBundle([
-              ...saved.value.evidence_bundle.records,
-              alternative,
-            ]),
-          },
-          fixture.snapshotPath,
-          true,
-          resources,
-        ),
-      );
-      if (!written.ok) throw written.error;
-      const fresh = await query(
-        fixture.dependencies(
-          fixture.createProvider({
-            profile,
-            supportedOperations: ["procedure_pseudo_code"],
-            limitations: ["Observed after ambiguous snapshot"],
-          }),
-        ),
-      );
-      if (!fresh.ok) throw fresh.error;
-      expect(fresh.value.limitations).toContain(
-        "Observed after ambiguous snapshot",
-      );
-      expect(
-        fixture.calls.filter(
-          (operation) => operation === "procedure_pseudo_code",
-        ),
-      ).toHaveLength(2);
-      expect(fixture.starts).toHaveLength(2);
-    },
-  );
-});
-
-describe("one-shot documentless read snapshots", () => {
-  it.skipIf(process.platform === "win32").each([
-    ["search_procedures", { pattern: "fixture" }],
-    ["xrefs", { address: "0x1000" }],
-  ] as const)(
-    "replays a documentless %s answer for the one-shot target",
-    async (operation, parameters) => {
-      const fixture = await createSnapshotReplayFixture("rea-one-shot-read-");
-      const profile = createAnalysisProfile(
-        { ...GHIDRA_PROVIDER_IDENTITY, version: "12.1.4" },
-        { fixture: true },
-      );
-      const dependencies = fixture.dependencies(
-        fixture.createProvider({ profile, supportedOperations: [operation] }),
-      );
-      const query = () =>
-        runDirectAnalysis(dependencies, fixture.path, operation, parameters, {
-          snapshotPath: fixture.snapshotPath,
-        });
-      const first = await query();
-      if (!first.ok) throw first.error;
-      expect(first.value.limitations).not.toContainEqual(
-        expect.stringContaining("Not saved for snapshot replay"),
-      );
-      // The replay is the committed record itself, so it keeps its identity.
-      expect(await query()).toEqual(first);
-      expect(fixture.starts).toHaveLength(1);
-      expect(fixture.calls.filter((name) => name === operation)).toHaveLength(
-        1,
-      );
-      const saved = await readAnalysisSnapshot(fixture.snapshotPath);
-      if (!saved.ok) throw saved.error;
-      expect(saved.value.entries).toMatchObject([{ operation, parameters }]);
-    },
-  );
-
-  it("says a live one-shot read is recorded but not replayable", async () => {
-    const fixture = await createSnapshotReplayFixture("rea-one-shot-live-");
-    const profile = createAnalysisProfile(
-      { ...GHIDRA_PROVIDER_IDENTITY, version: "12.1.4" },
-      { fixture: true },
-    );
-    const dependencies = fixture.dependencies(
-      fixture.createProvider({
-        profile,
-        supportedOperations: ["search_procedures"],
-        cachePolicy: "live",
-      }),
-    );
-    const parameters = { pattern: "fixture" };
-    for (let index = 0; index < 2; index++) {
-      const result = await runDirectAnalysis(
-        dependencies,
-        fixture.path,
-        "search_procedures",
-        parameters,
-        { snapshotPath: fixture.snapshotPath },
-      );
-      if (!result.ok) throw result.error;
-      expect(result.value.limitations).toContainEqual(
-        expect.stringContaining("ghidra declares this result live"),
-      );
-    }
-    expect(fixture.starts).toHaveLength(2);
-    const saved = await readAnalysisSnapshot(fixture.snapshotPath);
-    if (!saved.ok) throw saved.error;
-    expect(saved.value.entries).toEqual([]);
-    expect(
-      saved.value.evidence_bundle.records.map(({ operation }) => operation),
-    ).toContain("search_procedures");
-
-    // Without --snapshot nothing was asked, so nothing is reported.
-    const unsaved = await runDirectAnalysis(
-      dependencies,
-      fixture.path,
-      "search_procedures",
-      parameters,
-      { snapshotPath: undefined },
-    );
-    if (!unsaved.ok) throw unsaved.error;
-    expect(unsaved.value.limitations).not.toContainEqual(
-      expect.stringContaining("Not saved for snapshot replay"),
-    );
-  });
-});
-
-describe("one-shot function and workflow snapshot disclosure", () => {
-  it.skipIf(process.platform === "win32")(
-    "says a live function dossier saved with --snapshot will not replay",
-    async () => {
-      const fixture = await createSnapshotReplayFixture("rea-one-shot-fn-");
-      const profile = createAnalysisProfile(
-        { ...GHIDRA_PROVIDER_IDENTITY, version: "12.1.4" },
-        { fixture: true },
-      );
-      const dependencies = fixture.dependencies(
-        fixture.createProvider({
-          profile,
-          supportedOperations: ["analyze_function"],
-          cachePolicy: "live",
-        }),
-      );
-      const run = (snapshotPath: string | undefined) =>
-        runDirectAnalysis(
-          dependencies,
-          fixture.path,
-          "analyze_function",
-          { procedure: "fixture" },
-          { snapshotPath },
-        );
-      const saved = await run(fixture.snapshotPath);
-      if (!saved.ok) throw saved.error;
-      expect(saved.value.limitations).toContainEqual(
-        expect.stringContaining("Not saved for snapshot replay"),
-      );
-      const plain = await run(undefined);
-      if (!plain.ok) throw plain.error;
-      expect(plain.value.limitations).not.toContainEqual(
-        expect.stringContaining("Not saved for snapshot replay"),
-      );
-    },
-  );
-});
-
 describe("one-shot composed snapshot disclosure", () => {
   it.skipIf(process.platform === "win32")(
     "words a composed notice for recomposition, and decompile-all as unwritten",
@@ -685,71 +428,6 @@ describe("one-shot implicit document snapshots", () => {
       ),
     );
   });
-});
-
-describe("legacy one-shot Ghidra pseudocode snapshots", () => {
-  it.skipIf(process.platform === "win32")(
-    "restores a missing replay entry without replacing the original Evidence bundle",
-    async () => {
-      const fixture = await createSnapshotReplayFixture("rea-legacy-code-");
-      const dependencies = fixture.dependencies(
-        fixture.createProvider({
-          profile: createAnalysisProfile(
-            { ...GHIDRA_PROVIDER_IDENTITY, version: "12.1.4" },
-            { fixture: true },
-          ),
-          supportedOperations: ["procedure_pseudo_code"],
-        }),
-      );
-      const parameters = { procedure: "fixture" };
-      const query = () =>
-        runDirectAnalysis(
-          dependencies,
-          fixture.path,
-          "procedure_pseudo_code",
-          parameters,
-          { snapshotPath: fixture.snapshotPath },
-        );
-      const first = await query();
-      if (!first.ok) throw new Error(JSON.stringify(first.error));
-      const saved = await readAnalysisSnapshot(fixture.snapshotPath);
-      if (!saved.ok) throw saved.error;
-      const written = await withArtifactResourceScope((resources) =>
-        writeAnalysisSnapshot(
-          { ...saved.value, entries: [] },
-          fixture.snapshotPath,
-          true,
-          resources,
-        ),
-      );
-      if (!written.ok) throw written.error;
-      const legacy = await readAnalysisSnapshot(fixture.snapshotPath);
-      if (!legacy.ok) throw legacy.error;
-      expect(legacy.value.entries).toEqual([]);
-      expect(legacy.value.evidence_bundle).toEqual(saved.value.evidence_bundle);
-
-      const upgraded = await query();
-      expect(upgraded).toEqual(first);
-      expect(fixture.starts).toHaveLength(2);
-      const restored = await readAnalysisSnapshot(fixture.snapshotPath);
-      if (!restored.ok) throw restored.error;
-      expect(restored.value.entries).toMatchObject([
-        { operation: "procedure_pseudo_code", parameters },
-      ]);
-      expect(restored.value.evidence_bundle).toEqual(
-        saved.value.evidence_bundle,
-      );
-
-      const replay = await query();
-      expect(replay).toEqual(first);
-      if (!replay.ok) throw new Error(JSON.stringify(replay.error));
-      expect(replay.value.evidence_id).toBe(first.value.evidence_id);
-      expect(fixture.starts).toHaveLength(2);
-      expect(
-        fixture.calls.filter((name) => name === "procedure_pseudo_code"),
-      ).toHaveLength(2);
-    },
-  );
 });
 
 const withAlternateWorkflowProfile = (
@@ -993,164 +671,7 @@ describe("snapshot output cleanup lifecycle", () => {
   });
 });
 
-const verifyWindowsSnapshotAdmission = async (
-  selectedPath: "direct" | "junction",
-): Promise<void> => {
-  const fixture = await createSnapshotReplayFixture(
-    "rea-direct-snapshot-junction-",
-  );
-  const rawPath = join(dirname(fixture.path), "image.bin");
-  await writeFile(rawPath, Buffer.from("a92a60", "hex"));
-  const linked = join(dirname(fixture.path), "linked");
-  const linkedPath = join(linked, basename(rawPath));
-  const identity = { ...GHIDRA_PROVIDER_IDENTITY, version: "12.1.4" };
-  const profile = createAnalysisProfile(identity, {
-    fixture: true,
-  });
-  const baseProvider = fixture.createProvider({
-    identity,
-    profile,
-    supportedOperations: ["search_strings"],
-  });
-  let rejectAdmission = false;
-  const provider: AnalysisProvider = {
-    ...baseProvider,
-    createClient: (target, profile, context) => {
-      const client = baseProvider.createClient(target, profile, context);
-      return {
-        ...client,
-        execute: (operation, parameters, options) =>
-          rejectAdmission && operation === "search_strings"
-            ? Promise.resolve(
-                err(new ProviderAdapterError("ghidra", operation)),
-              )
-            : client.execute(operation, parameters, options),
-      };
-    },
-  };
-  const dependencies = fixture.dependencies(provider);
-  const arguments_ = { pattern: "fixture", document: "fixture" };
-  const options = {
-    snapshotPath: fixture.snapshotPath,
-    loadSelection: {
-      format: "raw-binary" as const,
-      architecture: "6502" as const,
-      entryPoint: "0x8001",
-    },
-  };
-  const first = await runDirectAnalysis(
-    dependencies,
-    rawPath,
-    "search_strings",
-    arguments_,
-    options,
-  ).then(projectCliAnalysisResult);
-  expect(first).toMatchObject({ operation: "search_strings" });
-  expect(fixture.starts).toHaveLength(1);
-  if (selectedPath === "junction")
-    await symlink(dirname(fixture.path), linked, "junction");
-  rejectAdmission = true;
-  const second = await runDirectAnalysis(
-    dependencies,
-    selectedPath === "junction" ? linkedPath : rawPath,
-    "search_strings",
-    arguments_,
-    options,
-  ).then(projectCliAnalysisResult);
-  expect(second).toMatchObject({ error: "Analysis failed" });
-  expect(fixture.starts).toHaveLength(2);
-  expect(
-    fixture.calls.filter((call) => call === "search_strings"),
-  ).toHaveLength(1);
-};
-
-it.each([
-  { tool: "binary_overview", arguments: {}, priorRevision: 5 },
-  // Revision 4 overviews predate inventory_coverage and must not replay.
-  { tool: "binary_overview", arguments: {}, priorRevision: 4 },
-  {
-    tool: "inspect_native_api",
-    arguments: { procedure: "0x1000" },
-    priorRevision: 1,
-  },
-] as const)(
-  "refreshes unattributed $tool Evidence and replays the current revision",
-  async (scenario) => {
-    const fixture = await createSnapshotReplayFixture("rea-prior-coverage-");
-    const limitation = "Original PDB names may be missing.";
-    const provider = fixture.createProvider({
-      supportedOperations: workflowProviderOperations,
-      limitations: [limitation],
-    });
-    const dependencies = fixture.dependencies(provider);
-    const options = { snapshotPath: fixture.snapshotPath };
-    const first = parseEvidence(
-      await runDirectAnalysis(
-        dependencies,
-        fixture.path,
-        scenario.tool,
-        scenario.arguments,
-        options,
-      ).then(projectCliAnalysisResult),
-    );
-    const saved = await readAnalysisSnapshot(fixture.snapshotPath);
-    if (!saved.ok) throw saved.error;
-    const priorProfile = createAnalysisProfile(REA_WORKFLOW_PROVIDER, {
-      upstream_analysis_profile: saved.value.binding.analysis_profile,
-      ...(scenario.priorRevision === undefined
-        ? {}
-        : { workflow_revision: scenario.priorRevision }),
-    });
-    const prior = withAlternateWorkflowProfile(
-      saved.value,
-      fixture.path,
-      { ...first, limitations: ["Derived by an REA composed workflow."] },
-      priorProfile,
-    );
-    const written = await withArtifactResourceScope((resources) =>
-      writeAnalysisSnapshot(prior, fixture.snapshotPath, true, resources),
-    );
-    if (!written.ok) throw written.error;
-    const refreshed = parseEvidence(
-      await runDirectAnalysis(
-        dependencies,
-        fixture.path,
-        scenario.tool,
-        scenario.arguments,
-        options,
-      ).then(projectCliAnalysisResult),
-    );
-    expect(refreshed.limitations).toEqual(
-      expect.arrayContaining(first.limitations),
-    );
-    expect(refreshed.analysis_profile?.digest).toEqual(expect.any(String));
-    expect(refreshed.analysis_profile?.digest).not.toBe(priorProfile.digest);
-    expect(refreshed.normalized_result).toEqual(first.normalized_result);
-    const starts = [...fixture.starts];
-    const calls = [...fixture.calls];
-    const replayed = await runDirectAnalysis(
-      dependencies,
-      fixture.path,
-      scenario.tool,
-      scenario.arguments,
-      options,
-    ).then(projectCliAnalysisResult);
-    expect(replayed).toEqual(refreshed);
-    expect(fixture.starts).toEqual(starts);
-    expect(fixture.calls).toEqual(calls);
-  },
-);
-
 describe("direct analysis composed snapshot replay", () => {
-  it.skipIf(process.platform !== "win32")(
-    "does not replay a CLI snapshot through a Windows junction",
-    () => verifyWindowsSnapshotAdmission("junction"),
-  );
-  it.skipIf(process.platform !== "win32")(
-    "does not replay a CLI snapshot before native admission on a canonical path",
-    () => verifyWindowsSnapshotAdmission("direct"),
-  );
-
   it.each([
     {
       tool: "search_strings",
@@ -1272,25 +793,27 @@ describe("direct analysis composed snapshot replay", () => {
   }
 });
 
-describe("Ghidra composed workflow runtime-budget admission", () => {
+describe("Native fixture composed workflow runtime-budget admission", () => {
   it.each([
     { tool: "binary_overview", arguments: {} },
     { tool: "inspect_native_api", arguments: { procedure: "0x1000" } },
     { tool: "trace_feature", arguments: { query: "fixture" } },
   ] as const)(
-    "recomputes $tool with production Ghidra capability policies",
+    "recomputes $tool with live fixture capabilities",
     async ({ tool, arguments: parameters }) => {
-      const fixture = await createSnapshotReplayFixture("rea-ghidra-workflow-");
+      const fixture = await createSnapshotReplayFixture(
+        "rea-fixtureNative-workflow-",
+      );
       const profile = createAnalysisProfile(
-        { ...GHIDRA_PROVIDER_IDENTITY, version: "12.1.4" },
+        { ...FIXTURE_PROVIDER_IDENTITY, version: "12.1.4" },
         { fixture: true },
       );
       const provider: AnalysisProvider = {
         ...fixture.createProvider({
           profile,
-          identity: GHIDRA_PROVIDER_IDENTITY,
+          identity: FIXTURE_PROVIDER_IDENTITY,
         }),
-        capabilities: () => GHIDRA_CAPABILITIES,
+        capabilities: () => FIXTURE_CAPABILITIES,
       };
       const dependencies = fixture.dependencies(provider);
       const first = await runDirectAnalysis(
@@ -1303,7 +826,7 @@ describe("Ghidra composed workflow runtime-budget admission", () => {
       expect(first).toMatchObject({ operation: tool });
       const snapshot = await readAnalysisSnapshot(fixture.snapshotPath);
       if (!snapshot.ok) throw snapshot.error;
-      // Ghidra dossiers are live: a saved composed answer must not bypass
+      // Fixture dossiers are live: a saved composed answer must not bypass
       // admission under the runtime budgets selected for the next invocation.
       expect(snapshot.value.workflow_entries).toEqual([]);
       const initialCalls = [...fixture.calls];
@@ -2056,7 +1579,11 @@ const expectProfilelessWorkflowSnapshotRejections = async (
       });
 
     const deepProfile = createAnalysisProfile(
-      { id: "ghidra", name: "Ghidra", version: "fixture-version" },
+      {
+        id: "fixtureNative",
+        name: "Native fixture",
+        version: "fixture-version",
+      },
       { fixture: "deep-provider-only" },
     );
     const deepWorkflowProfile = workflowAnalysisProfile(
@@ -2104,7 +1631,7 @@ const expectProfilelessWorkflowSnapshotRejections = async (
         projectAnalysisError(rejectedDeepOnly.error).details,
       ).toMatchObject({
         binding_mismatch: {
-          provider: { snapshot: { id: "ghidra" } },
+          provider: { snapshot: { id: "fixtureNative" } },
           profile_digest: { snapshot: deepProfile.digest },
         },
       });

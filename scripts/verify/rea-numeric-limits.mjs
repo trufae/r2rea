@@ -1247,10 +1247,6 @@ export const loadExportedNumericLimitBounds = async () => {
     bounds: [...analysisSettingBounds(settings.ANALYSIS_SETTINGS), ...restart],
     names: {
       "Number.MAX_SAFE_INTEGER": Number.MAX_SAFE_INTEGER,
-      MAX_GHIDRA_DECOMPILE_TIMEOUT_SECONDS: exportedNumber(
-        limits,
-        "MAX_GHIDRA_DECOMPILE_TIMEOUT_SECONDS",
-      ),
     },
     failures: restartRegistryFailures(registry.NUMERIC_LIMIT_REGISTRY, restart),
   };

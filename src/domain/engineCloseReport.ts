@@ -8,9 +8,7 @@ import { err, type Result } from "./result.js";
 import type { SavedAnalysisSnapshot } from "./savedAnalysisSnapshot.js";
 
 /**
- * Engine state a successful close released without persisting it. A Ghidra
- * checkpoint session whose save another session superseded keeps its Program
- * edits until the next close, which releases them unsaved.
+ * Engine state released by a successful close without being persisted.
  */
 export const discardedCheckpointEditsSchema = z
   .strictObject({

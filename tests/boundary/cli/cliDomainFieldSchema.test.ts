@@ -137,16 +137,6 @@ it("advertises selection dependencies after omittable-default projection", async
       { binary: "lib.dylib", architecture: "arm64" },
     ],
     [
-      "inspect-il2cpp-metadata",
-      { ghidraSeeds: "seeds.txt" },
-      { binary: "lib.so", ghidraSeeds: "seeds.txt" },
-    ],
-    [
-      "inspect-il2cpp-metadata",
-      { seedBase: "0x1000" },
-      { binary: "lib.so", ghidraSeeds: "seeds.txt", seedBase: "0x1000" },
-    ],
-    [
       "import-reference-source",
       { outlineDepth: 2, detail: "full" },
       { outlineDepth: 2, detail: "summary" },

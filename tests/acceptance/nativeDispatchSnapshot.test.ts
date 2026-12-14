@@ -22,7 +22,7 @@ const nativeDispatchEnvironment = () => ({
   PATH: process.env.PATH ?? "",
   REA_ANALYSIS_PROVIDER: "auto",
   HOPPER_LAUNCHER_PATH: "/rea-unconfigured-deep-provider/hopper",
-  GHIDRA_INSTALL_DIR: "/rea-unconfigured-deep-provider/ghidra",
+  REA_R2_COMMAND: "/rea-unconfigured-deep-provider/radare2",
   JAVA_HOME: "/rea-unconfigured-deep-provider/java",
   REA_IDA_MCP_CONFIG: "/rea-unconfigured-deep-provider/ida-mcp.json",
 });

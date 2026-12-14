@@ -27,7 +27,7 @@ import { estimateJsonStorage } from "./JsonAuthenticationHeadroom.js";
 import { nativeApiBoundarySchema } from "../domain/native/nativeApiBoundary.js";
 import { projectNativeApiInspection } from "./native/NativeApiInspection.js";
 import { functionDossierSchema } from "../domain/native/functionDossier.js";
-import { ghidraFunctionDossier } from "../domain/ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../domain/nativeValues.fixture.js";
 import { ANALYSIS_SNAPSHOT_PROFILE } from "../domain/analysisSnapshot.fixture.js";
 import { createEvidence } from "../domain/evidence.js";
 
@@ -832,7 +832,7 @@ it.each([
       reason: "Synthetic provider unavailable boundary",
       residual_unknowns: [question],
     });
-    const dossier = functionDossierSchema.parse(ghidraFunctionDossier());
+    const dossier = functionDossierSchema.parse(fixtureFunctionDossier());
     const result = projectNativeApiInspection({
       ...dossier,
       native_api: boundary,

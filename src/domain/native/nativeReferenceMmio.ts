@@ -27,8 +27,7 @@ const MAX_TARGET_OFFSET = 0xffff_ffffn;
  * Attribute a reference target on a Cortex-M program. Returns undefined when
  * the processor is not Cortex-M, the target is in a non-default address
  * space (observed addresses omit the default space), or the offset exceeds
- * 32 bits. The caller owns naming its processor: a Ghidra adapter matches
- * its language IDs, another provider its own facts.
+ * 32 bits. The caller determines the processor from the selected target.
  */
 export const attributeNativeReferenceTarget = (
   isCortexM: boolean,

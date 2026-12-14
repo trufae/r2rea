@@ -44,7 +44,6 @@ import type {
 import {
   AnalysisSnapshotCache,
   isSnapshotCacheable,
-  replaysOnlyFromImportedSnapshot,
   isSourceEvidenceRetainable,
 } from "./AnalysisSnapshotCache.js";
 import { EvidenceLedger } from "../investigation/EvidenceLedger.js";
@@ -840,73 +839,26 @@ describe("document-scoped snapshot admission", () => {
         document: "fixture",
       }),
     ).toBe(true);
-    const ghidra = {
-      ...pseudocode,
-      provider: { ...pseudocode.provider, id: "ghidra" },
-    };
     expect(
-      isSnapshotCacheable("procedure_pseudo_code", ghidra, parameters),
+      isSnapshotCacheable("procedure_pseudo_code", pseudocode, parameters),
     ).toBe(false);
+    const selected = { ...parameters, document: "fixture" };
     expect(
-      isSnapshotCacheable(
-        "procedure_pseudo_code",
-        ghidra,
-        parameters,
-        "one-shot-target",
-      ),
+      isSnapshotCacheable("procedure_pseudo_code", pseudocode, selected),
     ).toBe(true);
-    // A direct tool call on a session's sole Program is recorded the same
-    // way, and replays only once the caller has opened from a snapshot.
-    expect(
-      isSnapshotCacheable(
-        "procedure_pseudo_code",
-        ghidra,
-        parameters,
-        "session-target",
-      ),
-    ).toBe(true);
-    expect(
-      isSnapshotCacheable(
-        "procedure_pseudo_code",
-        pseudocode,
-        parameters,
-        "session-target",
-      ),
-    ).toBe(false);
-    expect(
-      replaysOnlyFromImportedSnapshot(
-        "procedure_pseudo_code",
-        parameters,
-        "session-target",
-      ),
-    ).toBe(true);
-    expect(
-      replaysOnlyFromImportedSnapshot(
-        "procedure_pseudo_code",
-        { ...parameters, document: "image" },
-        "session-target",
-      ),
-    ).toBe(false);
-    expect(
-      replaysOnlyFromImportedSnapshot(
-        "procedure_pseudo_code",
-        parameters,
-        "one-shot-target",
-      ),
-    ).toBe(false);
     for (const refused of [
-      pseudocode,
-      { ...ghidra, cachePolicy: "live" as const },
-      { ...ghidra, effects: { ...ghidra.effects, mutatesArtifact: true } },
-      { ...ghidra, effects: { ...ghidra.effects, changesPermissions: true } },
+      { ...pseudocode, cachePolicy: "live" as const },
+      {
+        ...pseudocode,
+        effects: { ...pseudocode.effects, mutatesArtifact: true },
+      },
+      {
+        ...pseudocode,
+        effects: { ...pseudocode.effects, changesPermissions: true },
+      },
     ])
       expect(
-        isSnapshotCacheable(
-          "procedure_pseudo_code",
-          refused,
-          parameters,
-          "one-shot-target",
-        ),
+        isSnapshotCacheable("procedure_pseudo_code", refused, selected),
       ).toBe(false);
   });
 });

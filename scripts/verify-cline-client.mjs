@@ -36,7 +36,6 @@ const environment = {
   ...process.env,
   HOME: home,
   USERPROFILE: home,
-  GHIDRA_INSTALL_DIR: join(lab, "missing-ghidra"),
   JAVA_HOME: join(lab, "missing-java"),
 };
 // Exercise Cline's default path without letting inherited selectors escape HOME.

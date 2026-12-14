@@ -7,11 +7,7 @@ import { parseTarListing } from "../../../scripts/lib/verify-package-listing.mjs
  * (`packedFiles.includes(path)`), so a retained `\r` reports a shipped bridge
  * as omitted. See issue #4128.
  */
-const packedBridges = [
-  "package/bridge/hopper_bridge.py",
-  "package/bridge/ghidra/ReaGhidraBridge.java",
-  "package/bridge/ghidra/ReaGhidraBundleActivator.java",
-];
+const packedBridges = ["package/bridge/hopper_bridge.py"];
 
 const listing = (lineEnding: string) =>
   ["package/package.json", ...packedBridges, "package/skills/rea/SKILL.md"]

@@ -127,7 +127,7 @@ it("reports a missing Linux ps as one candidate's unavailability and keeps the o
     inspectReadinessSnapshot: () => {
       throw new AnalysisCapabilityUnavailableError(
         "process-ownership",
-        "ghidra:inspection",
+        "fixtureNative:inspection",
         "ps is unavailable",
         {
           cause: new LinuxOwnedProcessPrerequisiteError(
@@ -488,13 +488,13 @@ describe("analysis provider registry: rejection diagnostics", () => {
     const alpha = candidate("alpha");
     const beta = candidate("beta");
     const gamma = candidate("gamma", { available: false });
-    const ghidra = candidate("ghidra", {
+    const fixtureNative = candidate("fixtureNative", {
       available: false,
       unconfigured: true,
     });
     const registry = new AnalysisProviderRegistry([
       beta.provider,
-      ghidra.provider,
+      fixtureNative.provider,
       gamma.provider,
       alpha.provider,
     ]);
@@ -514,7 +514,7 @@ describe("analysis provider registry: rejection diagnostics", () => {
           remediation: "Repair the fixture provider.",
         },
         {
-          providerId: "ghidra",
+          providerId: "fixtureNative",
           origin: "availability",
           code: "not_configured",
         },
@@ -526,12 +526,12 @@ describe("analysis provider registry: rejection diagnostics", () => {
         candidate_ids: ["alpha", "beta"],
         rejections: [
           { provider_id: "gamma", code: "runtime_missing" },
-          { provider_id: "ghidra", code: "not_configured" },
+          { provider_id: "fixtureNative", code: "not_configured" },
         ],
       },
     });
     expect(
-      [alpha, beta, gamma, ghidra].flatMap(({ created }) => created),
+      [alpha, beta, gamma, fixtureNative].flatMap(({ created }) => created),
     ).toEqual([]);
   });
 
@@ -854,16 +854,16 @@ describe("analysis provider registry: profile and cleanup failures", () => {
   });
 
   it("aborts automatic selection when a provider reports unconfirmed cleanup", async () => {
-    const ghidra = candidate("ghidra");
+    const fixtureNative = candidate("fixtureNative");
     const alternate = candidate("hopper");
     const cleanupFailure = new ProviderCleanupError(
-      "ghidra",
-      ["/opt/ghidra/data/languages/x86.ldefs"],
+      "fixtureNative",
+      ["/opt/fixtureNative/data/languages/x86.ldefs"],
       { reason: "descriptor close failed" },
       { operation: "resolve_analysis_profile" },
     );
     const provider: AnalysisProviderCandidate = {
-      ...ghidra.provider,
+      ...fixtureNative.provider,
       resolveAnalysisProfile: () => Promise.resolve(err(cleanupFailure)),
     };
 
@@ -876,7 +876,7 @@ describe("analysis provider registry: profile and cleanup failures", () => {
       ok: false,
       error: {
         _tag: "ProviderAdapterError",
-        providerId: "ghidra",
+        providerId: "fixtureNative",
         cleanupIncomplete: true,
       },
     });
@@ -1054,11 +1054,11 @@ describe("analysis provider registry: explicit profile refusals", () => {
     );
     const registry = new AnalysisProviderRegistry([
       {
-        ...candidate("ghidra").provider,
+        ...candidate("fixtureNative").provider,
         resolveAnalysisProfile: async () => err(refusal),
       },
     ]);
-    const selected = await registry.select(DATABASE_TARGET, "ghidra");
+    const selected = await registry.select(DATABASE_TARGET, "fixtureNative");
     if (selected.ok) throw new Error("Expected a profile refusal");
     return { refusal, failure: selected.error };
   };
@@ -1074,8 +1074,8 @@ describe("analysis provider registry: explicit profile refusals", () => {
       evidence: createEvidence(
         DATABASE_TARGET,
         {
-          id: "ghidra",
-          name: "ghidra provider",
+          id: "fixtureNative",
+          name: "fixtureNative provider",
           version: "1",
         },
         {
@@ -1103,11 +1103,11 @@ describe("analysis provider registry: explicit profile refusals", () => {
       },
       details: {
         selection_reason: "target_unsupported",
-        requested_provider_id: "ghidra",
-        candidate_ids: ["ghidra"],
+        requested_provider_id: "fixtureNative",
+        candidate_ids: ["fixtureNative"],
         rejections: [
           {
-            provider_id: "ghidra",
+            provider_id: "fixtureNative",
             code: "target_format_unsupported",
             reason,
           },

@@ -40,14 +40,8 @@ cliTest.skipIf(process.platform === "win32")(
     await mkdir(dirname(lexicalConfig), { recursive: true });
     await writeFile(config, original);
     await writeFile(lexicalConfig, sentinel);
-    const manifest = join(
-      home,
-      ".agents/skills/r2rea/SKILL.md",
-    );
-    const lexicalManifest = join(
-      root,
-      ".agents/skills/r2rea/SKILL.md",
-    );
+    const manifest = join(home, ".agents/skills/r2rea/SKILL.md");
+    const lexicalManifest = join(root, ".agents/skills/r2rea/SKILL.md");
     await mkdir(dirname(manifest), { recursive: true });
     await mkdir(dirname(lexicalManifest), { recursive: true });
     const originalSkill = "previous selected instructions\n";
@@ -71,7 +65,7 @@ cliTest.skipIf(process.platform === "win32")(
           USERPROFILE: home,
           CODEX_HOME: codexHome,
           HOPPER_LAUNCHER_PATH: join(root, "missing-hopper"),
-          GHIDRA_INSTALL_DIR: join(root, "missing-ghidra"),
+          REA_R2_COMMAND: join(root, "missing-radare2"),
           JAVA_HOME: join(root, "missing-java"),
         },
       });
@@ -87,7 +81,7 @@ cliTest.skipIf(process.platform === "win32")(
       args: launcherArgs,
       env: {
         HOPPER_LAUNCHER_PATH: join(root, "missing-hopper"),
-        GHIDRA_INSTALL_DIR: join(root, "missing-ghidra"),
+        REA_R2_COMMAND: join(root, "missing-radare2"),
         JAVA_HOME: join(root, "missing-java"),
       },
       startup_timeout_sec: 30n,

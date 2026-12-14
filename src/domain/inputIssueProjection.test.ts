@@ -796,8 +796,8 @@ describe("discriminated union nested alternatives and budget", () => {
       issueAt(["changes", 0, "setting"], "invalid_value", {
         expected: expect.arrayContaining([
           "asar.max_header_bytes",
-          "ghidra.startup_timeout_ms",
-          "ghidra.decompile_timeout_seconds",
+          "regex.matching_deadline_ms",
+          "zstd.max_frames",
         ]),
       }),
     );

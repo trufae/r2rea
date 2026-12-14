@@ -118,7 +118,7 @@ export const windowsNativeFailureRemediation = (
         ? "Use the matching published Windows x64 REA package. Restore native/windows/build/manifest.json and native/windows/build/rea-windows-x64.node from a same-version r2rea tarball only for its corresponding release source. Matching package version alone is insufficient for an unreleased checkout; otherwise build them from this exact source checkout using native/windows/README.md. The loader checks version, ABI, architecture, and digest before granting authority; no download or install is performed automatically."
         : failureStage === "inspection"
           ? "Install the matching Windows x64 REA package; its native inspection must prove every required security control."
-          : "Inspect the preserved native self-test error. Check that the process has a writable local NTFS/ReFS temporary directory and that its filesystem, DACL, Job Object, and cleanup operations are permitted. Resolve the reported constraint, then rerun r2rea doctor; reinstalling Ghidra or Java cannot fix this self-test.";
+          : "Inspect the preserved native self-test error. Check that the process has a writable local NTFS/ReFS temporary directory and that its filesystem, DACL, Job Object, and cleanup operations are permitted. Resolve the reported constraint, then rerun r2rea doctor.";
 
 /** Refusal when the Windows native authority cannot be loaded or self-tested before launch. */
 export class WindowsNativeAuthorityUnavailableError extends RuntimeControlUnavailableError {

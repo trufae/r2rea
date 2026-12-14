@@ -43,18 +43,14 @@ afterAll(async () => {
 
 // Registration configuration tests must not discover installed providers or
 // plan provider-environment edits based on the machine running the suite.
-const missingHopperAndGhidraEnvironment = (home: string) => ({
+const missingToolEnvironment = (home: string) => ({
   HOPPER_LAUNCHER_PATH: join(home, "missing-hopper"),
-  GHIDRA_INSTALL_DIR: join(home, "missing-ghidra"),
   JAVA_HOME: join(home, "missing-java"),
 });
 
 const selectedProviderEnvironment = (home: string) => ({
   HOPPER_LAUNCHER_PATH: join(home, "missing-hopper"),
   HOPPER_LOADER_ARGS_JSON: '["", "--loader", "Mach-O"]',
-  GHIDRA_INSTALL_DIR: join(home, "offline-ghidra"),
-  GHIDRA_HEADLESS_MAXMEM: "512M",
-  GHIDRA_MAXMEM: "3G",
   JAVA_HOME: join(home, "offline-jdk"),
   REA_IDA_MCP_CONFIG: join(home, "offline-ida.json"),
   REA_ADB_PATH: join(home, "offline-adb"),
@@ -84,12 +80,7 @@ const selectedProviderEnvironment = (home: string) => ({
   REA_SWIFTC_COMPILE_TIMEOUT_MS: "180000",
   REA_LOG_LEVEL: "warn",
   REA_ASAR_MAX_LISTING_BYTES: "134217728",
-  REA_GHIDRA_VALUE_FLOW_MAX_OPERATIONS: "6000",
-  REA_GHIDRA_VALUE_FLOW_MAX_INPUTS_PER_OPERATION: "128",
-  REA_GHIDRA_VALUE_FLOW_MAX_EDGES: "24000",
-  REA_GHIDRA_DECOMPILE_MAX_PAYLOAD_MIB: "128",
   REA_REFERENCE_SECRET_PATTERNS_JSON: '["explicit-private-value"]',
-  REA_ANALYSIS_PROVIDER: "ghidra",
   REA_MCP_INPUT_SCHEMA_PROFILE: "compact",
   REA_MCP_OUTPUT_SCHEMA_PROFILE: "off",
   REA_MCP_MAX_RESPONSE_BYTES: "20971520",
@@ -148,9 +139,6 @@ cliTest(
       ...selected,
       REA_R2_COMMAND: join(home, "replacement-objdump"),
       HOPPER_LOADER_ARGS_JSON: "[]",
-      // Empty headless heap explicitly selects the lower-priority caller value.
-      GHIDRA_HEADLESS_MAXMEM: "",
-      GHIDRA_MAXMEM: "768M",
       REA_MCP_OUTPUT_SCHEMA_PROFILE: "compact",
     };
     const scope = "native,application,session";
@@ -204,7 +192,7 @@ cliTest.skipIf(process.platform !== "win32")(
       HOME: home,
       USERPROFILE: home,
       XDG_CONFIG_HOME: join(home, ".config"),
-      ...missingHopperAndGhidraEnvironment(home),
+      ...missingToolEnvironment(home),
     };
     const doctor = await cli.run({
       arguments: ["doctor", "--client", "cursor", "--skill=false", "--json"],
@@ -257,17 +245,6 @@ const scenarios = [
     invalid: { HOPPER_LOADER_ARGS_JSON: "{" },
     repaired: { HOPPER_LOADER_ARGS_JSON: '["", "--loader", "Mach-O"]' },
   },
-  {
-    client: "dsh",
-    format: "dsh",
-    path: ".dsh/cordis.patch.yml",
-    setting: "REA_GHIDRA_COMPILER_SPEC_ID",
-    invalid: { REA_GHIDRA_COMPILER_SPEC_ID: "borlandcpp" },
-    repaired: {
-      REA_GHIDRA_COMPILER_SPEC_ID: "borlandcpp",
-      REA_GHIDRA_LANGUAGE_ID: "x86:LE:32:default",
-    },
-  },
 ] as const;
 
 cliTest.for([
@@ -311,7 +288,7 @@ cliTest.for([
       USERPROFILE: home,
       XDG_CONFIG_HOME: join(home, ".config"),
       DSH_HOME: join(home, ".dsh"),
-      ...missingHopperAndGhidraEnvironment(home),
+      ...missingToolEnvironment(home),
     };
     const valueMarker = "reaNulFixtureValue_6c04e2";
     const registration = (env: Readonly<Record<string, string>>) => {
@@ -436,7 +413,7 @@ for (const scenario of scenarios)
         USERPROFILE: home,
         XDG_CONFIG_HOME: join(home, ".config"),
         DSH_HOME: join(home, ".dsh"),
-        ...missingHopperAndGhidraEnvironment(home),
+        ...missingToolEnvironment(home),
       };
       const registration = (env: Readonly<Record<string, string>>) => {
         const server = {
@@ -448,23 +425,7 @@ for (const scenario of scenarios)
             ...env,
           },
         };
-        return scenario.client === "dsh"
-          ? stringify([
-              {
-                insert: [
-                  {
-                    id: "r2rea-mcp",
-                    name: "@deepseek-ai/dsh-mcp-client",
-                    config: {
-                      serverName: "r2rea",
-                      transport: "stdio",
-                      ...server,
-                    },
-                  },
-                ],
-              },
-            ])
-          : JSON.stringify({ mcpServers: { r2rea: server } });
+        return JSON.stringify({ mcpServers: { r2rea: server } });
       };
       const original = registration(scenario.invalid);
       await writeFile(config, original);
@@ -550,112 +511,6 @@ for (const scenario of scenarios)
   );
 
 cliTest(
-  "OpenCode CLI validates dependent settings after merging JSON and JSONC",
-  async ({ cli }) => {
-    const terminalRoot = join(home, "terminal-config");
-    const clientRoot = join(home, "client-config");
-    const directory = join(terminalRoot, "opencode");
-    await mkdir(directory, { recursive: true });
-    const lower = join(directory, "opencode.json");
-    const upper = join(directory, "opencode.jsonc");
-    const content = (env: Record<string, string>) =>
-      JSON.stringify({
-        mcp: {
-          r2rea: clientRegistrationEntry(
-            "opencode",
-            [process.execPath, resolve("scripts/rea.mjs"), "mcp"],
-            env,
-          ),
-        },
-      });
-    const lowerContent = content({
-      REA_GHIDRA_LANGUAGE_ID: "x86:LE:32:default",
-      XDG_CONFIG_HOME: clientRoot,
-    });
-    const upperContent = content({
-      ...missingHopperAndGhidraEnvironment(home),
-      REA_GHIDRA_COMPILER_SPEC_ID: "borlandcpp",
-    });
-    await writeFile(lower, lowerContent);
-    await writeFile(upper, upperContent);
-    const saved = join(terminalRoot, "r2rea", "r2rea.json");
-    await mkdir(dirname(saved), { recursive: true });
-    await writeFile(
-      saved,
-      JSON.stringify({ REA_IDA_MCP_CONFIG: join(home, "unused-ida.json") }),
-    );
-    const environment = {
-      HOME: home,
-      USERPROFILE: home,
-      XDG_CONFIG_HOME: terminalRoot,
-      ...missingHopperAndGhidraEnvironment(home),
-    };
-    const run = (args: readonly string[]) =>
-      cli.run({
-        arguments: [...args, "--json"],
-        cwd: home,
-        environment,
-        freshProcess: true,
-      });
-    const setup = await run([
-      "setup",
-      "--client",
-      "opencode",
-      "--skill=false",
-      "--yes",
-    ]);
-    expect(setup.exitCode, setup.stdout).toBe(0);
-    expect(setup.json).toMatchObject({
-      status: "ready",
-      plannedActions: [],
-      appliedActions: [],
-    });
-    const doctor = await run(["doctor", "--client", "opencode"]);
-    expect(doctor.exitCode, doctor.stdout).toBe(0);
-    expect(doctor.json).toMatchObject({
-      identity: {
-        registrations: expect.arrayContaining([
-          expect.objectContaining({ client: "opencode", state: "aligned" }),
-        ]),
-      },
-    });
-    expect(await readFile(lower, "utf8")).toBe(lowerContent);
-    expect(await readFile(upper, "utf8")).toBe(upperContent);
-    const withoutLanguage = content({ CALLER_SETTING: "retained" });
-    await writeFile(lower, withoutLanguage);
-    const missing = await run([
-      "setup",
-      "--client",
-      "opencode",
-      "--skill=false",
-      "--yes",
-    ]);
-    expect(missing.exitCode).toBe(1);
-    expect(missing.json).toMatchObject({
-      status: "needs_human",
-      plannedActions: [],
-      appliedActions: [],
-      remediation: expect.stringContaining("REA_GHIDRA_COMPILER_SPEC_ID"),
-    });
-    const invalidDoctor = await run(["doctor", "--client", "opencode"]);
-    expect(invalidDoctor.exitCode).toBe(1);
-    expect(invalidDoctor.json).toMatchObject({
-      identity: {
-        registrations: expect.arrayContaining([
-          expect.objectContaining({ client: "opencode", state: "invalid" }),
-        ]),
-      },
-    });
-    expect(await readFile(lower, "utf8")).toBe(withoutLanguage);
-    expect(await readFile(upper, "utf8")).toBe(upperContent);
-    for (const path of [lower, upper])
-      await expect(access(`${path}.rea.backup`)).rejects.toMatchObject({
-        code: "ENOENT",
-      });
-  },
-);
-
-cliTest(
   "public setup propagates selected provider deadlines and input profile to Codex and Kimi",
   async ({ cli }) => {
     const codexHome = join(home, "codex");
@@ -664,10 +519,9 @@ cliTest(
       [codexHome, kimiHome].map((path) => mkdir(path, { recursive: true })),
     );
     const selected = {
-      ...missingHopperAndGhidraEnvironment(home),
+      ...missingToolEnvironment(home),
       REA_ANALYSIS_PROVIDER: "auto",
       REA_BRIDGE_MAX_REQUEST_BYTES: "33554432",
-      REA_GHIDRA_STARTUP_TIMEOUT_MS: "2700001",
       REA_HOPPER_STARTUP_TIMEOUT_MS: "2800002",
       REA_MCP_INPUT_SCHEMA_PROFILE: "compact",
       REA_CAPTURE_DECODER_OLD_GENERATION_MIB: "256",
@@ -782,7 +636,7 @@ ${lookup}`;
           USERPROFILE: home,
           XDG_CONFIG_HOME: terminalConfigHome,
           DSH_HOME: dirname(cordis),
-          ...missingHopperAndGhidraEnvironment(home),
+          ...missingToolEnvironment(home),
         },
         freshProcess: true,
       });
@@ -901,7 +755,7 @@ XDG_CONFIG_HOME = ${JSON.stringify(clientRoot)}
           USERPROFILE: home,
           CODEX_HOME: dirname(codex),
           XDG_CONFIG_HOME: terminalRoot,
-          ...missingHopperAndGhidraEnvironment(home),
+          ...missingToolEnvironment(home),
         },
         freshProcess: true,
       });
@@ -978,7 +832,7 @@ cliTest(
           USERPROFILE: home,
           CODEX_HOME: codexHome,
           XDG_CONFIG_HOME: configRoot,
-          ...missingHopperAndGhidraEnvironment(home),
+          ...missingToolEnvironment(home),
           REA_IDA_MCP_CONFIG: idaOverride,
         },
         freshProcess: true,
@@ -1095,7 +949,7 @@ for (const [client, provider] of [
         XDG_CONFIG_HOME: join(home, ".config"),
         CODEX_HOME: clientHome,
         KIMI_CODE_HOME: clientHome,
-        ...missingHopperAndGhidraEnvironment(home),
+        ...missingToolEnvironment(home),
       };
       const setupArguments = [
         "setup",
@@ -1221,7 +1075,6 @@ for (const [client, provider] of [
 
 for (const invalidSetting of [
   { setting: "REA_MCP_INPUT_SCHEMA_PROFILE", value: "unknown" },
-  { setting: "REA_GHIDRA_STARTUP_TIMEOUT_MS", value: "0" },
 ] as const)
   cliTest(
     `setup rejects malformed selected ${invalidSetting.setting} before writing`,
@@ -1234,7 +1087,7 @@ for (const invalidSetting of [
         USERPROFILE: home,
         XDG_CONFIG_HOME: join(home, ".config"),
         KIMI_CODE_HOME: kimiHome,
-        ...missingHopperAndGhidraEnvironment(home),
+        ...missingToolEnvironment(home),
         [invalidSetting.setting]: invalidSetting.value,
       };
       const result = await cli.run({
@@ -1305,7 +1158,7 @@ cliTest(
         XDG_CONFIG_HOME: join(home, ".config"),
         VSCODE_APPDATA: selectedData,
         VSCODE_PORTABLE: "",
-        ...missingHopperAndGhidraEnvironment(home),
+        ...missingToolEnvironment(home),
       },
     });
     expect(setup.exitCode, setup.stdout + setup.stderr).toBe(0);

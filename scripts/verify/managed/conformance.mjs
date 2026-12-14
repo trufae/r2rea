@@ -177,8 +177,8 @@ const { completionReportInput, finalReport } = await withVerifierFixture(
     const nativeFunctionEvidence = createEvidence(
       nativeFunctionTarget,
       {
-        id: "ghidra",
-        name: "Ghidra",
+        id: "fixture",
+        name: "Native fixture",
         version: "12.1.4",
       },
       {

@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { nativeMetadataRecoverySchema } from "./nativeMetadataRecovery.js";
 import {
-  DEFAULT_GHIDRA_TYPE_DECLARATIONS_MAX_UTF16,
-  MAXIMUM_GHIDRA_TYPE_DECLARATIONS_MAX_UTF16,
-  MINIMUM_GHIDRA_C_TEXT_UTF16,
+  DEFAULT_NATIVE_TYPE_DECLARATIONS_MAX_UTF16,
+  MAXIMUM_NATIVE_TYPE_DECLARATIONS_MAX_UTF16,
+  MINIMUM_NATIVE_C_TEXT_UTF16,
 } from "../analysisResourceLimits.js";
 
 // A cross-field rule no schema keyword carries, so the refusal and the
@@ -32,15 +32,15 @@ export const nativeDataTypeDefinitionsInputSchema = z.strictObject({
     ),
   declarations_max_utf16: z
     .int()
-    .min(MINIMUM_GHIDRA_C_TEXT_UTF16)
-    .max(MAXIMUM_GHIDRA_TYPE_DECLARATIONS_MAX_UTF16)
+    .min(MINIMUM_NATIVE_C_TEXT_UTF16)
+    .max(MAXIMUM_NATIVE_TYPE_DECLARATIONS_MAX_UTF16)
     .optional()
     .describe(
-      `Longest declarations text to parse, in UTF-16 code units (default ${String(DEFAULT_GHIDRA_TYPE_DECLARATIONS_MAX_UTF16)}); the C parser cannot be cancelled`,
+      `Longest declarations text to parse, in UTF-16 code units (default ${String(DEFAULT_NATIVE_TYPE_DECLARATIONS_MAX_UTF16)}); the C parser cannot be cancelled`,
     ),
 });
 
-/** A pure qualifier in caller C text, which Ghidra's types cannot record. */
+/** A pure qualifier in caller C text, which the type model cannot represent. */
 export const droppedCQualifierSchema = z.strictObject({
   qualifier: z.enum(["const", "volatile", "restrict", "__unaligned", "__w64"]),
   line: z.int().positive(),
@@ -49,7 +49,7 @@ export const droppedCQualifierSchema = z.strictObject({
 
 /** Present only when the caller's text held qualifiers that were not recorded. */
 export const droppedCQualifiersDescription =
-  "Qualifiers in the caller's text (const, volatile, restrict, __unaligned, __w64) that Ghidra has no representation for and did not record; absent when there were none";
+  "Qualifiers in the caller's text (const, volatile, restrict, __unaligned, __w64) that the type model cannot represent; absent when there were none";
 
 /** Readback of each type one atomic definition call stored or found unchanged. */
 export const nativeDataTypeDefinitionsSchema = z.strictObject({

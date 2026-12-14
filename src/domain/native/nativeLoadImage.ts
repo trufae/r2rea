@@ -55,7 +55,7 @@ export const nativeLoadImageObservationSchema = z.strictObject({
       offset: integer.max(0xffff).nullable(),
       status: z.string().min(1),
       type: z.int(),
-      /** Ghidra's relocation symbol name; null when the relocation has none. */
+      /** Reported relocation symbol name; null when the relocation has none. */
       symbol: z.string().nullable(),
       values: z.array(
         z.int().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),

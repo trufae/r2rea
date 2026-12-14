@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 
 import { functionDossierSchema } from "../../domain/native/functionDossier.js";
-import { ghidraFunctionDossier } from "../../domain/ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../../domain/nativeValues.fixture.js";
 import { nativeApiBoundarySchema } from "../../domain/native/nativeApiBoundary.js";
 import { projectNativeApiInspection } from "./NativeApiInspection.js";
 
 describe("native API switch uncertainty", () => {
   it("reports an unevidenced default path independently of known numeric cases", () => {
-    const dossier = functionDossierSchema.parse(ghidraFunctionDossier());
+    const dossier = functionDossierSchema.parse(fixtureFunctionDossier());
     const boundary = dossier.native_api;
     if (boundary?.available !== true)
-      throw new TypeError("Ghidra native API fixture is unavailable");
+      throw new TypeError("Native fixture native API fixture is unavailable");
     const table = boundary.jump_tables[0];
     if (table === undefined)
-      throw new TypeError("Ghidra jump-table fixture is unavailable");
+      throw new TypeError("Native fixture jump-table fixture is unavailable");
     const incomplete = functionDossierSchema.parse({
       ...dossier,
       native_api: {
@@ -27,14 +27,14 @@ describe("native API switch uncertainty", () => {
   });
 
   it("does not report evidenced defaults as unknown cases and retains genuinely unresolved mappings", () => {
-    const dossier = functionDossierSchema.parse(ghidraFunctionDossier());
+    const dossier = functionDossierSchema.parse(fixtureFunctionDossier());
     const boundary = dossier.native_api;
     if (boundary?.available !== true)
-      throw new TypeError("Ghidra native API fixture is unavailable");
+      throw new TypeError("Native fixture native API fixture is unavailable");
     const table = boundary.jump_tables[0];
     const mapping = table?.mappings[0];
     if (table === undefined || mapping === undefined)
-      throw new TypeError("Ghidra jump-table fixture is unavailable");
+      throw new TypeError("Native fixture jump-table fixture is unavailable");
     const defaultTarget = {
       target_address: mapping.target_address,
       confidence: "high",
@@ -72,9 +72,9 @@ describe("native API switch uncertainty", () => {
 
 describe("native API inspection", () => {
   it("preserves unsupported provider branches as residual unknowns", () => {
-    const value = ghidraFunctionDossier();
+    const value = fixtureFunctionDossier();
     if (typeof value !== "object" || value === null || Array.isArray(value))
-      throw new TypeError("Ghidra dossier fixture is invalid");
+      throw new TypeError("Native fixture dossier fixture is invalid");
     const dossier = functionDossierSchema.parse({ ...value, native_api: null });
 
     expect(projectNativeApiInspection(dossier)).toMatchObject({
@@ -91,14 +91,14 @@ describe("native API inspection", () => {
   });
 
   it("reports missing jump-table targets as an explicit unknown", () => {
-    const value = ghidraFunctionDossier();
+    const value = fixtureFunctionDossier();
     const dossier = functionDossierSchema.parse(value);
     const boundary = dossier.native_api;
     if (boundary?.available !== true)
-      throw new TypeError("Ghidra native API fixture is unavailable");
+      throw new TypeError("Native fixture native API fixture is unavailable");
     const table = boundary.jump_tables[0];
     if (table === undefined)
-      throw new TypeError("Ghidra jump-table fixture is unavailable");
+      throw new TypeError("Native fixture jump-table fixture is unavailable");
 
     const incomplete = functionDossierSchema.parse({
       ...dossier,
@@ -114,10 +114,10 @@ describe("native API inspection", () => {
 
   it("rejects boundary types placed in the wrong ABI role", () => {
     const boundary = functionDossierSchema.parse(
-      ghidraFunctionDossier(),
+      fixtureFunctionDossier(),
     ).native_api;
     if (boundary === null || boundary.available !== true)
-      throw new TypeError("Ghidra native API fixture is unavailable");
+      throw new TypeError("Native fixture native API fixture is unavailable");
 
     expect(
       nativeApiBoundarySchema.safeParse({

@@ -27,7 +27,7 @@ processTest.for([
       import { compareRetainedFunctionEvidence } from ${moduleUrl("scripts/lib/native-value-e2e.mjs")};
       import { requireMcpEvidenceBundle } from ${moduleUrl("scripts/lib/mcp-verifier-results.mjs")};
 
-      // Explicit synthetic facts qualify this adapter boundary, not real Ghidra.
+      // Explicit synthetic facts qualify this adapter boundary, not a real provider.
       const dossier = functionDossierSchema.parse(
         structuredClone(FUNCTION_COMPARISON_EXAMPLE.left.normalized_result));
       dossier.assembly = Array.from({ length: 1200 }, (_, i) => "synthetic instruction " + i);

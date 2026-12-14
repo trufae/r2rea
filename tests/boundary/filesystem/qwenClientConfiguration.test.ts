@@ -130,8 +130,8 @@ describe("Qwen Code client lifecycle", () => {
 
   it("preserves Qwen environment expressions when refreshing a registration", async () => {
     const { home, client } = await qwenClient();
-    const projectPath = join(home, "retained.gpr");
-    const language = "${QWEN_GHIDRA_LANGUAGE}";
+    const projectPath = join(home, "module-cache");
+    const commandExpression = "${QWEN_R2_COMMAND}";
     await writeFile(
       client.configPath,
       JSON.stringify({
@@ -141,8 +141,8 @@ describe("Qwen Code client lifecycle", () => {
             args: command.slice(1),
             env: {
               PATH: "/opt/bin:${PATH}",
-              REA_GHIDRA_PROJECT_PATH: projectPath,
-              REA_GHIDRA_LANGUAGE_ID: language,
+              REA_DARWIN_MODULE_CACHE_PATH: projectPath,
+              REA_R2_COMMAND: commandExpression,
             },
           },
         },
@@ -152,7 +152,7 @@ describe("Qwen Code client lifecycle", () => {
       (
         await configureClientConfiguration(
           client,
-          { REA_R2_COMMAND: "4" },
+          { REA_REGEX_MATCHING_DEADLINE_MS: "4" },
           command,
         )
       ).status,
@@ -160,14 +160,14 @@ describe("Qwen Code client lifecycle", () => {
     const text = await readFile(client.configPath, "utf8");
     expect(parseJsonc(text).mcpServers.r2rea.env).toEqual({
       PATH: "/opt/bin:${PATH}",
-      REA_GHIDRA_PROJECT_PATH: projectPath,
-      REA_GHIDRA_LANGUAGE_ID: language,
-      REA_R2_COMMAND: "4",
+      REA_DARWIN_MODULE_CACHE_PATH: projectPath,
+      REA_R2_COMMAND: commandExpression,
+      REA_REGEX_MATCHING_DEADLINE_MS: "4",
     });
     expect(
       await configureClientConfiguration(
         client,
-        { REA_GHIDRA_LANGUAGE_ID: "x86:LE:32:default" },
+        { REA_R2_COMMAND: "/opt/bin/radare2" },
         command,
       ),
     ).toMatchObject({ status: "failed", reason: "readback" });

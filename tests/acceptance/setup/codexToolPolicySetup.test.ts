@@ -45,7 +45,7 @@ cliTest(
           USERPROFILE: home,
           CODEX_HOME: dirname(config),
           XDG_CONFIG_HOME: join(home, ".config"),
-          REA_GHIDRA_STARTUP_TIMEOUT_MS: "17000",
+          REA_REGEX_MATCHING_DEADLINE_MS: "17000",
         },
       });
     const doctorArguments = [
@@ -96,7 +96,7 @@ cliTest(
           tool_timeout_sec: 999,
           env: {
             CALLER_SETTING: "kept exactly",
-            REA_GHIDRA_STARTUP_TIMEOUT_MS: "17000",
+            REA_REGEX_MATCHING_DEADLINE_MS: "17000",
           },
         },
       },

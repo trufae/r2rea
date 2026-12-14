@@ -26,11 +26,11 @@ const CALLERS = ["0x180001000", "0x180002000"];
 type Call = { operation: string; parameters: Record<string, JsonValue> };
 
 /**
- * Ghidra reports an import as an external function under its
+ * Native fixture reports an import as an external function under its
  * library-qualified name, rejects a name as an `xrefs` address, and resolves
  * the imported leaf name as a procedure.
  */
-const ghidraShaped = (calls: Call[]): AnalysisOperationPort => ({
+const fixtureShaped = (calls: Call[]): AnalysisOperationPort => ({
   execute: async (operation, parameters) => {
     calls.push({ operation, parameters: { ...parameters } });
     const selector = parameters.address ?? parameters.procedure;
@@ -128,7 +128,7 @@ const procedureMiss = (
         {
           path: ["procedure"],
           reason: "invalid_value",
-          message: `Unknown Ghidra procedure name or address: ${procedure}`,
+          message: `Unknown Native fixture procedure name or address: ${procedure}`,
         },
       ],
     ),
@@ -180,9 +180,9 @@ const call = async (
   );
 
 describe("one name selector resolves the same way for every native operation", () => {
-  it("resolves a bare import name to the Ghidra library-qualified import", async () => {
+  it("resolves a bare import name to the Native fixture library-qualified import", async () => {
     const calls: Call[] = [];
-    const analysis = ghidraShaped(calls);
+    const analysis = fixtureShaped(calls);
     expect(
       await call(analysis, "find_xrefs_to_name", { name: "VirtualAlloc" }),
     ).toEqual({
@@ -313,7 +313,7 @@ describe("one name selector resolves the same way for every native operation", (
   it("answers a library-qualified spelling the provider lookup refused at the import's exact entry", async () => {
     const calls: Call[] = [];
     expect(
-      await call(ghidraShaped(calls), "procedure_callers", {
+      await call(fixtureShaped(calls), "procedure_callers", {
         procedure: "kernel32.dll::VirtualAlloc",
       }),
     ).toEqual(CALLERS);

@@ -6,7 +6,7 @@ import {
   createAnalysisExecution,
   type AnalysisOperationPort,
 } from "../../ports/AnalysisProvider.js";
-import { ghidraFunctionDossier } from "../../domain/ghidraValues.fixture.js";
+import { fixtureFunctionDossier } from "../../domain/nativeValues.fixture.js";
 import { functionDossierSchema } from "../../domain/native/functionDossier.js";
 import { jsonValueSchema } from "../../domain/jsonValue.js";
 import { nativeValueTraceSchema } from "../../domain/native/nativeValueTrace.js";
@@ -85,7 +85,7 @@ const analysis: AnalysisOperationPort = {
     return ok(
       createAnalysisExecution(
         jsonValueSchema.parse({
-          ...functionDossierSchema.parse(ghidraFunctionDossier()),
+          ...functionDossierSchema.parse(fixtureFunctionDossier()),
           procedure: {
             address: callee ? "0x2000" : "0x1000",
             name: callee ? "callee" : "caller",
@@ -177,7 +177,7 @@ describe("native value trace seed admission", () => {
   });
 
   it("retains a successful seed without def-use as a useful unknown trace", async () => {
-    const base = functionDossierSchema.parse(ghidraFunctionDossier());
+    const base = functionDossierSchema.parse(fixtureFunctionDossier());
     const result = await traceNativeValues(
       {
         execute: async () =>
@@ -209,7 +209,7 @@ describe("native value trace seed admission", () => {
   });
 
   it("preserves an explicit unavailable reason for that procedure", async () => {
-    const base = functionDossierSchema.parse(ghidraFunctionDossier());
+    const base = functionDossierSchema.parse(fixtureFunctionDossier());
     const providerReason = "selected procedure has no p-code model";
     const result = await traceNativeValues(
       {
@@ -246,7 +246,7 @@ describe("native value parameter-use node membership", () => {
   it("retains only parameter uses whose parameter nodes fit the node budget", async () => {
     const operationCount = 3_000;
     const parameterUseCount = 12_000;
-    const base = functionDossierSchema.parse(ghidraFunctionDossier());
+    const base = functionDossierSchema.parse(fixtureFunctionDossier());
     const procedureAddress = base.procedure.address;
     const largeFlow = {
       available: true as const,
@@ -331,7 +331,7 @@ describe("native value parameter-use node membership", () => {
   it.each([3, 4])(
     "keeps parameter identity separate from colliding operation IDs with max_nodes=%i",
     async (max_nodes) => {
-      const base = functionDossierSchema.parse(ghidraFunctionDossier());
+      const base = functionDossierSchema.parse(fixtureFunctionDossier());
       const address = base.procedure.address;
       const execution = createAnalysisExecution(
         {
@@ -449,7 +449,7 @@ const callBindingAnalysis = (input: {
 
 describe("native value failed-callee traversal", () => {
   it("attempts a repeated failed selector once and still analyzes a later callee", async () => {
-    const base = functionDossierSchema.parse(ghidraFunctionDossier());
+    const base = functionDossierSchema.parse(fixtureFunctionDossier());
     const caller = nativeFlowDossier(base, {
       address: "0x1000",
       name: "caller",
@@ -573,7 +573,7 @@ describe("native value failed-callee traversal", () => {
 });
 
 it("preserves and deduplicates source value-flow limitations across analyzed functions", async () => {
-  const base = functionDossierSchema.parse(ghidraFunctionDossier());
+  const base = functionDossierSchema.parse(fixtureFunctionDossier());
   const caller = functionDossierSchema.parse(
     nativeFlowDossier(base, {
       address: "0x1000",
@@ -623,7 +623,7 @@ describe("native value call-binding fan-out", () => {
   it("retains limitations embedded in resolved call-target results", async () => {
     const callerAddress = "0x1000";
     const calleeAddress = "0x2000";
-    const base = functionDossierSchema.parse(ghidraFunctionDossier());
+    const base = functionDossierSchema.parse(fixtureFunctionDossier());
     const caller = nativeFlowDossier(base, {
       address: callerAddress,
       name: "caller",
@@ -658,7 +658,7 @@ describe("native value call-binding fan-out", () => {
     const callCount = 128;
     const callerAddress = "0x1000";
     const calleeAddress = "0x2000";
-    const base = functionDossierSchema.parse(ghidraFunctionDossier());
+    const base = functionDossierSchema.parse(fixtureFunctionDossier());
     const caller = nativeFlowDossier(base, {
       address: callerAddress,
       name: "caller",
@@ -932,7 +932,7 @@ describe("native value trace selector origin", () => {
 
 describe("native value node byte budgets", () => {
   it("stops admitting parameters after an operation exceeds the byte budget", async () => {
-    const base = functionDossierSchema.parse(ghidraFunctionDossier());
+    const base = functionDossierSchema.parse(fixtureFunctionDossier());
     const value = nativeFlowDossier(base, {
       address: "0x1000",
       name: "caller",
@@ -968,7 +968,7 @@ describe("native value node byte budgets", () => {
     { label: "plain text", name: "a".repeat(9 * 1024 * 1024) },
     { label: "JSON escapes", name: "\0".repeat(2 * 1024 * 1024) },
   ])("rejects an oversized parameter encoded with $label", async ({ name }) => {
-    const base = functionDossierSchema.parse(ghidraFunctionDossier());
+    const base = functionDossierSchema.parse(fixtureFunctionDossier());
     const value = nativeFlowDossier(base, {
       address: "0x1000",
       name: "caller",
@@ -1006,7 +1006,7 @@ describe("native value node byte budgets", () => {
   });
 
   it("shares the byte budget across operation and parameter nodes", async () => {
-    const base = functionDossierSchema.parse(ghidraFunctionDossier());
+    const base = functionDossierSchema.parse(fixtureFunctionDossier());
     const value = nativeFlowDossier(base, {
       address: "0x1000",
       name: "caller",
@@ -1055,7 +1055,7 @@ describe("native value node byte budgets", () => {
 
 describe("native value byte-bound call bindings", () => {
   it("omits argument bindings to rejected callee parameter nodes", async () => {
-    const base = functionDossierSchema.parse(ghidraFunctionDossier());
+    const base = functionDossierSchema.parse(fixtureFunctionDossier());
     const caller = nativeFlowDossier(base, {
       address: "0x1000",
       name: "caller",
@@ -1677,7 +1677,7 @@ const thunkDossier = (
   operations: ReturnType<typeof node>[],
 ) => {
   const dossier = functionDossierSchema.parse(
-    nativeFlowDossier(functionDossierSchema.parse(ghidraFunctionDossier()), {
+    nativeFlowDossier(functionDossierSchema.parse(fixtureFunctionDossier()), {
       address: "0xc000",
       name: "thunk",
       operations,

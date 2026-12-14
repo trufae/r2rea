@@ -120,7 +120,7 @@ describe("runtime configuration", () => {
       ok: true,
       value: { analysisProvider: "auto" },
     });
-    for (const invalid of ["", "Auto", "ghidra_1", "ghidra "])
+    for (const invalid of ["", "Auto", "fixtureNative_1", "fixtureNative "])
       expect(parseConfig({ REA_ANALYSIS_PROVIDER: invalid }).ok).toBe(false);
   });
 

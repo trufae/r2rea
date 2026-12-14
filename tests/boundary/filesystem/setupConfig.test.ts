@@ -352,7 +352,7 @@ describe("JSON client configuration transaction: keeping matching configuration 
           r2rea: {
             env: {
               JAVA_HOME: "/usr/lib/jvm/jdk-21",
-              GHIDRA_INSTALL_DIR: "/opt/ghidra",
+              REA_R2_COMMAND: "/opt/radare2",
             },
             args: registrationCommand.slice(1),
             command: registrationCommand[0],
@@ -363,7 +363,7 @@ describe("JSON client configuration transaction: keeping matching configuration 
 
     expect(
       await configureClientConfiguration(cursorJsonClient(configPath), {
-        GHIDRA_INSTALL_DIR: "/opt/ghidra",
+        REA_R2_COMMAND: "/opt/radare2",
         JAVA_HOME: "/usr/lib/jvm/jdk-21",
       }),
     ).toEqual({ status: "unchanged" });
@@ -436,12 +436,12 @@ describe("JSON client configuration migration and provider paths", () => {
     expect(await readFile(`${configPath}.rea.backup`, "utf8")).toBe(original);
   });
 
-  it("adds exact BYO Ghidra and Java paths without installing dependencies", async () => {
+  it("adds exact BYO radare2 and Java paths without installing dependencies", async () => {
     const directory = await createTestTempDirectory("rea-setup-");
     const configPath = join(directory, "mcp.json");
     const client = cursorJsonClient(configPath);
     const environment = {
-      GHIDRA_INSTALL_DIR: "/opt/ghidra_12.1.4_PUBLIC",
+      REA_R2_COMMAND: "/opt/radare2_12.1.4_PUBLIC",
       JAVA_HOME: "/usr/lib/jvm/jdk-21",
     };
 
@@ -454,7 +454,7 @@ describe("JSON client configuration migration and provider paths", () => {
       mcpServers: {
         r2rea: {
           env: {
-            GHIDRA_INSTALL_DIR: environment.GHIDRA_INSTALL_DIR,
+            REA_R2_COMMAND: environment.REA_R2_COMMAND,
             JAVA_HOME: environment.JAVA_HOME,
           },
         },
