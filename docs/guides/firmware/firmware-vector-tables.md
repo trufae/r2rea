@@ -20,7 +20,7 @@ reset, fault, timer, and peripheral interrupt vectors rather than a hosted
   ARMv6-M and ARMv8-M Baseline), `SecureFault` (ARMv8-M Mainline, present only
   with the Security Extension), `SVCall`, `PendSV`, `SysTick`, and external
   `IRQ 0..N` handler entry points before disassembling individual ISRs with
-  `open_binary` or Rizin.
+  `open_binary` or radare2.
 - Detect Thumb bit-0 clear violations (`invalid_even_thumb_address`), non-zero
   reserved slots (`nonzero_reserved`), an initial stack pointer that is not
   word-aligned, VTOR alignment below the 128-byte ARMv7-M/ARMv8-M minimum, and

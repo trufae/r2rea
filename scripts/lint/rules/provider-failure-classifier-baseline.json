@@ -29,7 +29,6 @@
     "src/browser/assets/WebArtifactReads.ts": 1,
     "src/browser/history/CaptureFailures.ts": 2,
     "src/browser/history/playwrightTrace/TraceFailure.ts": 1,
-    "src/cutter/CutterBridgeClient.ts": 1,
     "src/dotnet/ManagedSnapshot.ts": 1,
     "src/electron/ElectronFuseFailures.ts": 1,
     "src/flutter/FlutterBuildProvider.ts": 2,

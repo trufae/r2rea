@@ -7,24 +7,8 @@ For test design and developer commands, see [Testing REA](development/testing.md
 
 ## Real-toolchain verification lanes
 
-Linux Rizin debugger ownership changes require a separate real-provider gate on
-Rizin 0.7.4. Run
-`npm run test:focused -- tests/boundary/providers/RizinInferiorTty.test.ts`.
-This test verifies the caller-selected TTY against the actual inferior's file
-descriptors, confirms `dbg.exitkills=false`, detaches through the `olj`/`o-`
-protocol, and checks that the target survives debugger close and writes to the
-selected TTY. The suite is included in the reverse-tools Vitest and mutation
-typecheck selections; its real-provider assertions skip when Rizin 0.7.4 is
-unavailable. Run the focused command above on a host with that provider for the
-explicit real-provider verification gate. With `REA_REQUIRE_RIZIN=0.7.4`, the
-suite fails instead of skipping when the host is not Linux or the Rizin on
-`PATH` is missing or is not 0.7.4.
-
 Run `REA_R2_REQUIRED=1 npm test` to check the raw image mapping and
 decoder options against a local radare2 installation.
-
-The optional `real-rizin.yml` workflow only checks the inherited Linux
-debugger with Rizin 0.7.4. The one-shot command runs through radare2.
 
 Each real-toolchain command must require only the host tools needed to prove
 its stated claim. Use a host-native fixture for host/provider acceptance, and

@@ -153,7 +153,7 @@ describe("windowsPathCandidates", () => {
   it("searches quoted, relative and case-insensitive PATH entries with image PATHEXT extensions", () => {
     expect(
       paths(
-        "rizin",
+        "r2",
         {
           Path: '"C:\\Program Files\\a;b";.\\bin;;"";bad"quote',
           PathExt: ".CMD;.EXE;.COM",
@@ -161,10 +161,10 @@ describe("windowsPathCandidates", () => {
         { cwd: "D:\\work" },
       ),
     ).toEqual([
-      "C:\\Program Files\\a;b\\rizin.EXE",
-      "C:\\Program Files\\a;b\\rizin.COM",
-      "D:\\work\\bin\\rizin.EXE",
-      "D:\\work\\bin\\rizin.COM",
+      "C:\\Program Files\\a;b\\r2.EXE",
+      "C:\\Program Files\\a;b\\r2.COM",
+      "D:\\work\\bin\\r2.EXE",
+      "D:\\work\\bin\\r2.COM",
     ]);
   });
 

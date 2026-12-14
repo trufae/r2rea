@@ -321,7 +321,7 @@ Inventory does not disassemble code or build a memory map. `open_binary`
 admits neither RISC-V nor Xtensa as a raw-binary architecture, so a segment
 cannot yet be opened as a raw image. Each segment's `source_location` and
 `load_addr` give the file offset and address to map it at by hand, for
-example with the Rizin tool's `om` command.
+example with radare2's `om` command.
 
 ## Verification
 

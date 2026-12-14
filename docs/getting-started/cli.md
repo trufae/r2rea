@@ -1977,14 +1977,6 @@ selected from the same row. For example, `rows[0,2].name,rows[1,3].version`
 combines both fields for overlapping rows, while `rows[0,2],rows[1,3].version`
 retains rows 0 and 1 whole.
 
-For `cutter-command`, `--json-output` requests command-specific JSON from
-Cutter when available. This is separate from `--format json`, which selects the
-CLI result representation; the global `--json` flag selects that same CLI
-representation.
-
-Combine `--json-output` with bare `--json` when both Cutter command output and
-the CLI result should use JSON; either argument order is accepted.
-
 | Status    | Meaning                                                                                                                                                                                                                                                                                                                                                                                |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `0`       | The operation completed. Its result may include partial evidence, warnings or unresolved questions.                                                                                                                                                                                                                                                                                    |

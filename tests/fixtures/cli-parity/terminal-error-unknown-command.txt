@@ -1,11 +1,10 @@
 $ rea no-such-command  # stdout is a terminal
 exit: 1
 --- stdout
-Error: 'no-such-command' is not a command for 'rea'. Did you mean 'cutter-command'?
+Error: 'no-such-command' is not a command for 'r2rea'.
 
-Suggested commands:
-  rea cutter-command
-  rea --help          # see all available commands
+Suggested command:
+  r2rea --help  # see all available commands
 <end>
 --- stderr
 <end>
