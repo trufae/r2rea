@@ -9,6 +9,10 @@ We wanted to build REA around radare2. After the upstream maintainers
 [declined to merge our radare2 prototype as submitted](https://github.com/morluto/rea/pull/4148#issuecomment-6778683748),
 we started R2REA so we could develop and try out those ideas independently.
 
+R2REA last synced with the official REA `main` branch at
+[`1341ec96f541`](https://github.com/morluto/rea/commit/1341ec96f541e9238be3472f84bc5aa4113df762),
+dated December 14, 2026.
+
 The main differences are visible in day-to-day use.
 
 - **One native engine.** R2REA uses radare2 for native analysis and its
