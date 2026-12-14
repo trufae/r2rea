@@ -178,7 +178,132 @@ it("keeps image, filesystem and member offsets separate and quotes the entire vi
   expect(radare2InspectionCommand(stream).at(-2)).toBe("prgj @ 0xf");
 });
 
+it("keeps exact catalog IDs, member paths, and physical bounds in forensic commands", () => {
+  const command = (fields: Record<string, unknown>) =>
+    radare2InspectionCommand(
+      radare2InspectionInputSchema.parse({
+        path: "image.bin",
+        filesystem: "ext4",
+        file_offset: 7,
+        ...fields,
+      }),
+    ).at(-2);
+  expect(
+    command({
+      operation: "filesystem_version_read",
+      filesystem: "hfsplus",
+      entry: "9223372036854784796",
+      version_index: 0,
+      member_offset: 3,
+    }),
+  ).toBe("m /image hfsplus 0x7;b 4096;mcvj /image 0 3 9223372036854784796");
+  const entry = "/data/log ; @";
+  expect(command({ operation: "filesystem_versions", entry })).toBe(
+    "m /image ext2 0x7;mivj base64:" +
+      Buffer.from("/image" + entry).toString("base64"),
+  );
+  expect(
+    command({
+      operation: "filesystem_carve",
+      area: "orphan",
+      from_offset: 21,
+      to_offset: 125,
+    }),
+  ).toBe(
+    "m /image ext2 0x7;e fs.cwd=/image;e search.verbose=false;e search.in=fs.lost;e search.from=21;e search.to=125;/mj",
+  );
+  expect(
+    command({
+      operation: "filesystem_map",
+      from_offset: 21,
+      to_offset: 125,
+      cells: 4,
+    }),
+  ).toBe(
+    "m /image ext2 0x7;e fs.cwd=/image;e zoom.from=21;e zoom.to=125;pzgj 4",
+  );
+  expect(command({ operation: "filesystem_deleted", directory_id: "0" })).toBe(
+    "m /image ext2 0x7;mdxj /image 0",
+  );
+  expect(
+    command({
+      operation: "filesystem_journal",
+      journal_view: "names",
+      sequence: 201,
+    }),
+  ).toBe("m /image ext2 0x7;m:ext2 journal-namesj /image 201");
+});
+
 it.each([
+  {
+    operation: "filesystem_deleted",
+    filesystem: "fat",
+    directory_id: "12",
+    depth: 2,
+  },
+  { operation: "filesystem_recover", filesystem: "ext2", entry: "/live" },
+  { operation: "filesystem_recover", filesystem: "ext2", entry: "12;?" },
+  {
+    operation: "filesystem_recover",
+    filesystem: "ntfs",
+    entry: "12",
+    recovery_mode: "contiguous",
+  },
+  {
+    operation: "filesystem_info",
+    filesystem: "hfsplus",
+    entry: "18446744073709551615",
+  },
+  {
+    operation: "filesystem_info",
+    filesystem: "hfsplus",
+    entry: "18446744073709551616",
+  },
+  {
+    operation: "filesystem_version_read",
+    filesystem: "ext2",
+    entry: "12",
+    version_index: -1,
+  },
+  {
+    operation: "filesystem_extents",
+    filesystem: "ext2",
+    entry: "/live",
+    recovery_mode: "chain",
+  },
+  {
+    operation: "filesystem_carve",
+    filesystem: "ext4",
+    area: "free",
+    pattern_hex: "faa",
+  },
+  {
+    operation: "filesystem_carve",
+    filesystem: "ext4",
+    area: "free",
+    pattern_hex: "aa;?",
+  },
+  {
+    operation: "filesystem_carve",
+    filesystem: "ext4",
+    area: "slack",
+    from_offset: 10,
+    to_offset: 10,
+  },
+  {
+    operation: "filesystem_map",
+    filesystem: "ext4",
+    from_offset: 10,
+    to_offset: 1,
+  },
+  {
+    operation: "filesystem_journal",
+    filesystem: "ext2",
+    journal_view: "names",
+  },
+  { operation: "filesystem_journal", filesystem: "fat" },
+  { operation: "filesystem_deleted", filesystem: "tar" },
+  { operation: "filesystem_carve", filesystem: "ubifs", area: "deleted" },
   { operation: "filesystem_list", filesystem: "posix" },
   { operation: "filesystem_list", filesystem: "tar", directory: "/dir/../x" },
   { operation: "filesystem_read", filesystem: "iso9660" },

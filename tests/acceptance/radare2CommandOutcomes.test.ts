@@ -47,6 +47,12 @@ const outcomes = [
     completion: "rejected",
   },
   {
+    command: "m /image fat 0;e fs.cwd=/image;e search.in=fs.slack;/mj",
+    stdout: "",
+    stderr: "ERROR: Cannot enumerate fs.slack in /image (unsupported)\n",
+    completion: "rejected",
+  },
+  {
     command: "prgj",
     stdout: "",
     stderr: "ERROR: prgj: incomplete or invalid stream after 32 input bytes\n",

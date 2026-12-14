@@ -2,6 +2,7 @@ import pino from "pino";
 import { createBinarySession } from "../../../src/composition/binary.js";
 import { parseConfig } from "../../../src/config/parseConfig.js";
 import { commandObservationSchema } from "../../../src/domain/commandObservation.js";
+import { forensicExt2 } from "../../fixtures/forensicExt2.js";
 import { minimalElfImage } from "../../fixtures/nativeHeaders.js";
 import { createTestTempFile } from "../../fixtures/temporaryDirectory.js";
 import { execFile } from "node:child_process";
@@ -89,6 +90,94 @@ describe.skipIf(version === null)(
             offset: prefix.length,
             info: expect.stringMatching(/gzip/iu),
           }),
+        );
+      } finally {
+        await service.close();
+      }
+    });
+
+    it("separates live bytes, slack, reusable fragments and checked recovery in a prefixed ext2 image", async (ctx) => {
+      const { stdout: help } = await execFileAsync(
+        "radare2",
+        ["-NN", "-nq", "-e", "scr.color=0", "-c", "mg?", "-"],
+        { timeout: 10_000 },
+      );
+      if (!help.includes("mgxj"))
+        return ctx.skip("radare2 lacks paged filesystem recovery");
+      const { bytes, file_offset } = forensicExt2();
+      const path = await createTestTempFile(
+        "r2rea-forensics-",
+        "image.bin",
+        bytes,
+      );
+      const service = new TestReverseEngineeringService();
+      const inspect = async (
+        operation: string,
+        options: Record<string, unknown>,
+        completion_status = "complete",
+      ) => {
+        const result = await service.inspectWithRadare2({
+          path,
+          file_offset,
+          filesystem: "ext2",
+          operation,
+          ...options,
+        });
+        if (!result.ok) throw result.error;
+        const capture = commandObservationSchema.parse(
+          result.value.normalized_result,
+        );
+        expect(capture).toMatchObject({
+          completion_status,
+          artifact_changed: false,
+          output_truncated: false,
+        });
+        return capture;
+      };
+      const view = async (
+        operation: string,
+        options: Record<string, unknown>,
+      ): Promise<unknown> =>
+        JSON.parse((await inspect("filesystem_" + operation, options)).stdout);
+      const carve = (area: string, text: string) =>
+        view("carve", { area, pattern_hex: Buffer.from(text).toString("hex") });
+      try {
+        expect(await view("deleted", {})).toMatchObject([
+          { name: "gone", id: 12, deleted: true, size: 2052 },
+        ]);
+        expect(await view("owners", { disk_offset: 8199 })).toEqual({
+          offset: 8199,
+          live: ["/image/live"],
+          deleted: ["/image/gone"],
+        });
+        expect(await view("ranges", { range_state: "slack" })).toMatchObject({
+          status: "complete",
+          ranges: [{ logical: 8196, physical: 8203, size: 1020, flags: 258 }],
+        });
+        expect(await carve("slack", "SLACK")).toMatchObject([{ addr: 8203 }]);
+        expect(await carve("slack", "live")).toEqual([]);
+        expect(await carve("deleted", "live")).toEqual([]);
+        expect(await carve("deleted", "TAIL")).toMatchObject([{ addr: 11271 }]);
+        expect(
+          await view("recover", { entry: "12", member_offset: 1020 }),
+        ).toEqual({
+          status: "error",
+          flags: 13,
+          complete: false,
+          size: 2052,
+          available: 1024,
+          offset: 1020,
+          hex: "4c415354",
+        });
+        const beyond = await inspect(
+          "filesystem_recover",
+          { entry: "12", member_offset: 1025 },
+          "rejected",
+        );
+        expect(beyond.refusal?.line).toContain("exceeds recoverable prefix");
+        const journal = await inspect("filesystem_journal", {}, "rejected");
+        expect(journal.refusal?.line).toContain(
+          "Cannot read the filesystem journal",
         );
       } finally {
         await service.close();
