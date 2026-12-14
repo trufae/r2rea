@@ -21,8 +21,8 @@ override with an absolute `REA_JAVASCRIPT_PRLIMIT_COMMAND`). REA does not instal
 either tool. Engine configuration is checked only when recovery is requested;
 other REA capabilities remain available without it.
 
-Unmodified upstream source is retained in `third_party/wakaru`, pinned to
-`8219bf5016a063d7fb215101a8c45d5959ec733f` (v1.14.0, Apache-2.0).
+The adapter was checked against [Wakaru v1.14.0](https://github.com/pionxzh/wakaru/tree/8219bf5016a063d7fb215101a8c45d5959ec733f)
+(Apache-2.0).
 The result reports the executed binary's exact path, SHA-256 and observed version.
 The audited source revision is distinct from `executed_source_revision: null`:
 a version string cannot prove which source produced a caller-supplied binary.

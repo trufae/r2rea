@@ -32,25 +32,14 @@ export async function verifyRepositorySkill({ root, workspace, commands }) {
   const consumer = join(workspace, "skill-consumer");
   const home = join(workspace, "skill-consumer-home");
   const tracked = (
-    await commands.exec(
-      "git",
-      ["ls-files", "--cached", "--format=%(objectmode) %(path)", "-z"],
-      { cwd: root },
-    )
+    await commands.exec("git", ["ls-files", "--cached", "-z"], { cwd: root })
   ).stdout
     .split("\0")
     .filter(Boolean);
   const directories = new Set();
   const filesToCopy = [];
-  for (const entry of tracked) {
-    const mode = entry.slice(0, 6);
-    const path = entry.slice(7);
+  for (const path of tracked) {
     const destination = join(snapshot, path);
-    // A GitHub clone without submodule initialization has only these directories.
-    if (mode === "160000") {
-      directories.add(destination);
-      continue;
-    }
     directories.add(dirname(destination));
     filesToCopy.push({ source: join(root, path), destination });
   }
@@ -71,16 +60,7 @@ export async function verifyRepositorySkill({ root, workspace, commands }) {
   );
   await commands.exec(
     process.execPath,
-    [
-      entry,
-      "add",
-      snapshot,
-      "--skill",
-      "r2rea",
-      "--agent",
-      "codex",
-      "--yes",
-    ],
+    [entry, "add", snapshot, "--skill", "r2rea", "--agent", "codex", "--yes"],
     {
       cwd: consumer,
       env: {
@@ -96,10 +76,7 @@ export async function verifyRepositorySkill({ root, workspace, commands }) {
       timeout: 120_000,
     },
   );
-  const authoredRoot = join(
-    snapshot,
-    ".agents/skills/r2rea",
-  );
+  const authoredRoot = join(snapshot, ".agents/skills/r2rea");
   const installedSkills = join(consumer, ".agents/skills");
   const installedRoot = join(installedSkills, "r2rea");
   const files = await filePaths(authoredRoot);

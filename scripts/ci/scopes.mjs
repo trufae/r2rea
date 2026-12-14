@@ -552,7 +552,6 @@ const PATH_SCOPES = {
     "src/resources/SafeOutputTree.ts",
     "scripts/verify/javascript/recovery.mjs",
     "scripts/fixtures/javascript-recovery/**",
-    "third_party/wakaru",
   ],
   web_network: [
     ".github/workflows/real-web-network-captures.yml",

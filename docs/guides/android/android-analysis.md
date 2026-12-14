@@ -1,8 +1,8 @@
 # Static Android APK analysis
 
-REA wraps an existing headless JADX engine through `src/android/`. Its source is
-kept as an unmodified, commit-pinned Git submodule; see
-[upstream provenance](https://github.com/morluto/rea/blob/main/third_party/README.md). CLI and MCP use the same
+The legacy adapter in `src/android/` uses a separately supplied headless
+JADX engine. See the [upstream source record](../../../third_party/README.md).
+In upstream REA, CLI and MCP use the same
 application workflow and return artifact-bound Evidence inline.
 
 This family is present on repository main and in npm 4.1.0. Check the

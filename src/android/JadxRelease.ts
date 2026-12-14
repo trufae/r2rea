@@ -1,7 +1,7 @@
 // Imported directly by pre-install fixture scripts; keep this module dependency-free.
 import { readFileSync } from "node:fs";
 
-/** Audited upstream release; source remains unmodified in the Git submodule. */
+/** Audited upstream release used to verify separately supplied JARs. */
 export const JADX_RELEASE = Object.freeze({
   version: "0.8.0",
   revision: "2b2a560e8035169f75e3c4f1695e773f9c0eebd0",

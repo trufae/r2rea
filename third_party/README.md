@@ -1,65 +1,24 @@
-# Upstream analysis engines
+# Upstream source references
 
-REA integrates existing tools through provider adapters. Upstream source remains
-unmodified and retains its own license; it is not copied into REA's domain or
-application code.
+A normal clone contains everything needed from this repository to build
+R2REA. The links below identify external source revisions used for review
+and attribution. R2REA builds do not fetch or compile these projects.
 
-## jadx-headless-mcp
+| Project | Reviewed version | License |
+| --- | --- | --- |
+| [ghidra-nativeaot](https://github.com/Washi1337/ghidra-nativeaot/tree/effeb734fc570c32650f88b159608979dc7b423e) | `effeb734fc57` | MIT |
+| [jadx-headless-mcp](https://github.com/1013503897/jadx-headless-mcp/tree/2b2a560e8035169f75e3c4f1695e773f9c0eebd0) | 0.8.0 | Apache-2.0 |
+| [Unblob](https://github.com/onekey-sec/unblob/tree/1fcc7a0a584a70a96c31f5a276c20944d199a089) | 26.6.4 | MIT |
+| [Wakaru](https://github.com/pionxzh/wakaru/tree/8219bf5016a063d7fb215101a8c45d5959ec733f) | 1.14.0 | Apache-2.0 |
 
-- Source: <https://github.com/1013503897/jadx-headless-mcp>
-- Submodule: `third_party/jadx-headless-mcp`
-- Release: `v0.8.0`
-- Commit: `2b2a560e8035169f75e3c4f1695e773f9c0eebd0`
-- License: Apache-2.0; see the submodule's `LICENSE`.
-- Release identity: `src/android/JadxRelease.ts`.
-- REA integration: `src/android/`; no upstream patches in this version.
+See [third-party notices](../THIRD_PARTY_NOTICES.md) for attribution.
+A version string alone cannot establish the source revision of a
+separately supplied executable.
 
-Fetch source for inspection with:
+## Android fixture
 
-```sh
-git submodule update --init third_party/jadx-headless-mcp
-```
-
-Normal REA builds and installed npm packages do not require this submodule or a
-Gradle build. Supply a separately obtained JAR with `REA_JADX_MCP_JAR`; REA never
-downloads engines during an analysis operation. Only a JAR from the pinned
-source above — `github.com/1013503897/jadx-headless-mcp`, release `v0.7.1`,
-SHA-256 `6e5eacf500b64292bfb73c49797c1958f6ee44646e43e868039ae7feb573ff75`,
-as recorded in `src/android/JadxRelease.ts` — matches what REA documents;
-do not search npm for a package named `jadx-headless-mcp`: an unrelated,
-independently maintained project shares the name (and obtains an unverified
-platform binary at runtime), so an identically named install is not this JAR.
-The audited release JAR is identified by SHA-256. A caller-supplied build reporting the supported protocol
-version retains its actual digest and an unknown source revision unless its
-bytes match the audited release.
-
-When updating: review upstream protocol and license changes, update the gitlink
-and release identity together, exercise the adapter's producer regressions, and
-run the real APK CLI/MCP lane. Never attribute modified engine bytes to the
-audited source revision.
-
-## Public APK fixture
-
-`npm run fixtures:android` (`scripts/fixtures/android/fetch.mjs`) downloads the audited engine and
-Appium ApiDemos v6.0.18 into ignored `_reference/apk-integration/`. Both downloads
-are checked against fixed SHA-256 values. Fixture provenance is recorded in
-`scripts/fixtures/android/apidemos.json`; the source uses Apache-2.0. This is a
-static analysis fixture: no emulator, device, SDK installation or app execution
-is needed. APKs and JARs are neither tracked nor included in npm packages.
-
-## Firmware engines
-
-| Engine | Source | Release | Pinned commit | License |
-| --- | --- | --- | --- | --- |
-| Unblob | <https://github.com/onekey-sec/unblob> | 26.6.4 | `1fcc7a0a584a70a96c31f5a276c20944d199a089` | MIT, upstream `LICENSE` |
-
-Source remains unmodified in `third_party/unblob`.
-Release records live in `src/firmware/FirmwareRelease.ts`; REA adapters own the
-CLI/report interpretation and lifecycle in `src/firmware/`. Caller-supplied
-executables retain their actual launcher digest and unknown source revision;
-version output alone does not establish source identity. REA does not bundle
-extractors or download/install firmware engines during analysis.
-
-On updates: inspect actual pinned CLI and report producers, preserve licenses,
-update gitlinks/release records, run report regressions and the real firmware
-lane. See [firmware setup and coverage](../docs/guides/firmware/firmware-analysis.md).
+The optional `npm run fixtures:android` command downloads the audited
+JAR and Appium ApiDemos into the ignored `_reference/apk-integration/`
+directory. The fixture script checks both downloads against the digests
+in [JadxRelease.ts](../src/android/JadxRelease.ts) and
+[apidemos.json](../scripts/fixtures/android/apidemos.json).
