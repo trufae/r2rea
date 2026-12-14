@@ -12,6 +12,7 @@ walks through setup for your computer and agent; this page is the full reference
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Connect an agent                      | [Start setup](#start-setup), then [review changes](#review-setup-changes)                                           |
 | Run REA without registering MCP       | [One-off CLI use](#one-off-cli-use)                                                                                 |
+| Run without npm or Node.js             | [Portable downloads](#portable-downloads)                                                                            |
 | Install a Claude Code/Codex plugin    | [Agent plugins and marketplaces](#agent-plugins-and-marketplaces)                                                   |
 | Install the Cursor Marketplace plugin | [Cursor Marketplace](#cursor-marketplace)                                                                           |
 | Run unreleased code                   | [Run REA from a checkout](#run-rea-from-a-checkout)                                                                 |
@@ -44,6 +45,29 @@ For opt-in Claude Code use, follow the [project/profile instructions](#limit-rea
 and remove the scoped entry explicitly afterward. Other clients have their
 own registration and removal steps; REA does not promise automatic temporary
 attachment and configuration restoration across clients.
+
+## Portable downloads
+
+GitHub releases attach a portable archive for each supported host. The archive
+contains R2REA, its production dependencies, the authored skill, and the
+matching official Node.js runtime. npm and a system Node.js installation are
+not required.
+
+| Host              | Asset                                  |
+| ----------------- | -------------------------------------- |
+| Linux x64         | `r2rea-VERSION-linux-x64.tar.gz`       |
+| macOS arm64       | `r2rea-VERSION-darwin-arm64.tar.gz`    |
+| Windows x64       | `r2rea-VERSION-windows-x64.zip`        |
+
+Download the archive and `SHA256SUMS` from the release, verify the archive,
+then extract it. Use `./r2rea` on Linux or macOS and `rea.cmd` or `rea.ps1` on
+Windows. The directory can be moved after extraction; run `r2rea setup` from
+the new location if it moves after registration. radare2 and optional external
+tools remain separate prerequisites.
+
+See [POSIX portable](portable-posix.md) and
+[Windows portable](portable-windows.md) for preparation, moving, and offline
+limitations.
 
 ## Start setup
 
@@ -2469,7 +2493,7 @@ Replace the version to install a different release.
 
 ```bash
 rea_version=6.10.1
-curl -fsSL "https://raw.githubusercontent.com/trufae/r2rea/r2rea-${rea_version}/install.sh" -o rea-install.sh &&
+curl -fsSL "https://raw.githubusercontent.com/trufae/r2rea/${rea_version}/install.sh" -o rea-install.sh &&
   less rea-install.sh &&
   bash rea-install.sh --version "$rea_version"
 ```

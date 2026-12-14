@@ -1,0 +1,203 @@
+name: Release artifacts
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Numeric release tag, such as 7.0.0
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-artifacts-${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: Validate numeric release tag
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.check.outputs.release }}
+      tag: ${{ steps.check.outputs.tag }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - name: Read release tag
+        id: check
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          tag="${REQUESTED_TAG:-${RELEASE_TAG:-$REF_NAME}}"
+          if [[ ! "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Not a numeric release tag: $tag"
+            exit 0
+          fi
+          echo "release=true" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$tag" >> "$GITHUB_OUTPUT"
+
+  windows-native:
+    name: Build Windows native artifact
+    needs: guard
+    if: needs.guard.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.guard.outputs.tag }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: ./.github/actions/npm-cache
+      - run: npm ci
+      - uses: ./.github/actions/windows-cross-compiler
+      - run: npm run build:windows-native
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-windows-native
+          path: native/windows/build/
+          if-no-files-found: error
+          retention-days: 7
+
+  build:
+    name: Package ${{ matrix.platform }}-${{ matrix.arch }}
+    needs: [guard, windows-native]
+    if: needs.guard.outputs.release == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux
+            arch: x64
+            packager: posix
+          - os: macos-15
+            platform: darwin
+            arch: arm64
+            packager: posix
+          - os: windows-latest
+            platform: windows
+            arch: x64
+            packager: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.guard.outputs.tag }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: ./.github/actions/npm-cache
+      - run: npm ci
+      - name: Download Windows native artifact
+        if: matrix.platform == 'windows'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-windows-native
+          path: native/windows/build/
+      - name: Verify package version matches tag
+        env:
+          VERSION: ${{ needs.guard.outputs.version }}
+        run: |
+          actual="$(node -p "require('./package.json').version")"
+          test "$actual" = "$VERSION" || {
+            echo "package.json is $actual, tag is $VERSION" >&2
+            exit 1
+          }
+          test "$(node -p 'process.arch')" = "$ARCH" || {
+            echo "runner architecture is $(node -p 'process.arch'), matrix says $ARCH" >&2
+            exit 1
+          }
+      - name: Build R2REA
+        run: npm run build:cached
+      - name: Verify Windows native artifact
+        if: matrix.platform == 'windows'
+        run: npm run verify:windows-native:artifact
+      - name: Prepare portable directory
+        shell: bash
+        env:
+          VERSION: ${{ needs.guard.outputs.version }}
+          PLATFORM: ${{ matrix.platform }}
+          ARCH: ${{ matrix.arch }}
+          PACKAGER: ${{ matrix.packager }}
+        run: |
+          base="r2rea-${VERSION}-${PLATFORM}-${ARCH}"
+          portable="$RUNNER_TEMP/$base"
+          if [[ "$PACKAGER" == "windows" ]]; then
+            runtime="$(dirname "$(node -p 'process.execPath')")"
+            npm run package:portable:windows -- --node-directory "$runtime" --output-directory "$portable"
+          else
+            runtime="$(dirname "$(dirname "$(node -p 'process.execPath')")")"
+            npm run package:portable:posix -- --node-directory "$runtime" --output-directory "$portable"
+          fi
+          if [[ "$PACKAGER" == "windows" ]]; then
+            "$portable/rea.cmd" --version
+            "$portable/rea.cmd" mcp doctor --json > "$RUNNER_TEMP/mcp-doctor.json"
+          else
+            "$portable/r2rea" --version
+            "$portable/r2rea" mcp doctor --json > "$RUNNER_TEMP/mcp-doctor.json"
+          fi
+          node -e "const fs=require('node:fs'); const d=JSON.parse(fs.readFileSync(process.argv[1],'utf8')); if(d.healthy!==true) process.exit(1)" "$RUNNER_TEMP/mcp-doctor.json"
+      - name: Archive portable directory
+        shell: bash
+        env:
+          VERSION: ${{ needs.guard.outputs.version }}
+          PLATFORM: ${{ matrix.platform }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          base="r2rea-${VERSION}-${PLATFORM}-${ARCH}"
+          if [[ "$PLATFORM" == "windows" ]]; then
+            archive="$RUNNER_TEMP/${base}.zip"
+            cd "$RUNNER_TEMP"
+            7z a -tzip -mx=5 "$archive" "$base"
+          else
+            archive="$RUNNER_TEMP/${base}.tar.gz"
+            tar -czf "$archive" -C "$RUNNER_TEMP" "$base"
+          fi
+          cd "$RUNNER_TEMP"
+          sha256sum "$(basename "$archive")" > "$(basename "$archive").sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.platform }}-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/r2rea-${{ needs.guard.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}.*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Upload release assets
+    needs: [guard, build]
+    if: needs.guard.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: dist/release
+          merge-multiple: true
+      - name: Assemble checksums
+        run: |
+          cd dist/release
+          cat ./*.sha256 | sort -k2 > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Create or update GitHub release
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        with:
+          tag_name: ${{ needs.guard.outputs.tag }}
+          name: ${{ needs.guard.outputs.tag }}
+          fail_on_unmatched_files: true
+          files: |
+            dist/release/*.tar.gz
+            dist/release/*.zip
+            dist/release/SHA256SUMS

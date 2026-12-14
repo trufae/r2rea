@@ -1501,6 +1501,10 @@ it.each([
   ],
   ["install.sh", { code: true, runtime: true, package: true, evm: false }],
   [
+    "scripts/package-portable-posix.mjs",
+    { code: true, runtime: true, package: true, apple: false, evm: false },
+  ],
+  [
     "scripts/package-portable-windows.mjs",
     { code: true, runtime: true, package: true, apple: false, evm: false },
   ],
@@ -1993,6 +1997,10 @@ it.each([
   [
     ".github/workflows/release.yml",
     { workflows: true, code: true, package: false, website: false },
+  ],
+  [
+    ".github/workflows/release-artifacts.yml",
+    { workflows: true, code: false, package: true, website: false },
   ],
   ...scopeCases(
     { workflows: true, code: true, runtime: false, package: false },

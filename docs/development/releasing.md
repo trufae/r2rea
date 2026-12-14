@@ -393,7 +393,9 @@ gh workflow run release.yml --ref release/5.0.0 \
 
 Publication uses the exact merged bot PR revision without preparing or updating
 another PR. npm verification completes before Release Please creates the public
-release and tag. The MCP Registry job uses the same verified commit.
+release and tag. Release tags are bare numeric versions, such as `7.0.0`;
+they have no `v` or component prefix. Releases before `7.0.0` used
+`rea-agents-` tags. The MCP Registry job uses the same verified commit.
 Stable versions publish to npm's `latest` tag; prerelease versions publish to
 the `next` tag so they cannot replace the stable install by default.
 The publish dispatch runs from the frozen release branch so npm's provenance
@@ -422,6 +424,16 @@ Record these outcomes separately:
 - MCP Registry's exact server version and matching npm package version.
 
 A GitHub tag alone does not establish npm or MCP Registry publication.
+
+Publishing the GitHub release triggers
+[`release-artifacts.yml`](../../.github/workflows/release-artifacts.yml), which
+builds portable archives for Linux x64, macOS arm64, and Windows x64. Each
+archive contains R2REA, its production dependencies, the authored skill, and
+the official Node.js runtime for that platform. The workflow uploads the
+archives and a combined `SHA256SUMS` file to the release. It refuses a tag that
+does not match `package.json` and a runner architecture that does not match its
+matrix. The archives do not include radare2 or other external analysis tools;
+their presence does not extend real-provider verification.
 
 ## 4. Sync metadata back to main
 
@@ -459,7 +471,7 @@ tag is an ancestor of main:
 
 ```bash
 git fetch origin main --tags
-git merge-base --is-ancestor rea-agents-5.0.0 origin/main
+git merge-base --is-ancestor 7.0.0 origin/main
 ```
 
 Close the superseded main proposal before merging the synchronization PR.

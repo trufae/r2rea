@@ -91,7 +91,7 @@ describe("curl installer scenarios", () => {
   it("plans the latest r2rea release without invoking npm", async () => {
     const fixture = await createFixture();
     const result = await runInstaller(fixture, ["--dry-run"], {
-      FAKE_CURL_BODY: '{"tag_name":"r2rea-0.4.1"}',
+      FAKE_CURL_BODY: '{"tag_name":"0.4.1"}',
     });
     expect(result.stdout).toContain("Version: 0.4.1");
     expect(result.stdout).toContain("r2rea@0.4.1");
@@ -480,7 +480,7 @@ describe("installer semantic version parsing", () => {
   it("rejects build metadata in the latest release tag before printing a plan", async () => {
     const fixture = await createFixture();
     const failure = await runInstaller(fixture, [], {
-      FAKE_CURL_BODY: '{"tag_name":"r2rea-1.2.3+build.01"}',
+      FAKE_CURL_BODY: '{"tag_name":"1.2.3+build.01"}',
     }).then(
       () => undefined,
       (cause: unknown) => cause,
@@ -501,7 +501,7 @@ describe("installer semantic version parsing", () => {
     const fixture = await createFixture();
     await expect(
       runInstaller(fixture, [], {
-        FAKE_CURL_BODY: '{"tag_name":"r2rea-1.2.3-01"}',
+        FAKE_CURL_BODY: '{"tag_name":"1.2.3-01"}',
       }),
     ).rejects.toMatchObject({
       stderr:
@@ -579,7 +579,7 @@ chmod +x "$prefix/bin/r2rea"
       join(bin, "curl"),
       `#!/bin/sh
 [ "\${FAKE_CURL_FAIL:-}" = "1" ] && exit 1
-if [ -n "\${FAKE_CURL_BODY:-}" ]; then printf '%s' "$FAKE_CURL_BODY"; else printf '%s' '{"tag_name":"r2rea-0.3.0"}'; fi
+if [ -n "\${FAKE_CURL_BODY:-}" ]; then printf '%s' "$FAKE_CURL_BODY"; else printf '%s' '{"tag_name":"0.3.0"}'; fi
 `,
     ),
     executable(

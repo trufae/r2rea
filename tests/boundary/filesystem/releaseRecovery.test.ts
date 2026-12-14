@@ -32,7 +32,7 @@ const selection = () => ({
     head_repository: { full_name: "fixture/rea" },
   },
   release: {
-    tag_name: "r2rea-6.5.0",
+    tag_name: "6.5.0",
     draft: false,
     published_at: "2026-10-14T12:32:45Z",
   },
@@ -208,7 +208,7 @@ it.each([
   {
     name: "another release tag",
     change: (input: ReturnType<typeof selection>) => {
-      input.release.tag_name = "r2rea-6.6.0";
+      input.release.tag_name = "6.6.0";
     },
     path: ["tag_name"],
   },

@@ -200,7 +200,7 @@ it("fails closed when a read is denied or the ref has an unknown target", async 
   ).rejects.toThrow("unexpected commit");
 });
 
-const versionTag = "r2rea-6.10.2";
+const versionTag = "6.10.2";
 
 it.each([
   {

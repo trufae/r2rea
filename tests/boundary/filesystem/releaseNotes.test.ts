@@ -150,7 +150,7 @@ beforeAll(async () => {
   await git(directory, ["add", "."]);
   await git(directory, ["commit", "-m", "chore: baseline"]);
   const base = await git(directory, ["rev-parse", "HEAD"]);
-  await git(directory, ["tag", "r2rea-6.3.0"]);
+  await git(directory, ["tag", "6.3.0"]);
   await git(directory, ["switch", "-c", "feature"]);
   await writeFile(join(directory, "feature.txt"), "capability");
   await git(directory, ["add", "."]);
@@ -371,7 +371,7 @@ it("inventories side branches and paginated credits, then checks and renders syn
   ]);
   expect(summary).toContain("3 commits and 1 merged PR]");
   expect(summary).toContain(
-    "/blob/r2rea-6.4.0/docs/releases/6.4.0.contributions.json",
+    "/blob/6.4.0/docs/releases/6.4.0.contributions.json",
   );
   expect(summary).not.toContain("Thanks");
   const conciseNotes = f.notes

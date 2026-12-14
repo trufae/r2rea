@@ -57,7 +57,7 @@ export async function verifyNotesPublication(run, options) {
   if (valid(baseline) !== baseline || baseline.includes("+"))
     throw new Error("Invalid release baseline version");
   const baselineSha = (
-    await run("git", ["rev-parse", `refs/tags/r2rea-${baseline}^{commit}`])
+    await run("git", ["rev-parse", `refs/tags/${baseline}^{commit}`])
   ).trim();
   if (inventory.base !== baselineSha)
     throw new Error(

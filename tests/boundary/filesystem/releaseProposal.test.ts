@@ -359,7 +359,7 @@ function historyPage(
 }
 
 function releaseRecord(version: string, sha = baseline) {
-  const tagName = `r2rea-${version}`;
+  const tagName = version;
   return {
     name: version,
     tag: { name: tagName },
@@ -387,6 +387,7 @@ const defaultConfiguration = {
   "release-type": "node",
   versioning: "always-bump-minor",
   "include-v-in-tag": false,
+  "include-component-in-tag": false,
   packages: {
     ".": {
       "package-name": "r2rea",
@@ -955,7 +956,7 @@ it("uses a tag-only manifest release and excludes older version overrides", asyn
   const fixture = await releaseFixture({
     releasedVersions: { ".": "6.8.0" },
     releases: [],
-    tags: [{ name: "r2rea-6.8.0", commit: { sha: baseline } }],
+    tags: [{ name: "6.8.0", commit: { sha: baseline } }],
     commits: [
       { sha: latest, message: "fix: current change", files: ["src/change.ts"] },
       {
