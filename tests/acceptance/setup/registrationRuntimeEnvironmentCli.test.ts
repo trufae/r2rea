@@ -67,7 +67,6 @@ const selectedProviderEnvironment = (home: string) => ({
   REA_WABT_BIN_DIRECTORY: join(home, "wabt"),
   REA_WAKARU_COMMAND: join(home, "offline-wakaru"),
   REA_JAVASCRIPT_PRLIMIT_COMMAND: join(home, "javascript-prlimit"),
-  REA_BINWALK_COMMAND: join(home, "offline-binwalk"),
   REA_UNBLOB_COMMAND: join(home, "offline-unblob"),
   REA_FIRMWARE_PRLIMIT_COMMAND: join(home, "firmware-prlimit"),
   REA_EVM_PRLIMIT_COMMAND: join(home, "evm-prlimit"),

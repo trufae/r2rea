@@ -191,7 +191,7 @@ def main():
     approved_tools = ['open_binary', 'analyze_javascript_application', 'inspect_analysis_view',
                  'inspect_android_package', 'search_android_classes',
                  'inspect_android_class', 'inspect_android_method',
-                 'inspect_firmware_regions', 'inspect_managed_artifact',
+                 'inspect_with_radare2', 'inspect_managed_artifact',
                  'inspect_sqlite_database', 'inspect_pcap_capture',
                  'inspect_web_network_capture',
                  'inspect_packet_capture', 'inspect_packet_fields',

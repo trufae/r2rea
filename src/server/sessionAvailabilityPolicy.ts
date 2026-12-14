@@ -37,7 +37,6 @@ export const sessionAvailabilityPolicy = (
         wasmArtifactEnabled: features.wasmArtifactEnabled ?? false,
         evmInterfaceEnabled: features.evmInterfaceEnabled ?? false,
         processCaptureEnabled: platform !== "win32",
-        firmwareInspectionEnabled: features.firmwareInspectionEnabled ?? false,
         firmwareExtractionEnabled: features.firmwareExtractionEnabled ?? false,
         javascriptRecoveryEnabled: features.javascriptRecoveryEnabled ?? false,
         webModuleResolutionEnabled:

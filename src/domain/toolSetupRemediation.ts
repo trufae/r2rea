@@ -10,8 +10,6 @@ export const EXTERNAL_TOOL_ABOUT = {
     "agentenv-framework packages desktop apps as environments for AI agents; setting it up installs it as a uv tool.",
   apktool:
     "Apktool is an open-source tool that unpacks Android apps into their resources and code; setting it up installs Apktool, which needs Java.",
-  binwalk:
-    "Binwalk is an open-source tool that finds files and code inside firmware images; setting it up installs Binwalk.",
   chromium:
     "REA resolves JavaScript modules in a Chromium-based browser such as Google Chrome; setting one up installs that browser.",
   docker:

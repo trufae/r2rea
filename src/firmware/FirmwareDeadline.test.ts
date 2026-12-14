@@ -16,7 +16,7 @@ import { inventoryFirmwareOutput } from "./FirmwareFiles.js";
 
 afterEach(() => vi.restoreAllMocks());
 
-it.each(["inspect_firmware_regions", "extract_firmware"] as const)(
+it.each(["extract_firmware"] as const)(
   "validates %s analysis timer boundaries and preserves omission",
   (operation) => {
     const parse = (settings: Record<string, unknown>) =>
@@ -212,8 +212,8 @@ it.each([1234, 2_147_483_647])(
     const failure = classifyProviderFailure(
       cancelledRead(reason),
       firmwareFailureDialect({
-        engine: "binwalk",
-        operation: "inspect_firmware_regions",
+        engine: "unblob",
+        operation: "extract_firmware",
         phase: {
           signal,
           deadline: { phase: "analysis", signal, timeoutMs, expiresAtMs: 0 },

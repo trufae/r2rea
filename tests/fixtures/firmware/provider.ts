@@ -14,10 +14,9 @@ export const firmwareFixture = async (mode = "normal", banner?: string) => {
   const path = join(root, "input.bin");
   await writeFile(path, Buffer.from("fixture-input-data"));
   const commands = {
-    binwalk: join(root, "binwalk"),
     unblob: join(root, "unblob"),
   };
-  for (const engine of ["binwalk", "unblob"] as const) {
+  for (const engine of ["unblob"] as const) {
     const invocation = [
       process.execPath,
       // Keep the synthetic JS producer within the real engines' address-space ceiling.
@@ -43,7 +42,6 @@ export const firmwareFixture = async (mode = "normal", banner?: string) => {
   const provider = createFirmwareAnalysisProvider(
     {
       ...process.env,
-      REA_BINWALK_COMMAND: commands.binwalk,
       REA_UNBLOB_COMMAND: commands.unblob,
       REA_FIRMWARE_FIXTURE_MODE: mode,
       ...(banner === undefined ? {} : { REA_FIRMWARE_FIXTURE_VERSION: banner }),

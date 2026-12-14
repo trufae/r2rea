@@ -67,13 +67,6 @@ const cases: readonly PathCase[] = [
     absolute: "/tmp/evidence.json",
   },
   {
-    name: "firmware inspection",
-    accepts: (path) =>
-      firmwareInputSchemas.inspect_firmware_regions.safeParse({ path }).success,
-    relative: ["firmware.bin"],
-    absolute: "/tmp/firmware.bin",
-  },
-  {
     name: "firmware extraction",
     accepts: (path) =>
       firmwareInputSchemas.extract_firmware.safeParse({

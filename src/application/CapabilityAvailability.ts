@@ -18,7 +18,6 @@ export type OptionalAvailabilityFeatures = Pick<
   | "v8InspectorObservationEnabled"
   | "javascriptRecoveryEnabled"
   | "webModuleResolutionEnabled"
-  | "firmwareInspectionEnabled"
   | "firmwareExtractionEnabled"
 >;
 

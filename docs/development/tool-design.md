@@ -195,9 +195,7 @@ A missing executable, a wrong path, an incompatible host or version, denied
 permission, and a download timeout need different repairs. Preserve the observed
 failure instead of calling all of them "not installed".
 
-Derive the required engine from the operation's execution contract. For example,
-`inspect_firmware_regions` needs Binwalk; `extract_firmware` needs Unblob.
-Configuring the other tool cannot enable the requested operation. An installed
+Derive the required engine from the operation’s execution contract. An installed
 JDK outside the selected PATH may need `JAVA_HOME`, not another installation.
 Say where a setting must change: a shell export does not change an already
 running MCP server's environment.

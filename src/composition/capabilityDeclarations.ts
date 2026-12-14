@@ -75,10 +75,7 @@ import { ERLANG_BEAM_PROVIDER_IDENTITY } from "../erlang/ErlangBeamProviderIdent
 import { V8_CODE_CACHE_PROVIDER_IDENTITY } from "../v8/V8CodeCacheProviderIdentity.js";
 import { MAVEN_GRADLE_METADATA_PROVIDER_IDENTITY } from "../java/MavenGradleMetadataProviderIdentity.js";
 import { EVMOLE_PROVIDER_IDENTITY } from "../evm/EvmoleProviderIdentity.js";
-import {
-  BINWALK_PROVIDER_IDENTITY,
-  UNBLOB_PROVIDER_IDENTITY,
-} from "../firmware/FirmwareProviderIdentities.js";
+import { UNBLOB_PROVIDER_IDENTITY } from "../firmware/FirmwareProviderIdentities.js";
 import { FLUTTER_PROVIDER_IDENTITY } from "../flutter/FlutterProviderIdentity.js";
 import { FRIDA_PROVIDER_IDENTITY } from "../frida/FridaProviderIdentity.js";
 import { GO_BINARY_PROVIDER_IDENTITY } from "../go/GoBinaryProviderIdentity.js";
@@ -278,7 +275,6 @@ export const CAPABILITY_DECLARATIONS = {
   },
   firmwareAnalysis: {
     providers: [
-      providerBinding(BINWALK_PROVIDER_IDENTITY, ["inspect_firmware_regions"]),
       providerBinding(UNBLOB_PROVIDER_IDENTITY, ["extract_firmware"]),
     ],
   },

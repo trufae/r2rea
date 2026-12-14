@@ -23,13 +23,6 @@ const defineToolRequirement = (release: {
 
 /** Audited report compatibility; installed tool identity is observed separately. */
 export const FIRMWARE_TOOL_REQUIREMENTS = {
-  binwalk: defineToolRequirement({
-    name: "Binwalk",
-    commandEnvironment: "REA_BINWALK_COMMAND",
-    version: [3, 1, 0],
-    revision: "4fdab3d464d97b68e0af9088df3f9e2e1545b21c",
-    repository: "https://github.com/ReFirmLabs/binwalk",
-  }),
   unblob: defineToolRequirement({
     name: "Unblob",
     commandEnvironment: "REA_UNBLOB_COMMAND",
@@ -44,6 +37,5 @@ export type FirmwareEngineName = keyof typeof FIRMWARE_TOOL_REQUIREMENTS;
 
 /** The engine required by each existing firmware operation, shared by discovery and execution. */
 export const FIRMWARE_OPERATION_ENGINES = {
-  inspect_firmware_regions: "binwalk",
   extract_firmware: "unblob",
 } as const satisfies Readonly<Record<FirmwareOperation, FirmwareEngineName>>;

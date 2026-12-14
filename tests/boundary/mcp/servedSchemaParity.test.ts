@@ -726,7 +726,6 @@ const ABSOLUTE_PATH_FIELDS = [
   "inspect_elf_debug_link path",
   "inspect_elf_notes path",
   "inspect_elf_unwind_ranges path",
-  "inspect_firmware_regions path",
   "inspect_go_binary path",
   "inspect_kernel_module path",
   "inspect_macho_function_starts path",

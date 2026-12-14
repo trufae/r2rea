@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmod, readFile, readdir, writeFile } from "node:fs/promises";
+import { chmod, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { expect, it } from "vitest";
@@ -313,7 +313,7 @@ it("firmware verifier loads its current hash API before reporting unavailable pr
   expect(result.status).toBe(1);
   expect(result.stderr).toContain(
     process.platform === "linux"
-      ? "requires REA_BINWALK_COMMAND"
+      ? "requires REA_UNBLOB_COMMAND"
       : "requires Linux",
   );
   expect(result.stderr).not.toContain("does not provide an export");

@@ -699,9 +699,7 @@ or an exemption that states why no such case exists.
 `tests/conformance/providerCapabilityConformance.test.ts` iterates the
 declarations, so a new capability fails the suite until it has one.
 
-For prerequisite recovery, include a case where only the wrong alternative is
-configured: Unblob cannot enable Binwalk inspection, and Binwalk cannot enable
-Unblob extraction. Check the final readiness or capability output retains the
+For prerequisite recovery, check that the final capability output retains the
 producer's repair instructions, including which launch environment must change.
 When feasible, follow the advice and verify that the same operation now works.
 Report unexecuted recovery steps explicitly.

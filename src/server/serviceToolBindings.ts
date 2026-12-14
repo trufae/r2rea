@@ -236,7 +236,6 @@ const SERVICE_TOOL_BINDINGS = {
   })) satisfies Bind<SignalRecordingService>,
   firmwareAnalysis: ((service) =>
     contractServiceBindings(service, [
-      "inspect_firmware_regions",
       "extract_firmware",
     ])) satisfies Bind<FirmwareAnalysisService>,
   uefiAnalysis: ((service) => ({

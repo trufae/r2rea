@@ -134,8 +134,6 @@ const historicalCapture = (
 const UEFI_PROVIDER = "src/uefi/UefiAnalysisProvider.test.ts";
 const FIRMWARE_INTEGRATION =
   "tests/boundary/firmware/firmwareIntegration.test.ts";
-const REVERSE_LAUNCH_ERRORS =
-  "tests/composition/reverseProviderLaunchErrors.test.ts";
 const REVERSE_EDGE_CASES =
   "tests/composition/reverseEngineeringEdgeCases.test.ts";
 const SOURCE_MAP_DECODER_BOUNDARY =
@@ -254,70 +252,6 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
       ),
     },
   },
-  binwalk: {
-    ownership: "process",
-    stages: {
-      launch: covered(
-        test(
-          "src/firmware/FirmwareCommand.test.ts",
-          "does not relabel an unrelated launch failure when a deadline also fires",
-        ),
-      ),
-      handshake: ONE_SHOT,
-      operation: covered(
-        test(
-          FIRMWARE_INTEGRATION,
-          "binds region observations to exact bytes and preserves provider-reported uncertainty",
-        ),
-      ),
-      cancel: covered(
-        test(
-          FIRMWARE_INTEGRATION,
-          "cancels an owned active process and permits the next queued operation",
-        ),
-      ),
-      cleanup: covered(
-        test(
-          FIRMWARE_INTEGRATION,
-          "retains an uncertain worker's workspace and blocks later launches",
-        ),
-      ),
-      retry: covered(
-        test(
-          "tests/boundary/firmware/firmwareReportFiles.test.ts",
-          "retains the analysis timeout and command output while report cleanup is pending and after retry",
-        ),
-      ),
-    },
-  },
-  "byte-entropy": inProcess(
-    covered(
-      test(
-        "src/application/binaryDiagnostics/ByteEntropyService.test.ts",
-        "keeps %i-byte blocks relative to an unaligned window across short physical reads",
-      ),
-    ),
-    covered(
-      test(
-        "src/application/binaryDiagnostics/ByteEntropyService.test.ts",
-        "honors cancellation %s and closes any admitted descriptor",
-      ),
-    ),
-  ),
-  "electron-fuses": inProcess(
-    covered(
-      test(
-        "tests/acceptance/electronFusesCli.test.ts",
-        "retains Windows drive, root, and mixed-separator path resolution",
-      ),
-    ),
-    covered(
-      test(
-        "src/electron/ElectronFuseCleanup.test.ts",
-        "retains the exact caller reason and completed Evidence when final close succeeds after cancellation",
-      ),
-    ),
-  ),
   "evmole-interface": {
     ownership: "process",
     stages: {

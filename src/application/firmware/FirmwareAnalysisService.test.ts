@@ -30,24 +30,21 @@ const fixture = (
     source_revision: null,
     worker_count: 1,
   };
-  const facts =
-    operation === "inspect_firmware_regions"
-      ? { engine, input_size: 1, regions: [], coverage: "signature_scan" }
-      : {
-          engine,
-          selection: { offset: 0, length: 1, sha256: "a".repeat(64) },
-          output_directory: "/owned-fixture/output",
-          coverage: "complete",
-          files: [],
-          unpublished_entries: [],
-          chunks: [],
-          derivations: [],
-          depth_limited_paths: [],
-          diagnostics: [],
-          extraction_gaps: [],
-          extraction_continuations: [],
-          published_bytes: 0,
-        };
+  const facts = {
+    engine,
+    selection: { offset: 0, length: 1, sha256: "a".repeat(64) },
+    output_directory: "/owned-fixture/output",
+    coverage: "complete",
+    files: [],
+    unpublished_entries: [],
+    chunks: [],
+    derivations: [],
+    depth_limited_paths: [],
+    diagnostics: [],
+    extraction_gaps: [],
+    extraction_continuations: [],
+    published_bytes: 0,
+  };
   const execution = createAnalysisExecution(
     budget === null
       ? facts
@@ -106,7 +103,7 @@ it.each([
   },
 );
 
-it.each(["inspect_firmware_regions", "extract_firmware"] as const)(
+it.each(["extract_firmware"] as const)(
   "retains %s Evidence after late cancellation and preserves provider failure precedence",
   async (operation) => {
     const { input, execution } = fixture(operation);
@@ -166,10 +163,7 @@ it.each(["inspect_firmware_regions", "extract_firmware"] as const)(
   },
 );
 
-for (const operation of [
-  "inspect_firmware_regions",
-  "extract_firmware",
-] as const) {
+for (const operation of ["extract_firmware"] as const) {
   it(`preserves a selected ${operation} analysis budget independently of publication`, async () => {
     const { input, execution } = fixture(operation, 1234);
     const service = new FirmwareAnalysisService({

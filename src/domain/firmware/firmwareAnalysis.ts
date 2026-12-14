@@ -54,7 +54,6 @@ const target = {
 
 /** Explicit firmware inspection and extraction intent, independent of engines. */
 export const firmwareInputSchemas = {
-  inspect_firmware_regions: z.strictObject(target),
   extract_firmware: z.strictObject({
     ...target,
     output_directory: absoluteLocalPathStringSchema.describe(
@@ -96,16 +95,10 @@ export type FirmwareRequest = {
   };
 }[FirmwareOperation];
 /** Validate the operation with its exact input contract. */
-export const firmwareRequestSchema = z.discriminatedUnion("operation", [
-  z.strictObject({
-    operation: z.literal("inspect_firmware_regions"),
-    input: firmwareInputSchemas.inspect_firmware_regions,
-  }),
-  z.strictObject({
-    operation: z.literal("extract_firmware"),
-    input: firmwareInputSchemas.extract_firmware,
-  }),
-]);
+export const firmwareRequestSchema = z.strictObject({
+  operation: z.literal("extract_firmware"),
+  input: firmwareInputSchemas.extract_firmware,
+});
 
 const engine = z.strictObject({
   name: z.string(),
@@ -168,23 +161,6 @@ export type FirmwarePartialObservation = {
 
 /** Portable results retain reported boundaries, unknowns and extraction lineage. */
 export const firmwareResultSchemas = {
-  inspect_firmware_regions: z.strictObject({
-    ...firmwareExecutionBudgetSchema.shape,
-    engine,
-    input_size: bytes,
-    regions: z.array(
-      z.strictObject({
-        provider_id: z.string(),
-        offset: bytes,
-        reported_size: bytes,
-        signature: z.string(),
-        description: z.string(),
-        reported_confidence: z.number().int().min(0).max(255),
-        size_basis: z.literal("provider_reported_validation_unknown"),
-      }),
-    ),
-    coverage: z.literal("signature_scan"),
-  }),
   extract_firmware: z.strictObject({
     ...firmwareExecutionBudgetSchema.shape,
     engine,

@@ -11,25 +11,6 @@ import { uniqueSorted } from "../domain/canonicalOrdering.js";
 import { firmwareLogicalPath } from "./FirmwareFiles.js";
 
 const integer = z.int().min(0).max(Number.MAX_SAFE_INTEGER);
-const signature = z.object({
-  id: z.string().min(1),
-  offset: integer,
-  size: integer,
-  name: z.string(),
-  description: z.string(),
-  confidence: z.int().min(0).max(255),
-  always_display: z.boolean(),
-  extraction_declined: z.boolean(),
-});
-const scan = z.array(
-  z.object({
-    Analysis: z.object({
-      file_path: z.string(),
-      file_map: z.array(signature),
-      extractions: jsonObjectSchema,
-    }),
-  }),
-);
 const report = jsonObjectSchema.pipe(
   z.custom<Record<string, JsonValue> & { __typename__: string }>(
     (value) =>
@@ -205,41 +186,6 @@ const extractionDiagnostic = (
       : { missing_dependencies: dependencies }),
     report,
   };
-};
-
-/** Interpret the pinned Binwalk report without inventing validated region lengths. */
-export const normalizeBinwalkReport = (
-  raw: unknown,
-  inputPath: string,
-  size: number,
-) => {
-  const records = scan.parse(raw);
-  const analysis = records[0]?.Analysis;
-  if (
-    records.length !== 1 ||
-    analysis?.file_path !== inputPath ||
-    Object.keys(analysis.extractions).length !== 0
-  )
-    throw new AnalysisOutputError(
-      "inspect_firmware_regions",
-      "Expected one inspection-only report for the selected immutable input",
-    );
-  return analysis.file_map.map((hit) => {
-    if (hit.offset >= size || hit.size > size - hit.offset)
-      throw new AnalysisOutputError(
-        "inspect_firmware_regions",
-        "Reported region lies outside the selected file",
-      );
-    return {
-      provider_id: hit.id,
-      offset: hit.offset,
-      reported_size: hit.size,
-      signature: hit.name,
-      description: hit.description,
-      reported_confidence: hit.confidence,
-      size_basis: "provider_reported_validation_unknown" as const,
-    };
-  });
 };
 
 /** Normalize Unblob's unordered task graph, retaining unknown and failed analyses. */

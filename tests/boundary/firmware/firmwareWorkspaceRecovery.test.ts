@@ -86,20 +86,6 @@ it.skipIf(process.platform !== "linux" || process.getuid?.() === 0)(
             },
           },
         });
-
-        const inspected = await fixture.service.execute(
-          "inspect_firmware_regions",
-          {
-            path: fixture.path,
-          },
-        );
-        if (!inspected.ok) throw inspected.error;
-        expect(inspected.value.subject?.local_path).toBe(fixture.path);
-        expect(
-          firmwareResultSchemas.inspect_firmware_regions.parse(
-            inspected.value.normalized_result,
-          ).regions[0]?.signature,
-        ).toBe("gzip");
       }
       await expect(fixture.close()).rejects.toMatchObject({
         cleanupResources: expect.arrayContaining([...workspaces]),

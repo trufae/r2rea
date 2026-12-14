@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AnalysisOutputError } from "../domain/analysisErrorCore.js";
-import {
-  normalizeBinwalkReport,
-  normalizeUnblobReport,
-} from "./FirmwareReports.js";
+import { normalizeUnblobReport } from "./FirmwareReports.js";
 
 const context = {
   inputPath: "/private/input.bin",
@@ -695,27 +692,6 @@ describe("firmware producer boundaries", () => {
     expect(() => normalizeUnblobReport([record, record], context)).toThrow(
       "exactly one",
     );
-  });
-  it("rejects empty, combined and extracting Binwalk reports", () => {
-    const record = {
-      Analysis: { file_path: context.inputPath, file_map: [], extractions: {} },
-    };
-    expect(normalizeBinwalkReport([record], context.inputPath, 20)).toEqual([]);
-    for (const report of [
-      [],
-      [record, record],
-      [
-        {
-          Analysis: {
-            ...record.Analysis,
-            extractions: { hit: { status: "success" } },
-          },
-        },
-      ],
-    ])
-      expect(() =>
-        normalizeBinwalkReport(report, context.inputPath, 20),
-      ).toThrow(AnalysisOutputError);
   });
 });
 

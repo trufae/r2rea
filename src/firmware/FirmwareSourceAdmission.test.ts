@@ -18,8 +18,8 @@ it("honors cancellation before source admission without creating a snapshot", as
   const path = join(root, "firmware");
   await writeFile(path, "firmware");
   const request = firmwareRequestSchema.parse({
-    operation: "inspect_firmware_regions",
-    input: { path },
+    operation: "extract_firmware",
+    input: { path, output_directory: join(root, "out") },
   });
   const cancellation = new AbortController();
   cancellation.abort(new Error("cancel source admission"));
@@ -45,8 +45,8 @@ it.skipIf(process.platform === "win32")(
     const path = `${root}/blocker/../firmware`;
     await expect(readFile(path)).rejects.toMatchObject({ code: "ENOTDIR" });
     const request = firmwareRequestSchema.parse({
-      operation: "inspect_firmware_regions",
-      input: { path },
+      operation: "extract_firmware",
+      input: { path, output_directory: join(root, "out") },
     });
     const files = new FirmwareFileAccess();
     try {
@@ -81,8 +81,8 @@ it.skipIf(process.platform === "win32").each(["parent", "final"] as const)(
     const path =
       kind === "parent" ? `${root}/link/../firmware` : join(root, "alias");
     const request = firmwareRequestSchema.parse({
-      operation: "inspect_firmware_regions",
-      input: { path },
+      operation: "extract_firmware",
+      input: { path, output_directory: join(root, "out") },
     });
     const files = new FirmwareFileAccess();
     try {

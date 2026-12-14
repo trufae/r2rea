@@ -409,17 +409,9 @@ def main():
         check('first3_complete_pinvoke_records', answer.get('pinvoke_first3'), n['pinvoke_imports'][:3])
         check('coverage', answer.get('coverage'), n['coverage'])
     elif domain == 'firmware':
-        source = producer_results['inspect_firmware_regions'][-1]
-        n = source['normalized_result']
-        result = answer['result']
-        check('input_size', result.get('input_size'), n['input_size'])
-        check('examined_coverage', result.get('coverage', result.get('examined_coverage')), n['coverage'])
-        fields = ['provider_id', 'offset', 'reported_size', 'signature', 'description', 'reported_confidence', 'size_basis']
-        check('all_original_region_records', [{k: row.get(k) for k in fields} for row in result.get('regions', [])], [{k: row[k] for k in fields} for row in n['regions']])
-        engine = result.get('engine', result.get('provider_provenance', {}).get('engine', {}))
-        for key in ['name', 'version']:
-            check('engine.' + key, engine.get(key), n['engine'][key])
-        check('engine_executable_digest', engine.get('executable_sha256', engine.get('artifact_sha256')), n['engine']['executable_sha256'])
+        source = producer_results['inspect_with_radare2'][-1]
+        check('operation', source['parameters']['operation'], 'file_regions')
+        check('all_original_region_records', answer['result'].get('regions'), json.loads(source['normalized_result']['stdout']))
     elif domain == 'inventory':
         for key in ['manifest', 'entry_kind_counts', 'integrity_contradictions']:
             check(key, answer.get(key), reference[key])

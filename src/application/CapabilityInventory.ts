@@ -93,7 +93,6 @@ export type AvailabilityPolicy = {
   readonly processCaptureEnabled: boolean;
   readonly optionalProviderLoadFailures?: OptionalProviderLoadFailures;
   readonly commandProviderFailures?: CommandProviderLaunchFailures;
-  readonly firmwareInspectionEnabled?: boolean;
   readonly firmwareExtractionEnabled?: boolean;
   readonly androidAnalysisAvailability?: ProviderAvailability;
   readonly adbAnalysisAvailability?: ProviderAvailability;
@@ -676,14 +675,12 @@ export const UNCONFIGURED_JADX_REMEDIATION = toolSetupRemediation(
   "Set REA_JADX_MCP_JAR to a caller-supplied jadx-headless-mcp JAR (r2rea doctor --provider jadx names its download URL and SHA-256) and provide a full JDK on Linux, macOS, or Windows x64 with its matching bundled native controls.",
 );
 
-const firmwareRemediation = (
-  operation: "inspect_firmware_regions" | "extract_firmware",
-): string => {
+const firmwareRemediation = (operation: "extract_firmware"): string => {
   const requirement =
     FIRMWARE_TOOL_REQUIREMENTS[FIRMWARE_OPERATION_ENGINES[operation]];
   return toolSetupRemediation(
     FIRMWARE_OPERATION_ENGINES[operation],
-    `On Linux, provide an absolute ${requirement.commandEnvironment} (${requirement.requirement}) path, util-linux prlimit and procps ps.${operation === "inspect_firmware_regions" ? "" : " Extraction also requires the selected format’s external extractor."}`,
+    `On Linux, provide an absolute ${requirement.commandEnvironment} (${requirement.requirement}) path, util-linux prlimit and procps ps. Extraction also requires the selected format’s external extractor.`,
   );
 };
 
@@ -726,10 +723,6 @@ const HOST_FEATURES: Readonly<
   pcapCapture: {
     enabled: () => true,
     remediation: PCAP_CAPTURE_UNSUPPORTED_HOST_REASON,
-  },
-  firmwareInspection: {
-    enabled: (policy) => policy.firmwareInspectionEnabled,
-    remediation: firmwareRemediation("inspect_firmware_regions"),
   },
   firmwareExtraction: {
     enabled: (policy) => policy.firmwareExtractionEnabled,

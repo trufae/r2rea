@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import {
   access,
   appendFile,
+  readFile,
   open,
   mkdir,
   rm,
@@ -86,25 +87,46 @@ vi.mock("../../src/firmware/FirmwareCommand.js", async (importOriginal) => {
     ) => {
       const version = context.args[0] === "--version";
       if (!version) {
-        const report = context.args[context.args.indexOf("--log") + 1];
-        if (report === undefined)
-          throw new Error("Missing fixture report path");
+        const report = context.args[context.args.indexOf("--report") + 1];
+        const output = context.args[context.args.indexOf("--extract-dir") + 1];
+        const path = context.args.at(-1);
+        if (!report || !path || !output)
+          throw new Error("Missing fixture arguments");
+        const bytes = await readFile(path);
+        await mkdir(output);
         await writeFile(
           report,
           fault.malformed
             ? "{"
             : JSON.stringify([
                 {
-                  Analysis: {
-                    file_path: context.args.at(-1),
-                    file_map: [],
-                    extractions: {},
+                  task: {
+                    path,
+                    depth: 0,
+                    blob_id: "root",
+                    is_multi_file: false,
                   },
+                  reports: [
+                    {
+                      __typename__: "HashReport",
+                      sha256: createHash("sha256").update(bytes).digest("hex"),
+                    },
+                    {
+                      __typename__: "StatReport",
+                      path,
+                      size: bytes.length,
+                      is_dir: false,
+                      is_file: true,
+                      is_link: false,
+                      link_target: null,
+                    },
+                  ],
+                  subtasks: [],
                 },
               ]),
         );
       }
-      const text = version ? "binwalk 3.1.0" : "";
+      const text = version ? "26.6.4" : "";
       return {
         stdout: { text, bytes: Buffer.byteLength(text), truncated: false },
         stderr: { text: "", bytes: 0, truncated: false },
@@ -231,7 +253,17 @@ it("copies a stable firmware file exactly at the input allowance", async () => {
   const files = new FirmwareFileAccess();
   try {
     const snapshot = await files.snapshot(
-      { operation: "inspect_firmware_regions", input: { path } },
+      {
+        operation: "extract_firmware",
+        input: {
+          path,
+          output_directory: path + ".out",
+          max_depth: 3,
+          max_output_bytes: 1024,
+          max_output_files: 10,
+          publication_timeout_ms: 120000,
+        },
+      },
       work,
       new AbortController().signal,
     );
@@ -252,8 +284,8 @@ it("copies a stable firmware file exactly at the input allowance", async () => {
 });
 
 it.each(
-  (["inspect_firmware_regions", "extract_firmware"] as const).flatMap(
-    (operation) => [false, true].map((denyClose) => ({ operation, denyClose })),
+  (["extract_firmware"] as const).flatMap((operation) =>
+    [false, true].map((denyClose) => ({ operation, denyClose })),
   ),
 )(
   "keeps typed input growth and exact descriptor ownership for $operation (close denied=$denyClose)",
@@ -277,27 +309,23 @@ it.each(
       fault.onRead = undefined;
       await appendFile(path, Buffer.from([1]));
     };
-    const request = firmwareRequestSchema.parse(
-      operation === "inspect_firmware_regions"
-        ? { operation, input: { path } }
-        : {
-            operation,
-            input: {
-              path,
-              output_directory: join(root, "unused"),
-              max_depth: 3,
-              max_output_bytes: 1024,
-              max_output_files: 10,
-            },
-          },
-    );
+    const request = firmwareRequestSchema.parse({
+      operation,
+      input: {
+        path,
+        output_directory: join(root, "unused"),
+        max_depth: 3,
+        max_output_bytes: 1024,
+        max_output_files: 10,
+      },
+    });
     const files = new FirmwareFileAccess();
     try {
       const raw = await files
         .snapshot(request, work, new AbortController().signal)
         .catch((cause: unknown) => cause);
       if (denyClose) expect(raw).toBeInstanceOf(ArtifactFileCleanupFailure);
-      const error = firmwareFailure(raw, { engine: "binwalk", operation });
+      const error = firmwareFailure(raw, { engine: "unblob", operation });
       const projected = projectAnalysisError(error);
       expect(projected.code).toBe(
         denyClose ? "cleanup_incomplete" : "invalid_request",
@@ -350,7 +378,7 @@ it.skipIf(process.platform === "win32")(
     const script = `import { FirmwareFileAccess } from ${JSON.stringify(module)};
     const files = new FirmwareFileAccess();
     const outcomes = [];
-    for (const run of [() => files.hash(process.argv[1]), () => files.report(process.argv[1], 'inspect_firmware_regions'), () => files.snapshot({ operation: 'inspect_firmware_regions', input: { path: process.argv[1] } }, process.argv[2], new AbortController().signal)]) {
+    for (const run of [() => files.hash(process.argv[1]), () => files.report(process.argv[1], 'extract_firmware'), () => files.snapshot({ operation: 'extract_firmware', input: { path: process.argv[1] } }, process.argv[2], new AbortController().signal)]) {
       try { await run(); outcomes.push('unexpected-success'); } catch (error) { outcomes.push(error._tag ?? error.name); }
     }
     await files.close(); console.log(JSON.stringify(outcomes));`;
@@ -378,7 +406,7 @@ it.each(["hash", "report"] as const)(
     const raw = await (
       kind === "hash"
         ? files.hash(path)
-        : files.report(path, "inspect_firmware_regions")
+        : files.report(path, "extract_firmware")
     ).catch((cause: unknown) => cause);
     expect(raw).toBeInstanceOf(ArtifactFileCleanupFailure);
     if (!(raw instanceof ArtifactFileCleanupFailure))
@@ -391,13 +419,13 @@ it.each(["hash", "report"] as const)(
           : { value: "固件" },
     });
     const original = firmwareFailure(raw, {
-      engine: "binwalk",
-      operation: "inspect_firmware_regions",
+      engine: "unblob",
+      operation: "extract_firmware",
     });
     const retry = await files.retryCleanup().catch((cause: unknown) =>
       firmwareFailure(cause, {
-        engine: "binwalk",
-        operation: "inspect_firmware_regions",
+        engine: "unblob",
+        operation: "extract_firmware",
       }),
     );
     expect(retry).toBeInstanceOf(AnalysisError);
@@ -423,11 +451,11 @@ it("preserves malformed-report failure when cancellation arrives during failed c
   fault.onClose = async () => controller.abort("late close cancellation");
   const files = new FirmwareFileAccess();
   const raw = await files
-    .report(path, "inspect_firmware_regions", controller.signal)
+    .report(path, "extract_firmware", controller.signal)
     .catch((cause: unknown) => cause);
   const error = firmwareFailure(raw, {
-    engine: "binwalk",
-    operation: "inspect_firmware_regions",
+    engine: "unblob",
+    operation: "extract_firmware",
   });
   expect(error.diagnostics?.primary_error).toMatchObject({
     code: "unreadable_output",
@@ -451,11 +479,11 @@ it.each([null, "caller cancellation", new Error("caller cancellation")])(
     };
     const files = new FirmwareFileAccess();
     const raw = await files
-      .report(path, "inspect_firmware_regions", controller.signal)
+      .report(path, "extract_firmware", controller.signal)
       .catch((cause: unknown) => cause);
     const error = firmwareFailure(raw, {
-      engine: "binwalk",
-      operation: "inspect_firmware_regions",
+      engine: "unblob",
+      operation: "extract_firmware",
     });
     expect(
       error,
@@ -488,16 +516,30 @@ it.each(["descriptor-first", "workspace-first"])(
     const provider = new FirmwareProvider({});
     providers.push(provider);
     const result = await provider.execute({
-      operation: "inspect_firmware_regions",
-      input: { path },
+      operation: "extract_firmware",
+      input: {
+        path,
+        output_directory: path + ".out",
+        max_depth: 3,
+        max_output_bytes: 1024,
+        max_output_files: 10,
+        publication_timeout_ms: 120000,
+      },
     });
     if (result.ok) throw new Error("Expected descriptor and workspace failure");
     expect(result.error.cleanupIncomplete).toBe(true);
     expect(result.error.cleanupResources).toContain(workspacePath);
     expect(fault.handles).toHaveLength(1);
     const blocked = await provider.execute({
-      operation: "inspect_firmware_regions",
-      input: { path },
+      operation: "extract_firmware",
+      input: {
+        path,
+        output_directory: path + ".out",
+        max_depth: 3,
+        max_output_bytes: 1024,
+        max_output_files: 10,
+        publication_timeout_ms: 120000,
+      },
     });
     expect(blocked).toMatchObject({
       ok: false,
@@ -514,8 +556,8 @@ it.each(["descriptor-first", "workspace-first"])(
               reason: "controlled firmware descriptor close failure",
             },
             {
-              engine: "binwalk",
-              operation: "inspect_firmware_regions",
+              engine: "unblob",
+              operation: "extract_firmware",
               resources: [workspacePath],
               reason: "controlled workspace cleanup failure",
             },
@@ -563,7 +605,17 @@ it("retains completed firmware observation when cancellation arrives during work
   const provider = new FirmwareProvider({});
   providers.push(provider);
   const result = await provider.execute(
-    { operation: "inspect_firmware_regions", input: { path } },
+    {
+      operation: "extract_firmware",
+      input: {
+        path,
+        output_directory: path + ".out",
+        max_depth: 3,
+        max_output_bytes: 1024,
+        max_output_files: 10,
+        publication_timeout_ms: 120000,
+      },
+    },
     { signal: controller.signal },
   );
   expect(result).toMatchObject({
@@ -591,15 +643,25 @@ it.skipIf(process.platform === "win32").each(["snapshot", "report"] as const)(
     const raw = await (
       kind === "snapshot"
         ? files.snapshot(
-            { operation: "inspect_firmware_regions", input: { path } },
+            {
+              operation: "extract_firmware",
+              input: {
+                path,
+                output_directory: path + ".out",
+                max_depth: 3,
+                max_output_bytes: 1024,
+                max_output_files: 10,
+                publication_timeout_ms: 120000,
+              },
+            },
             work,
             new AbortController().signal,
           )
-        : files.report(path, "inspect_firmware_regions")
+        : files.report(path, "extract_firmware")
     ).catch((cause: unknown) => cause);
     const error = firmwareFailure(raw, {
-      engine: "binwalk",
-      operation: "inspect_firmware_regions",
+      engine: "unblob",
+      operation: "extract_firmware",
     });
     expect(error.diagnostics?.primary_error).toMatchObject({
       code: kind === "snapshot" ? "invalid_request" : "unreadable_output",
@@ -632,8 +694,15 @@ it.each([false, true])(
     const provider = new FirmwareProvider({});
     providers.push(provider);
     const result = await provider.execute({
-      operation: "inspect_firmware_regions",
-      input: { path },
+      operation: "extract_firmware",
+      input: {
+        path,
+        output_directory: path + ".out",
+        max_depth: 3,
+        max_output_bytes: 1024,
+        max_output_files: 10,
+        publication_timeout_ms: 120000,
+      },
     });
     if (result.ok) throw new Error("Expected timeout");
     expect(result.error.partialObservation).toMatchObject({ kind: "firmware" });
@@ -663,11 +732,11 @@ it("classifies a deadline before composing failed descriptor cleanup", async () 
     deadline.abort(new DOMException("controlled deadline", "TimeoutError"));
   const files = new FirmwareFileAccess();
   const raw = await files
-    .report(path, "inspect_firmware_regions", deadline.signal)
+    .report(path, "extract_firmware", deadline.signal)
     .catch((cause: unknown) => cause);
   const error = firmwareFailure(raw, {
-    engine: "binwalk",
-    operation: "inspect_firmware_regions",
+    engine: "unblob",
+    operation: "extract_firmware",
     phase: {
       signal: deadline.signal,
       deadline: {
@@ -1047,8 +1116,15 @@ it("shares one workspace cleanup attempt across concurrent shutdown callers", as
   const provider = new FirmwareProvider({});
   providers.push(provider);
   const result = await provider.execute({
-    operation: "inspect_firmware_regions",
-    input: { path },
+    operation: "extract_firmware",
+    input: {
+      path,
+      output_directory: path + ".out",
+      max_depth: 3,
+      max_output_bytes: 1024,
+      max_output_files: 10,
+      publication_timeout_ms: 120000,
+    },
   });
   if (result.ok) throw new Error("Expected retained workspace cleanup");
   blocked = false;

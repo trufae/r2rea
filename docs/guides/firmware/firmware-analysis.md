@@ -1,14 +1,9 @@
 # Firmware analysis
 
-REA accepts **Binwalk 3.1.x** for region inspection and **Unblob 26.6.x** for
-explicit extraction. The report parsers are verified with Binwalk 3.1.0 and
-Unblob 26.6.4. Another build on those lines is accepted, the observed version
-is reported, and a limitation records that the parser was not verified against
-that build. Binwalk and Unblob operations run only on Linux; other hosts
-report the capability as unavailable. Verification covers Linux x64.
-No device, root privilege, mount, emulation or execution of extracted programs
-is needed. Arbitrary firmware bytes do not pass native executable admission;
-select a returned ELF separately for supported Ghidra analysis. When a carved
+For R2REA, start with [radare2 region inspection](../../../README.md#find-embedded-files-and-firmware-regions).
+Use the same image and raw byte offset for follow-up reads. The inherited
+extraction tests below use Unblob 26.6.4 on Linux x64 and are separate
+from the R2REA interface. When a carved
 firmware blob has no known header or load base, run
 [`inspect_firmware_architecture_candidates`](firmware-architecture-candidates.md)
 first to inspect embedded uImage/ELF declarations, Cortex-M vector-table load
@@ -23,7 +18,7 @@ that ARM, Xtensa, RISC-V, MIPS32, PowerPC, and ARM64 images access. Once a firmw
 extract privileged system-register, CSR, special-register, barrier, and x86 port
 I/O instructions from disassembled procedures.
 
-On Linux, Binwalk and Unblob run as REA-owned processes and require a
+On Linux, the inherited Unblob extractor requires a
 procps-compatible system `ps`; see the shared
 [Linux process prerequisite](../../getting-started/installation.md#linux-owned-process-prerequisite).
 
@@ -31,7 +26,7 @@ procps-compatible system `ps`; see the shared
 
 For supported FIT and legacy uImage containers, use the built-in
 `inspect-artifact` / `inspect_artifact` inventory and shared
-`compare-artifacts` / `compare_artifacts` workflow. This route needs no Binwalk,
+`compare-artifacts` / `compare_artifacts` workflow. This route needs no
 Unblob or extraction: exact logical paths, stored-byte hashes and declared
 metadata establish component changes, with source Evidence and explicit unknowns.
 The outer container at `.` is separate from its children. See the
@@ -51,7 +46,7 @@ not `HEALTHY` is still walked, with a limitation saying EDK2 treats it as
 invalid. A store signature without the formatted marker is listed as rejected
 rather than counted as absence. REA does not replay EDK2 fault-tolerant writes,
 so when an FTW queue holds records, a store interrupted mid-reclaim may be
-reported from its stale copy. The UEFI tools run independently of Binwalk and
+reported from its stale copy. The UEFI tools run independently of
 Unblob. FFS file and section discovery applies to FFS2 and FFS3 volumes.
 Volumes with other file-system GUIDs retain their header and extent, with the
 body reported as unparsed. REA checks the volume header and block map against
@@ -235,18 +230,11 @@ Runtime addresses remain unknown.
 Provide existing tools using absolute executable paths, scoped to your shell:
 
 ```sh
-export REA_BINWALK_COMMAND=/absolute/path/to/binwalk
 export REA_UNBLOB_COMMAND=/absolute/path/to/unblob
 ```
 
-REA does not install these tools, their dependencies or system packages. It
-checks the tool's `--version` banner when executing a request. Binwalk must
-print `binwalk <version>` and Unblob must print the version alone. Inspection and
-extraction have independent prerequisites; one does not require the other.
-Capability discovery recommends `REA_BINWALK_COMMAND` for missing inspection
-and `REA_UNBLOB_COMMAND` for missing extraction. Configuring the other engine
-does not enable the unavailable operation.
-Both require util-linux `prlimit`, normally `/usr/bin/prlimit`; override its
+The Unblob verifier uses a bare version number and requires util-linux
+`prlimit`, normally `/usr/bin/prlimit`. Override its
 absolute path with `REA_FIRMWARE_PRLIMIT_COMMAND` if needed. `rea doctor` does
 not currently inspect firmware readiness. Engine selection/version checks run
 when the firmware operation is requested; successful general doctor checks do
@@ -267,7 +255,7 @@ analysis report retain partial results and dependency names inline.
 Upstream sources are preserved unmodified as optional pinned submodules:
 
 ```sh
-git submodule update --init third_party/binwalk third_party/unblob
+git submodule update --init third_party/unblob
 ```
 
 Normal REA builds and npm packages do not include or build these sources or
@@ -310,47 +298,17 @@ in the firmware image.
 
 ## CLI and MCP
 
-```sh
-rea inspect-firmware-regions /path/to/firmware.bin
-rea extract-firmware /path/to/firmware.bin /path/to/new-output
-rea extract-firmware /path/to/firmware.bin /path/to/selected-output \
-  --offset 64 --length 4096 --max-depth 3
-```
+Use `r2rea inspect-with-radare2 ./firmware.bin file_regions --json`.
+In MCP, call `inspect_with_radare2` with `operation` set to `file_regions`.
+A hit identifies a candidate header at a physical byte offset. It does
+not establish the length or validity of a partition. Use `filesystem_list`
+or `compressed_stream` with that `file_offset` to check a candidate.
 
-The corresponding MCP tools accept the same intent:
+### Legacy extraction results
 
-```json
-{
-  "name": "inspect_firmware_regions",
-  "arguments": { "path": "/path/to/firmware.bin" }
-}
-```
+The following fields describe the inherited Unblob workflow. It is not
+published in R2REA’s CLI or MCP catalog.
 
-```json
-{
-  "name": "extract_firmware",
-  "arguments": {
-    "path": "/path/to/firmware.bin",
-    "output_directory": "/path/to/new-output",
-    "range": { "offset": 64, "length": 4096 },
-    "max_depth": 3
-  }
-}
-```
-
-Both return Evidence with the original path and SHA-256, raw producer reports,
-actual executable path/digest, version and limitations. Binwalk signature UUIDs
-and Unblob blob IDs are producer-local identities; compare content hashes and
-source ranges across runs. A matching version does not attest an installed
-build's source revision, so that field remains unknown.
-
-### Interpret the results
-
-- Region offsets refer to bytes in the original firmware. `reported_size`
-  preserves Binwalk's output; `size_basis=provider_reported_validation_unknown`
-  reflects that Binwalk can replace unknown lengths with the next signature or
-  EOF before serialization. Neither a signature nor its confidence byte proves
-  a valid partition, encryption or runtime behavior.
 - Extraction returns regular file paths, independently verified SHA-256 values,
   producer hashes when available, chunks, diagnostics and task derivations.
   Unblob's task report is unordered; REA resolves relationships by paths and
@@ -386,12 +344,8 @@ build's source revision, so that field remains unknown.
   extraction problems remain diagnostics with partial coverage; they do not
   establish failed extractor stages. Standalone errors do not acquire a nearby
   chunk's handler or byte range.
-  Nested unknown chunks use `inspect_firmware_regions` on the actual published
-  child rather than repeating the same extraction with unchanged handlers.
-  Inspection requires separately configured Binwalk (`REA_BINWALK_COMMAND`);
-  without it, the inspection step is unavailable and the region remains unexamined. A listed gap does not
-  mean the target is corrupt or that a retained region is empty; REA installs
-  nothing.
+  Use `inspect_with_radare2` with `file_regions` on a published child to
+  check for signatures. A gap alone does not establish corruption.
 - The destination must be absent, absolute, with an existing parent. Publication
   uses exclusive, symlink-resistant writes and durable digest readback. Existing
   destinations are never overwritten. This is not an atomic directory rename:
@@ -422,8 +376,7 @@ tree semantics, vulnerability scanning, emulation or hardware runtime capture.
   a private workspace before analysis. Growth beyond that allowance during
   copying receives the same typed input refusal as an already oversized file.
   Supply a stable copy within the allowance. No in-place source modification.
-- One queued heavy operation per provider instance; Binwalk one thread and
-  Unblob one worker. No automatic parallel extraction engines.
+- Unblob uses one worker per provider instance.
 - Analysis defaults to **120 seconds**, from tool resolution and input snapshot
   through inspection and its final private-workspace cleanup, or extraction
   through report consumption and inventory, excluding queue waiting and retained

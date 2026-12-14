@@ -1,4 +1,3 @@
-import { fileIdentity } from "../../fixtures/evidenceSubject.js";
 import { STDIO_DEFAULT_MAX_BUFFER_SIZE } from "@modelcontextprotocol/server";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -7,7 +6,6 @@ import { expectProviderLaunchCleanup } from "../../support/process/expectProvide
 import { firmwareFixture } from "../../fixtures/firmware/provider.js";
 import { firmwareResultSchemas } from "../../../src/domain/firmware/firmwareAnalysis.js";
 import { FirmwareAnalysisService } from "../../../src/application/firmware/FirmwareAnalysisService.js";
-import { FIRMWARE_LIMITS } from "../../../src/firmware/FirmwareRelease.js";
 import { FirmwareProvider } from "../../../src/firmware/FirmwareProvider.js";
 import { projectAnalysisError } from "../../../src/domain/analysisErrorProjection.js";
 import { AnalysisError } from "../../../src/domain/analysisErrorBase.js";
@@ -86,68 +84,21 @@ const it = test.skipIf(process.platform !== "linux");
 it("keeps cleanup-failure state local to the selected factory instance", async () => {
   const failed = await firmwareFixture("cleanup-failure");
   const healthy = await firmwareFixture();
-  const failure = await failed.service.execute("inspect_firmware_regions", {
+  const failure = await failed.service.execute("extract_firmware", {
     path: failed.path,
+    output_directory: failed.output,
   });
   expect(failure).toMatchObject({
     ok: false,
     error: { cleanupIncomplete: true },
   });
-  const result = await healthy.service.execute("inspect_firmware_regions", {
+  const result = await healthy.service.execute("extract_firmware", {
     path: healthy.path,
+    output_directory: healthy.output,
   });
   expect(result.ok).toBe(true);
   await expectProviderLaunchCleanup(healthy.launches);
 });
-
-it("binds region observations to exact bytes and preserves provider-reported uncertainty", async () => {
-  const fixture = await firmwareFixture();
-  const result = await fixture.service.execute("inspect_firmware_regions", {
-    path: fixture.path,
-  });
-  if (!result.ok) throw result.error;
-  const normalized = firmwareResultSchemas.inspect_firmware_regions.parse(
-    result.value.normalized_result,
-  );
-  expect(normalized.engine).toMatchObject({
-    name: "binwalk",
-    version: "3.1.0",
-    executable_path: fixture.commands.binwalk,
-  });
-  expect(normalized.regions[0]).toMatchObject({
-    offset: 2,
-    reported_size: 4,
-    size_basis: "provider_reported_validation_unknown",
-  });
-  expect(result.value.subject?.local_path).toBe(fixture.path);
-  expect(fileIdentity(result.value.subject).format).toBe("file");
-  expect(result.value.raw_result).toMatchObject({
-    report: [{ Analysis: { file_map: [{ id: "hit" }] } }],
-  });
-  expect(fixture.launches[1]?.args).toEqual(
-    expect.arrayContaining([
-      `--as=${String(FIRMWARE_LIMITS.addressSpaceBytes)}:${String(FIRMWARE_LIMITS.addressSpaceBytes)}`,
-      "--threads",
-      "1",
-    ]),
-  );
-  await expectProviderLaunchCleanup(fixture.launches);
-});
-
-it.each(["wrong-input", "bounds"])(
-  "rejects a mismatched or out-of-bounds inspection: %s",
-  async (mode) => {
-    const fixture = await firmwareFixture(mode);
-    const result = await fixture.service.execute("inspect_firmware_regions", {
-      path: fixture.path,
-    });
-    expect(result).toMatchObject({
-      ok: false,
-      error: { _tag: "AnalysisOutputError" },
-    });
-    await expectProviderLaunchCleanup(fixture.launches);
-  },
-);
 
 it("extracts a selected interval with verified file identity and parent-byte lineage", async () => {
   const fixture = await firmwareFixture();
@@ -354,7 +305,7 @@ it("shares recovery prose across distinct unknown chunk identities", async () =>
   const instruction = normalized.extraction_continuations.find(({ id }) =>
     ids.has(id),
   );
-  expect(instruction?.instruction).toContain("inspect_firmware_regions");
+  expect(instruction?.instruction).toContain("file_regions");
 });
 
 it("retains a task dependency failure when the producer names no executable", async () => {
@@ -423,10 +374,7 @@ it("routes a nested unknown chunk through its published child", async () => {
     ]),
   );
   expect(stageGapsWithContinuations(normalized)[0]?.continuation).toContain(
-    "only if Binwalk is configured with REA_BINWALK_COMMAND",
-  );
-  expect(stageGapsWithContinuations(normalized)[0]?.continuation).toContain(
-    "unavailable without configured Binwalk",
+    "file_regions",
   );
 });
 
@@ -827,10 +775,7 @@ it("retains startup stderr when Unblob exits 1 without a report", async () => {
   await expectProviderLaunchCleanup(fixture.launches);
 });
 
-it.each([
-  { operation: "inspect_firmware_regions", engine: "binwalk" },
-  { operation: "extract_firmware", engine: "unblob" },
-] as const)(
+it.each([{ operation: "extract_firmware", engine: "unblob" }] as const)(
   "keeps $engine's missing report after exit 0 distinct from an empty result",
   async ({ operation, engine }) => {
     const fixture = await firmwareFixture("missing-report");
@@ -877,8 +822,8 @@ it("cancels an owned active process and permits the next queued operation", asyn
   const fixture = await firmwareFixture("stall");
   const controller = new AbortController();
   const pending = fixture.service.execute(
-    "inspect_firmware_regions",
-    { path: fixture.path },
+    "extract_firmware",
+    { path: fixture.path, output_directory: fixture.output },
     { signal: controller.signal },
   );
   await expect.poll(() => fixture.launches.length).toBe(2);
@@ -888,8 +833,8 @@ it("cancels an owned active process and permits the next queued operation", asyn
     error: { _tag: "AnalysisCancelledError" },
   });
   const cancelled = await fixture.service.execute(
-    "inspect_firmware_regions",
-    { path: fixture.path },
+    "extract_firmware",
+    { path: fixture.path, output_directory: fixture.output },
     { signal: AbortSignal.abort() },
   );
   expect(cancelled).toMatchObject({
@@ -904,15 +849,15 @@ it("cancels a waiting request promptly while keeping later launches behind the a
   const fixture = await firmwareFixture("stall");
   const activeController = new AbortController();
   const active = fixture.service.execute(
-    "inspect_firmware_regions",
-    { path: fixture.path },
+    "extract_firmware",
+    { path: fixture.path, output_directory: fixture.output },
     { signal: activeController.signal },
   );
   await expect.poll(() => fixture.launches.length).toBe(2);
   const queuedController = new AbortController();
   const queued = fixture.service.execute(
-    "inspect_firmware_regions",
-    { path: fixture.path },
+    "extract_firmware",
+    { path: fixture.path, output_directory: fixture.output },
     { signal: queuedController.signal },
   );
   queuedController.abort();
@@ -928,8 +873,9 @@ it("cancels a waiting request promptly while keeping later launches behind the a
 
 it("retains an uncertain worker's workspace and blocks later launches", async () => {
   const fixture = await firmwareFixture("cleanup-failure");
-  const first = await fixture.service.execute("inspect_firmware_regions", {
+  const first = await fixture.service.execute("extract_firmware", {
     path: fixture.path,
+    output_directory: fixture.output,
   });
   expect(first).toMatchObject({
     ok: false,
@@ -940,15 +886,17 @@ it("retains an uncertain worker's workspace and blocks later launches", async ()
   if (workspace === undefined) throw new Error("Expected retained workspace");
   await access(workspace);
   const originalLaunches = [...fixture.launches];
-  const next = await fixture.service.execute("inspect_firmware_regions", {
+  const next = await fixture.service.execute("extract_firmware", {
     path: fixture.path,
+    output_directory: fixture.output,
   });
   expect(next).toMatchObject({ ok: false, error: { cleanupIncomplete: true } });
   expect(fixture.launches).toEqual(originalLaunches);
   await access(workspace);
   fixture.restoreCleanup();
-  const resumed = await fixture.service.execute("inspect_firmware_regions", {
+  const resumed = await fixture.service.execute("extract_firmware", {
     path: fixture.path,
+    output_directory: fixture.output,
   });
   if (!resumed.ok) throw resumed.error;
   expect(resumed.value.subject?.local_path).toBe(fixture.path);
@@ -956,31 +904,33 @@ it("retains an uncertain worker's workspace and blocks later launches", async ()
 });
 
 it("accepts another build on the verified release line and reports it", async () => {
-  const fixture = await firmwareFixture("normal", "binwalk 3.1.2");
-  const result = await fixture.service.execute("inspect_firmware_regions", {
+  const fixture = await firmwareFixture("normal", "26.6.5");
+  const result = await fixture.service.execute("extract_firmware", {
     path: fixture.path,
+    output_directory: fixture.output,
   });
   if (!result.ok) throw result.error;
-  expect(result.value.provider.version).toBe("3.1.2");
+  expect(result.value.provider.version).toBe("26.6.5");
   expect(result.value.limitations.join("\n")).toContain(
-    "verified against 3.1.0",
+    "verified against 26.6.4",
   );
   expect(result.value.normalized_result).toMatchObject({
-    engine: { version: "3.1.2" },
+    engine: { version: "26.6.5" },
   });
   await expectProviderLaunchCleanup(fixture.launches);
 });
 
 it("names the accepted release line when the banner is another line", async () => {
-  const fixture = await firmwareFixture("normal", "binwalk 3.2.0");
-  const result = await fixture.service.execute("inspect_firmware_regions", {
+  const fixture = await firmwareFixture("normal", "26.7.0");
+  const result = await fixture.service.execute("extract_firmware", {
     path: fixture.path,
+    output_directory: fixture.output,
   });
   expect(result).toMatchObject({
     ok: false,
     error: {
       _tag: "AnalysisCapabilityUnavailableError",
-      reason: expect.stringContaining("Binwalk 3.1.x"),
+      reason: expect.stringContaining("Unblob 26.6.x"),
     },
   });
   await expectProviderLaunchCleanup(fixture.launches);
@@ -989,14 +939,18 @@ it("names the accepted release line when the banner is another line", async () =
 it("rejects absent or unsupported engines without installing anything", async () => {
   const missing = await new FirmwareAnalysisService(
     new FirmwareProvider({}),
-  ).execute("inspect_firmware_regions", { path: "/tmp/unused" });
+  ).execute("extract_firmware", {
+    path: "/tmp/unused",
+    output_directory: "/tmp/unused-output",
+  });
   expect(missing).toMatchObject({
     ok: false,
     error: { _tag: "AnalysisCapabilityUnavailableError" },
   });
   const fixture = await firmwareFixture("version");
-  const result = await fixture.service.execute("inspect_firmware_regions", {
+  const result = await fixture.service.execute("extract_firmware", {
     path: fixture.path,
+    output_directory: fixture.output,
   });
   expect(result).toMatchObject({
     ok: false,

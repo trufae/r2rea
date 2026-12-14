@@ -175,12 +175,6 @@ const inputCases = (
       pathCase(name, "path", { path: absolute }, { path: relative }),
     ),
     pathCase(
-      "inspect_firmware_regions",
-      "path",
-      { path: absolute },
-      { path: relative },
-    ),
-    pathCase(
       "extract_firmware",
       "path",
       { path: absolute, output_directory: absolute },

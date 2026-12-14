@@ -28,7 +28,6 @@ import { AnalysisError } from "../../../src/domain/analysisErrorBase.js";
 import { fileURLToPath } from "node:url";
 import { preparePcapNativeBound } from "../../../src/pcap/PcapNativeBound.js";
 import { runPcapCommand } from "../../../src/pcap/PcapCommand.js";
-import { ArtifactAnalysisResources } from "../../../src/process/ArtifactAnalysisResources.js";
 import { PacketCaptureService } from "../../../src/application/captures/PacketCaptureService.js";
 import { SignalRecordingService } from "../../../src/application/signals/SignalRecordingService.js";
 import { TsharkCaptureProvider } from "../../../src/captures/TsharkCaptureProvider.js";
@@ -150,7 +149,7 @@ const selectedEngineLauncher = (kind: "firmware" | "wakaru"): string => {
   const invocation = [
     process.execPath,
     producer,
-    ...(kind === "firmware" ? ["binwalk"] : []),
+    ...(kind === "firmware" ? ["unblob"] : []),
   ]
     .map((argument) => `'${argument.replaceAll("'", "'\\''")}'`)
     .join(" ");
@@ -193,7 +192,7 @@ const createSelectedEngineFixture = async (
   }[] = [];
   const environment = {
     ...process.env,
-    REA_BINWALK_COMMAND: command,
+    REA_UNBLOB_COMMAND: command,
     REA_FIRMWARE_PRLIMIT_COMMAND: limiter,
     REA_WAKARU_COMMAND: command,
     REA_JAVASCRIPT_PRLIMIT_COMMAND: limiter,
@@ -236,7 +235,10 @@ const createSelectedEngineFixture = async (
   let sequence = 0;
   const execute = async () =>
     service instanceof FirmwareAnalysisService
-      ? service.execute("inspect_firmware_regions", { path: input })
+      ? service.execute("extract_firmware", {
+          path: input,
+          output_directory: join(directory, `output-${sequence++}`),
+        })
       : service.recover({
           path: input,
           output_directory: join(directory, `output-${sequence++}`),
@@ -292,7 +294,7 @@ it.skipIf(process.platform === "win32").each(["firmware", "wakaru"] as const)(
         _tag: "AnalysisArtifactChangedError",
         path: selectedPath,
         capturedOutput: {
-          stdout: kind === "firmware" ? "binwalk 3.1.0\n" : "wakaru 1.14.0\n",
+          stdout: kind === "firmware" ? "26.6.4\n" : "wakaru 1.14.0\n",
         },
       });
       await unlink(`${selectedPath}.retarget`);
@@ -333,7 +335,7 @@ it.skipIf(process.platform === "win32")(
       signal,
     ) {
       const digest = await originalHash.call(this, path, signal);
-      environment.REA_BINWALK_COMMAND = nextCommand;
+      environment.REA_UNBLOB_COMMAND = nextCommand;
       environment.REA_FIRMWARE_PRLIMIT_COMMAND = nextLimiter;
       environment.REA_SELECTED_ENVIRONMENT = "updated";
       return digest;

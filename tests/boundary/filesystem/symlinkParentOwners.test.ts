@@ -38,7 +38,17 @@ describe.skipIf(process.platform === "win32")(
       // Concatenate: path.join would collapse `link/..` itself.
       const path = `${root}/link/../image.bin`;
       const snapshot = await new FirmwareFileAccess().snapshot(
-        { operation: "inspect_firmware_regions", input: { path } },
+        {
+          operation: "extract_firmware",
+          input: {
+            path,
+            output_directory: path + ".out",
+            max_depth: 3,
+            max_output_bytes: 1024,
+            max_output_files: 10,
+            publication_timeout_ms: 120000,
+          },
+        },
         work,
         new AbortController().signal,
       );

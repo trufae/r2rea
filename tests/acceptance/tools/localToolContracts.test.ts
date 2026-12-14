@@ -167,7 +167,6 @@ const pathRequests: readonly [string, Record<string, unknown>][] = [
     },
   ],
   ["trace_android_references", { path: nul, class_name: "probe.Class" }],
-  ["inspect_firmware_regions", { path: nul }],
   ["extract_firmware", { path: nul, output_directory: "/tmp/out" }],
   ["extract_firmware", { path: "/tmp/firmware.bin", output_directory: nul }],
   ["inspect_plist", { path: nul }],

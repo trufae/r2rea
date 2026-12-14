@@ -129,24 +129,6 @@ if (
     }
   }
 }
-// Binwalk assigns a new opaque region UUID in each invocation. Preserve both
-// original lookup values in this report; compare the observed region facts
-// separately. The product and original replies retain those IDs unchanged.
-if (left.artifact === "openwrt.bin") {
-  for (const [side, answer] of [
-    ["left", a],
-    ["right", b],
-  ]) {
-    for (const [index, region] of answer.result.regions.entries()) {
-      runSpecific.push({
-        side,
-        path: ["result", "regions", index, "provider_id"],
-        value: region.provider_id,
-      });
-      delete region.provider_id;
-    }
-  }
-}
 // JavaScript result budgets depend on observed parent heap availability.
 // Preserve their exact values on both sides, then compare the coverage facts
 // and fixed worker limits. Never exclude status, omitted counts or families.

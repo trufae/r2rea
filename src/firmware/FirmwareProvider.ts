@@ -40,10 +40,7 @@ import {
   AnalysisCleanupLease,
 } from "../resources/index.js";
 import { publishFirmwareExtraction } from "./FirmwarePublication.js";
-import {
-  BINWALK_PROVIDER_IDENTITY,
-  UNBLOB_PROVIDER_IDENTITY,
-} from "./FirmwareProviderIdentities.js";
+import { UNBLOB_PROVIDER_IDENTITY } from "./FirmwareProviderIdentities.js";
 import {
   startFirmwareDeadline,
   type FirmwareDeadline,
@@ -62,10 +59,7 @@ import {
   inventoryFirmwareOutput,
   FirmwareFileAccess,
 } from "./FirmwareFiles.js";
-import {
-  normalizeBinwalkReport,
-  normalizeUnblobReport,
-} from "./FirmwareReports.js";
+import { normalizeUnblobReport } from "./FirmwareReports.js";
 
 import {
   firmwareFailureDialect,
@@ -142,7 +136,6 @@ const waitForPredecessor = (
   });
 };
 const limitations = [
-  "Signature matches and reported sizes do not establish partition validity, encryption or runtime mappings. Binwalk may infer unknown lengths before emitting its report.",
   "Only Linux is supported by this integration. One worker, inherited per-process address-space/file-size/CPU limits and a deadline constrain execution; staging byte and entry budgets are polled and may transiently overshoot. Limits are not aggregate process-memory or filesystem quotas.",
   "Unblob's default sandbox and skip rules remain enabled. Missing external extractors, unknown chunks, encrypted chunks and depth limits yield partial coverage. Extracted code is never executed; only regular files are published, without executable permission bits.",
   "extraction_gaps lists regions that were carved or left unextracted and names extractor dependencies the producer reported as missing. A listed gap does not mean the target is corrupt or that a retained region is empty.",
@@ -177,7 +170,7 @@ export class FirmwareProvider implements FirmwareAnalysisPort {
     readonly host: HostPlatform = HOST_PLATFORM,
   ) {}
 
-  /** Inspect regions or explicitly extract selected bytes without changing the source. */
+  /** Explicitly extract selected bytes without changing the source. */
   async execute(
     request: FirmwareRequest,
     options?: ExecutionOptions,
@@ -376,16 +369,15 @@ export class FirmwareProvider implements FirmwareAnalysisPort {
     try {
       if (isAborted(signal))
         throw firmwareSignalInterruption(request.operation, signal, deadline);
-      if (request.operation === "extract_firmware")
-        await SafeOutputTree.checkDestination(
-          request.input.output_directory,
-        ).catch((cause: unknown) => {
-          throw outputDirectoryAdmissionRefusal(
-            request.operation,
-            "output_directory",
-            cause,
-          );
-        });
+      await SafeOutputTree.checkDestination(
+        request.input.output_directory,
+      ).catch((cause: unknown) => {
+        throw outputDirectoryAdmissionRefusal(
+          request.operation,
+          "output_directory",
+          cause,
+        );
+      });
       const command = await resolveFirmwareCommand(
         environment,
         engineName,
@@ -463,150 +455,115 @@ export class FirmwareProvider implements FirmwareAnalysisPort {
         worker_count: 1 as const,
       };
       const reportPath = join(root.path, "report.json");
-      let result: unknown;
-      let raw: unknown;
-      if (request.operation === "inspect_firmware_regions") {
-        const processRun = await run([
-          "--quiet",
-          "--search-all",
-          "--threads",
+      const outputRoot = join(root.path, "extracted");
+      const processRun = await run(
+        [
+          "--process-num",
           "1",
-          "--log",
+          "--depth",
+          String(request.input.max_depth),
+          "--randomness-depth",
+          "0",
+          "--report",
           reportPath,
+          "--log",
+          join(root.path, "unblob.log"),
+          "--extract-dir",
+          outputRoot,
           target.inputPath,
-        ]);
-        const report = await readFirmwareCommandReport({
-          path: reportPath,
-          engine: engineName,
-          operation: request.operation,
-          execution: processRun,
-          files: this.#files,
-          signal,
-          deadline,
-        });
-        result = firmwareResultSchemas.inspect_firmware_regions.parse({
-          analysis_timeout_ms: analysisTimeoutMs,
-          engine,
-          input_size: target.size,
-          regions: normalizeBinwalkReport(
-            report,
-            target.inputPath,
-            target.size,
-          ),
-          coverage: "signature_scan",
-        });
-        raw = { report, execution: processRun, version_execution: versionRun };
-      } else {
-        const outputRoot = join(root.path, "extracted");
-        const processRun = await run(
-          [
-            "--process-num",
-            "1",
-            "--depth",
-            String(request.input.max_depth),
-            "--randomness-depth",
-            "0",
-            "--report",
-            reportPath,
-            "--log",
-            join(root.path, "unblob.log"),
-            "--extract-dir",
-            outputRoot,
-            target.inputPath,
-          ],
-          {
-            root: outputRoot,
-            bytes: request.input.max_output_bytes,
-            entries: request.input.max_output_files,
-          },
+        ],
+        {
+          root: outputRoot,
+          bytes: request.input.max_output_bytes,
+          entries: request.input.max_output_files,
+        },
+      );
+      const report = await readFirmwareCommandReport({
+        path: reportPath,
+        engine: engineName,
+        operation: request.operation,
+        execution: processRun,
+        files: this.#files,
+        signal,
+        deadline,
+      });
+      const normalized = normalizeUnblobReport(report, {
+        inputPath: target.inputPath,
+        outputRoot,
+        ...target.selection,
+        maxDepth: request.input.max_depth,
+      });
+      if (processRun.exit_code === 1 && normalized.diagnostics.length === 0)
+        throw new AnalysisOutputError(
+          request.operation,
+          "Unblob failed without a reported extraction diagnostic",
         );
-        const report = await readFirmwareCommandReport({
-          path: reportPath,
-          engine: engineName,
-          operation: request.operation,
-          execution: processRun,
-          files: this.#files,
-          signal,
-          deadline,
-        });
-        const normalized = normalizeUnblobReport(report, {
-          inputPath: target.inputPath,
-          outputRoot,
-          ...target.selection,
-          maxDepth: request.input.max_depth,
-        });
-        if (processRun.exit_code === 1 && normalized.diagnostics.length === 0)
-          throw new AnalysisOutputError(
-            request.operation,
-            "Unblob failed without a reported extraction diagnostic",
-          );
-        const entries = await inventoryFirmwareOutput(
-          outputRoot,
+      const entries = await inventoryFirmwareOutput(
+        outputRoot,
+        request.input.max_output_bytes,
+        request.input.max_output_files,
+        firmwareFileSizeLimit(
+          command.fileSizeCeiling,
           request.input.max_output_bytes,
-          request.input.max_output_files,
-          firmwareFileSizeLimit(
-            command.fileSizeCeiling,
-            request.input.max_output_bytes,
-          ),
-          request.operation,
-          signal,
-          deadline,
-        );
-        // The inventory can finish after its deadline expired; an expired
-        // extraction must not publish under the fresh publication budget.
-        const interruption = firmwarePhaseInterruption(
-          request.operation,
-          signal,
-          deadline,
-        );
-        if (interruption !== undefined) throw interruption;
-        deadline = startFirmwareDeadline(
-          "publication",
-          request.input.publication_timeout_ms,
-        );
-        signal = withCaller(deadline);
-        result = await publishFirmwareExtraction({
-          analysisTimeoutMs,
-          files: this.#files,
-          workspacePath: root.path,
-          deadline,
-          outputDirectory: request.input.output_directory,
-          entries,
-          normalized,
-          selection: target.selection,
-          maxDepth: request.input.max_depth,
-          engine,
-          signal,
-          retainCleanup: (tree, lease, failure) => {
-            ownedRootLease.bindCleanupError(failure);
-            const pending: PendingFirmwareCleanup = this.#pendingCleanup.get(
-              ownedRoot.path,
-            ) ?? {
-              root: ownedRoot,
-              rootLease: ownedRootLease,
-              engine: engineName,
-              operation: request.operation,
-            };
-            pending.tree = { tree, lease };
-            this.#pendingCleanup.set(ownedRoot.path, pending);
-          },
-        });
-        raw = { report, execution: processRun, version_execution: versionRun };
-      }
-      const catalog =
-        engineName === "binwalk"
-          ? BINWALK_PROVIDER_IDENTITY
-          : UNBLOB_PROVIDER_IDENTITY;
+        ),
+        request.operation,
+        signal,
+        deadline,
+      );
+      // The inventory can finish after its deadline expired; an expired
+      // extraction must not publish under the fresh publication budget.
+      const interruption = firmwarePhaseInterruption(
+        request.operation,
+        signal,
+        deadline,
+      );
+      if (interruption !== undefined) throw interruption;
+      deadline = startFirmwareDeadline(
+        "publication",
+        request.input.publication_timeout_ms,
+      );
+      signal = withCaller(deadline);
+      const result = await publishFirmwareExtraction({
+        analysisTimeoutMs,
+        files: this.#files,
+        workspacePath: root.path,
+        deadline,
+        outputDirectory: request.input.output_directory,
+        entries,
+        normalized,
+        selection: target.selection,
+        maxDepth: request.input.max_depth,
+        engine,
+        signal,
+        retainCleanup: (tree, lease, failure) => {
+          ownedRootLease.bindCleanupError(failure);
+          const pending: PendingFirmwareCleanup = this.#pendingCleanup.get(
+            ownedRoot.path,
+          ) ?? {
+            root: ownedRoot,
+            rootLease: ownedRootLease,
+            engine: engineName,
+            operation: request.operation,
+          };
+          pending.tree = { tree, lease };
+          this.#pendingCleanup.set(ownedRoot.path, pending);
+        },
+      });
+      const raw = {
+        report,
+        execution: processRun,
+        version_execution: versionRun,
+      };
       outcome = ok(
         createAnalysisExecution(
           result,
-          { ...catalog, version: admitted.version },
+          { ...UNBLOB_PROVIDER_IDENTITY, version: admitted.version },
           {
             subject: target.subject,
             rawResult: raw,
             limitations: [
               ...limitations,
-              ...(engineName === "unblob" && publishedSymlinks(result)
+              ...(publishedSymlinks(result)
                 ? [UNBLOB_LINK_TARGET_LIMITATION]
                 : []),
               ...(admitted.status === "compatible"

@@ -51,8 +51,8 @@ it.each([
     const failure: unknown = await runFirmwareCommand({
       resources: createTestArtifactResourceScope(),
       fileSizeCeiling: Number.MAX_SAFE_INTEGER,
-      engine: "binwalk",
-      operation: "inspect_firmware_regions",
+      engine: "unblob",
+      operation: "extract_firmware",
       command: "/usr/bin/true",
       limiter: "/usr/bin/true",
       args: ["--version"],
@@ -127,9 +127,9 @@ test.each([
     const failure = await runFirmwareCommand({
       resources: createTestArtifactResourceScope(),
       fileSizeCeiling: Number.MAX_SAFE_INTEGER,
-      engine: "binwalk",
-      operation: "inspect_firmware_regions",
-      command: "/unused/binwalk",
+      engine: "unblob",
+      operation: "extract_firmware",
+      command: "/unused/unblob",
       limiter: "/unused/prlimit",
       args: [],
       cwd: "/unused",
@@ -190,8 +190,8 @@ it("does not relabel an unrelated launch failure when a deadline also fires", as
     runFirmwareCommand({
       resources: createTestArtifactResourceScope(),
       fileSizeCeiling: Number.MAX_SAFE_INTEGER,
-      engine: "binwalk",
-      operation: "inspect_firmware_regions",
+      engine: "unblob",
+      operation: "extract_firmware",
       command: "/usr/bin/true",
       limiter: "/usr/bin/true",
       args: [],
@@ -216,8 +216,8 @@ it("does not relabel an unrelated launch failure when a deadline also fires", as
 test("names the host and tool requirement of an unconfigured engine", async () => {
   const refusal: unknown = await resolveFirmwareCommand(
     {},
-    "binwalk",
-    "inspect_firmware_regions",
+    "unblob",
+    "extract_firmware",
     new FirmwareFileAccess(),
     "linux",
   ).catch((cause: unknown) => cause);
@@ -232,53 +232,53 @@ test("names the host and tool requirement of an unconfigured engine", async () =
     message: refusal.reason,
     remediation: {
       action: toolSetupRemediation(
-        "binwalk",
-        "Set REA_BINWALK_COMMAND to the absolute path of Binwalk 3.1.x (verified with 3.1.0).",
+        "unblob",
+        "Set REA_UNBLOB_COMMAND to the absolute path of Unblob 26.6.x (verified with 26.6.4).",
       ),
     },
   });
-  expect(refusal.reason).toContain("REA_BINWALK_COMMAND");
+  expect(refusal.reason).toContain("REA_UNBLOB_COMMAND");
 });
 
 it("rejects a directory configured as the firmware engine executable", async () => {
   const root = await createTestTempDirectory("rea-firmware-command-");
-  const command = join(root, "binwalk");
+  const command = join(root, "unblob");
   const limiter = await executableFixture(root, "prlimit");
   await mkdir(command);
 
   await expect(
     resolveFirmwareCommand(
       {
-        REA_BINWALK_COMMAND: command,
+        REA_UNBLOB_COMMAND: command,
         REA_FIRMWARE_PRLIMIT_COMMAND: limiter,
       },
-      "binwalk",
-      "inspect_firmware_regions",
+      "unblob",
+      "extract_firmware",
       new FirmwareFileAccess(),
       "linux",
     ),
   ).rejects.toMatchObject({
     _tag: "AnalysisCapabilityUnavailableError",
     reason: expect.stringContaining(
-      `REA_BINWALK_COMMAND is not a readable executable regular file: ${command}: Configured path is not a regular file`,
+      `REA_UNBLOB_COMMAND is not a readable executable regular file: ${command}: Configured path is not a regular file`,
     ),
   });
 });
 
 it("classifies an unusable firmware engine as an unavailable capability", async () => {
   const root = await createTestTempDirectory("rea-firmware-command-");
-  const command = join(root, "binwalk");
+  const command = join(root, "unblob");
   const limiter = await executableFixture(root, "prlimit");
   await writeFile(command, "not executable", { mode: 0o600 });
 
   await expect(
     resolveFirmwareCommand(
       {
-        REA_BINWALK_COMMAND: command,
+        REA_UNBLOB_COMMAND: command,
         REA_FIRMWARE_PRLIMIT_COMMAND: limiter,
       },
-      "binwalk",
-      "inspect_firmware_regions",
+      "unblob",
+      "extract_firmware",
       new FirmwareFileAccess(),
       "linux",
     ),
@@ -290,18 +290,18 @@ it("classifies an unusable firmware engine as an unavailable capability", async 
 
 it("rejects a directory configured as the resource limiter executable", async () => {
   const root = await createTestTempDirectory("rea-firmware-limiter-");
-  const command = await executableFixture(root, "binwalk");
+  const command = await executableFixture(root, "unblob");
   const limiter = join(root, "prlimit");
   await mkdir(limiter);
 
   await expect(
     resolveFirmwareCommand(
       {
-        REA_BINWALK_COMMAND: command,
+        REA_UNBLOB_COMMAND: command,
         REA_FIRMWARE_PRLIMIT_COMMAND: limiter,
       },
-      "binwalk",
-      "inspect_firmware_regions",
+      "unblob",
+      "extract_firmware",
       new FirmwareFileAccess(),
       "linux",
     ),
@@ -369,9 +369,9 @@ test("projects the fixed CPU limit and captured output when firmware stops on SI
   const failure: unknown = await runFirmwareCommand({
     resources: createTestArtifactResourceScope(),
     fileSizeCeiling: Number.MAX_SAFE_INTEGER,
-    engine: "binwalk",
-    operation: "inspect_firmware_regions",
-    command: "/opt/binwalk",
+    engine: "unblob",
+    operation: "extract_firmware",
+    command: "/opt/unblob",
     limiter: "/usr/bin/prlimit",
     args: ["--quiet"],
     cwd: await createTestTempDirectory("rea-firmware-signal-"),
@@ -551,8 +551,8 @@ test.each([
     try {
       const failure: unknown = await runFirmwareCommand({
         resources: createTestArtifactResourceScope(),
-        engine: "binwalk",
-        operation: "inspect_firmware_regions",
+        engine: "unblob",
+        operation: "extract_firmware",
         command: process.execPath,
         limiter: process.execPath,
         fileSizeCeiling: Number.MAX_SAFE_INTEGER,
@@ -684,9 +684,9 @@ const signalTestGroupKill = (groupId: number): void => {
 // Linux firmware binaries and prlimit are deliberately outside this lifecycle seam.
 test("refuses an unsupported host before reading the engine configuration", async () => {
   const refusal: unknown = await resolveFirmwareCommand(
-    { REA_BINWALK_COMMAND: "/opt/binwalk" },
-    "binwalk",
-    "inspect_firmware_regions",
+    { REA_UNBLOB_COMMAND: "/opt/unblob" },
+    "unblob",
+    "extract_firmware",
     new FirmwareFileAccess(),
     "darwin",
   ).catch((cause: unknown) => cause);
@@ -700,7 +700,7 @@ test("refuses an unsupported host before reading the engine configuration", asyn
       "This firmware integration runs only on Linux; this host is darwin.",
     remediation: {
       action:
-        "Run inspect_firmware_regions on a Linux host with REA_BINWALK_COMMAND set; no setting enables it on this host.",
+        "Run extract_firmware on a Linux host with REA_UNBLOB_COMMAND set; no setting enables it on this host.",
     },
   });
 });
@@ -759,8 +759,8 @@ test.skipIf(process.platform === "win32").each([
     try {
       const failure: unknown = await runFirmwareCommand({
         resources: createTestArtifactResourceScope(),
-        engine: "binwalk",
-        operation: "inspect_firmware_regions",
+        engine: "unblob",
+        operation: "extract_firmware",
         command: process.execPath,
         limiter: process.execPath,
         fileSizeCeiling: Number.MAX_SAFE_INTEGER,

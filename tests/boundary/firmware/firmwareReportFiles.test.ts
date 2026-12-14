@@ -16,10 +16,7 @@ import { AnalysisError } from "../../../src/domain/analysisErrorBase.js";
 import { AnalysisResourceConstraintError } from "../../../src/domain/analysisErrorCore.js";
 import { projectAnalysisError } from "../../../src/domain/analysisErrorProjection.js";
 import { SafeOutputTree } from "../../../src/resources/SafeOutputTree.js";
-import {
-  normalizeBinwalkReport,
-  normalizeUnblobReport,
-} from "../../../src/firmware/FirmwareReports.js";
+import { normalizeUnblobReport } from "../../../src/firmware/FirmwareReports.js";
 import {
   firmwareResultSchemas,
   firmwareRequestSchema,
@@ -53,7 +50,7 @@ it.each([
       ]),
     );
     await expect(
-      new FirmwareFileAccess().report(path, "inspect_firmware_regions"),
+      new FirmwareFileAccess().report(path, "extract_firmware"),
     ).rejects.toMatchObject({
       _tag: "AnalysisOutputError",
       reason: "Tool report is not valid complete JSON",
@@ -88,15 +85,15 @@ it.each([
     await prepare(path);
     const failure: unknown = await readFirmwareCommandReport({
       path,
-      engine: "binwalk",
-      operation: "inspect_firmware_regions",
+      engine: "unblob",
+      operation: "extract_firmware",
       execution: {
         stdout: { text: "", bytes: 0, observedBytes: 0 },
         stderr: { text: "", bytes: 0, observedBytes: 0 },
         exit_code: 0,
         signal: null,
-        command: "/opt/binwalk",
-        args: ["--quiet", "--log", path, "/work/firmware.bin"],
+        command: "/opt/unblob",
+        args: ["--report", path, "/work/firmware.bin"],
         resource_limiter: "/usr/bin/prlimit",
       },
       files: new FirmwareFileAccess(),
@@ -109,12 +106,12 @@ it.each([
       retryable: false,
       message: expect.stringContaining("not an empty or complete result"),
       details: {
-        reason: `binwalk exited 0 without a usable report: ${reason}`,
+        reason: `unblob exited 0 without a usable report: ${reason}`,
         diagnostics: {
           report_state: state,
           report_path: path,
-          command: "/opt/binwalk",
-          args: ["--quiet", "--log", path, "/work/firmware.bin"],
+          command: "/opt/unblob",
+          args: ["--report", path, "/work/firmware.bin"],
           resource_limiter: "/usr/bin/prlimit",
           exit_code: 0,
           signal: null,
@@ -159,7 +156,7 @@ it("preserves valid Unicode and a literal replacement character in producer JSON
   const report = { description: "固件 🧩 \ufffd", path: "/输入/firmware.bin" };
   await writeFile(path, JSON.stringify(report));
   expect(
-    await new FirmwareFileAccess().report(path, "inspect_firmware_regions"),
+    await new FirmwareFileAccess().report(path, "extract_firmware"),
   ).toEqual(report);
 });
 
@@ -173,7 +170,7 @@ it("orders extracted firmware paths by code point independently of host locale",
     1024,
     16,
     Number.MAX_SAFE_INTEGER,
-    "inspect_firmware_regions",
+    "extract_firmware",
   );
   // Locale collation would interleave case and place "ä" by language rules.
   expect(entries.map(({ relativePath }) => relativePath)).toEqual([
@@ -284,8 +281,8 @@ it("attributes missing sources to the selected path without relabeling snapshot 
   const files = new FirmwareFileAccess();
   const request = (path: string) =>
     firmwareRequestSchema.parse({
-      operation: "inspect_firmware_regions",
-      input: { path },
+      operation: "extract_firmware",
+      input: { path, output_directory: join(root, "out") },
     });
   await expect(
     files.snapshot(
@@ -362,8 +359,8 @@ it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
       await expect(
         files.snapshot(
           firmwareRequestSchema.parse({
-            operation: "inspect_firmware_regions",
-            input: { path: source },
+            operation: "extract_firmware",
+            input: { path: source, output_directory: join(root, "out") },
           }),
           root,
           new AbortController().signal,
@@ -454,33 +451,6 @@ it("retains unfamiliar Unblob report members from JSON files through public diag
   }
 });
 
-it("rejects Binwalk extraction activity under every own JSON member", async () => {
-  const root = await createTestTempDirectory(
-    "rea-firmware-report-extractions-",
-  );
-  const reportPath = join(root, "report.json");
-  const inputPath = join(root, "input.bin");
-  const files = new FirmwareFileAccess();
-  try {
-    for (const extractions of [
-      "{}",
-      '{"__proto__":null}',
-      '{"ordinary":false}',
-    ]) {
-      await writeFile(
-        reportPath,
-        `[{"Analysis":{"file_path":${JSON.stringify(inputPath)},"file_map":[],"extractions":${extractions}}}]`,
-      );
-      const raw = await files.report(reportPath, "inspect_firmware_regions");
-      const normalize = () => normalizeBinwalkReport(raw, inputPath, 4);
-      if (extractions === "{}") expect(normalize()).toEqual([]);
-      else expect(normalize).toThrow("Expected one inspection-only report");
-    }
-  } finally {
-    await files.close();
-  }
-});
-
 it.each([false, true])(
   "retains completed command output after report read failure (cleanup pending: %s)",
   async (pending) => {
@@ -497,22 +467,22 @@ it.each([false, true])(
     vi.spyOn(files, "report").mockRejectedValue(reader);
     const cause: unknown = await readFirmwareCommandReport({
       path: "/work/report",
-      engine: "binwalk",
-      operation: "inspect_firmware_regions",
+      engine: "unblob",
+      operation: "extract_firmware",
       files,
       execution: {
         stdout: { text: "found output", bytes: 12, observedBytes: 12 },
         stderr: { text: "warning", bytes: 7, observedBytes: 7 },
         exit_code: 0,
         signal: null,
-        command: "/opt/binwalk",
+        command: "/opt/unblob",
         args: [],
         resource_limiter: "/usr/bin/prlimit",
       },
     }).catch((failure: unknown) => failure);
     const failure = firmwareFailure(cause, {
-      engine: "binwalk",
-      operation: "inspect_firmware_regions",
+      engine: "unblob",
+      operation: "extract_firmware",
     });
     expect(
       projectAnalysisError(failure).details?.captured_output,
@@ -554,8 +524,8 @@ it("retains the analysis timeout and command output while report cleanup is pend
   vi.spyOn(files, "report").mockRejectedValue(reader);
   const failure: unknown = await readFirmwareCommandReport({
     path: "/work/report",
-    engine: "binwalk",
-    operation: "inspect_firmware_regions",
+    engine: "unblob",
+    operation: "extract_firmware",
     files,
     deadline: {
       phase: "analysis",
@@ -568,7 +538,7 @@ it("retains the analysis timeout and command output while report cleanup is pend
       stderr: { text: "warning", bytes: 7, observedBytes: 7 },
       exit_code: 0,
       signal: null,
-      command: "/opt/binwalk",
+      command: "/opt/unblob",
       args: [],
       resource_limiter: "/usr/bin/prlimit",
     },

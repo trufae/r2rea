@@ -17,7 +17,6 @@ const HOST_RESTRICTED_TOOLS = [
   ["inspect_packet_fields", "linux"],
   ["decode_signal_recording", "linux"],
   ["inspect_signal_decoders", "linux"],
-  ["inspect_firmware_regions", "linux"],
   ["extract_firmware", "linux"],
   ["recover_javascript_sources", "linux-x64"],
   ["inspect_evm_interface", "linux-x64"],
@@ -50,7 +49,6 @@ const connect = async (
       environment: {
         REA_TSHARK_COMMAND: path("tshark"),
         REA_SIGROK_COMMAND: path("sigrok-cli"),
-        REA_BINWALK_COMMAND: path("binwalk"),
         REA_UNBLOB_COMMAND: path("unblob"),
         REA_WAKARU_COMMAND: path("wakaru"),
         REA_EVM_PRLIMIT_COMMAND: path("missing-prlimit"),
@@ -189,7 +187,6 @@ it("gates execution of the default providers by the server's selected host", asy
   const supported = await connect("linux", "x64");
   try {
     for (const name of [
-      "inspect_firmware_regions",
       "recover_javascript_sources",
       "inspect_packet_fields",
       "inspect_signal_decoders",

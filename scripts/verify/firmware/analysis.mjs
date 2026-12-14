@@ -45,7 +45,7 @@ async function checkPrerequisites() {
     );
   }
 
-  for (const name of ["REA_BINWALK_COMMAND", "REA_UNBLOB_COMMAND"]) {
+  for (const name of ["REA_UNBLOB_COMMAND"]) {
     const value = process.env[name];
     if (value === undefined) {
       throw new Error(
@@ -132,30 +132,6 @@ async function callTool(name, args) {
 // Result verifiers
 // ---------------------------------------------------------------------------
 
-function verifyRegions(evidence) {
-  assert.equal(evidence.subject.identity.sha256, oracle.sha256);
-
-  const parsed = firmwareResultSchemas.inspect_firmware_regions.parse(
-    evidence.normalized_result,
-  );
-
-  const gzipRegion = parsed.regions.find(
-    (r) => r.signature === "gzip" && r.offset === oracle.offset,
-  );
-  assert.ok(
-    gzipRegion !== undefined,
-    "Binwalk must find the independently generated gzip offset",
-  );
-  assert.equal(gzipRegion.reported_size, oracle.length);
-  assert.equal(gzipRegion.size_basis, "provider_reported_validation_unknown");
-
-  // Strip provider-specific ids so CLI and MCP results compare equal.
-  return parsed.regions.map((region) => {
-    const { provider_id: _ignored, ...rest } = region;
-    return rest;
-  });
-}
-
 async function verifyFiles(evidence) {
   const parsed = firmwareResultSchemas.extract_firmware.parse(
     evidence.normalized_result,
@@ -193,12 +169,6 @@ const toContentIdentity = (parsed) =>
 // ---------------------------------------------------------------------------
 
 async function stageCli() {
-  const regionsEvidence = await runCli([
-    "inspect-firmware-regions",
-    firmwarePath,
-  ]);
-  const regions = verifyRegions(regionsEvidence);
-
   const extractEvidence = await runCli([
     "extract-firmware",
     firmwarePath,
@@ -224,7 +194,7 @@ async function stageCli() {
     ),
     "The unknown chunk must carry its explicit recovery row",
   );
-  return { regions, files };
+  return { files };
 }
 
 async function connectMcp() {
@@ -239,11 +209,6 @@ async function connectMcp() {
 }
 
 async function stageMcp(cli) {
-  const regionsRaw = await callTool("inspect_firmware_regions", {
-    path: firmwarePath,
-  });
-  assert.deepEqual(verifyRegions(parseEvidence(regionsRaw)), cli.regions);
-
   const extractRaw = await callTool("extract_firmware", {
     path: firmwarePath,
     output_directory: join(workDir, "mcp-output"),
@@ -286,7 +251,7 @@ async function stageMcp(cli) {
   );
 
   console.log(
-    "PASS real Binwalk/Unblob: CLI, MCP, independent offsets/digests, range extraction, unknown chunks and depth limits",
+    "PASS real Unblob: CLI, MCP, independent offsets/digests, range extraction, unknown chunks and depth limits",
   );
 
   return mcpFiles;

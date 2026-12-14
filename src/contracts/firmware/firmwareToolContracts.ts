@@ -13,31 +13,6 @@ import {
 /** Explicit local firmware observations and extraction, backed by caller-supplied tools. */
 export const FIRMWARE_TOOL_CONTRACTS = [
   {
-    name: "inspect_firmware_regions",
-    availability: { host: "firmwareInspection" },
-    cli: true,
-    ...toolContractMetadata(
-      "inspect_firmware_regions",
-      toolEffects({
-        mutatesSession: true,
-        launchesProcess: true,
-        writesFilesystem: true,
-      }),
-    ),
-    kind: "firmware-provider",
-    description: `Inspect signature candidates in a local firmware file with ${FIRMWARE_TOOL_REQUIREMENTS[FIRMWARE_OPERATION_ENGINES.inspect_firmware_regions].requirement}. Returns offsets, reported lengths, descriptions and raw confidence values. Length validation and runtime addresses remain unknown. No extraction or target execution. Linux, caller-supplied tool, util-linux prlimit and procps ps required; 128 MiB input limit, one worker. Adjust analysis_timeout_ms for the analysis wall-clock budget (default 120000); fixed per-process limits are unchanged.`,
-    inputSchema: firmwareInputSchemas.inspect_firmware_regions,
-    outputSchema: evidenceResultOf(
-      firmwareResultSchemas.inspect_firmware_regions,
-    ),
-    examples: [
-      {
-        title: "Inspect firmware regions",
-        input: { path: "/tmp/firmware.bin" },
-      },
-    ],
-  },
-  {
     name: "extract_firmware",
     availability: { host: "firmwareExtraction" },
     cli: true,

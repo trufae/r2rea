@@ -71,43 +71,6 @@ const phaseClock = () => {
   };
 };
 
-test("charges inspection workspace cleanup to its selectable analysis budget, without a hidden publication phase", async () => {
-  const phase = phases(120_000, 1234);
-  const advance = phaseClock();
-  const fixture = await firmwareFixture();
-  const close = PrivateRuntimeRoot.prototype.close;
-  vi.spyOn(PrivateRuntimeRoot.prototype, "close").mockImplementation(
-    async function (this: PrivateRuntimeRoot) {
-      await close.call(this);
-      advance(1235);
-    },
-  );
-  const result = await fixture.service.execute("inspect_firmware_regions", {
-    path: fixture.path,
-    analysis_timeout_ms: 1234,
-  });
-  if (result.ok)
-    throw new Error(
-      "Expected inspection cleanup to exceed its analysis budget",
-    );
-  expect(phase.budgets).toEqual([1234]);
-  expect(phase.analysis.signal.aborted).toBe(false);
-  expect(projectAnalysisError(result.error)).toMatchObject({
-    code: "provider_timeout",
-    details: {
-      timeout_ms: 1234,
-      diagnostics: { phase: "analysis" },
-      partial_observation: {
-        kind: "firmware",
-        result: { analysis_timeout_ms: 1234, coverage: "signature_scan" },
-      },
-    },
-    remediation: { action: expect.stringContaining("analysis_timeout_ms") },
-  });
-  await fixture.close();
-  await expectProviderLaunchCleanup(fixture.launches);
-});
-
 test("allows publication after the analysis phase expires", async () => {
   const phase = phases();
   const fixture = await firmwareFixture();
@@ -269,8 +232,9 @@ test("uses a selected analysis deadline above the default inside an owned comman
     }
     return closed;
   });
-  const result = await fixture.service.execute("inspect_firmware_regions", {
+  const result = await fixture.service.execute("extract_firmware", {
     path: fixture.path,
+    output_directory: fixture.output,
     analysis_timeout_ms: 2 * DEFAULT_FIRMWARE_ANALYSIS_TIMEOUT_MS,
   });
   if (!result.ok) throw result.error;
@@ -314,8 +278,9 @@ test.each([false, true])(
           );
         return closed;
       });
-    const result = await fixture.service.execute("inspect_firmware_regions", {
+    const result = await fixture.service.execute("extract_firmware", {
       path: fixture.path,
+      output_directory: fixture.output,
       analysis_timeout_ms: 1234,
     });
     if (result.ok) throw new Error("Expected timeout with retained cleanup");
@@ -333,32 +298,30 @@ test.each([false, true])(
             details: { timeout_ms: 1234 },
           },
         },
-        captured_output: { stdout: expect.stringContaining("binwalk 3.1.0") },
+        captured_output: { stdout: expect.stringContaining("26.6.4") },
       },
     });
-    expect(JSON.stringify(projected).split("binwalk 3.1.0")).toHaveLength(2);
+    expect(JSON.stringify(projected).split("26.6.4")).toHaveLength(2);
     timer.mockRestore();
     waiter.mockRestore();
     if (oneShot) {
       const delivered = await finishAnalysisCommand(
         async () => result,
         fixture.service,
-        "binwalk",
-        "inspect_firmware_regions",
+        "unblob",
+        "extract_firmware",
         new AbortController().signal,
       ).then(projectCliAnalysisResult);
       expect(delivered).toMatchObject({ code: "cleanup_incomplete" });
-      expect(JSON.stringify(delivered).split("binwalk 3.1.0")).toHaveLength(2);
+      expect(JSON.stringify(delivered).split("26.6.4")).toHaveLength(2);
     }
     fixture.restoreCleanup();
     if (oneShot) await fixture.close();
     else {
-      const retried = await fixture.service.execute(
-        "inspect_firmware_regions",
-        {
-          path: fixture.path,
-        },
-      );
+      const retried = await fixture.service.execute("extract_firmware", {
+        path: fixture.path,
+        output_directory: fixture.output,
+      });
       if (!retried.ok) throw retried.error;
     }
     expect(result.error.cleanupIncomplete).toBe(false);
@@ -380,7 +343,7 @@ test.each(["analysis", "clock", "caller", "prior-failure"] as const)(
     const caller = new AbortController();
     const reason = { caller: "during owned command cleanup" };
     const original = new AnalysisOutputError(
-      "inspect_firmware_regions",
+      "extract_firmware",
       "earlier command failure",
     );
     const stop = ProviderProcessSupervisor.prototype.stop;
@@ -405,9 +368,10 @@ test.each(["analysis", "clock", "caller", "prior-failure"] as const)(
         "waitForOutputClose",
       ).mockRejectedValueOnce(original);
     const result = await fixture.service.execute(
-      "inspect_firmware_regions",
+      "extract_firmware",
       {
         path: fixture.path,
+        output_directory: fixture.output,
         analysis_timeout_ms: 54_321,
       },
       { signal: caller.signal },

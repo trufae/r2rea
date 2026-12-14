@@ -30,19 +30,6 @@ export const registerFirmwareCommands = (
   registerContractCommand(
     cli,
     logger,
-    contractNamed(FIRMWARE_TOOL_CONTRACTS, "inspect_firmware_regions"),
-    {
-      description:
-        "Inspect firmware signature candidates without extracting them",
-      positionals: ["path"],
-      callerPaths: ["path"],
-      fields: { path: { description: FIRMWARE_PATH_HELP } },
-    },
-    run("inspect_firmware_regions"),
-  );
-  registerContractCommand(
-    cli,
-    logger,
     contractNamed(FIRMWARE_TOOL_CONTRACTS, "extract_firmware"),
     {
       description:

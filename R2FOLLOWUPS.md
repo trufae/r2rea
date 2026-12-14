@@ -112,8 +112,8 @@ with an empty array is reported as rejected.
 Binwalk can group archive members, supply confidence scores and report or
 infer stream lengths. The scan leaves lengths unknown unless a format field
 or independent check supports them. It does not infer a partition from
-the next hit. The dormant Binwalk adapter remains outside the CLI and MCP
-catalog pending those differences. Neither recursive extraction nor full
+the next hit. R2REA removed the Binwalk adapter and submodule. The original
+comparison above records the differences at the time of migration. Neither recursive extraction nor full
 Binwalk format coverage was tested.
 
 ## Disk image forensics

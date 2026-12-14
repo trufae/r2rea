@@ -138,49 +138,6 @@ cliTest.skipIf(process.platform === "win32")(
   },
 );
 
-cliTest.skipIf(process.platform !== "linux")(
-  "preserves the missing firmware command reason through both caller paths",
-  async ({ cli }) => {
-    const root = await createTestTempDirectory("rea-firmware-composition-");
-    const path = join(root, "input.bin");
-    await writeFile(path, "firmware fixture");
-    const environment = { REA_LOG_LEVEL: "silent" };
-    const cliResult = await cli.run({
-      arguments: ["inspect-firmware-regions", path, "--json"],
-      environment,
-    });
-    expect(cliResult.exitCode).toBe(1);
-    expect(cliResult.json).toMatchObject({ code: "capability_unavailable" });
-    const client = await connect(environment);
-    const response = await client.callTool({
-      name: "inspect_firmware_regions",
-      arguments: { path },
-    });
-    expect(response.isError).toBe(true);
-    expect(parseMcpToolError(response)).toEqual({ error: cliResult.json });
-    expect(JSON.stringify(parseMcpToolError(response))).toContain(
-      "REA_BINWALK_COMMAND",
-    );
-  },
-);
-
-cliTest.skipIf(process.platform !== "linux")(
-  "resolves relative firmware CLI paths against the operator working directory",
-  async ({ cli }) => {
-    const root = await createTestTempDirectory("rea-firmware-cli-relative-");
-    await writeFile(join(root, "input.bin"), "firmware fixture");
-    const cliResult = await cli.run({
-      arguments: ["inspect-firmware-regions", "input.bin", "--json"],
-      cwd: root,
-      environment: { REA_LOG_LEVEL: "silent" },
-    });
-    // A relative path must pass input validation and reach the provider,
-    // which reports the missing firmware engine — not a validation error.
-    expect(cliResult.exitCode).toBe(1);
-    expect(cliResult.json).toMatchObject({ code: "capability_unavailable" });
-  },
-);
-
 cliTest(
   "preserves optional JavaScript recovery configuration through CLI and MCP",
   async ({ cli }) => {
