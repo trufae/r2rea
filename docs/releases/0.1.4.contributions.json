@@ -1,0 +1,257 @@
+{
+  "schemaVersion": 1,
+  "repository": "trufae/r2rea",
+  "version": "0.1.4",
+  "base": "8c2aa1433fe3141aa8c159b043ea0c25f880e514",
+  "target": "775b08d3d21f23fc3d09905b837ab3b8de78c06b",
+  "commits": [
+    {
+      "sha": "49a5de8649e04286383c701541bd008e22ddb2be",
+      "subject": "ci(release): show the MCP doctor report when a release host is unhealthy",
+      "body": "ci(release): show the MCP doctor report when a release host is unhealthy\n",
+      "parents": [
+        "8c2aa1433fe3141aa8c159b043ea0c25f880e514"
+      ],
+      "authors": [
+        {
+          "name": "pancake",
+          "email": "pancake@nopcode.org",
+          "user": {
+            "login": "radare",
+            "__typename": "User"
+          }
+        }
+      ],
+      "pullRequests": []
+    },
+    {
+      "sha": "dfa86b98256d0421a4d3cefb87706b607fb42d6f",
+      "subject": "docs(readme): add the CI status badge",
+      "body": "docs(readme): add the CI status badge\n",
+      "parents": [
+        "49a5de8649e04286383c701541bd008e22ddb2be"
+      ],
+      "authors": [
+        {
+          "name": "pancake",
+          "email": "pancake@nopcode.org",
+          "user": {
+            "login": "radare",
+            "__typename": "User"
+          }
+        }
+      ],
+      "pullRequests": []
+    },
+    {
+      "sha": "05e02bad7db940d1febee1c270c35fe4a0e397de",
+      "subject": "ci: run on main pushes and pull requests",
+      "body": "ci: run on main pushes and pull requests\n\nThe fork had reduced CI to manual dispatch, so main had no status and the\nbadge had nothing to report. Restore the push and pull_request triggers.\n",
+      "parents": [
+        "dfa86b98256d0421a4d3cefb87706b607fb42d6f"
+      ],
+      "authors": [
+        {
+          "name": "pancake",
+          "email": "pancake@nopcode.org",
+          "user": {
+            "login": "radare",
+            "__typename": "User"
+          }
+        }
+      ],
+      "pullRequests": []
+    },
+    {
+      "sha": "342f5560ed8875e0624edd98a095fe2ebf9b5d52",
+      "subject": "ci(release): tolerate slow hosts and publish built archives",
+      "body": "ci(release): tolerate slow hosts and publish built archives\n\nThe MCP doctor cold start already takes about 20s on a fast runner, so the\n30s default deadline failed on macOS x64, whose runners are several times\nslower. Give the smoke check three minutes.\n\nPublish what the run built even when one platform fails, then fail the\npublish job listing the missing archives, so a release page is never left\nempty.\n",
+      "parents": [
+        "05e02bad7db940d1febee1c270c35fe4a0e397de"
+      ],
+      "authors": [
+        {
+          "name": "pancake",
+          "email": "pancake@nopcode.org",
+          "user": {
+            "login": "radare",
+            "__typename": "User"
+          }
+        }
+      ],
+      "pullRequests": []
+    },
+    {
+      "sha": "17068778d7c8cd2da658fb315122cdb64d71427f",
+      "subject": "fix(ci): mutate the current reverse inspection method",
+      "body": "fix(ci): mutate the current reverse inspection method\n\nStryker still targeted inspectWithObjdump, which the radare2 replacement\nremoved. Loading the config failed, so knip could not import it.\n",
+      "parents": [
+        "342f5560ed8875e0624edd98a095fe2ebf9b5d52"
+      ],
+      "authors": [
+        {
+          "name": "pancake",
+          "email": "pancake@nopcode.org",
+          "user": {
+            "login": "radare",
+            "__typename": "User"
+          }
+        }
+      ],
+      "pullRequests": []
+    },
+    {
+      "sha": "6e71540b8ac5b75d05af42c17917810fa1d18034",
+      "subject": "fix(rabin2): state the duplicate-member policy when decoding JSON",
+      "body": "fix(rabin2): state the duplicate-member policy when decoding JSON\n\nUse the shared JSON decoder with an explicit last-wins policy instead of a\nbare JSON.parse, and lower the architecture baselines whose copies are gone.\n",
+      "parents": [
+        "17068778d7c8cd2da658fb315122cdb64d71427f"
+      ],
+      "authors": [
+        {
+          "name": "pancake",
+          "email": "pancake@nopcode.org",
+          "user": {
+            "login": "radare",
+            "__typename": "User"
+          }
+        }
+      ],
+      "pullRequests": []
+    },
+    {
+      "sha": "0c1aa181792cc70bbf6c86fd24160e451091de1c",
+      "subject": "chore: apply the repository formatter",
+      "body": "chore: apply the repository formatter\n\noxfmt --check failed on 46 files, which blocked the static checks job.\n",
+      "parents": [
+        "6e71540b8ac5b75d05af42c17917810fa1d18034"
+      ],
+      "authors": [
+        {
+          "name": "pancake",
+          "email": "pancake@nopcode.org",
+          "user": {
+            "login": "radare",
+            "__typename": "User"
+          }
+        }
+      ],
+      "pullRequests": []
+    },
+    {
+      "sha": "0e079731d111eb52bfe5b7fb8be9f25bee42c46c",
+      "subject": "chore: drop modules and entry wiring that no target references",
+      "body": "chore: drop modules and entry wiring that no target references\n\nknip reported 17 unreachable files, all left behind by retired features.\nRemove them and list the portable packager, which package.json runs through\nthe exclusive-artifacts wrapper, so knip resolves it as an entry.\n",
+      "parents": [
+        "0c1aa181792cc70bbf6c86fd24160e451091de1c"
+      ],
+      "authors": [
+        {
+          "name": "pancake",
+          "email": "pancake@nopcode.org",
+          "user": {
+            "login": "radare",
+            "__typename": "User"
+          }
+        }
+      ],
+      "pullRequests": []
+    },
+    {
+      "sha": "4d0a0b7427210c38517c432956e506680f328ad2",
+      "subject": "fix(lint): clear the oxlint errors that block static checks",
+      "body": "fix(lint): clear the oxlint errors that block static checks\n\nUse type-only imports where every specifier is a type, restore the packaged\ncommand alias that the package rename dropped, require messages on the\nplatform diagnostic rejections, and compare retained files with Buffer.equals.\n",
+      "parents": [
+        "0e079731d111eb52bfe5b7fb8be9f25bee42c46c"
+      ],
+      "authors": [
+        {
+          "name": "pancake",
+          "email": "pancake@nopcode.org",
+          "user": {
+            "login": "radare",
+            "__typename": "User"
+          }
+        }
+      ],
+      "pullRequests": []
+    },
+    {
+      "sha": "f6dd8c4ff295ae93d31c5735c5ff8646a16e10cc",
+      "subject": "chore: retire the JavaScript recovery lane and prune dead surfaces",
+      "body": "chore: retire the JavaScript recovery lane and prune dead surfaces\n\n- Drop the real-javascript-recovery workflow, its fixtures and verify\n  script, and shrink the MCP test to the surviving contract.\n- Remove the semantics mutation config and its dry-run preflight.\n- Fold the redundant package verifier stages into the one that remains.\n- Delete the exports, modules and write-file-atomic dependency that knip\n  reported, so the unused-code gate passes again.\n",
+      "parents": [
+        "4d0a0b7427210c38517c432956e506680f328ad2"
+      ],
+      "authors": [
+        {
+          "name": "pancake",
+          "email": "pancake@nopcode.org",
+          "user": {
+            "login": "radare",
+            "__typename": "User"
+          }
+        }
+      ],
+      "pullRequests": []
+    },
+    {
+      "sha": "af660f2f2b34df6220fb2a71038f821c33355409",
+      "subject": "chore: pin packaged MCP runtime and split package verification engine claims",
+      "body": "chore: pin packaged MCP runtime and split package verification engine claims\n\n- Pin the plugin MCP launcher argument to the shipped package version and\n  validate the manifest mcpServers shape in conformance.\n- Use a radare2 version fixture for packaged setup checks while the MCP\n  smoke test runs with radare2 unavailable; drop the skill version-pin\n  check from pack verification and use PRODUCT_IDENTITY.mcpServerKey in\n  the setup verifier.\n- Rename the snapshot fixture provider to native-fixture and simplify the\n  composed workflow replay assertions; align the Amp discovery key.\n- Trim the radare2 inspect tool contract description and refresh the\n  JavaScript recovery and testing-lane docs.\n",
+      "parents": [
+        "f6dd8c4ff295ae93d31c5735c5ff8646a16e10cc"
+      ],
+      "authors": [
+        {
+          "name": "pancake",
+          "email": "pancake@nopcode.org",
+          "user": {
+            "login": "radare",
+            "__typename": "User"
+          }
+        }
+      ],
+      "pullRequests": []
+    },
+    {
+      "sha": "66c9fedbf4edbac992a6fc0cac517b2978fb900a",
+      "subject": "ci: remove obsolete jobs and require real radare2 checks",
+      "body": "ci: remove obsolete jobs and require real radare2 checks\n",
+      "parents": [
+        "af660f2f2b34df6220fb2a71038f821c33355409"
+      ],
+      "authors": [
+        {
+          "name": "pancake",
+          "email": "pancake@nopcode.org",
+          "user": {
+            "login": "radare",
+            "__typename": "User"
+          }
+        }
+      ],
+      "pullRequests": []
+    },
+    {
+      "sha": "775b08d3d21f23fc3d09905b837ab3b8de78c06b",
+      "subject": "ci: remove orphaned capture verifiers",
+      "body": "ci: remove orphaned capture verifiers\n",
+      "parents": [
+        "66c9fedbf4edbac992a6fc0cac517b2978fb900a"
+      ],
+      "authors": [
+        {
+          "name": "pancake",
+          "email": "pancake@nopcode.org",
+          "user": {
+            "login": "radare",
+            "__typename": "User"
+          }
+        }
+      ],
+      "pullRequests": []
+    }
+  ],
+  "pullRequests": []
+}

@@ -1,6 +1,6 @@
 {
   "name": "r2rea",
-  "version": "0.1.2",
+  "version": "0.1.4",
   "description": "Reverse engineer anything with agents, from app behavior down to native binaries.",
   "author": {
     "name": "trufae",
@@ -21,7 +21,7 @@
       "command": "node",
       "args": [
         "${CLAUDE_PLUGIN_ROOT}/scripts/plugin-mcp-launcher.mjs",
-        "0.1.2"
+        "0.1.4"
       ]
     }
   },

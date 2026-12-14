@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.1.4](https://github.com/trufae/r2rea/compare/0.1.2...0.1.4) (2026-12-14)
+
+### Highlights
+
+- **Radare2 is the native engine.** One local CLI and MCP server cover native analysis, artifact inspection, and Evidence workflows. Persistent r2pipe2 sessions support function analysis, disassembly, pseudocode, references, and saving and resuming radare2 projects. R2REA uses `rabin2` for binary metadata and `radiff2` for comparisons. The original provider integration was written by [Xiangfang Chen](https://github.com/cainiao1992).
+- **Portable downloads.** The GitHub release includes Linux and macOS archives for x64 and arm64 plus `SHA256SUMS`. Each archive bundles Node.js, R2REA, and its agent skill. Install radare2 separately, then run `./r2rea doctor --provider radare2` from the extracted directory or ask your agent to run it.
+- **Smaller CI in 0.1.4.** Removed 13 inherited job definitions and added a required real-radare2 check for relevant PRs, ordinary pushes to `main`, and release qualification. Release archive builds now allow more time for MCP startup on slower hosts and retain diagnostics when a host fails.
+
+### Changes
+
+These capabilities summarize the fork’s work through 0.1.4. Some first shipped in 0.1.0 or 0.1.2.
+
+- **Embedded files and firmware.** Radare2’s magic scanner replaces the Binwalk adapter. Inspect candidate regions at raw file offsets, list and read members of supported embedded filesystems, and measure or preview supported LZ4 and LZMA streams. Signature hits report leads for further inspection.
+- **Read-only disk forensics.** Inspect deleted entries, extents, allocation and ownership, and scan free space or file slack for signatures or caller-selected bytes. Read checked recoverable bytes and inspect file history or journal records when the installed filesystem plugin supports them. Reused data stops checked recovery.
+- **Local YARA.** The optional `r2yara` plugin takes over from the standalone YARA adapter. The CLI and MCP report loaded rules and matches over the selected file. Doctor reports whether the plugin is available.
+- **Native formats and metadata.** Inspect ELF headers, saved Linux core mappings and notes, DWARF compilation units, source lines and types, Mach-O slices and UUIDs, PE resources, and available signing metadata. Select a raw image’s decoder and base address or inspect a specific file offset.
+- **Managed, Android, and web bytecode.** Inspect DEX classes and methods, APK and binary Android manifests, JAR members and JVM methods, .406,790 CIL and inferred C# through the optional `pdq` plugin, WebAssembly exports and disassembly, and offline EVM interface evidence. Doctor and searchable guidance help identify optional radare2 plugins for Flutter, Hermes, Unity IL2CPP, and custom binary layouts.
+- **Upstream comparison.** Compared with upstream REA at [`1341ec96f541`](https://github.com/morluto/rea/commit/1341ec96f541e9238be3472f84bc5aa4113df762), the fork’s full Git diff removes 452,399 tracked lines and adds 44,593, for 407,806 fewer lines overall. See the [complete fork history](https://github.com/trufae/r2rea/compare/1341ec96f541...0.1.4).
+
+### Fixes
+
+- The packaged MCP registration invokes the bundled Node runtime. Package smoke tests check startup without an external engine, and the real-radare2 workflow verifies the engine separately.
+- Radare2 and `rabin2` inspection preserve selected-slice provenance and report rejected operations explicitly. The `rabin2` JSON reader applies a defined policy for duplicate members while retaining exact numeric values.
+- The release upload checks archive checksums, attaches each completed archive to the release, and reports any missing platform build.
+
+### ⚠ BREAKING CHANGES
+
+- The fork uses the `r2rea` executable, MCP registration, skill, and configuration directory. Existing `REA_*` environment settings remain available. Set `REA_R2_COMMAND` if radare2 is outside PATH, and use `REA_TARGET_PATH` to select an initial MCP target.
+- Native providers and bridges for IDA, Hopper, Ghidra, Kuna, and Rizin/Cutter were retired. Standalone GDB sessions, the LLDB call tracer, and the pwntools and pwndbg bridges were also removed. Move native analysis to the radare2 workflow and reopen the original target when migrating a project.
+- Dedicated JADX and JEB bridges, ILSpy, WABT, objdump, Binwalk, and the standalone YARA adapter were replaced by radare2 workflows. Optional ADB and Apktool remain for Android device access and resource decoding. Locally retained Evidence and file readers are still available through the fork’s supported operations.
+- The R2REA CLI and MCP catalogs expose the fork’s supported workflows. Use the connected server’s `tools/list` or `r2rea --help` to update clients that still refer to upstream JavaScript recovery, browser, or other removed tools.
+
+Full contribution record: [13 commits and 0 merged PRs](https://github.com/trufae/r2rea/blob/0.1.4/docs/releases/0.1.4.contributions.json).
+
 ## [0.1.2](https://github.com/trufae/r2rea/compare/0.1.0...0.1.2) (2026-12-14)
 
 ### Features
