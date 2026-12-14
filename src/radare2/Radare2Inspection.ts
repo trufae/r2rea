@@ -27,9 +27,16 @@ const inventory = {
   strings: "izj",
   dwarf: "k anal/dwarf/*",
   dwarf_lines: "idj",
+  dwarf_units: "CLuj",
   dwarf_files: "idxj",
   ...typeTables,
   disassemble_all: "pDj $s @ 0 @e:io.va=false",
+} as const;
+
+const addressViews = {
+  source_line: "CLj.",
+  dex_method: "pd:G",
+  dex_class: "pd:Gc",
 } as const;
 
 export const radare2InspectionCommand = (
@@ -38,7 +45,7 @@ export const radare2InspectionCommand = (
   if (input.operation === "architectures")
     return ["-N", "-q", "-e", "scr.color=0", "-c", "Laj", "-"];
   if ("address" in input) {
-    const view = input.operation === "dex_method" ? "pd:G" : "pd:Gc";
+    const view = addressViews[input.operation];
     return radare2Command({
       path: input.path,
       command: view + " @ " + input.address,
@@ -60,12 +67,17 @@ export const radare2InspectionLimitations = (
         "Requires a DEX file and the loaded r2garlic plugin. Reconstructed Java is an interpretation of the bytecode.",
       ]
     : []),
+  ...(input.operation === "source_line"
+    ? [
+        "Check each returned address. Older radare2 releases may return unrelated rows or repeat the path as text. Source text comes from the current local file when available.",
+      ]
+    : []),
   ...(input.operation === "disassemble_all"
     ? ["Flat file decoding includes data. Addresses are file offsets."]
     : []),
   ...(input.operation === "dwarf" ||
-  input.operation === "dwarf_files" ||
-  input.operation === "dwarf_lines" ||
+  input.operation.startsWith("dwarf_") ||
+  input.operation === "source_line" ||
   Object.hasOwn(typeTables, input.operation)
     ? [
         "Debug information may be partial. External debug and source files are outside the input digest.",

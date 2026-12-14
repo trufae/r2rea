@@ -119,7 +119,7 @@ export const registerReverseEngineeringCommands = (
         operation: { description: "Select a radare2 file inspection." },
         address: {
           description:
-            "Method address in hex from classes for dex_method or dex_class.",
+            "Hex address for source_line or method address from classes for dex_method or dex_class.",
         },
         symbol: {
           description:

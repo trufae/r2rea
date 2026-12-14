@@ -37,6 +37,7 @@ import { createTestTempDirectory } from "../fixtures/temporaryDirectory.js";
 it.each([
   ["dwarf", "k anal/dwarf/*", false],
   ["dwarf_lines", "idj", false],
+  ["dwarf_units", "CLuj", false],
   ["dwarf_files", "idxj", false],
   ["types", "tj", true],
   ["structures", "tsj", true],
@@ -59,6 +60,23 @@ it.each([
     expect(limitations.includes("built-ins")).toBe(merged);
   },
 );
+
+it("requests only the selected source address and identifies external text", () => {
+  const path = resolve("example");
+  const input = radare2InspectionInputSchema.parse({
+    operation: "source_line",
+    path,
+    address: "0x8000040",
+  });
+  expect(radare2InspectionCommand(input).slice(-3)).toEqual([
+    "-c",
+    "CLj. @ 0x8000040",
+    path,
+  ]);
+  expect(radare2InspectionLimitations(input).join(" ")).toContain(
+    "External debug",
+  );
+});
 
 it.each([
   ["dex_info", "pd:Gi"],
@@ -84,12 +102,14 @@ it.each([
 );
 
 it.each([
+  { operation: "source_line" },
+  { operation: "source_line", address: "0x10;ij" },
   { operation: "dex_class" },
   { operation: "dex_method", address: "0x1c0;ij" },
   { operation: "dex_method", address: "0x10000000000000000" },
   { operation: "dex_classes", address: "0x1c0" },
 ])(
-  "rejects ambiguous or invalid DEX selections for $operation",
+  "rejects ambiguous or invalid address selections for $operation",
   (selection) => {
     expect(
       radare2InspectionInputSchema.safeParse({

@@ -99,6 +99,8 @@ r2rea inspect-with-radare2 ./program dwarf_lines
 
 - `dwarf` shows records that radare2 imported from DWARF, including
   function signatures, arguments, local variables, globals and locations.
+- `dwarf_units` lists compilation unit paths. Use `source_line --address 0x8000040`
+  with an address from your file for a specific line.
 - `dwarf_files` lists source paths. `dwarf_lines` maps addresses to lines
   and can include text from local source files.
 - `signatures`, `structures`, `types`, `typedefs`, `enums` and `unions`

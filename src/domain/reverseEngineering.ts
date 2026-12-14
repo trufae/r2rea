@@ -71,6 +71,8 @@ export const RADARE2_ARTIFACT_OPERATIONS = [
   "relocations",
   "dwarf",
   "dwarf_lines",
+  "dwarf_units",
+  "source_line",
   "dwarf_files",
   "types",
   "structures",
@@ -87,7 +89,7 @@ const radare2InspectionArtifactInputSchema = z
     path: localPathStringSchema,
     operation: z
       .enum(RADARE2_ARTIFACT_OPERATIONS)
-      .exclude(["disassemble", "dex_method", "dex_class"]),
+      .exclude(["disassemble", "dex_method", "dex_class", "source_line"]),
     ...commandExecutionFields,
   })
   .strict();
@@ -104,13 +106,13 @@ const radare2InspectionDisassemblyInputSchema =
       .optional(),
   });
 
-const radare2DexInputSchema = radare2InspectionArtifactInputSchema.extend({
-  operation: z.enum(["dex_method", "dex_class"]),
+const radare2AddressInputSchema = radare2InspectionArtifactInputSchema.extend({
+  operation: z.enum(["dex_method", "dex_class", "source_line"]),
   address: z
     .string()
     .regex(/^0x[0-9a-fA-F]{1,16}$/u)
     .describe(
-      "DEX method address in hex. Use a method's addr from classes, including when selecting its containing class.",
+      "Hex address for source_line or a DEX method address from classes for dex_method or dex_class.",
     ),
 });
 
@@ -127,7 +129,7 @@ export const radare2InspectionInputSchema = z.discriminatedUnion("operation", [
   radare2InspectionDisassemblyInputSchema.extend({
     detail: commandEvidenceDetailSchema,
   }),
-  radare2DexInputSchema.extend({
+  radare2AddressInputSchema.extend({
     detail: commandEvidenceDetailSchema,
   }),
   radare2InspectionArchitecturesInputSchema.extend({
@@ -184,7 +186,7 @@ export const radiff2InputSchema = z
 export type Radare2InspectionSelection =
   | z.input<typeof radare2InspectionArtifactInputSchema>
   | z.input<typeof radare2InspectionDisassemblyInputSchema>
-  | z.input<typeof radare2DexInputSchema>
+  | z.input<typeof radare2AddressInputSchema>
   | z.input<typeof radare2InspectionArchitecturesInputSchema>;
 export type Radare2Input = z.output<typeof radare2InputSchema>;
 export type Radiff2Input = z.output<typeof radiff2InputSchema>;

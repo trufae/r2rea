@@ -150,6 +150,33 @@ I also checked `aarch64-unknown-linux-gnu`, both DWARF 4 and 5, and
 signature, local, global, structure and line data. File hashes stayed
 unchanged. The CLI and stdio MCP server both returned imported records.
 
+### Source lines by address
+
+Use `r2rea inspect-with-radare2 ./program dwarf_units` for compilation-unit
+paths (`CLuj`). For a virtual address from the line table, use
+`r2rea inspect-with-radare2 ./program source_line --address 0x8000040`
+with the actual address. This requests `CLj.` at that address. The result
+can include multiple matching mappings. An empty array means no exact
+mapping was returned. Local text may differ from the build. Only request
+source lookup when the referenced local paths are appropriate to read.
+
+Two more fixes on radare2 master came from testing this workflow.
+
+- `af1aaf0490` makes `CLj ADDRESS` and `CLj. @ ADDRESS` honor the
+  selected address. Previously they returned unrelated rows and could
+  duplicate the selected row. The first lookup of an existing source
+  file now includes the line text when available. Subsequent lookups
+  no longer return the filename in the text field. The command and
+  DWARF regressions passed 206 tests with two skips.
+- `e32ece1f16` fixes the shared line reader so it recognizes a final
+  line without a trailing newline and preserves empty lines. The utility
+  run passed 33 tests. The command, core note and DWARF regressions passed
+  49 tests with one skip.
+
+On older engines verify each returned address and the source text before
+using a result. The sample x86-64 ELF object returned exactly the line
+defining `distance` at `0x8000040` and an empty array at an unmapped address.
+
 ### Remaining coverage
 
 The records above are a projection. They cannot establish that every
