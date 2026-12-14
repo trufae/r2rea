@@ -38,6 +38,7 @@ const inventory = {
 
 const addressViews = {
   source_line: "CLj.",
+  csharp_method: "aaa;pdqe.lang=csharp;pdq",
   dex_method: "pd:G",
   dex_class: "pd:Gc",
 } as const;
@@ -70,6 +71,11 @@ export const radare2InspectionLimitations = (
   input.operation === "section_headers"
     ? [
         "Addresses and permissions describe the selected file and radare2 loader. Core dumps can omit memory. Recorded names and thread IDs are historical.",
+      ]
+    : []),
+  ...(input.operation === "csharp_method"
+    ? [
+        "Requires a CIL method and the pdq plugin with C# support. Reconstructed C# is an interpretation. Compare it with the MSIL from disassemble at the same address.",
       ]
     : []),
   ...(input.operation.startsWith("dex_")

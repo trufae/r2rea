@@ -17,7 +17,7 @@ const plugins = [
   ["r2garlic", "r2garlic", "dex", "Android DEX / Dalvik"],
   ["r2decomp", "decomp", null, "x86-64 / ARM64 pseudocode"],
   ["r2zword", "r2zword", null, "Native pseudocode"],
-  ["pdq", "pdq", null, "ESIL pseudocode"],
+  ["pdq", "pdq", null, "ESIL pseudocode and C# reconstruction for CIL"],
   ["r2revng", "revng", null, "rev.ng pseudocode"],
 ] as const;
 

@@ -140,6 +140,21 @@ Use `dex_info` for DEX metadata or `dex_classes` for the whole file.
 Recovered Java is an approximation. R2REA has no separate JADX, JEB,
 ILSpy, WABT, objdump or standalone Frida command.
 
+For a .NET assembly, run `classes` first. Choose a method and convert its
+`addr` to hexadecimal. These examples use `0x402051` for the same method
+in both views.
+
+```sh
+r2rea inspect-with-radare2 ./Arithmetic.dll classes
+r2rea inspect-with-radare2 ./Arithmetic.dll disassemble --symbol 0x402051
+r2rea inspect-with-radare2 ./Arithmetic.dll csharp_method --address 0x402051
+```
+
+Radare2 disassembles CIL (also called MSIL). The optional r2dq plugin
+(`pdq` in r2pm) reconstructs C# for one method. Check its output against
+the CIL and the recorded signature. Use `r2rea doctor --provider radare2`
+to check for the plugin. Whole-project export is outside this workflow.
+
 ADB and APKTool remain optional. Check their local installations with
 `r2rea inspect-adb-client` and `r2rea inspect-apktool-client`. Use
 `REA_ADB_PATH` or `REA_APKTOOL_COMMAND` to select an executable outside PATH.

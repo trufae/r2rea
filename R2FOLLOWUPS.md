@@ -36,6 +36,25 @@ the test can run without installing any packages. From the radare2 checkout,
 `COLORTERM=truecolor r2r -u -C test db/cmd/cmd_js db/cmd/cmd_list` passed
 all 21 tests. The color setting is for an existing palette test.
 
+## CIL and C# reconstruction
+
+A local library built with `mcs -target:library -optimize+` contained
+`Arithmetic.Add(int x, int y)` and `Arithmetic.Twice(int x)`. With this build,
+`icj` reported CIL method addresses 4202577 and 4202582. At `0x402051`,
+`pdfj` showed `ldarg.0`, `ldarg.1`, `add`, `ret`. The r2dq plugin with
+`pdqe.lang=csharp` recovered `return x + y;` and `return 2 * x;`.
+
+Both decompilations used to emit `Invalid register alias name`. The CIL
+profile has no syscall number register. In r2dq commit `6bdd8b0`, the
+plugin reads the optional alias from the register profile. I rebuilt the
+plugin and tested it with both methods. Neither emitted the diagnostic.
+Older installed bundles can still print it.
+
+This checks method discovery, MSIL disassembly and basic arithmetic.
+Generics, async state machines, exception handling and project export
+have no parity claim from this sample. Compare reconstructed C# with
+the recorded CIL and metadata before drawing conclusions.
+
 ## Canonical operation names
 
 Fixed on radare2 `master` in `812d0aac5084b072860339377f09690c021c8348`.

@@ -80,6 +80,32 @@ it.each([
   },
 );
 
+it("selects the same managed method for CIL disassembly and pdq reconstruction", () => {
+  const path = resolve("Arithmetic.dll");
+  const address = "0x402051";
+  const method = radare2InspectionInputSchema.parse({
+    operation: "csharp_method",
+    address,
+    path,
+  });
+  const cil = radare2InspectionInputSchema.parse({
+    operation: "disassemble",
+    symbol: address,
+    path,
+  });
+  expect(radare2InspectionCommand(method).slice(-3)).toEqual([
+    "-c",
+    "aaa;pdqe.lang=csharp;pdq @ 0x402051",
+    path,
+  ]);
+  expect(radare2InspectionCommand(cil).slice(-3)).toEqual([
+    "-c",
+    "aaa;pdfj @ 0x402051",
+    path,
+  ]);
+  expect(radare2InspectionLimitations(method).join(" ")).toContain("pdq");
+});
+
 it("requests only the selected source address and identifies external text", () => {
   const path = resolve("example");
   const input = radare2InspectionInputSchema.parse({
@@ -122,6 +148,9 @@ it.each([
 
 it.each([
   { operation: "source_line" },
+  { operation: "csharp_method" },
+  { operation: "csharp_method", address: "0x10;ij" },
+  { operation: "csharp_method", address: "0x10", symbol: "0x11" },
   { operation: "source_line", address: "0x10;ij" },
   { operation: "dex_class" },
   { operation: "dex_method", address: "0x1c0;ij" },

@@ -57,6 +57,7 @@ const commandExecutionFields = {
 export const RADARE2_ARTIFACT_OPERATIONS = [
   "file_headers",
   "classes",
+  "csharp_method",
   "dex_info",
   "dex_method",
   "dex_class",
@@ -87,12 +88,21 @@ export const RADARE2_ARTIFACT_OPERATIONS = [
   "disassemble_all",
 ] as const;
 
+const addressOperations = [
+  "dex_method",
+  "dex_class",
+  "source_line",
+  "csharp_method",
+] as const;
+export const RADARE2_ADDRESS_DESCRIPTION =
+  "Hex address for source_line or method address from classes for csharp_method, dex_method or dex_class.";
+
 const radare2InspectionArtifactInputSchema = z
   .object({
     path: localPathStringSchema,
     operation: z
       .enum(RADARE2_ARTIFACT_OPERATIONS)
-      .exclude(["disassemble", "dex_method", "dex_class", "source_line"]),
+      .exclude(["disassemble", ...addressOperations]),
     ...commandExecutionFields,
   })
   .strict();
@@ -110,13 +120,11 @@ const radare2InspectionDisassemblyInputSchema =
   });
 
 const radare2AddressInputSchema = radare2InspectionArtifactInputSchema.extend({
-  operation: z.enum(["dex_method", "dex_class", "source_line"]),
+  operation: z.enum(addressOperations),
   address: z
     .string()
     .regex(/^0x[0-9a-fA-F]{1,16}$/u)
-    .describe(
-      "Hex address for source_line or a DEX method address from classes for dex_method or dex_class.",
-    ),
+    .describe(RADARE2_ADDRESS_DESCRIPTION),
 });
 
 const radare2InspectionArchitecturesInputSchema = z.strictObject({

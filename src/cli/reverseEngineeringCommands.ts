@@ -9,7 +9,10 @@ import type { Evidence } from "../domain/evidence.js";
 import { recognizeEvidence } from "../domain/evidenceValidation.js";
 import type { Result } from "../domain/result.js";
 import { ok } from "../domain/result.js";
-import { RADARE2_ARTIFACT_OPERATIONS } from "../domain/reverseEngineering.js";
+import {
+  RADARE2_ADDRESS_DESCRIPTION,
+  RADARE2_ARTIFACT_OPERATIONS,
+} from "../domain/reverseEngineering.js";
 import type { CliInstance } from "./types.js";
 import { CLI_COMMANDS } from "../contracts/cliCommandNames.js";
 import { REVERSE_ENGINEERING_TOOL_CONTRACTS } from "../contracts/reverseEngineeringToolContracts.js";
@@ -118,8 +121,7 @@ export const registerReverseEngineeringCommands = (
         path: { description: "Path to the local artifact to inspect." },
         operation: { description: "Select a radare2 file inspection." },
         address: {
-          description:
-            "Hex address for source_line or method address from classes for dex_method or dex_class.",
+          description: RADARE2_ADDRESS_DESCRIPTION,
         },
         symbol: {
           description:
