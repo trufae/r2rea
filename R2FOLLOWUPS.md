@@ -36,6 +36,19 @@ the test can run without installing any packages. From the radare2 checkout,
 `COLORTERM=truecolor r2r -u -C test db/cmd/cmd_js db/cmd/cmd_list` passed
 all 21 tests. The color setting is for an existing palette test.
 
+## DEX plugin compatibility
+
+After radare2 moved to ABI 209, the loader skipped a local ABI 208 build
+of r2garlic. On `Hello.dex`, `pd:G @ 0x1c0` printed `ERROR: Unknown subcommand`
+and exited with code zero. R2REA records this diagnostic as a rejected
+command and preserves the loader warnings and exit code. The warning
+alone does not establish that the requested command failed.
+
+Rebuilding r2garlic against the active headers and loading the new plugin
+from a temporary directory restored the Java view of `Hello.main`. If
+the loader reports an ABI mismatch for r2garlic, run `r2pm -ci r2garlic`
+with the same radare2 installation that R2REA uses.
+
 ## CIL and C# reconstruction
 
 A local library built with `mcs -target:library -optimize+` contained

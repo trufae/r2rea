@@ -26,6 +26,12 @@ const outcomes = [
     stderr: "ERROR: Invalid pd subcommand\n",
     completion: "rejected",
   },
+  {
+    command: "pd:G @ 0x1c0",
+    stdout: "",
+    stderr: "WARN: ABI mismatch: Expect 209 vs 208\nERROR: Unknown subcommand\n",
+    completion: "rejected",
+  },
   { command: "q", stdout: "", stderr: "", completion: "complete" },
   {
     command: "echo diagnostic",

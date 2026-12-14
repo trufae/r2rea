@@ -73,7 +73,7 @@ export const radare2Command = (input: Radare2Input): readonly string[] => [
 ];
 
 /** An invalid subcommand can still leave radare2 with a zero exit status.
- * The diagnostic names the parent command, not the rejected input. */
+ * The diagnostic alone cannot identify the rejected input. */
 export const radare2CommandRejection = (
   stderr: string,
 ): CommandRejection | undefined => {
@@ -81,6 +81,7 @@ export const radare2CommandRejection = (
     .split(/\r?\n/u)
     .find(
       (text) =>
+        text === "ERROR: Unknown subcommand" ||
         text === "ERROR: Invalid pd subcommand" ||
         /^ERROR: Invalid `([^`]+)` subcommand, try `\1\?`$/u.test(text),
     );
