@@ -630,6 +630,29 @@ The extracted arm64e.x1 slice matched all 88,672 bytes starting at
 file offset 163,840. A synthetic one-slice file for a foreign architecture
 also passed through the CLI.
 
+## Property lists, manifests and signing details
+
+- Radare2 `89501d1cb9` adds UTF-8 XML to `pFBj` and fixes binary plist
+  dates and real number precision. Earlier builds accepted only binary
+  plists. JSON conversion loses some type distinctions. Inspect the
+  original bytes if the distinction between a date and a string matters.
+- `pFAj` reads compiled Android XML. I compared the root manifest of
+  `dex/org.radare.radare2installer.apk` through radare2's ZIP reader with
+  the separately extracted file. Both produced the same tree. This view
+  does not resolve references against the application's resource table.
+- Radare2 `3da21b16b4` exposes the primary Mach-O CodeDirectory in `iCj`
+  even without entitlements. Earlier builds could return an empty object
+  for a signed file. The identifier and CDHash matched Apple's tool on
+  the arm64e slice of `/bin/ls`, `AppIOSEntitlements.ios`, `ls-m1` and
+  `hello-macos-arm64-chained`. The latter has no entitlements. The UUID
+  from `ik info/uuid.0` matched the one in `iCj` for the same slice.
+  Alternative CodeDirectories, certificate authorities, trusted timestamps
+  and designated requirements still need separate coverage.
+- On PE, `iCj` returned Authenticode certificates for `pe/signature.exe`.
+  `iIj` distinguished this fixture from the unsigned `pe/resource.exe`.
+  Neither a signature record nor a CDHash proves that the binary is
+  trusted or that the signed content matches.
+
 ## Recursive archive extraction
 
 Unblob recognizes embedded formats and recursively publishes extracted

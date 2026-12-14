@@ -73,6 +73,12 @@ const regionOperations = [
 
 export const RADARE2_ARTIFACT_OPERATIONS = [
   "file_headers",
+  "code_signature",
+  "plist",
+  "android_manifest",
+  "apk_manifest",
+  "macho_uuid",
+  "raw_strings",
   "file_regions",
   "resources",
   "resource_read",

@@ -54,6 +54,33 @@ it.each([
 });
 
 it.each([
+  ["code_signature", "iCj"],
+  ["macho_uuid", "ik info/uuid.0"],
+  ["raw_strings", "izzj"],
+  ["symbols", "isj"],
+  ["strings", "izj"],
+  ["libraries", "ilj"],
+  ["plist", "pFBj $s"],
+  ["android_manifest", "pFAj $s"],
+  ["apk_manifest", "pFAj $s"],
+] as const)(
+  "reads %s with a fixed command and the original operand",
+  (operation, command) => {
+    const path = resolve("folder with spaces", "a;file.apk");
+    const input = radare2InspectionInputSchema.parse({ operation, path });
+    const args = radare2InspectionCommand(input);
+    expect(args.slice(-3)).toEqual([
+      "-c",
+      command,
+      operation === "apk_manifest"
+        ? `zip://${path}//AndroidManifest.xml`
+        : path,
+    ]);
+    expect(args.includes("-n")).toBe(command.startsWith("pF"));
+  },
+);
+
+it.each([
   ["dwarf", "k anal/dwarf/*", false],
   ["dwarf_lines", "idj", false],
   ["dwarf_units", "CLuj", false],

@@ -56,7 +56,10 @@ export const RADARE2_COMMAND_REPAIR = {
 } as const;
 
 /** Build a one-shot radare2 command while retaining plugin availability. */
-export const radare2Command = (input: Radare2Input): readonly string[] => [
+export const radare2Command = (
+  input: Radare2Input,
+  member?: "AndroidManifest.xml",
+): readonly string[] => [
   "-N",
   "-q",
   "-e",
@@ -69,11 +72,16 @@ export const radare2Command = (input: Radare2Input): readonly string[] => [
   ...(input.base_address === undefined ? [] : ["-n", "-m", input.base_address]),
   "-c",
   input.command,
-  absoluteCallerPath(input.path),
+  member === undefined
+    ? absoluteCallerPath(input.path)
+    : `zip://${absoluteCallerPath(input.path)}//${member}`,
 ];
 
 const rejectedLines = new Set([
   "ERROR: Unknown subcommand",
+  "ERROR: XML plist parse error",
+  "ERROR: bplist parse error",
+  "ERROR: Malformed object: did you supply enough data? try to change the block size (see b?)",
   "ERROR: Missing plugin. Run: r2pm -ci r2yara",
   "ERROR: Cannot allocate magic search window",
   "ERROR: Invalid path",

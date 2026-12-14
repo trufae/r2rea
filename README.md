@@ -109,6 +109,34 @@ required. R2REA replaces the old pwntools and pwndbg reports with separate
 file views. See the [coverage notes](R2FOLLOWUPS.md#saved-elf-images-and-cores)
 for differences in the results.
 
+### Property lists, manifests and signing details
+
+```sh
+r2rea inspect-with-radare2 ./Info.plist plist
+r2rea inspect-with-radare2 ./app.apk apk_manifest
+r2rea inspect-with-radare2 ./AndroidManifest.xml android_manifest
+r2rea inspect-with-radare2 ./MyApp code_signature
+r2rea inspect-with-radare2 ./program.exe code_signature
+r2rea inspect-with-radare2 ./MyApp macho_uuid
+```
+
+Use `plist` for binary or UTF-8 XML property lists. Use `apk_manifest` to
+read the compiled manifest inside the APK, or `android_manifest` for an
+extracted binary XML file. These views use radare2 directly.
+
+`code_signature` reads Mach-O signing metadata and entitlements or Windows
+PE Authenticode records. Check `file_headers` for the loader's signed flag.
+These commands show what the file contains. They do not establish trust.
+For a universal binary, select the same slice before comparing hashes or
+matching its `macho_uuid` to the DWARF file inside a dSYM. See the
+[version and coverage notes](R2FOLLOWUPS.md#property-lists-manifests-and-signing-details).
+
+Use `strings` for strings in recognized sections and `raw_strings` to scan
+the whole file. Use `symbols` for names and addresses, `libraries` for linked
+libraries and `imports` or `exports` for the public interface.
+
+### DWARF and source lines
+
 For a file with debug information, try
 
 ```sh

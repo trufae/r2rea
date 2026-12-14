@@ -18,6 +18,11 @@ const typeTables = {
 /** Keep imported debug records separate from the merged type database. */
 const inventory = {
   file_headers: "iIj",
+  code_signature: "iCj",
+  macho_uuid: "ik info/uuid.0",
+  raw_strings: "izzj",
+  plist: { command: "pFBj $s", base_address: "0x0" },
+  android_manifest: { command: "pFAj $s", base_address: "0x0" },
   resources: "iuj",
   slices: "iaj",
   evm_interface: {
@@ -69,6 +74,11 @@ export const radare2InspectionCommand = (
 ): readonly string[] => {
   if (input.operation === "architectures")
     return ["-N", "-q", "-e", "scr.color=0", "-c", "Laj", "-"];
+  if (input.operation === "apk_manifest")
+    return radare2Command(
+      { path: input.path, ...inventory.android_manifest },
+      "AndroidManifest.xml",
+    );
   if (input.operation === "resource_read")
     return radare2Command({
       path: input.path,
@@ -102,6 +112,37 @@ export const radare2InspectionLimitations = (
   input: Radare2InspectionSelection,
 ): readonly string[] => [
   "Output depends on the selected radare2 version and its loaded plugins. Check stderr and completion before interpreting missing results.",
+  ...(input.operation === "code_signature"
+    ? [
+        "Mach-O signing metadata and entitlements describe the selected slice. For PE use file_headers for the signed flag and code_signature for embedded Authenticode. These observations do not verify integrity or certificate trust. An empty object can mean an older loader or missing entitlements.",
+      ]
+    : []),
+  ...(input.operation === "macho_uuid"
+    ? [
+        "The first LC_UUID belongs to the loaded Mach-O slice. For a universal binary use slices and extract the intended slice before comparing UUIDs.",
+      ]
+    : []),
+  ...(input.operation === "plist"
+    ? [
+        "Use binary or UTF-8 XML property lists. XML requires a recent radare2 build. JSON loses distinctions between plist data and arrays, dates and strings, and UIDs and integers. Check pFB? and stderr.",
+      ]
+    : []),
+  ...(input.operation === "apk_manifest" ||
+  input.operation === "android_manifest"
+    ? [
+        "pFAj reads Android binary XML. Resource references may remain numeric. Use decode_android_resources for resource tables and resolved strings.",
+        ...(input.operation === "apk_manifest"
+          ? [
+              "The input digest covers the APK. The radare2 ZIP plugin selects AndroidManifest.xml by name. For duplicate names extract a specific occurrence first and use android_manifest.",
+            ]
+          : []),
+      ]
+    : []),
+  ...(input.operation === "raw_strings"
+    ? [
+        "izzj scans raw bytes. Strings may be incidental. Output depends on radare2 string filters and the output budget.",
+      ]
+    : []),
   ...(input.operation === "resources" || input.operation === "resource_read"
     ? [
         "Resource coverage depends on the loaded binary plugin. Use the index from resources with resource_read on the same input. iurj follows bin.resraw and reports offsets in the returned resource, which can differ from on-disk bytes. Pass next_offset as member_offset for the next page. For file export use rabin2 -xu -o with a fresh destination.",

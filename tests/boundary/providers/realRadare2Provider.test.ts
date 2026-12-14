@@ -1,3 +1,4 @@
+import { writeApplicationZip } from "../../support/applicationSessionFixture.js";
 import pino from "pino";
 import { createBinarySession } from "../../../src/composition/binary.js";
 import { parseConfig } from "../../../src/config/parseConfig.js";
@@ -60,6 +61,79 @@ describe.skipIf(version === null)(
       expect(
         String((result.value.normalized_result as { stdout?: string }).stdout),
       ).toContain('"core"');
+    });
+
+    it("reads equivalent XML and binary property lists", async (ctx) => {
+      const { stdout } = await execFileAsync(
+        "radare2",
+        ["-NN", "-nq", "-e", "scr.color=0", "-c", "pF?", "-"],
+        { timeout: 10_000 },
+      );
+      if (!stdout.includes("XML or binary plist"))
+        return ctx.skip("radare2 lacks XML plist support");
+      const service = new TestReverseEngineeringService();
+      try {
+        for (const data of [
+          Buffer.from(
+            '<plist version="1.0"><dict><key>App</key><string>R2</string></dict></plist>',
+          ),
+          Buffer.from(
+            "62706c6973743030d1010253417070525232080b0f0000000000000101000000000000000300000000000000000000000000000012",
+            "hex",
+          ),
+        ]) {
+          const path = await createTestTempFile(
+            "r2rea-plist-",
+            "Info.plist",
+            data,
+          );
+          const result = await service.inspectWithRadare2({
+            path,
+            operation: "plist",
+          });
+          if (!result.ok) throw result.error;
+          const capture = commandObservationSchema.parse(
+            result.value.normalized_result,
+          );
+          expect(capture.completion_status).toBe("complete");
+          expect(JSON.parse(capture.stdout)).toEqual({ App: "R2" });
+        }
+      } finally {
+        await service.close();
+      }
+    });
+
+    it("reads the same compiled XML by itself and inside an APK", async () => {
+      // Minimal UTF-8 pool and a single <x/> element, from r2's AXML fixtures.
+      const content = Buffer.from(
+        "030008006800000001001c002400000001000000000000000001000020000000000000000000000001017800020110002400000001000000ffffffffffffffff00000000140014000000000000000000030110001800000001000000ffffffffffffffff00000000",
+        "hex",
+      );
+      const name = "AndroidManifest.xml";
+      const file = await createTestTempFile("r2rea-manifest-", name, content);
+      const apk = await writeApplicationZip("r2rea-apk-", "test app;1.apk", [
+        { path: name, content },
+      ]);
+      const service = new TestReverseEngineeringService();
+      try {
+        for (const [path, operation] of [
+          [file, "android_manifest"],
+          [apk, "apk_manifest"],
+        ] as const) {
+          const result = await service.inspectWithRadare2({ path, operation });
+          if (!result.ok) throw result.error;
+          const capture = commandObservationSchema.parse(
+            result.value.normalized_result,
+          );
+          expect(capture).toMatchObject({
+            completion_status: "complete",
+            artifact_changed: false,
+          });
+          expect(JSON.parse(capture.stdout)).toEqual({ x: {}, child: [] });
+        }
+      } finally {
+        await service.close();
+      }
     });
 
     it("reports EVM calldata types and storage reads from raw runtime bytes", async (ctx) => {
