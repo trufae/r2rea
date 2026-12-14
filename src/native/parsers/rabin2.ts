@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { nativeMachoCapturedOutput } from "../NativeMachoCommandDiagnostics.js";
+import { parseJsonWithDuplicatePolicy } from "../../domain/jsonDuplicateMember.js";
 import { AnalysisOutputError } from "../../domain/analysisErrorCore.js";
 import { err, ok, type Result } from "../../domain/result.js";
 import {
@@ -54,18 +55,20 @@ export const parseRabin2Macho = (
   capture: NativeCommandCapture,
   slice: { readonly offset: number; readonly size: number | null },
 ): Result<Rabin2MachoInventory, AnalysisOutputError> => {
-  let data: unknown;
-  try {
-    data = JSON.parse(capture.stdout);
-  } catch (cause) {
+  // rabin2 owns the object shape; a repeated member keeps its last value.
+  const decoded = parseJsonWithDuplicatePolicy(capture.stdout, "last-wins");
+  if (!decoded.ok)
     return err(
       new AnalysisOutputError(
         "inspect_macho",
         "Invalid rabin2 Mach-O inventory JSON",
-        { cause, capturedOutput: nativeMachoCapturedOutput(capture) },
+        {
+          cause: decoded.cause,
+          capturedOutput: nativeMachoCapturedOutput(capture),
+        },
       ),
     );
-  }
+  const data: unknown = decoded.value;
   const parsed = machoInventory.safeParse(data);
   if (!parsed.success)
     return err(

@@ -36,8 +36,6 @@
   "src/cli/environmentCommands.ts": 1,
   "src/cli/jsonLinesOutput.ts": 1,
   "src/composition/javascriptAnalysisWorkerProcess.ts": 2,
-  "src/config/bridgeMaxReplyBytes.ts": 1,
-  "src/config/bridgeMaxRequestBytes.ts": 3,
   "src/config/capturePacketJsonExpansion.ts": 1,
   "src/desktop/AgentEnvComputer.ts": 1,
   "src/desktop/BuildComputerController.ts": 2,

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { err, ok, type Result } from "../result.js";
+import { parseJsonWithDuplicatePolicy } from "../jsonDuplicateMember.js";
 import { malformedInput, type ParseFailureError } from "../parseFailure.js";
 import {
   machoArchitectureName,
@@ -84,16 +85,15 @@ export const rabin2DescribesCpu = (
 export const parseRabin2OutputResult = (
   output: string,
 ): Result<Rabin2Output, ParseFailureError<"malformed">> => {
-  let data: unknown;
-  try {
-    data = JSON.parse(output);
-  } catch (cause: unknown) {
+  // rabin2 owns the object shape; a repeated member keeps its last value.
+  const decoded = parseJsonWithDuplicatePolicy(output, "last-wins");
+  if (!decoded.ok)
     return err(
       malformedInput("rabin2-output", "Expected JSON from rabin2 -Aj", {
-        cause,
+        cause: decoded.cause,
       }),
     );
-  }
+  const data: unknown = decoded.value;
   const parsed = architectureList.safeParse(data);
   if (!parsed.success)
     return err(
