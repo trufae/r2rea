@@ -277,7 +277,8 @@ for a specific test file or `npm run test:all` for the full suite.
 
 ## Documentation
 
-The [development guide](CONTRIBUTING.md) covers builds and checks.
+See [supported targets](docs/reference/supported-targets.md) for the tools
+available in R2REA. The [development guide](CONTRIBUTING.md) covers builds and checks.
 The [inherited guides](docs/README.md) describe the original distribution.
 Package names, installation instructions and supported tools can differ here.
 

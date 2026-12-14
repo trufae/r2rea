@@ -110,7 +110,11 @@ installation hint when the plugin is absent. Check `yrv` as well as the
 inventory on older builds. R2REA reports both rejection forms even when
 the process exits successfully.
 
-Verified with r2yara 1.5.0 and libyara 4.2.1 using an isolated rule directory.
+Verified with libyara 4.2.1 using an isolated rule directory. The existing
+local configuration reported r2yara 1.5.0. A fresh build of r2yara
+`f223ca5` reported 1.5.2 and passed the same CLI and MCP checks.
+In an MCP session, clearing the defaults and loading a separate trusted
+rule changed both the inventory and the matching rule name.
 A rule for a text marker at offset zero matched a sample containing it
 and produced no match on `Hello.apk`. This plugin version scans mapped
 ranges in chunks of up to 16 MiB. Whole-file size, offsets and patterns
