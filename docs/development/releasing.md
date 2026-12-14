@@ -427,13 +427,15 @@ A GitHub tag alone does not establish npm or MCP Registry publication.
 
 Publishing the GitHub release triggers
 [`release-artifacts.yml`](../../.github/workflows/release-artifacts.yml), which
-builds portable archives for Linux x64, macOS arm64, and Windows x64. Each
-archive contains R2REA, its production dependencies, the authored skill, and
-the official Node.js runtime for that platform. The workflow uploads the
-archives and a combined `SHA256SUMS` file to the release. It refuses a tag that
-does not match `package.json` and a runner architecture that does not match its
-matrix. The archives do not include radare2 or other external analysis tools;
-their presence does not extend real-provider verification.
+builds portable archives for Linux x64 and macOS arm64. Each archive contains
+R2REA, its production dependencies, the authored skill, and the official
+Node.js runtime for that platform. Windows portable preparation remains a
+manual lane until its native cross-build passes from a clean cache. The
+workflow uploads the archives and a combined `SHA256SUMS` file to the release.
+It refuses a tag that does not match `package.json` and a runner architecture
+that does not match its matrix. The archives do not include radare2 or other
+external analysis tools; their presence does not extend real-provider
+verification.
 
 ## 4. Sync metadata back to main
 

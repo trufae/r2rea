@@ -57,13 +57,13 @@ not required.
 | ----------------- | -------------------------------------- |
 | Linux x64         | `r2rea-VERSION-linux-x64.tar.gz`       |
 | macOS arm64       | `r2rea-VERSION-darwin-arm64.tar.gz`    |
-| Windows x64       | `r2rea-VERSION-windows-x64.zip`        |
 
 Download the archive and `SHA256SUMS` from the release, verify the archive,
-then extract it. Use `./r2rea` on Linux or macOS and `rea.cmd` or `rea.ps1` on
-Windows. The directory can be moved after extraction; run `r2rea setup` from
-the new location if it moves after registration. radare2 and optional external
-tools remain separate prerequisites.
+then extract it. Use `./r2rea` on Linux or macOS. The directory can be moved
+after extraction; run `r2rea setup` from the new location if it moves after
+registration. radare2 and optional external tools remain separate
+prerequisites. Windows portable preparation remains a manual build lane until
+its native artifact passes a clean release build.
 
 See [POSIX portable](portable-posix.md) and
 [Windows portable](portable-windows.md) for preparation, moving, and offline
