@@ -41,6 +41,7 @@ or the connected MCP server's tool list for the current interface.
 - [DWARF compile units](guides/native/dwarf-units.md)
 - [Native toolchain identification](guides/native/native-toolchain.md)
 - [Offline binary diagnostics](guides/native/binary-diagnostics.md)
+- [Radius2 version checks and analysis guidance](guides/native/radius2.md)
 - [YARA rule matches](guides/native/yara-matches.md)
 - [ELF separate debug files](guides/native/elf-debug-link.md)
 - [ELF and Mach-O initializer functions](guides/native/native-initializers.md)

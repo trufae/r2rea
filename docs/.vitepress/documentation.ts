@@ -96,6 +96,7 @@ export const documentationSections = [
         "guides/native/",
       ),
       guideAtRoute("YARA rule matches", "/yara-matches", "guides/native/"),
+      guideAtRoute("Radius2", "/radius2", "guides/native/"),
       guideAtRoute(
         "ELF separate debug files",
         "/elf-debug-link",

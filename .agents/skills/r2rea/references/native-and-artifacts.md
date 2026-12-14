@@ -96,3 +96,17 @@ Establish the decoder and base address from caller inputs
 or independent evidence. Check `omj` before translating a file offset.
 For a loaded native image, use `inspect_native_load_image` to see the
 file-backed maps. A file offset and an address can refer to different bytes.
+
+## Radius2 symbolic execution
+
+Run `r2rea doctor --provider radare2` to check whether the optional standalone
+Radius2 executable reports a version from this terminal. Ask before changing
+installed software. A reported version is evidence about the local executable.
+
+For an analyst-supplied model result, open the exact binary in R2REA and verify
+the digest, architecture, function address and relevant instruction bytes.
+Use `procedure_info` and `read_function_instructions` for the static evidence.
+Record the model's assumptions about input width, starting state and imports.
+A satisfying case describes the model under those assumptions. Timeouts,
+unsupported instructions and incomplete exploration leave paths unresolved.
+Keep solver conclusions separate from observed instructions.

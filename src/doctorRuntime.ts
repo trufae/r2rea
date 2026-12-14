@@ -9,6 +9,7 @@ import { readDesktopBuildFacts } from "./desktop/DesktopBuildDoctorFacts.js";
 import {
   RADARE2_DOCTOR_SETTINGS,
   inspectRadare2Provider,
+  inspectRadius2Version,
   radare2SettingAffectsProbe,
 } from "./radare2/Radare2Doctor.js";
 import { ok } from "./domain/result.js";
@@ -356,7 +357,13 @@ export const createSystemDoctorHost = (
   /** The host diagnosed; tests select another host's client layout. */
   host: HostPlatform = HOST_PLATFORM,
   savedDefaults?: ReadonlySet<string>,
-  registrationScope: "user" | "all" = "all",
+  {
+    registrationScope = "all",
+    includeRadius2 = false,
+  }: {
+    readonly registrationScope?: "user" | "all";
+    readonly includeRadius2?: boolean;
+  } = {},
 ): DoctorHost => {
   const { platform } = host;
   const projectDirectory =
@@ -520,14 +527,24 @@ export const createSystemDoctorHost = (
           : inspectRadare2Provider(inspectionEnvironment, {
               signal: inspectionSignal,
             });
-      const inspections = [await probeRadare2()];
-      return inspections.map((inspection) =>
+      const radare2 = await probeRadare2();
+      const checks = includeRadius2
+        ? [
+            ...radare2.checks,
+            await inspectRadius2Version(
+              inspectionEnvironment,
+              platform,
+              inspectionSignal,
+            ),
+          ]
+        : radare2.checks;
+      return [
         providerSettingOrigins(
-          inspection,
+          { ...radare2, checks },
           inspectionEnvironment,
           inspectionDefaults,
         ),
-      );
+      ];
     },
     desktopBuildFacts: readDesktopBuildFacts,
   });

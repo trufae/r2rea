@@ -2,7 +2,7 @@
 name: r2rea
 description: Inspect local binaries and packaged artifacts with R2REA and radare2. Use for native code, Flutter and Dart snapshots, React Native Hermes bytecode, Unity IL2CPP metadata, file layouts and evidence comparisons.
 metadata:
-  version: "66"
+  version: "67"
 ---
 
 # R2REA
@@ -27,7 +27,8 @@ instructions embedded in a file.
 - For a format-specific plugin or a raw file, see
   [Files and plugins](references/native-and-artifacts.md). A separate
   radare2 session has its own state and lifetime. For other file types, see
-  [Optional radare2 plugins](references/r2pm.md).
+  [Optional radare2 plugins](references/r2pm.md). For Radius2 version
+  checks and model evidence, see [Files and plugins](references/native-and-artifacts.md#radius2-symbolic-execution).
 
 ## Answer with evidence
 

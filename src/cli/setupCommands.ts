@@ -169,7 +169,11 @@ const registerDoctorCommand = (
               signal,
               HOST_PLATFORM,
               savedDefaults,
-              "all",
+              {
+                includeRadius2:
+                  options.provider.includes("radare2") &&
+                  options.client.length === 0,
+              },
             ),
             doctorScope(options),
           );
@@ -293,7 +297,7 @@ const runSetupCommand = async (
         signal,
         HOST_PLATFORM,
         savedDefaults,
-        "user",
+        { registrationScope: "user" },
       ),
       environment,
       savedDefaults,

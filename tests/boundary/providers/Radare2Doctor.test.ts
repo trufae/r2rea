@@ -2,13 +2,49 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   inspectRadare2Provider,
+  inspectRadius2Version,
   parseRadare2Version,
   RADARE2_DOCTOR_SETTINGS,
 } from "../../../src/radare2/Radare2Doctor.js";
 import { settingAffectsProbe } from "../../../src/doctorRuntime.js";
 import { explicitSetupRegistrationEnvironment } from "../../../src/application/SetupRegistrationEnvironment.js";
+import * as commands from "../../../src/process/ExecFileOutput.js";
 
 const versionOutput = "radare2 6.2.4 +0 abi:152 @ darwin-arm_64\n";
+
+describe("Radius2 version check", () => {
+  it.each([
+    ["radius2 1.2.0-rc.1\n", "version_reported", "1.2.0-rc.1", null],
+    ["other-tool 1.2.0\n", "unknown", null, "unrecognized_version"],
+  ] as const)(
+    "reports version output %j using only the fixed version argument",
+    async (stdout, status, version, probeCode) => {
+      const probe = vi.spyOn(commands, "execFileOutput").mockResolvedValue({
+        stdout,
+        stderr: "",
+        stdoutBytes: Buffer.byteLength(stdout),
+        stderrBytes: 0,
+      });
+      try {
+        const signal = new AbortController().signal;
+        const environment = { PATH: "/selected/bin" };
+        expect(
+          await inspectRadius2Version(environment, "linux", signal),
+        ).toMatchObject({
+          ok: true,
+          details: { status, version, probe_code: probeCode },
+        });
+        expect(probe).toHaveBeenCalledExactlyOnceWith(
+          "radius2",
+          ["--version"],
+          expect.objectContaining({ env: environment, signal }),
+        );
+      } finally {
+        probe.mockRestore();
+      }
+    },
+  );
+});
 
 describe("parseRadare2Version", () => {
   it("extracts the semantic version from `radare2 -version` output", () => {

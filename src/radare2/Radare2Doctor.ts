@@ -1,3 +1,4 @@
+import { valid } from "semver";
 import {
   inspectRadare2Plugins,
   readRadare2Inventory,
@@ -200,4 +201,50 @@ const satisfiesR2Pipe2 = (version: string): boolean => {
   if (major === undefined || minor === undefined) return false;
   if (major !== R2PIPE2_FLOOR.major) return major > R2PIPE2_FLOOR.major;
   return minor >= R2PIPE2_FLOOR.minor;
+};
+
+/** Check the optional standalone tool without supplying a target to it. */
+export const inspectRadius2Version = async (
+  environment: Readonly<NodeJS.ProcessEnv>,
+  platform: NodeJS.Platform,
+  signal: AbortSignal,
+): Promise<DoctorProviderCheck> => {
+  const report = (version: string | null, probeCode: string | number | null) =>
+    ({
+      name: "radius2-version",
+      ok: true,
+      code: null,
+      classification: "healthy",
+      detail:
+        version === null
+          ? "Radius2 is optional. Its version could not be determined from this terminal."
+          : `Radius2 ${version} responded to its version check.`,
+      remediation: null,
+      details: {
+        status: version === null ? "unknown" : "version_reported",
+        version,
+        probe_code: probeCode,
+      },
+    }) as const;
+
+  if (!environment.PATH) return report(null, "path_unavailable");
+  const selected = resolveProviderExecutable("radius2", environment, platform);
+  if (!selected.ok) return report(null, selected.error.kind);
+  let stdout: string;
+  try {
+    ({ stdout } = await execFileOutput(selected.value, ["--version"], {
+      env: { ...environment },
+      signal,
+      timeout: 10_000,
+      maxBuffer: 64 * 1024,
+      stopSignal: "SIGTERM",
+    }));
+  } catch (cause) {
+    signal.throwIfAborted();
+    return report(null, execFileOutputFailure(cause)?.code ?? "probe_failed");
+  }
+  const version = /^radius2[ \t]+(\S+)$/u.exec(stdout.trim())?.[1];
+  return version !== undefined && valid(version) !== null
+    ? report(version, null)
+    : report(null, "unrecognized_version");
 };

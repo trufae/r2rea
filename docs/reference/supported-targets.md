@@ -27,6 +27,9 @@ Run `r2rea --help` for the commands in this build. For MCP, use the tool
 list returned by the running server. A plugin appearing in the inventory
 does not establish that it supports a particular file or version.
 
+For symbolic execution results supplied by the analyst, see
+[Radius2 version checks and analysis guidance](../guides/native/radius2.md).
+
 ## Choosing a deep analysis provider
 
 R2REA uses radare2. Set `REA_R2_COMMAND` to an absolute executable path

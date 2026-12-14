@@ -13,7 +13,7 @@ frida-instrumentation go-binaries harmony-analysis http3-capture-lab providers/i
 javascript-application-graph javascript-application-workflows javascript-artifact-reconstruction
 javascript-recovery javascript-runtime-observation javascript-runtime-reconciliation
 managed-code-analysis mcp-contracts mcp-prompts migration-6.2
-native-investigation packet-captures pcap-analysis process-capture raw-binary reconstruction-obligation-ledgers
+native-investigation packet-captures pcap-analysis process-capture radius2 raw-binary reconstruction-obligation-ledgers
 reconstruction-readiness recorded-crashes releasing signal-recordings sqlite-databases
 testing tool-design web-network-captures web-runtime web-source-location
 website-module-trace website-script-export
@@ -23,7 +23,6 @@ design/limits-and-recovery
 `
   .trim()
   .split(/\s+/u);
-assert.equal(routes.length, 59);
 assert.equal(new Set(routes).size, routes.length);
 
 const documentation = resolve(

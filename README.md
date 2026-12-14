@@ -320,6 +320,11 @@ Plugins run locally. Only use patterns you trust and that match the file.
 Keep track of patterns and companion files separately because the input digest
 covers only the selected file.
 
+[Radius2](docs/guides/native/radius2.md) is a separate symbolic execution tool.
+`r2rea doctor --provider radare2` checks the version of a local installation.
+Use `r2rea guidance --query Radius2` for help interpreting model results
+alongside R2REA's static Evidence.
+
 For a raw image, `--base-address 0x2000` maps file offset zero at that
 address and skips format detection. Select the decoder with `--asm-arch`,
 `--asm-bits` and `--asm-cpu`. For example, check the map with

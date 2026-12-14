@@ -117,6 +117,32 @@ mcpTest(
       source: "installed_rea_guidance",
       content: expect.stringContaining("r2hermes"),
     });
+    const radiusSearch = await client.callTool({
+      name: "search_guidance",
+      arguments: { query: "Radius2", limit: 1 },
+    });
+    const radiusResult = guidanceOutput(
+      searchGuidanceOutputSchema,
+      radiusSearch.structuredContent,
+    );
+    if (
+      radiusResult.status !== "matches" ||
+      radiusResult.matches[0] === undefined
+    )
+      throw new Error("Expected packaged Radius2 guidance");
+    const radiusSection = await client.callTool({
+      name: "read_guidance_section",
+      arguments: { locator: radiusResult.matches[0].locator },
+    });
+    expect(
+      guidanceOutput(
+        readGuidanceSectionOutputSchema,
+        radiusSection.structuredContent,
+      ),
+    ).toMatchObject({
+      heading: "Radius2 symbolic execution",
+      content: expect.stringContaining("r2rea doctor --provider radare2"),
+    });
     const firstPage = await client.callTool({
       name: "search_guidance",
       arguments: { query: "radare2", limit: 1 },

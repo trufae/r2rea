@@ -1457,10 +1457,9 @@ can make the JSON invalid or change the path through escape sequences.
 as a quoted, escaped JSON string that can be used as the `command` value.
 Use the version supported by REA. Preserve any other
 servers if you are adding REA to an existing configuration. `timeout_ms` is
-llama.cpp's per-tool-call timeout, including cold engine startup. The example
-allows REA's default 330-second Ghidra startup budget plus 120 seconds for the
-operation. Increase it if you configure a longer provider allowance or need more
-operation time; see [provider deadlines](../reference/mcp-contracts.md#ghidra-first-query-deadlines-and-recovery).
+llama.cpp's per-tool-call timeout, including cold engine startup. Set it
+to allow the operation time you need. See
+[deadline ownership](../reference/mcp-contracts.md#error-recovery-and-deadline-ownership).
 
 Start the server with your own tool-capable GGUF model:
 

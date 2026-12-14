@@ -60,8 +60,8 @@ export default defineConfig({
             )
               .split(sep)
               .join("/");
-            // The repository README and engine notes live outside the site.
-            if (source === "../README.md" || source === "../R2FOLLOWUPS.md") {
+            // Repository files outside docs are reachable from the site via GitHub.
+            if (source.startsWith("../") && !source.startsWith("../../")) {
               token.attrSet(
                 attribute,
                 "https://github.com/trufae/r2rea/blob/main/" +
