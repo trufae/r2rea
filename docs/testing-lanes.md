@@ -8,7 +8,8 @@ For test design and developer commands, see [Testing REA](development/testing.md
 ## Real-toolchain verification lanes
 
 Run `REA_R2_REQUIRED=1 npm run verify:radare2` to check the radare2 CLI and
-sessions, including native headers, raw image mapping and managed CIL. The
+sessions, including native headers, Android manifests, raw image mapping and
+managed CIL. The
 C# check runs when radare2 reports the pdq plugin as loaded.
 
 `npm run verify:package` uses a local radare2 version fixture for setup. Its MCP
@@ -112,331 +113,49 @@ not make native host acceptance unavailable.
 
 ## Native platform baseline in CI
 
-Pull requests that change only root `README*.md` files, `docs/`, `AGENTS.md`,
-`CONTRIBUTING.md`, `CHANGELOG.md`, `SECURITY.md`, `native/windows/README.md`,
-or the GitHub issue and pull-request templates run formatting and
-generated-document validation, including the small onboarding example consistency
-suite, without the source-test shards or native package
-lanes. Classification compares the PR head with its merge base, so later
-base-branch changes do not expand that scope. Static and portable-test aggregate jobs
-remain present and fail if classification fails.
+GitHub Actions runs on PRs and pushes to `main`. The real radare2 job runs
+for changes to its CLI, MCP, or provider code, on ordinary pushes to `main`,
+and during full qualification. It installs radare2 on Ubuntu and requires the
+provider test to run against it. Run the same suite locally with
+`REA_R2_REQUIRED=1 npm run verify:radare2`. You can also dispatch
+**Real radare2 provider** directly in GitHub Actions.
 
-Pull requests with code changes run only the portable tests the change
-affects; main pushes, scheduled and manual runs, release qualification and
-`ci:full` run the complete suite. See
-[pull-request test selection](development/testing.md#pull-request-test-selection)
-for the selection rules, fallbacks and gate.
+PRs normally run their affected portable tests. Shared changes can select the
+complete portable suite. Docs-only changes run formatting and documentation
+checks. See [pull-request test selection](development/testing.md#pull-request-test-selection)
+for the selection rules. The default main push runs static checks, builds the
+runtime, validates the advertised schemas, and exercises the real engine.
+`REA_CI_FULL_ON_PUSH=true` enables broader push verification.
 
-`scripts/ci/plan.mjs` selects lanes using the ownership table in
-`scripts/ci/scopes.mjs`. Each lane record owns its path and test selection
-rules and required fast/full jobs; workflow contract tests verify the mapped jobs.
-Provider implementation changes run their real-provider verifiers and the Linux
-x64 installed-package/Inspector baseline. The `apple` scope owns the Apple artifact lane; the `package` scope owns the multi-host
-package matrix and the Windows curated lane, including Windows native controls,
-Inspector, setup, configuration and packaging entrypoints. Runtime sources under
-`src/` or `bridge/` without an owner, and the authored skill, run the Linux suite
-and the Linux x64 installed-package/Inspector baseline only. Test-only changes
-run the Linux suite without native package verification, except test files that
-the Apple or Windows curated lanes invoke explicitly, which also select that
-lane. Packet-capture and signal-recording tests and their producers select the
-corresponding real-tool lane; both also run in full qualification. The shared
-Linux resource-limit source and its tests select both. Each lane requires
-its Linux kernel resource-limit cases and all seven descriptor-cleanup cases to
-pass in the focused Vitest report. A missing report, missing case, skipped case,
-or duplicate identity fails the lane; unrelated host-specific skips remain
-allowed. These tests use synthetic producers. The separate real TShark or
-sigrok verifier establishes the actual-tool observation. Edits to verifier entrypoints run only by manual, licensed or self-hosted
-workflows run static checks and the Linux suite. Website changes run website
-checks. Provider workflow changes validate the workflow and run that provider's
-verifier.
-Manual-provider/Android workflow changes run workflow validation only.
-The four-version SQLite compatibility matrix has its own `sqlite` scope for
-SQLite implementation, contracts, CLI/MCP registration, fixtures, and shared
-runtime boundaries. SQLite and server-lifecycle test edits and the SQLite npm
-scripts also select it. Unrelated code edits retain the complete portable suite
-on the pinned Node version without starting four additional compatibility jobs.
-Full qualification retains every SQLite version.
-Shared process/contract/CLI boundaries, dependencies, other packaging inputs,
-unknown paths, and changes to the planner select the fast Linux x64 baseline:
-portable code checks and the installed-package runtime lane, without provider
-lanes or the multi-host package matrix. A shared file with exactly one owner
-still selects that owner. Full qualification still selects every lane.
-CI timing collection, timing history, and test-report helper edits retain static
-checks and the complete portable suite without selecting unrelated host/provider
-lanes. Classification, qualification, gate, release receipt, and unknown CI
-scripts keep that fast baseline.
-Package script-only edits select their owning verifier when its entrypoint is
-identifiable; unknown or shared script changes select the fast baseline. Android
-build-script edits retain the Linux suite and workflow validation; real Android
-verification stays manual. Renames account for both paths.
+The planner in `scripts/ci/plan.mjs` uses the ownership table in
+`scripts/ci/scopes.mjs`. `CI required` fails if classification is incomplete
+or any selected job fails, is cancelled, or skips unexpectedly. Portable test
+runs still require complete reports. Full qualification still checks coverage.
 
-The `agentenv` scope owns the environment application and server modules, the
-`environment-serve` and `environment-export` command registration, the shared
-streamable HTTP listener, `scripts/verify-agentenv-environment.mjs` and its
-workflow `real-agentenv.yml`. The lane exports a bundle from the source-owned
-Grafana-shaped capture through the built CLI, packs the checkout into the
-bundle's image and runs `agent-env run` on the hosted runner's Docker with the
-pinned `agentenv-framework` release; it passes when the smoke task passes and
-no container remains. It claims nothing about any hosted platform or another
-framework version.
+| Host                  | Runner             | Verification                                       |
+| --------------------- | ------------------ | -------------------------------------------------- |
+| Linux x64             | `ubuntu-latest`    | Installed package baseline                         |
+| Linux arm64 (aarch64) | `ubuntu-24.04-arm` | Installed package when packaging inputs change     |
+| macOS 15 arm64        | `macos-15`         | macOS boundary tests and installed package         |
+| macOS 15 x64          | `macos-15-intel`   | Installed package during full qualification        |
+| Windows x64           | `windows-latest`   | Native controls, curated tests, and package checks |
 
-This narrower selection trades PR-time coverage for runner capacity. A change to
-unowned shared runtime code that fails only on arm64, macOS, Windows, the Apple
-artifact lane, or a provider lane that does not own the file is not caught on
-the PR; scheduled full qualification reports it after merge. Ownership globs do
-not follow imports. Use the `ci:full` label when a change may have native-host
-or provider effects outside its owners.
+Full qualification runs on manual dispatch, on PR revisions with the
+`ci:full` label, and when the release workflow qualifies an exact revision.
+The release workflow rehearses and publishes the tarball verified by that
+qualification. It checks the source SHA, run, attempt, package and Node
+versions, and tarball SHA-256.
 
-Ordinary main pushes use the same owner scopes as PRs. Their diff starts at a
-successful ancestor push run of this CI workflow, rather than the preceding
-push: changes from failed or cancelled intermediate runs remain in scope.
-Missing, untrusted, or non-ancestor history selects the fast Linux x64
-baseline: portable checks and the Linux runtime lane. The lookup is
-bounded to the last 100 successful push runs; lookup failures broaden selection.
-Pull requests run their selected tests, or the complete suite when selection
-falls back; main pushes run the source group and every fast built shard, without coverage
-instrumentation in this fast tier. Ordinary PR matrices cancel remaining
-shards after the first failure. Main,
-`ci:full`, scheduled, manual, and release qualification retain every shard's
-results after a failure. Available failed-shard reports remain diagnostic only:
-failed, cancelled, skipped, or missing selected shards cannot pass the gate or
-publish successful timing history. Complete-suite runs do not rely on an
-import graph for generated files, filesystem inputs, subprocesses, or bridges.
-The portable report rejects an entirely skipped module inventory and lists
-fully skipped modules in its summary. A mixed passed/skipped inventory is
-allowed: Vitest's skip state does not establish whether a skipped module was
-required on that runner. Review the listed skips against platform and provider
-prerequisites; the inventory alone does not prove every required case ran.
-
-Scheduled full qualification is admitted every six hours at minute 23 (03:23,
-09:23, 15:23, and 21:23 UTC). A forced full run at
-03:23 UTC refreshes runner and dependency drift every day. Scheduled fast main
-sweeps run on the intervening two-hour slots (01:23, 05:23, 07:23, 11:23,
-13:23, 17:23, 19:23, and 23:23 UTC), running the complete portable suite,
-publishing `test-timings-fast`, and running changed host/provider lanes since
-the last verified scheduled ancestor. Pushes to `main` default to the `warm`
-tier (running `static`, `build`, advertised-schema verification, and refreshing
-shared caches without replaying the 12-shard portable suite); setting
-`REA_CI_FULL_ON_PUSH=true` restores per-push fast verification. Other scheduled
-runs can reuse a successful receipt for the exact source SHA
-from the same repository's trusted CI workflow on its default branch (full
-qualification requires `ci-full-qualification-v1`; fast sweeps accept either
-`ci-full-qualification-v1` or `ci-fast-sweep-v1`). Both the
-receipt and original workflow run must be less than 24 hours old, so retrying an
-old gate cannot renew stale proof. Missing, expired, failed, foreign, or uncertain proof runs full
-validation; API lookup failure also runs full. Lookups examine at most 100 named
-receipts and three candidate runs within a 20-second budget. Reused runs select
-no validation lanes, identify the original run, and produce no new receipt, so
-reuse cannot indefinitely extend proof freshness. They make no fresh provider
-observation. Manual dispatch, `ci:full`, and exact release qualification always
-run full validation.
-
-Full qualification includes aggregate coverage,
-every portable provider lane, and all native hosts below. Adding `ci:full`
-immediately starts the separate `Full PR qualification` workflow against the
-label event's merge revision; subsequent PR revisions also select the full tier
-in normal CI while that label remains. Unrelated labels do not start validation
-jobs or replace the main CI checks. Manual dispatch also requests full validation.
-Fast-tier broad fallbacks keep the portable suite and the Linux x64 runtime
-baseline. They do not start every owner lane or the three-host package
-matrix. Intel macOS and coverage remain full-tier obligations. Real provider
-lanes stay path-gated, and a shared registration file listed by many lanes
-does not start those lanes on a fast PR. Each
-classification job records its selection and broad-fallback reasons in the run
-summary. Representative Git-diff cases live in
-`tests/boundary/filesystem/ciChangeScope.test.ts`.
-
-`CI required` checks classification and every selected lane,
-rejecting failed, cancelled, or unexpectedly skipped work. It rejects missing or
-unknown tiers and requires every canonical scope to be explicitly `true` or
-`false`; incomplete classification cannot silently omit verification lanes.
-The aggregate remains cancellable so superseded runs release their slots.
-After successful classification, `Portable tests` starts a runner only when
-the code scope is selected. Every code tier requires its merged report to pass.
-Branch protection
-should require this aggregate, `Static checks`, `Portable tests`, and
-`Conventional PR title`. Title validation runs separately on PR opening,
-reopening, commits, and edits; correcting a title refreshes only this lightweight
-check. It reads title text through an environment variable, executes no PR code,
-and has no token permissions. Its separate concurrency group cannot cancel
-test runs. Fast PR runs cancel superseded feedback for the same PR. Main push
-runs keep one active run and the latest pending run for that branch.
-Scheduled/manual qualification has a separate concurrency group: active work
-finishes and only the latest pending run is retained. Release qualification uses
-its exact source SHA and cannot be cancelled by newer main pushes. Provider and
-website lanes inherit their caller's scheduling; reusable
-workflows have no independent cancellation group. Direct manual lane dispatches
-run independently on disposable hosted runners. Publication
-requires that qualification to succeed and consumes its exact verified tarball,
-checking source SHA, workflow run, run attempt, package/Node version and SHA-256
-before npm publication. Earlier attempts from the same workflow run are accepted
-when rerunning failed publisher jobs; future attempts and other runs are rejected.
-The public-registry canary still verifies the published package. Licensed/self-hosted
-provider workflows and the Android smoke test retain their explicit triggers.
-
-CI exercises the pinned Node.js runtime on native hosted runners:
-
-| Host                  | Runner             | Baseline checks                                                                                |
-| --------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
-| Linux x64             | `ubuntu-latest`    | Installed package and real Node Inspector CLI/MCP                                              |
-| Linux arm64 (aarch64) | `ubuntu-24.04-arm` | Installed package and real Node Inspector CLI/MCP                                              |
-| macOS 15 arm64        | `macos-15`         | Installed package and real Node Inspector CLI/MCP                                              |
-| macOS 15 x64          | `macos-15-intel`   | Installed package and real Node Inspector CLI/MCP (scheduled, dispatch, release and `ci:full`) |
-| Windows x64           | `windows-latest`   | Curated capabilities, native controls, installed package and real Node Inspector CLI/MCP       |
-
-macOS x64 is the slowest package host. Ordinary PRs and main pushes omit it,
-so darwin x64 installed-package and Inspector regressions surface in full
-qualification. Schedule admission can be delayed by GitHub; the six-hour trigger
-does not guarantee a completed result on every interval. Release publication waits for
-its own complete result at the exact released revision.
-
-Package lanes assert the actual Node platform/architecture before verification
-and record those values with the Node version. The package matrix runs up to
-four jobs concurrently on independent hosted runners with explicit
-timeouts and per-runner Node heap and thread limits. Windows runs its curated
-capabilities and installed-package suites in separate jobs. Package checks cover installation, CLI/MCP discovery,
-target-free analysis, configuration backups/recovery, Evidence and owned
-lifecycle; Inspector checks execute source-owned loopback targets and special
-filename cases.
-
-POSIX package verification resolves the runner's configured npm cache before
-creating disposable client homes and passes that location to its child installs.
-This reuses the download cache restored by the shared npm-cache action while keeping client
-configuration isolated. Installs retain their existing registry and integrity
-checks.
-
-The Apple artifact CLI/MCP lane uses one `macos-15` job to avoid adding demand
-for scarce macOS runner capacity. It runs the artifact-format and metadata
-verifiers, followed by one consolidated focused invocation containing all
-existing native and process-boundary regression paths.
-The real native provenance verifier checks CLI/MCP agreement on complete
-per-slice encryption absence. The encryption CLI regression builds a universal
-image, marks its owned arm64 command with `cryptid=1`, and compares the reported
-range with `otool`; this verifies declared metadata, not actual FairPlay data.
-
-The Linux source-test shards download a shared runtime and generated test
-metadata snapshot produced by the build job with `npm run test:prepare`. The
-snapshot includes `dist/`, generated skills, the MCP tool catalog, product
-catalog, and managed-conformance metadata. Each shard still installs the locked
-dependencies and runs its assigned tests; full qualification enables coverage. It no longer
-regenerates the same metadata independently.
-
-The build job includes any
-[verified timing history for its tier](development/testing.md#coverage-and-timing)
-in each shard's snapshot. A later schedule that reuses qualification without
-uploading timings leaves the previous artifact in place.
-
-Each tier keeps its own history because stale weights from another tier, or
-from before a large test change, unbalance the shards.
-CI assigns discovered files by historical duration rather than dividing only
-by file count. A file with no recorded duration, such as a newly added or
-renamed test, is weighted at the median recorded duration until a published
-artifact records it. Each file keeps its full duration on one worker. Extra
-workers overlap other files in the same sequence group, and `process-boundary`
-runs after that group. Every discovered file still belongs to exactly one shard;
-worker limits and project ordering remain unchanged. Fast qualification keeps
-twelve built shards without coverage. The merge job rejects successful reports
-with missing, unexpected, or duplicate portable files. Coverage instrumentation
-and aggregate thresholds remain enforced in full qualification.
-Missing or unusable history falls back to Vitest's default assignment. Only
-timing data is reused; live provider results are never cached. Turbo outputs are
-restored by task hash, with trusted default-branch runs as cache writers and PRs
-as restore-only consumers. The static job also restores its Turbo snapshot;
-each task revalidates its own input hash before reusing outputs or diagnostics.
-The Node pin and npm install settings are global hash inputs. Knip runs in the
-build job on every code change, with `--cache` and a GitHub cache of
-`node_modules/.cache/knip`. The saved key includes the commit SHA. Restore uses
-the configuration prefix, so the next trusted run can publish a refreshed
-snapshot. That cache is an AST cache keyed by file mtime and size, so a
-fresh checkout often misses it; Turbo still hashes the Knip task inputs. Knip
-includes its ignore rules and VitePress
-entry, so changes to those inputs cannot reuse an older successful check.
-Jobs that run Turbo export `TURBO_TEAM`. A called workflow sees the caller
-event, so `workflow_call` is not an event name inside CI. `TURBO_TOKEN` is set
-when release qualification passes `remote_cache_write`, or when the ref is the
-default branch and the event is push, schedule, or workflow_dispatch, and only
-when that secret is available to the run. Release qualification passes
-`TURBO_TOKEN` and `remote_cache_write` into the called workflow. Labeled
-pull-request qualification does not. Pull requests receive an empty token and
-`TURBO_CACHE=local:rw`. Remote reads require `TURBO_TOKEN`, and this repository
-does not pass a separate read-only credential into pull requests. An empty
-token leaves the local Turbo cache in place.
-
-The shared npm-cache action caches downloads, not `node_modules`, and every
-consumer still runs `npm ci`. Keys cover the runner OS, actual Node architecture,
-root lockfiles, and `.npmrc`. An exact-key miss restores the newest cache for
-that OS and architecture, so a lockfile change reuses unchanged tarballs while
-`npm ci` still verifies the lockfile. Only push, schedule, and manual events on
-the repository's default branch may save shared npm caches, and only from the
-opted-in writer for that host: Static checks for Linux x64, the package matrix
-for every other included host, and the Windows curated lane. Every other job
-restores without saving, so parallel jobs do not publish duplicate copies.
-Pull requests restore only. Static snapshots are saved only after the static
-job's validation succeeds. Cache deletion is a
-separate workflow, because reusable qualification calls this workflow and
-cannot raise its read-only token. After a push, schedule, or manual CI run on
-the default branch finishes, including when a later lane fails, times out, or
-is cancelled, that workflow runs on `ubuntu-latest` and deletes older
-`rea-static-v1`, `rea-static-deep-v1`, and `rea-portable-build-v2` entries for
-that runner's OS and architecture, plus older `knip-meta-v1` entries for that
-OS. It keeps two generations plus the key that run saved. A fast run that did
-not publish a deep or Knip snapshot still leaves the two newest entries in
-those families. It
-deletes an npm download record only when another record has the same key, cache
-version, and git ref, and it keeps the most recently accessed copy. A different
-version or ref is a different restore target and stays. One cache id is one
-record: a repeated id keeps the later access time when its key, version, ref,
-size, and creation time agree, and an inconsistent repeat deletes nothing. An
-incomplete or unexpected cache list deletes nothing.
-Distinct lockfile generations of the download cache stay, so the restore
-prefix still has a seed.
-Main warms the new cache namespace after merge; a cold cache falls back to the
-normal install. This prevents each PR from saving another branch-scoped copy of
-the same download cache. It does not remove runner assignment waits.
-
-The automatic browser, EVM, JavaScript-recovery, packet-capture,
-signal-recording, web and environment-bundle provider lanes download
-`rea-build-cache` from their own run after the build and static jobs succeed. Their existing build commands still
-validate task hashes and rebuild mismatched inputs; provider observations always
-run. Provider-workflow-only edits also admit the build without enabling source
-test shards. Direct provider dispatches retain the cross-run restore-only cache.
-This removes repeated compilation on fresh source revisions, but adds the build
-as a prerequisite: a delayed build can delay provider admission. Compare queue
-and execution times before claiming an end-to-end speedup.
-
-These native baseline checks complement the Linux source-test shards and the
-separate Apple-artifact and real-provider lanes. Actual Hopper, IDA,
-browser and managed-tool claims require their corresponding verification lanes.
-Runner labels follow the [GitHub hosted-runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+Native package jobs and the real radare2 job can restore a portable build
+cache produced in the same run. Each consumer verifies task inputs before
+reusing outputs. The real engine still runs on every selected job. Local and
+standalone workflow runs can build with a cold cache.
 
 ### Termux Android browser smoke test
 
-The **Real Termux browser verification** workflow is manual-only while its
-emulator setup is being validated. After the workflow reaches the default
-branch, select a revision under **Actions → Real Termux browser verification →
-Run workflow**. It boots an Android 11 (API 30) x86_64 emulator, installs the
-checksum-verified Termux 0.118.3 APK, and lets the app initialize its bootstrap.
-The host stages the selected revision using `git archive HEAD`; no workstation
-build outputs or dependencies are copied into Android.
-
-`scripts/verify/termux/emulator.sh` sends a `RUN_COMMAND` intent to Termux's app
-service. Root access is limited to staging files, sending the intent, and reading
-diagnostics; installation, compilation, Node, and Chromium run as Termux's app
-UID. The in-app script installs Termux's Android-linked Node distribution,
-checks its version against `.nvmrc`, pins npm from `packageManager`, runs
-`npm ci`, and builds with `build:termux`. Termux repository packages, including
-Chromium, are resolved at run time; their installed versions are logged.
-
-The verifier leaves Playwright's cache environment overrides unset, requires
-a healthy public MCP doctor result, and captures URL plus DOM from a loopback
-HTTP fixture through `capture-browser-scenario`. It checks completed steps,
-the exact URL, a DOM marker, and reported browser cleanup. This lane covers one
-Android emulator and Termux combination, not physical ARM devices, Electron,
-or the complete desktop browser suite. A workflow definition alone does not
-establish passing Android coverage; inspect its execution receipt.
-
-The `termux-browser-diagnostics` artifact retains the Termux command log, exit
-status, and Android logcat on success or failure. The emulator is disposable.
+This procedure belongs to upstream REA. See the [R2REA supported
+targets](reference/supported-targets.md) for the Android workflows available in
+this fork.
 
 ## Packet capture analysis
 
@@ -546,8 +265,7 @@ npm run verify:browser:source-maps
 
 `scripts/verify-browser-source-maps.mjs /absolute/path/to/installed/rea.mjs`
 checks an installed package after building the verifier dependencies. The separate
-conditional `real-web-source-map` CI job supplies Chrome and an isolated pinned
-fixture compiler; static/unit checks do not acquire a browser. See
+upstream verifier requires caller-supplied Chrome and a fixture compiler. See
 [the source location guide](guides/web/web-source-location.md) for the verified decoder profile.
 
 ### JavaScript large-output lane
@@ -574,9 +292,7 @@ distinct script IDs, zero branches and function-only unknowns on repeated
 coverage, request initiators and an externally owned page that remains open.
 
 An optional entrypoint argument to `scripts/verify-browser-runtime.mjs` runs the
-same checks through an isolated installed package. The conditional
-`real-web-runtime` CI job runs only for relevant changes and needs no fixture
-compiler. Ordinary unit/static gates acquire no browser. See
+same checks through an isolated upstream package. See
 [website runtime attribution](guides/web/web-runtime.md) for effects, resource bounds and
 coverage limits.
 
@@ -592,7 +308,7 @@ or chain dependency and does not execute a contract on a chain.
 
 ### Exported environment bundles
 
-`npm run verify:agentenv:environment` is the `real-agentenv` lane. It requires
+Upstream REA provides `npm run verify:agentenv:environment`. It requires
 the host's Docker CLI named by absolute `REA_DOCKER_COMMAND`, Python 3.12 with
 `agentenv-framework==0.9.1431` installed in a virtual environment whose
 `agent-env` binary is named by absolute `REA_AGENT_ENV_COMMAND`, and outbound
@@ -604,20 +320,7 @@ and the verifier installs nothing. Packing uses the shared npm helper, honoring
 that value use the helper's platform fallback, so configure the pinned toolchain
 on `PATH` for those runs. It checks the supplied runner's `--version` against the pin before
 using Docker and retains the observed version in both passing and failing receipts.
-Its disposable CI runner creates the virtual environment in runner
-storage, exports both paths and uses the runner's own Docker; no developer host
-configuration changes. `agent-env run` attempts share one 22-minute budget
-inside the 30-minute job (the first attempt at most 15 minutes), so a hung or
-retried run ends with the verifier's failed receipt rather than the runner's
-kill. The pinned framework pulls its gateway and service-db images from
-`ghcr.io/scaleapi` by the digests its release records and builds one only when
-its pull fails. Those builds start from `public.ecr.aws` base images, and hosted
-runners share that registry's anonymous pull quota, so the lane first pulls the
-base images the gateway and service-db Dockerfiles name from `mirror.gcr.io`,
-which serves the same Docker official images under the same digests, and names them as those
-Dockerfiles do (on Docker's containerd image store, so digest-pinned names
-resolve), as the framework's own CI does. The quota handling below covers
-anything still pulled from that registry. The receipt's `agent_env_run` records the
+The receipt's `agent_env_run` records the
 last run whether it passed or failed, with `public_ecr_quota` set to
 `data_limit` or `rate` when that registry's `429 Too Many Requests` ended it.
 The data-transfer cap (`toomanyrequests: Data limit exceeded`) is counted per

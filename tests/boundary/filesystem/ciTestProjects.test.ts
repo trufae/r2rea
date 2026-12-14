@@ -95,9 +95,8 @@ describe("canonical test-project ownership", () => {
     );
   });
 
-  it("owns the Hopper real-provider conformance test as built and requires preparation", () => {
-    const testPath =
-      "tests/conformance/providers/hopper/realHopperSearch.test.ts";
+  it("owns the real radare2 provider test as built and requires preparation", () => {
+    const testPath = "tests/boundary/providers/realRadare2Provider.test.ts";
     expect(projectForTest(testPath)).toMatchObject({
       name: "boundary",
       group: "built",

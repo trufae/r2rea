@@ -23,11 +23,12 @@ const warm = outputs.tier === "warm";
 if (
   warm &&
   (process.env.GITHUB_EVENT_NAME !== "push" ||
-    selectedScopes.length !== 1 ||
-    selectedScopes[0] !== "code")
+    selectedScopes.length !== 2 ||
+    outputs.code !== "true" ||
+    outputs.radare2 !== "true")
 )
   throw new Error(
-    "Warm main-push tier is only valid on push events with code-only cache warming",
+    "Warm main-push tier requires exactly the code and radare2 scopes",
   );
 if (
   reused &&
@@ -64,7 +65,7 @@ if (
 const required = reused
   ? ["changes"]
   : warm
-    ? ["changes", "static", "build"]
+    ? ["changes", "static", "build", "radare2"]
     : ["changes", "static"];
 if (outputs.tier === "full") required.push("static-deep");
 if (!warm)

@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
-import { minVersion, subset } from "semver";
 import { parse } from "yaml";
 import { z } from "zod";
 import {
@@ -27,130 +26,6 @@ const workflow = async (filename = "ci.yml") =>
       ),
     })
     .parse(parse(await readRepoFile(`../../../.github/workflows/${filename}`)));
-
-it("uses bounded APT provisioning before verifying packet captures", async () => {
-  const job = (await workflow("real-packet-capture.yml")).jobs.tshark;
-  const steps = z
-    .array(
-      z.object({
-        uses: z.string().optional(),
-        run: z.string().optional(),
-        with: z.record(z.string(), z.unknown()).optional(),
-      }),
-    )
-    .parse(job?.steps);
-  const archive = steps.findIndex(
-    (step) => step.uses === "./.github/actions/ubuntu-archive",
-  );
-  expect(archive).toBeGreaterThanOrEqual(0);
-  const provision = steps.findIndex(
-    (step) => step.uses === "./.github/actions/host-apt-packages",
-  );
-  expect(provision).toBeGreaterThan(archive);
-  const packages = z.string().parse(steps[provision]?.with?.packages);
-  expect(packages.trim().split(/\s+/u)).toEqual(
-    expect.arrayContaining(["tshark", "util-linux", "python3"]),
-  );
-  const focused = steps.findIndex(({ run }) =>
-    run?.includes("require-provider-tests.mjs packet"),
-  );
-  const verifier = steps.findIndex(({ run }) =>
-    run?.includes("node scripts/verify-packet-capture.mjs"),
-  );
-  expect(focused).toBeGreaterThan(provision);
-  expect(verifier).toBeGreaterThan(focused);
-});
-
-it("keeps every SQLite runtime selector inside the published package engine range", async () => {
-  const { engines } = z
-    .object({ engines: z.object({ node: z.string() }) })
-    .parse(JSON.parse(await readRepoFile("../../../package.json")));
-  const { strategy } = z
-    .object({
-      strategy: z.object({ matrix: z.object({ node: z.array(z.string()) }) }),
-    })
-    .parse((await workflow("sqlite-runtime.yml")).jobs.sqlite);
-  const selectors = strategy.matrix.node;
-  const pinned = (await readRepoFile("../../../.nvmrc")).trim();
-  expect(selectors).toContain(pinned);
-  expect(
-    new Set(selectors.map((selector) => minVersion(selector)?.major)),
-  ).toEqual(new Set([22, 24, 26]));
-  for (const selector of selectors)
-    expect(subset(selector, engines.node), selector).toBe(true);
-});
-
-it("binds SQLite compatibility jobs to the build's prepared runtime artifact and root layout", async () => {
-  expect((await workflow()).jobs["sqlite-runtime"]?.if).toBe(
-    "needs.changes.outputs.sqlite == 'true'",
-  );
-  const steps = z.array(
-    z.object({
-      uses: z.string().optional(),
-      with: z
-        .object({ name: z.string().optional(), path: z.string().optional() })
-        .optional(),
-    }),
-  );
-  const uploads = steps.parse((await workflow()).jobs.build?.steps).filter(
-    (step) =>
-      step.uses?.startsWith("actions/upload-artifact@") &&
-      step.with?.path
-        ?.split(/\r?\n/u)
-        .map((path) => path.trim())
-        .includes("dist/"),
-  );
-  expect(uploads).toHaveLength(1);
-  const name = z.string().min(1).parse(uploads[0]?.with?.name);
-  const downloads = steps
-    .parse((await workflow("sqlite-runtime.yml")).jobs.sqlite?.steps)
-    .filter((step) => step.uses?.startsWith("actions/download-artifact@"));
-  expect(downloads).toHaveLength(1);
-  expect(downloads[0]?.with).toEqual({ name, path: "." });
-});
-
-it("requires each named SQLite compatibility test while retaining both directory suites", async () => {
-  const { scripts } = z
-    .object({ scripts: z.record(z.string(), z.string()) })
-    .parse(JSON.parse(await readRepoFile("../../../package.json")));
-  const commands = z
-    .string()
-    .parse(scripts["test:sqlite:run"])
-    .split("&&")
-    .map((command) => command.trim().split(/\s+/u));
-  const exact = commands.find(
-    (command) =>
-      command[0] === "node" &&
-      command[1] === "scripts/run-exact-tests.mjs" &&
-      command[2] === "run",
-  );
-  expect(exact).toEqual(
-    expect.arrayContaining([
-      "tests/acceptance/sqliteDatabaseCli.test.ts",
-      "tests/boundary/mcp/serverLifecycleMcp.test.ts",
-    ]),
-  );
-  const directories = commands.find(
-    (command) => command[0] === "vitest" && command[1] === "run",
-  );
-  expect(directories).toEqual(
-    expect.arrayContaining([
-      "src/application/sqlite/",
-      "tests/boundary/sqlite/",
-    ]),
-  );
-  const steps = z
-    .array(z.object({ run: z.string().optional() }))
-    .parse((await workflow("sqlite-runtime.yml")).jobs.sqlite?.steps);
-  const sqlite = steps.find((step) =>
-    step.run?.includes("npm run test:sqlite:run"),
-  );
-  expect(sqlite?.run?.trim().split("\n")).toEqual([
-    "npm run --ignore-scripts --if-present pretest:sqlite",
-    "npm run test:sqlite:run",
-    "npm run --ignore-scripts --if-present posttest:sqlite",
-  ]);
-});
 
 it("exports every canonical scope with read authority for admission and keeps telemetry outside the gate", async () => {
   const { jobs } = await workflow();
@@ -315,72 +190,42 @@ it("holds broad PR shards and native checks behind static validation", async () 
   }
 });
 
-const trustedRemoteCacheWrite =
-  "${{ inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}";
+it("requires the real radare2 test and reuses the current build artifact", async () => {
+  const { jobs } = await workflow();
+  expect(jobs.radare2).toMatchObject({
+    needs: ["changes", "static", "build"],
+    if: "needs.changes.outputs.radare2 == 'true'",
+    uses: "./.github/workflows/real-radare2.yml",
+    with: { build_cache_artifact: "rea-build-cache" },
+  });
+  const called = await workflow("real-radare2.yml");
+  expect(Object.keys(called.on).sort()).toEqual([
+    "workflow_call",
+    "workflow_dispatch",
+  ]);
+  const job = called.jobs["real-radare2"];
+  expect(job?.steps).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ run: "npm run verify:radare2" }),
+      {
+        uses: "./.github/actions/portable-build-cache",
+        with: { build_cache_artifact: "${{ inputs.build_cache_artifact }}" },
+      },
+    ]),
+  );
+  const source = z
+    .object({ env: z.record(z.string(), z.string()) })
+    .parse(
+      parse(await readRepoFile("../../../.github/workflows/real-radare2.yml")),
+    );
+  expect(source.env).toMatchObject({
+    REA_R2_REQUIRED: "1",
+    TURBO_TOKEN: "",
+    TURBO_CACHE: "local:rw",
+  });
+});
 
-async function assertProviderCacheCallers(
-  jobs: Awaited<ReturnType<typeof workflow>>["jobs"],
-  consumers: readonly string[],
-) {
-  for (const name of consumers) {
-    const caller = jobs[name];
-    expect(caller?.needs).toContain("build");
-    expect(caller?.secrets).toEqual({
-      TURBO_TOKEN: "${{ secrets.TURBO_TOKEN }}",
-    });
-    expect(caller?.with).toEqual({
-      build_cache_artifact: "rea-build-cache",
-      remote_cache_write: trustedRemoteCacheWrite,
-    });
-    const path = z.string().parse(caller?.uses);
-    const called = z
-      .object({
-        on: z.object({
-          workflow_call: z.object({
-            inputs: z.record(z.string(), z.unknown()),
-            secrets: z.object({
-              TURBO_TOKEN: z.object({ required: z.literal(false) }),
-            }),
-          }),
-          workflow_dispatch: z.unknown(),
-        }),
-        jobs: z.record(
-          z.string(),
-          z.object({
-            steps: z.array(
-              z.object({
-                uses: z.string().optional(),
-                with: z.record(z.string(), z.unknown()).optional(),
-              }),
-            ),
-          }),
-        ),
-      })
-      .parse(parse(await readRepoFile(`../../../${path}`)));
-    expect(called.on.workflow_call.inputs.build_cache_artifact).toMatchObject({
-      type: "string",
-      default: "",
-    });
-    expect(called.on.workflow_call.inputs.remote_cache_write).toMatchObject({
-      type: "boolean",
-      required: false,
-      default: false,
-    });
-    expect(Object.hasOwn(called.on, "workflow_dispatch")).toBe(true);
-    for (const job of Object.values(called.jobs))
-      expect(
-        job.steps.find(
-          (step) => step.uses === "./.github/actions/portable-build-cache",
-        )?.with,
-      ).toEqual({
-        build_cache_artifact: "${{ inputs.build_cache_artifact }}",
-      });
-  }
-  for (const name of ["sqlite-runtime", "nativeaot", "website"])
-    expect(jobs[name]?.secrets, name).toBeUndefined();
-}
-
-it("binds provider build reuse to the current run while keeping standalone dispatches independent", async () => {
+it("publishes the portable build cache for radare2 and native host consumers", async () => {
   const { jobs } = await workflow();
   const buildSteps = z
     .array(
@@ -430,56 +275,10 @@ it("binds provider build reuse to the current run while keeping standalone dispa
     path: ".cache/ci-build-cache/",
     "if-no-files-found": "error",
   });
-  const consumers = [
-    "browser",
-    "evm",
-    "apk_signature",
-    "web_network",
-    "web_runtime",
-    "web_source_map",
-    "agentenv",
-    "packet_capture",
-    "signal_recording",
-    "go_binary",
-  ];
-  const { build_cache: cacheOutput } = z
-    .object({ build_cache: z.string() })
-    .parse(jobs.changes?.outputs);
-  const downloadStep = z.object({
-    uses: z.string().optional(),
-    with: z.object({ name: z.string().optional() }).optional(),
+  expect(jobs.changes?.outputs).toMatchObject({
+    build_cache:
+      "${{ steps.plan.outputs.runtime == 'true' || steps.plan.outputs.radare2 == 'true' }}",
   });
-  const cacheConsumers = z
-    .array(
-      z.object({
-        if: z.string().optional(),
-        with: z
-          .object({ build_cache_artifact: z.string().optional() })
-          .optional(),
-        steps: z.array(downloadStep).optional(),
-      }),
-    )
-    .parse(Object.values(jobs))
-    .filter(
-      (job) =>
-        job.with?.build_cache_artifact === "rea-build-cache" ||
-        job.steps?.some(
-          (step) =>
-            step.uses?.startsWith("actions/download-artifact@") &&
-            step.with?.name === "rea-build-cache",
-        ),
-    );
-  const cacheConditions = cacheConsumers.map((job) => z.string().parse(job.if));
-  expect(cacheConditions).toContain(appleCondition);
-  const earlyCacheConditions = cacheConditions
-    .filter((condition) => condition !== appleCondition)
-    .map((condition) => condition.replace("needs.changes.", "steps.plan."));
-  expect(cacheOutput.startsWith("${{ ") && cacheOutput.endsWith(" }}")).toBe(
-    true,
-  );
-  expect(new Set(cacheOutput.slice(4, -3).split(/\s*\|\|\s*/u))).toEqual(
-    new Set(earlyCacheConditions),
-  );
   expect(jobs.build?.if).toBe(
     "needs.changes.outputs.code == 'true' || needs.changes.outputs.build_cache == 'true' || needs.changes.outputs.apple == 'true'",
   );
@@ -491,7 +290,6 @@ it("binds provider build reuse to the current run while keeping standalone dispa
   expect(jobs["test-shard-broad"]?.strategy).toEqual(
     jobs["test-shard"]?.strategy,
   );
-  await assertProviderCacheCallers(jobs, consumers);
   const action = z
     .object({
       runs: z.object({
@@ -646,13 +444,15 @@ it("keeps fast feedback separate from complete qualification and release proof",
 
 it.each([
   ["true", "missing", false],
+  ["true", "skipped", false],
+  ["true", "success", true],
   ["false", "skipped", true],
   ["false", "failure", false],
   ["false", "cancelled", false],
 ] as const)(
   "enforces the gate for selected=%s and result=%s",
   async (selected, result, passes) => {
-    const lane = "sqlite-runtime";
+    const lane = "radare2";
     const { needs } = await requiredNeeds();
     const jobs: Record<
       string,
@@ -666,7 +466,7 @@ it.each([
         ),
         tier: "fast",
         test_mode: "full",
-        sqlite: selected,
+        radare2: selected,
       },
     };
     if (result === "missing") delete jobs[lane];
@@ -736,17 +536,17 @@ it("rejects incomplete or malformed classification even when available jobs succ
     });
   }
   for (const value of ["", "TRUE", true, null]) {
-    await expect(run({ ...valid, sqlite: value })).rejects.toMatchObject({
+    await expect(run({ ...valid, radare2: value })).rejects.toMatchObject({
       code: 1,
-      stderr: expect.stringContaining("scope outputs: sqlite"),
+      stderr: expect.stringContaining("scope outputs: radare2"),
     });
   }
   for (const tier of ["full", "reused"]) {
     await expect(
-      run({ ...valid, tier, sqlite: undefined }),
+      run({ ...valid, tier, radare2: undefined }),
     ).rejects.toMatchObject({
       code: 1,
-      stderr: expect.stringContaining("scope outputs: sqlite"),
+      stderr: expect.stringContaining("scope outputs: radare2"),
     });
   }
 });
@@ -957,10 +757,6 @@ it("binds each canonical lane to its explicit fast and full workflow jobs", asyn
       fast: ["conformance-fixtures"],
       full: ["conformance-fixtures"],
     },
-    readiness: {
-      fast: ["reconstruction-readiness"],
-      full: ["reconstruction-readiness"],
-    },
     docs: { fast: ["docs"], full: ["docs"] },
     workflows: { fast: ["static"], full: ["static"] },
     python: { fast: ["python"], full: ["static-deep"] },
@@ -968,23 +764,8 @@ it("binds each canonical lane to its explicit fast and full workflow jobs", asyn
       fast: ["reverse-tools-quality"],
       full: ["reverse-tools-quality"],
     },
-    sqlite: { fast: ["sqlite-runtime"], full: ["sqlite-runtime"] },
-    ...Object.fromEntries(
-      [
-        "packet_capture",
-        "signal_recording",
-        "browser",
-        "evm",
-        "apk_signature",
-        "web_network",
-        "web_runtime",
-        "web_source_map",
-        "agentenv",
-        "go_binary",
-        "nativeaot",
-        "website",
-      ].map((name) => [name, { fast: [name], full: [name] }]),
-    ),
+    radare2: { fast: ["radare2"], full: ["radare2"] },
+    website: { fast: ["website"], full: ["website"] },
   };
   expect(Object.keys(CI_LANES).sort()).toEqual(Object.keys(expected).sort());
   for (const [scope, required] of Object.entries(expected)) {

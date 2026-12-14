@@ -97,21 +97,20 @@ it("fetches historical durations when portable tests can use them", async () => 
   }
 });
 
-it("uploads the test runtime when portable tests or SQLite need it", async () => {
+it("uploads the test runtime for portable tests and release qualification", async () => {
   const steps = (await workflow()).build!.steps!;
   const condition = z
     .string()
     .parse(steps.find((step) => step.with?.name === "rea-test-runtime")?.if);
-  for (const [tier, code, sqlite, expected] of [
-    ["fast", "false", "false", false],
-    ["fast", "true", "false", true],
-    ["fast", "false", "true", true],
-    ["warm", "true", "false", false],
-    ["full", "true", "true", true],
+  for (const [tier, code, expected] of [
+    ["fast", "false", false],
+    ["fast", "true", true],
+    ["warm", "true", false],
+    ["full", "true", true],
   ] as const) {
     expect(
       evaluateCondition(condition, {
-        needs: { changes: { outputs: { tier, code, sqlite } } },
+        needs: { changes: { outputs: { tier, code } } },
       }),
     ).toBe(expected);
   }

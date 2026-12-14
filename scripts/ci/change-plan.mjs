@@ -19,13 +19,11 @@ const GUARDED_WORKFLOWS = new Set([
   ".github/workflows/release.yml",
   ".github/workflows/release-recovery.yml",
   ".github/workflows/release-abandon.yml",
-  ".github/workflows/sqlite-runtime.yml",
   ".github/workflows/ci-timings.yml",
   ".github/workflows/cache-retention.yml",
   ".github/workflows/mutation.yml",
 ]);
-// Sources compiled by build-conformance-fixtures.mjs. The readiness journey
-// analyzes the built C fixture as well as its own applications.
+// Sources compiled by build-conformance-fixtures.mjs.
 const FIXTURE_SOURCES = [
   "scripts/build-conformance-fixtures.mjs",
   "scripts/verify-conformance-fixtures.mjs",
@@ -211,15 +209,12 @@ export function planChanges(request, repository) {
         selected.reverse_tools = true;
         continue;
       }
-      if (lifecycleTarget === "test:python") {
-        selected.python = true;
+      if (script === "verify:radare2") {
+        selected.radare2 = true;
         continue;
       }
-      if (
-        lifecycleTarget === "test:sqlite" ||
-        lifecycleTarget === "test:sqlite:run"
-      ) {
-        selected.sqlite = true;
+      if (lifecycleTarget === "test:python") {
+        selected.python = true;
         continue;
       }
       if (
@@ -387,7 +382,6 @@ export function planChanges(request, repository) {
     selected.code = true;
     if (matchesAny(file, FIXTURE_SOURCES)) {
       selected.fixtures = true;
-      selected.readiness = true;
     }
     if (file.startsWith("tests/")) return;
     if (SHARED_BOUNDARY.test(file)) {
@@ -418,9 +412,8 @@ export function planChanges(request, repository) {
     );
   } else if (tier === "warm") {
     selected.code = true;
-    reasons.push(
-      "Main push warms shared static and build caches; scheduled fast sweeps verify full suites",
-    );
+    selected.radare2 = true;
+    reasons.push("Main push checks radare2 and prepares the shared build");
   } else if (tier === "full") {
     full("Full baseline requested by event or ci:full label");
   } else if (

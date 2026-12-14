@@ -199,88 +199,26 @@ const classifyPackage = (before: string, after: string) =>
   classifyCommit(["package.json"], "pull_request", false, { before, after });
 
 it.each([
-  // Shared resource owners moved from src/artifacts keep their lanes.
-  ["src/resources/AnalysisCleanupLease.ts", "apk_signature"],
-  ["src/resources/readStableArtifact.ts", "sqlite"],
-  ["src/resources/readStableArtifact.ts", "browser"],
-  ["src/resources/readStableArtifact.ts", "evm"],
-  ["src/resources/readStableArtifact.ts", "web_network"],
-  ["src/resources/readStableArtifact.ts", "web_source_map"],
-  ["src/resources/ArtifactResourceScope.ts", "sqlite"],
-  ["src/resources/ArtifactResourceScope.ts", "agentenv"],
-  ["src/resources/ArtifactReader.ts", "sqlite"],
-  ["src/resources/ArtifactReader.ts", "evm"],
-  ["src/resources/ArtifactReader.ts", "web_network"],
-  // Hopper launcher discovery moved out of config; the packaged Hopper
-  // baseline still checks the launcher it selects.
-  ["tests/support/analysis-efficiency/test_catalog_eval.py", "python"],
-  ["scripts/run-python-tests.py", "python"],
-  ["scripts/verify-browser-request.mjs", "browser"],
-  ["scripts/verify-screenshot-regions.mjs", "browser"],
-  ["scripts/fixtures/visual-coding-page.html", "browser"],
-  ["src/domain/pngVisualDiff.ts", "browser"],
-  ["src/domain/screenshotRegion.ts", "browser"],
-  ["src/domain/screenshotRegionDiff.ts", "browser"],
-  ["src/application/BrowserEvidence.ts", "browser"],
-  ["src/contracts/browserToolContracts.ts", "browser"],
-  ["src/cli/browserAdvancedCommands.ts", "browser"],
-  ["scripts/lib/browser-request-e2e.mjs", "browser"],
-  ["scripts/fixtures/browser-request-site.mjs", "browser"],
-  ["scripts/lib/browser-nested-source-map-e2e.mjs", "web_source_map"],
-  ["scripts/lib/browser-runtime-fixture-lifecycle.mjs", "web_source_map"],
-  ["src/cli/browserScenarioCommands.ts", "browser"],
-  ["src/application/BrowserScenarioCaptureService.ts", "browser"],
-  ["src/composition/browserScenario.ts", "browser"],
-  ["src/cli/environmentCommands.ts", "browser"],
-  ["src/application/environment/environmentBuild.ts", "browser"],
-  ["src/domain/analysisView/environmentCoverageView.ts", "browser"],
-  ["src/domain/analysisView/scenarioCaptureRecords.ts", "browser"],
-  ["src/domain/analysisView/recordedResponseBody.ts", "browser"],
-  ["src/domain/analysisView/recordedExchangeBody.ts", "browser"],
-  ["src/domain/analysisView/recordedMediaType.ts", "browser"],
-  ["src/domain/analysisView/webNetworkRouteTemplates.ts", "browser"],
-  ["src/domain/analysisView/EnvironmentManifestAccumulator.ts", "browser"],
-  ["src/domain/analysisView/EnvironmentStateAccumulator.ts", "browser"],
-  ["src/domain/analysisView/WebNetworkProjectionAccumulator.ts", "browser"],
-  ["src/captures/CaptureProvider.ts", "packet_capture"],
-  ["tests/boundary/mcp/packetCaptureMcp.test.ts", "packet_capture"],
-  ["tests/acceptance/pcapVerifier.test.ts", "packet_capture"],
-  ["tests/fixtures/pcap/offlineHttpCapture.ts", "packet_capture"],
-  ["scripts/verify-pcap.mjs", "packet_capture"],
-  [".github/actions/ubuntu-archive/action.yml", "signal_recording"],
-  ["src/signals/RecordingProvider.ts", "signal_recording"],
-  ["tests/boundary/mcp/signalRecordingMcp.test.ts", "signal_recording"],
-  ["src/process/LinuxResourceLimits.ts", "packet_capture"],
-  ["src/process/LinuxResourceLimits.ts", "signal_recording"],
-  ["scripts/ci/require-provider-tests.mjs", "packet_capture"],
-  ["scripts/ci/require-provider-tests.mjs", "signal_recording"],
-  // Provider ports moved from src/application keep their provider lanes.
-  ["src/ports/sqlite/SqliteDatabasePort.ts", "sqlite"],
-  ["src/ports/BrowserScenarioCapturePort.ts", "browser"],
-  ["src/ports/WebModulePorts.ts", "browser"],
-  ["src/ports/evm/EvmInterfacePort.ts", "evm"],
-  ["src/ports/apkSignature/ApkSignaturePort.ts", "apk_signature"],
-  ["src/ports/WebRuntimePort.ts", "web_runtime"],
-  ["src/server/browserToolBindings.ts", "browser"],
-  ["src/server/browserToolBindings.ts", "web_runtime"],
-  ["src/go/GoBinaryProvider.ts", "go_binary"],
-  ["scripts/verify-go-binary.mjs", "go_binary"],
-  ["src/ports/WebSourceLocationPorts.ts", "web_source_map"],
-  ["src/ports/captures/PacketCapturePort.ts", "packet_capture"],
-  ["src/ports/signals/SignalRecordingPort.ts", "signal_recording"],
-])("selects %s for %s", async (path, scope) => {
-  expect(await classifyPaths([path])).toMatchObject({
-    [scope]: true,
-  });
+  "src/radare2/Radare2SessionManager.ts",
+  "src/contracts/r2reaScope.ts",
+  "src/composition/reverseEngineering.ts",
+  "tests/boundary/providers/realRadare2Provider.test.ts",
+  ".github/workflows/real-radare2.yml",
+])("selects the real radare2 check for %s", async (path) => {
+  expect(await classifyPaths([path])).toMatchObject({ radare2: true });
 });
 
-it.each(["src/domain/webCaptureDiffSchemas.ts", "src/domain/webScreenshot.ts"])(
-  "selects real browser verification for %s without capture lanes",
+it.each([
+  "src/browser/CdpConnection.ts",
+  "scripts/verify-evm-interface.mjs",
+  "src/sqlite/SqliteDatabaseProvider.ts",
+  "scripts/verify-agentenv-environment.mjs",
+])(
+  "keeps %s in portable checks without selecting a real provider job",
   async (path) => {
     expect(await classifyPaths([path])).toMatchObject({
-      browser: true,
-      packet_capture: false,
-      signal_recording: false,
+      code: true,
+      radare2: false,
     });
   },
 );
@@ -401,11 +339,13 @@ it.each([
 
 it("preserves a provider lane when a portable CI reporter changes with provider source", async () => {
   expect(
-    await classifyPaths(["scripts/ci/test-report.mjs", "src/evm/Example.ts"]),
+    await classifyPaths([
+      "scripts/ci/test-report.mjs",
+      "src/radare2/Example.ts",
+    ]),
   ).toMatchObject({
     code: true,
-    evm: true,
-    browser: false,
+    radare2: true,
     package: false,
   });
 });
@@ -832,8 +772,6 @@ it.each(["modify", "delete", "rename"])(
       runtime: true,
       docs: true,
       apple: false,
-      browser: false,
-      evm: false,
     });
   },
 );
@@ -956,7 +894,6 @@ it("includes changes from earlier cancelled pushes since the last successful bas
   expect(await classify(directory, base, head, "push")).toMatchObject({
     tier: "fast",
     code: true,
-    evm: true,
     runtime: true,
     package: false,
   });
@@ -973,8 +910,6 @@ it.each(["", "not-a-commit"])(
       code: true,
       runtime: true,
       package: false,
-      evm: false,
-      browser: false,
       reasons: expect.arrayContaining([expect.stringContaining("baseline")]),
     });
     const { CI_FLAGS } = await loadScopes();
@@ -1135,8 +1070,6 @@ it("fails closed when the successful push baseline is not an ancestor", async ()
     code: true,
     runtime: true,
     package: false,
-    evm: false,
-    browser: false,
   });
   expect(head).not.toBe(base);
 });
@@ -1147,67 +1080,6 @@ it("fails classification rather than treating an invalid Git comparison as a sco
     runPlanScript(directory, "missing-ref", base),
   ).rejects.toMatchObject({ code: 1 });
   expect(await readFile(join(directory, "scope-output"), "utf8")).toBe("");
-});
-
-it("retains native Inspector verification on every documented package host", async () => {
-  const stepSchema = z.object({
-    run: z.string().optional(),
-    if: z.string().optional(),
-  });
-  const steps = z.array(stepSchema);
-  const workflow = z
-    .object({
-      jobs: z.object({
-        "package-e2e": z.object({
-          steps,
-        }),
-        "windows-curated": z.object({ steps }),
-      }),
-    })
-    .parse(
-      parse(
-        await readFile(
-          new URL("../../../.github/workflows/ci.yml", import.meta.url),
-          "utf8",
-        ),
-      ),
-    );
-  const inspector = "node scripts/verify/inspector/runtime-observation.mjs";
-  const packageSteps = workflow.jobs["package-e2e"].steps;
-  const verifyPackage = packageSteps.findIndex(
-    ({ run }) => run === "npm run verify:package",
-  );
-  expect(verifyPackage).toBeGreaterThanOrEqual(0);
-  expect(packageSteps[verifyPackage]?.if).toBeUndefined();
-  const packageInspector = packageSteps.findIndex(
-    ({ run }) => run === inspector,
-  );
-  expect(packageInspector).toBeGreaterThan(verifyPackage);
-  expect(packageSteps[packageInspector]?.if).toBeUndefined();
-  expect(
-    (await classify((await fixture()).directory, "", "", "workflow_dispatch"))
-      .matrix,
-  ).toEqual({
-    include: [
-      { os: "ubuntu-latest", platform: "linux", architecture: "x64" },
-      { os: "ubuntu-24.04-arm", platform: "linux", architecture: "arm64" },
-      { os: "macos-15", platform: "darwin", architecture: "arm64" },
-      { os: "macos-15-intel", platform: "darwin", architecture: "x64" },
-    ],
-  });
-  const windowsSteps = workflow.jobs["windows-curated"].steps;
-  const windowsBuild = windowsSteps.findIndex(
-    (step) => step.run === "npm run build:cached",
-  );
-  expect(windowsBuild).toBeGreaterThanOrEqual(0);
-  expect(windowsSteps[windowsBuild]?.if).toBeUndefined();
-  for (const verifier of [
-    inspector,
-    "node scripts/verify-windows-package.mjs",
-  ]) {
-    const step = windowsSteps.findIndex(({ run }) => run === verifier);
-    expect(step).toBeGreaterThan(windowsBuild);
-  }
 });
 
 const scopeCases = (expected: Record<string, boolean>, ...paths: string[]) =>
@@ -1225,30 +1097,21 @@ it.each([
     {
       code: true,
       runtime: true,
-      evm: true,
-      browser: false,
       package: false,
-      sqlite: false,
     },
   ],
-  [
-    "scripts/verify-solidity-metadata.mjs",
-    { code: true, evm: true, browser: false, package: false },
-  ],
+  ["scripts/verify-solidity-metadata.mjs", { code: true, package: false }],
   [
     "src/browser/execution/evaluate.ts",
     {
       code: true,
       runtime: true,
-      browser: true,
-      web_runtime: true,
-      evm: false,
       package: false,
     },
   ],
   [
     "tests/module/example.test.ts",
-    { code: true, runtime: false, browser: false, package: false },
+    { code: true, runtime: false, package: false },
   ],
   ...scopeCases(
     { code: true, runtime: true, package: true },
@@ -1300,9 +1163,6 @@ it.each([
       code: true,
       runtime: true,
       package: false,
-      evm: false,
-      browser: false,
-      sqlite: false,
     },
   ],
   [
@@ -1312,22 +1172,15 @@ it.each([
       runtime: true,
       website: true,
       package: true,
-      evm: false,
-      browser: false,
     },
   ],
-  [
-    ".github/workflows/real-evm-interface.yml",
-    { code: false, evm: true, browser: false, package: false },
-  ],
+  [".github/workflows/real-evm-interface.yml", { code: false, package: false }],
   [
     "unknown-input",
     {
       code: true,
       runtime: true,
       package: false,
-      evm: false,
-      browser: false,
     },
   ],
   [
@@ -1337,8 +1190,6 @@ it.each([
       runtime: true,
       package: false,
       apple: false,
-      evm: false,
-      browser: false,
     },
   ],
   [
@@ -1346,7 +1197,7 @@ it.each([
     { code: true, runtime: true, package: false },
   ],
   ...scopeCases(
-    { code: true, runtime: true, apple: true, package: false, evm: false },
+    { code: true, runtime: true, apple: true, package: false },
     "src/native/AppleExample.ts",
     "src/artifacts/NativeDmgArtifactReader.ts",
   ),
@@ -1357,7 +1208,6 @@ it.each([
   appleVerificationCase(
     "tests/boundary/providers/native/nativeDmgArtifactReader.test.ts",
   ),
-  appleVerificationCase("scripts/verify/apple/example.mjs"),
   ...scopeCases(
     { code: true, runtime: true, package: true },
     "src/process/WindowsExecutable.ts",
@@ -1371,7 +1221,7 @@ it.each([
   ),
   [
     "src/windows/Example.ts",
-    { code: true, runtime: true, package: true, apple: false, evm: false },
+    { code: true, runtime: true, package: true, apple: false },
   ],
   ...scopeCases(
     { code: true, runtime: true, package: true },
@@ -1388,7 +1238,6 @@ it.each([
       code: true,
       runtime: true,
       package: true,
-      signal_recording: true,
       workflows: true,
     },
   ],
@@ -1397,8 +1246,6 @@ it.each([
       code: true,
       runtime: true,
       package: true,
-      signal_recording: true,
-      packet_capture: true,
       workflows: true,
     },
     ".github/actions/host-apt-packages/action.yml",
@@ -1420,42 +1267,42 @@ it.each([
     "src/domain/javascript/javascriptRuntimeStaticCandidates.ts",
     { code: true, runtime: true, package: true },
   ],
-  ["install.sh", { code: true, runtime: true, package: true, evm: false }],
+  ["install.sh", { code: true, runtime: true, package: true }],
   [
     "scripts/package-portable-posix.mjs",
-    { code: true, runtime: true, package: true, apple: false, evm: false },
+    { code: true, runtime: true, package: true, apple: false },
   ],
   [
     "scripts/package-portable-windows.mjs",
-    { code: true, runtime: true, package: true, apple: false, evm: false },
+    { code: true, runtime: true, package: true, apple: false },
   ],
   [
     "scripts/verify-portable-windows.mjs",
-    { code: true, runtime: true, package: true, apple: false, evm: false },
+    { code: true, runtime: true, package: true, apple: false },
   ],
   [
     "scripts/lib/portable-dependencies.mjs",
-    { code: true, runtime: true, package: true, apple: false, evm: false },
+    { code: true, runtime: true, package: true, apple: false },
   ],
   [
     "scripts/lib/portable-inventory.mjs",
-    { code: true, runtime: true, package: true, apple: false, evm: false },
+    { code: true, runtime: true, package: true, apple: false },
   ],
   [
     "scripts/lib/portable-launcher.ps1",
-    { code: true, runtime: true, package: true, apple: false, evm: false },
+    { code: true, runtime: true, package: true, apple: false },
   ],
   [
     "tests/process-global/runnerCancellation.test.ts",
-    { code: true, runtime: true, package: true, apple: false, evm: false },
+    { code: true, runtime: true, package: true, apple: false },
   ],
   [
     "tests/process-global/portableCommand.test.ts",
-    { code: true, runtime: true, package: true, apple: false, evm: false },
+    { code: true, runtime: true, package: true, apple: false },
   ],
   [
     "tests/process-global/portableInventory.test.ts",
-    { code: true, runtime: true, package: true, apple: false, evm: false },
+    { code: true, runtime: true, package: true, apple: false },
   ],
   [
     ".agents/skills/r2rea/SKILL.md",
@@ -1465,12 +1312,11 @@ it.each([
       docs: true,
       website: true,
       package: false,
-      evm: false,
     },
   ],
   [
     "scripts/verify-claude-client.mjs",
-    { code: true, runtime: false, package: false, browser: false },
+    { code: true, runtime: false, package: false },
   ],
   appleVerificationCase(
     "tests/boundary/process/darwinProcessRunTokenReader.test.ts",
@@ -1519,8 +1365,6 @@ it.each([
       package: true,
       runtime: true,
       apple: false,
-      evm: false,
-      browser: false,
     },
     "scripts/verify-packed-bridge.mjs",
     "scripts/verify-packed-bridge.d.mts",
@@ -1528,41 +1372,21 @@ it.each([
   ),
   [
     "src/process/ProcessOwnership.test.ts",
-    { code: true, package: true, apple: false, evm: false, browser: false },
-  ],
-  [
-    "src/sqlite/SqliteDatabaseProvider.ts",
-    { code: true, sqlite: true, runtime: true, package: false },
-  ],
-  ...scopeCases(
-    { code: true, sqlite: true, runtime: false },
-    "src/application/sqlite/SqliteDatabaseService.test.ts",
-    "tests/boundary/sqlite/sqliteDatabaseProvider.test.ts",
-    "tests/fixtures/sqlite/database.ts",
-  ),
-  ["tests/acceptance/sqliteDatabaseCli.test.ts", { code: true, sqlite: true }],
-  [
-    "tests/boundary/mcp/serverLifecycleMcp.test.ts",
-    { code: true, sqlite: true },
+    { code: true, package: true, apple: false },
   ],
   [
     "src/process/OwnedCommand.ts",
     {
       code: true,
-      sqlite: false,
       runtime: true,
       package: false,
-      browser: false,
     },
   ],
-  // One lane names it; others reach it only through `src/process/**`.
   [
     "src/process/RegularFileRead.ts",
     {
       code: true,
       runtime: true,
-      agentenv: true,
-      web_source_map: false,
       package: false,
     },
   ],
@@ -1578,119 +1402,37 @@ it.each([
   ...scopeCases(
     {
       code: true,
-      sqlite: false,
       runtime: true,
       package: false,
-      browser: false,
     },
     "src/server/createServer.ts",
     "src/contracts/toolContracts.ts",
   ),
   [
-    "src/domain/analysisErrorProjection.ts",
-    { code: true, sqlite: true, runtime: true },
-  ],
-  [
     "src/application/environment/environmentExport.ts",
     {
       code: true,
       runtime: true,
-      agentenv: true,
-      browser: true,
       package: false,
     },
   ],
-  [
-    "scripts/verify-agentenv-environment.mjs",
-    { code: true, agentenv: true, runtime: false, package: false },
-  ],
-  ...scopeCases(
-    { code: true, agentenv: true, runtime: true, package: false },
-    "src/domain/analysisView/scenarioCaptureRecords.ts",
-    "src/domain/analysisView/WebNetworkProjectionAccumulator.ts",
-    "src/domain/analysisView/analysisViewDataAdmission.ts",
-    "src/application/OwnedJsonInput.ts",
-  ),
-  [
-    "src/resources/SafeOutputTree.ts",
-    { code: true, agentenv: true, runtime: true },
-  ],
-  [
-    "src/cli/cliJsonInput.ts",
-    { code: true, agentenv: true, runtime: true, package: false },
-  ],
-  [
-    "tests/boundary/process/agentenvVerifierIdentity.test.ts",
-    { code: true, agentenv: false, runtime: false, package: false },
-  ],
-  [
-    ".github/workflows/real-agentenv.yml",
-    { code: false, agentenv: true, workflows: true, package: false },
-  ],
-  [
-    "src/domain/javascript/example.ts",
-    { code: true, sqlite: false, agentenv: false },
-  ],
+  ["src/resources/SafeOutputTree.ts", { code: true, runtime: true }],
+  ["src/cli/cliJsonInput.ts", { code: true, runtime: true, package: false }],
 ])("selects the appropriate lanes for %s", async (path, expected) => {
   expect(await classifyPaths([path])).toMatchObject(expected);
 });
 
-it("scopes package script edits while retaining broad dependency checks", async () => {
-  const { directory } = await fixture();
-  const before = {
-    name: "fixture",
-    scripts: { "verify:evm": "node scripts/verify-evm-interface.mjs" },
-  };
-  const base = await change(
-    directory,
-    ["package.json"],
-    JSON.stringify(before),
-  );
-  const after = {
-    ...before,
-    scripts: {
-      "verify:evm": "node scripts/verify-evm-interface.mjs --verbose",
-    },
-  };
-  const head = await change(directory, ["package.json"], JSON.stringify(after));
-  expect(await classify(directory, base, head)).toMatchObject({
-    code: true,
-    evm: true,
-    browser: false,
-    package: false,
-  });
-  const dependency = await change(
-    directory,
-    ["package.json"],
-    JSON.stringify({ ...after, dependencies: { example: "1.0.0" } }),
-  );
-  expect(await classify(directory, head, dependency)).toMatchObject({
-    code: true,
-    runtime: true,
-    browser: false,
-    package: false,
-    evm: false,
-  });
+it("scopes edits to the real radare2 verification command", async () => {
+  const before =
+    "npm run test:focused -- tests/boundary/providers/realRadare2Provider.test.ts";
+  const after = before + " --reporter=default";
+  expect(
+    await classifyPackage(
+      JSON.stringify({ scripts: { "verify:radare2": before } }),
+      JSON.stringify({ scripts: { "verify:radare2": after } }),
+    ),
+  ).toMatchObject({ code: true, radare2: true, package: false });
 });
-
-it.each(["test:sqlite", "test:sqlite:run"])(
-  "routes %s script changes to the SQLite runtime matrix",
-  async (script) => {
-    expect(
-      await classifyPackage(
-        JSON.stringify({ scripts: { [script]: "vitest run" } }),
-        JSON.stringify({
-          scripts: { [script]: "vitest run --reporter=default" },
-        }),
-      ),
-    ).toMatchObject({
-      code: true,
-      sqlite: true,
-      evm: false,
-      package: false,
-    });
-  },
-);
 
 it.each(
   (
@@ -1698,8 +1440,6 @@ it.each(
       ["test:coverage:reverse-tools", "reverse_tools"],
       ["test:mutation:reverse-tools", "reverse_tools"],
       ["test:python", "python"],
-      ["test:sqlite", "sqlite"],
-      ["test:sqlite:run", "sqlite"],
     ] as const
   ).flatMap(([target, scope]) =>
     ["pre", "post"].map((prefix) => [`${prefix}${target}`, scope] as const),
@@ -1713,7 +1453,7 @@ it.each(
   ).toMatchObject({ code: true, [scope]: true, runtime: false });
 });
 
-it("keeps unrelated test script changes off the SQLite runtime matrix", async () => {
+it("keeps unrelated test scripts off the real radare2 lane", async () => {
   expect(
     await classifyPackage(
       JSON.stringify({ scripts: { "test:domain": "vitest run src/domain" } }),
@@ -1723,30 +1463,12 @@ it("keeps unrelated test script changes off the SQLite runtime matrix", async ()
     ),
   ).toMatchObject({
     code: true,
-    sqlite: false,
-    evm: false,
+    radare2: false,
   });
 });
 
 it.each([
-  "src/apkSignature/ApkSignatureProvider.ts",
-  "src/domain/apkSignature/apkSignatureSchemes.ts",
-  "scripts/verify-apk-signature.mjs",
-])("selects the real APK signing lane for %s", async (path) => {
-  expect(await classifyPaths([path])).toMatchObject({
-    apk_signature: true,
-  });
-});
-
-it.each([
-  ["browser", "real-browser"],
-  ["evm", "real-evm-interface"],
-  ["apk_signature", "real-apk-signature"],
-  ["web_network", "real-web-network-captures"],
-  ["web_runtime", "real-web-runtime"],
-  ["web_source_map", "real-web-source-map"],
-  ["agentenv", "real-agentenv"],
-  ["nativeaot", "nativeaot-fixtures"],
+  ["radare2", "real-radare2"],
   ["website", "website-check"],
 ])(
   "routes %s through the selector without a duplicate PR trigger",
@@ -1791,54 +1513,14 @@ it.each([
   },
 );
 
-it.each(["evm", "browser"])(
-  "rejects skipped selected %s work while allowing unselected lanes to skip",
-  async (scope) => {
-    const command = fileURLToPath(
-      new URL("../../../scripts/ci/required.mjs", import.meta.url),
-    );
-    const { CI_FLAGS } = await loadScopes();
-    const jobs = {
-      changes: {
-        result: "success",
-        outputs: {
-          ...Object.fromEntries(CI_FLAGS.map((flag) => [flag, "false"])),
-          tier: "fast",
-          test_mode: "full",
-          [scope]: "true",
-        },
-      },
-      static: { result: "success" },
-      test: { result: "success" },
-      evm: { result: "skipped" },
-      browser: { result: "skipped" },
-    };
-    const run = (result: string) =>
-      execFileAsync(process.execPath, [command], {
-        env: {
-          ...workflowFixtureEnvironment(),
-          CI_JOBS: JSON.stringify({ ...jobs, [scope]: { result } }),
-        },
-      });
-    await expect(run("success")).resolves.toMatchObject({ stderr: "" });
-    for (const result of ["failure", "cancelled", "skipped"]) {
-      await expect(run(result)).rejects.toMatchObject({ code: 1 });
-    }
-  },
-);
-
 it.each([
   [
     ".github/workflows/mutation.yml",
     { workflows: true, code: true, reverse_tools: true, package: false },
   ],
   [
-    ".github/workflows/sqlite-runtime.yml",
-    { workflows: true, code: true, package: false, website: false },
-  ],
-  [
-    ".github/workflows/real-termux.yml",
-    { workflows: true, code: false, package: false, website: false },
+    ".github/workflows/real-radare2.yml",
+    { workflows: true, code: false, radare2: true, package: false },
   ],
   ...scopeCases(
     { workflows: true, code: true, runtime: true, package: false },
@@ -1859,7 +1541,7 @@ it.each([
   ],
   [
     "src/process/capture/example.test.ts",
-    { code: true, runtime: false, browser: false, package: false },
+    { code: true, runtime: false, package: false },
   ],
   [
     ".nvmrc",
@@ -1867,9 +1549,6 @@ it.each([
       code: true,
       runtime: true,
       package: true,
-      browser: false,
-      evm: false,
-      sqlite: false,
     },
   ],
   [
@@ -1878,8 +1557,6 @@ it.each([
       code: true,
       runtime: true,
       package: true,
-      browser: false,
-      evm: false,
     },
   ],
   ["docs/.vitepress/config.ts", { code: true, docs: true, package: false }],
@@ -1899,13 +1576,10 @@ it.each([
     { code: false, docs: true, workflows: false },
   ],
   ["native/windows/README.md", { code: false, docs: true, package: false }],
-  [
-    "src/contracts/evm/tools.ts",
-    { code: true, docs: true, evm: true, package: false },
-  ],
+  ["src/contracts/evm/tools.ts", { code: true, docs: true, package: false }],
   [
     "scripts/unknown-website-helper.mjs",
-    { code: true, runtime: true, package: false, browser: false },
+    { code: true, runtime: true, package: false },
   ],
   [
     ".github/workflows/release.yml",
@@ -1921,33 +1595,13 @@ it.each([
     ".github/codeql/production.yml",
   ),
   ...scopeCases(
-    { code: true, fixtures: true, readiness: true, package: false },
+    { code: true, fixtures: true, package: false },
     "tests/conformance/c/fixture.c",
     "scripts/lib/conformance-fixtures.mjs",
     "scripts/build-conformance-fixtures.mjs",
     "scripts/verify-conformance-fixtures.mjs",
     "tests/conformance/swift/fixture.swift",
   ),
-  [
-    "tests/conformance/readiness/javascript-cli/package.json",
-    { code: true, fixtures: false, readiness: true, package: false },
-  ],
-  ...scopeCases(
-    {
-      code: true,
-      readiness: true,
-      fixtures: false,
-      runtime: false,
-      package: false,
-    },
-    "scripts/verify-reconstruction-readiness.mjs",
-    "tests/conformance/readiness/report/reconstructionReadiness.ts",
-    "tests/conformance/readiness/report/reconstructionReadinessExample.ts",
-  ),
-  [
-    "tests/conformance/readiness/report/reconstructionReadiness.test.ts",
-    { code: true, readiness: false, runtime: false, package: false },
-  ],
 ])("preserves scope boundaries for %s", async (path, expected) => {
   expect(await classifyPaths([path])).toMatchObject(expected);
 });
@@ -1962,7 +1616,6 @@ it.each([
     code: true,
     package: true,
     runtime: true,
-    readiness: false,
   });
 });
 
@@ -1980,14 +1633,13 @@ it("selects the Windows package lane for ADB snapshot ownership coverage", async
 
 it("unions provider scopes across mixed changes and deletions", async () => {
   const { directory } = await fixture();
-  const base = await change(directory, ["src/evm/client.ts"]);
-  await git(directory, ["rm", "src/evm/client.ts"]);
-  const head = await change(directory, ["src/browser/execution/evaluate.ts"]);
+  const base = await change(directory, ["src/radare2/client.ts"]);
+  await git(directory, ["rm", "src/radare2/client.ts"]);
+  const head = await change(directory, ["scripts/verify-package.mjs"]);
   expect(await classify(directory, base, head)).toMatchObject({
-    evm: true,
-    browser: true,
+    radare2: true,
     runtime: true,
-    package: false,
+    package: true,
   });
 });
 
@@ -2003,19 +1655,9 @@ it("fails without emitting a plan when package metadata is malformed", async () 
 
 it.each([
   [
-    "verify:keyed-archive",
-    "npm run build:cached && node scripts/verify/apple/keyed-archive.mjs",
-    { apple: true, package: false, evm: false, browser: false },
-  ],
-  [
-    "verify:inspector",
-    "npm run build:cached && node scripts/verify/inspector/runtime-observation.mjs",
-    { package: true, apple: false, evm: false, browser: false },
-  ],
-  [
     "verify:windows-native",
     "node scripts/verify-windows-native.mjs",
-    { package: true, apple: false, evm: false, browser: false },
+    { package: true, apple: false },
   ],
 ])(
   "routes the %s script to its glob-owned lane",
@@ -2044,8 +1686,6 @@ it.each(["knip:production", "lint:typed"])(
       code: true,
       runtime: false,
       package: false,
-      evm: false,
-      browser: false,
     });
   },
 );
@@ -2069,8 +1709,6 @@ it("retains a broad fallback when a provider script adds shared shell work", asy
   expect(await classify(directory, base, head)).toMatchObject({
     code: true,
     runtime: true,
-    evm: false,
-    browser: false,
     package: false,
   });
 });
@@ -2083,9 +1721,7 @@ it.each(["workflow_dispatch", "schedule"])(
       tier: "full",
       code: true,
       package: true,
-      sqlite: true,
-      evm: true,
-      browser: true,
+      radare2: true,
     });
   },
 );
@@ -2101,9 +1737,7 @@ it("honors ci:full for successive PR revisions", async () => {
       tier: "full",
       code: true,
       package: true,
-      sqlite: true,
-      evm: true,
-      browser: true,
+      radare2: true,
     });
   }
 });
@@ -2126,8 +1760,6 @@ it.each(["compile:termux", "build:termux", "build:termux:run"])(
       workflows: true,
       runtime: false,
       package: false,
-      browser: false,
-      evm: false,
     });
   },
 );
@@ -2189,17 +1821,6 @@ const stepRuns = z.object({
       steps: z.array(z.object({ run: z.string().optional() })).optional(),
     }),
   ),
-});
-
-it("runs the browser request journey in the real browser lane", async () => {
-  const workflow = stepRuns.parse(await workflowFile("real-browser.yml"));
-  const commands = workflow.jobs["real-browser"]?.steps?.map(
-    (step) => step.run,
-  );
-  expect(commands).toContain("dbus-run-session -- npm run verify:browser");
-  expect(commands).toContain(
-    "dbus-run-session -- node scripts/verify-browser-request.mjs",
-  );
 });
 
 it("owns every explicit native-host test path with the lane that runs it", async () => {

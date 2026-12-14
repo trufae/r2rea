@@ -340,7 +340,7 @@ it("writes a full receipt only after every canonical flag and workflow need pass
 });
 
 it.each([
-  ["failed selected lane", { failed: "sqlite-runtime" }],
+  ["failed selected lane", { failed: "radare2" }],
   ["partial full scope", {}],
 ] as const)(
   "does not issue a receipt after %s",
@@ -354,7 +354,7 @@ it.each([
       CI_FLAGS.map((flag: string) => [flag, "true"]),
     );
     changes.tier = "full";
-    if (caseName === "partial full scope") changes.sqlite = "false";
+    if (caseName === "partial full scope") changes.radare2 = "false";
     const outcome = await requiredRun(changes, overrides);
     await expect(outcome.result).rejects.toMatchObject({ code: 1 });
     await expect(
@@ -383,7 +383,7 @@ it("never writes a fresh receipt for a reused scheduled qualification", async ()
 
 it.each([
   ["missing receipt run", { qualification_run_id: "" }, "schedule"],
-  ["selected validation lane", { sqlite: "true" }, "schedule"],
+  ["selected validation lane", { radare2: "true" }, "schedule"],
   ["manual dispatch", {}, "workflow_dispatch"],
 ] as const)(
   "rejects qualification reuse with %s",
@@ -406,7 +406,7 @@ it.each([
   },
 );
 
-it("allows warm main-push tier only on push with code-only cache warming and requires static and build", async () => {
+it("requires the build and real radare2 on warm main pushes", async () => {
   const { CI_FLAGS } = await import(
     new URL("../../../scripts/ci/scopes.mjs", import.meta.url).href
   );
@@ -414,6 +414,7 @@ it("allows warm main-push tier only on push with code-only cache warming and req
     ...Object.fromEntries(CI_FLAGS.map((flag: string) => [flag, "false"])),
     tier: "warm",
     code: "true",
+    radare2: "true",
   };
   const passed = await requiredRun(warmChanges, { event: "push" });
   await expect(passed.result).resolves.toMatchObject({
@@ -421,15 +422,16 @@ it("allows warm main-push tier only on push with code-only cache warming and req
   });
   expect(await readFile(passed.output, "utf8")).not.toContain("receipt_");
 
-  // Missing build fails closed on warm push.
-  const missingBuild = await requiredRun(warmChanges, {
-    event: "push",
-    failed: "build",
-  });
-  await expect(missingBuild.result).rejects.toMatchObject({
-    code: 1,
-    stderr: expect.stringContaining("build"),
-  });
+  for (const lane of ["build", "radare2"]) {
+    const failed = await requiredRun(warmChanges, {
+      event: "push",
+      failed: lane,
+    });
+    await expect(failed.result).rejects.toMatchObject({
+      code: 1,
+      stderr: expect.stringContaining(lane),
+    });
+  }
 
   // Warm tier is rejected on pull_request and when extra lanes are selected.
   const onPr = await requiredRun(warmChanges, { event: "pull_request" });
@@ -438,7 +440,7 @@ it("allows warm main-push tier only on push with code-only cache warming and req
     stderr: expect.stringContaining("Warm main-push tier"),
   });
   const withProvider = await requiredRun(
-    { ...warmChanges, sqlite: "true" },
+    { ...warmChanges, runtime: "true" },
     { event: "push" },
   );
   await expect(withProvider.result).rejects.toMatchObject({
@@ -518,7 +520,7 @@ it("plans scheduled fast sweeps with code always enabled and all lanes on missin
   expect(proseOnly.tier).toBe("fast");
   expect(proseOnly.code).toBe(true);
   expect(proseOnly.docs).toBe(true);
-  expect(proseOnly.sqlite).toBe(false);
+  expect(proseOnly.radare2).toBe(false);
 
   // Missing baseline selects every canonical lane so providers cannot be skipped.
   const missingBaseline = planChanges(
