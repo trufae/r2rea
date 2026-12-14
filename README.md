@@ -1,5 +1,7 @@
 # R2REA
 
+[![CI](https://github.com/trufae/rea/actions/workflows/ci.yml/badge.svg)](https://github.com/trufae/rea/actions/workflows/ci.yml)
+
 R2REA is a fork of [REA](https://github.com/morluto/rea) for local analysis
 with radare2. You can use it from the `r2rea` command line or through MCP.
 
