@@ -103,8 +103,16 @@ jobs:
           runtime="$(dirname "$(dirname "$(node -p 'process.execPath')")")"
           npm run package:portable:posix -- --node-directory "$runtime" --output-directory "$portable"
           "$portable/r2rea" --version
-          "$portable/r2rea" mcp doctor --json > "$RUNNER_TEMP/mcp-doctor.json"
-          node -e "const fs=require('node:fs'); const d=JSON.parse(fs.readFileSync(process.argv[1],'utf8')); if(d.healthy!==true) process.exit(1)" "$RUNNER_TEMP/mcp-doctor.json"
+          "$portable/r2rea" mcp doctor --json > "$RUNNER_TEMP/mcp-doctor.json" || {
+            echo "mcp doctor rejected this host:" >&2
+            cat "$RUNNER_TEMP/mcp-doctor.json" >&2
+            exit 1
+          }
+          node -e "const fs=require('node:fs'); const d=JSON.parse(fs.readFileSync(process.argv[1],'utf8')); if(d.healthy!==true) process.exit(1)" "$RUNNER_TEMP/mcp-doctor.json" || {
+            echo "mcp doctor reported an unhealthy environment:" >&2
+            cat "$RUNNER_TEMP/mcp-doctor.json" >&2
+            exit 1
+          }
       - name: Archive portable directory
         shell: bash
         env:
