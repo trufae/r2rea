@@ -80,6 +80,59 @@ dedicated debugger interface. The full range of upstream search options
 is also unavailable. See [R2FOLLOWUPS.md](R2FOLLOWUPS.md) for engine fixes
 and the scope of local verification.
 
+## File inspection and DWARF
+
+Use `r2rea inspect-with-radare2 FILE OPERATION` or the MCP tool
+`inspect_with_radare2`. Start with `file_headers` to check the loader. Use
+`section_headers`, `symbols`, `imports`, `exports`, `libraries`, `relocations`,
+`strings` or `entry_points` to narrow the question. For WebAssembly, try
+`exports` and `disassemble`. Use `r2rea list-radare2-architectures` to see
+which decoders are available.
+
+For a file with debug information, try
+
+```sh
+r2rea inspect-with-radare2 ./program dwarf
+r2rea inspect-with-radare2 ./program structures
+r2rea inspect-with-radare2 ./program dwarf_lines
+```
+
+- `dwarf` shows records that radare2 imported from DWARF, including
+  function signatures, arguments, local variables, globals and locations.
+- `dwarf_files` lists source paths. `dwarf_lines` maps addresses to lines
+  and can include text from local source files.
+- `signatures`, `structures`, `types`, `typedefs`, `enums` and `unions`
+  query radare2's combined type database. Check the original debug records
+  before attributing a type or calling convention to the compiler.
+
+An empty view can mean that the debug file is missing or that the loader
+could only read part of it. See [DWARF findings](R2FOLLOWUPS.md#dwarf)
+for examples, fixes and limitations.
+
+## Android and managed files
+
+Use `classes` on a DEX file, a Java class or a .NET assembly to list the
+classes and methods recognized by the loaded plugin. For Android, select
+the relevant `classes*.dex` member from the APK. With r2garlic installed,
+use a method's `addr` from `classes`, converted to hex, in place of
+`0x1c0` below.
+
+```sh
+r2rea inspect-with-radare2 ./classes.dex classes
+r2rea inspect-with-radare2 ./classes.dex dex_method --address 0x1c0
+r2rea inspect-with-radare2 ./classes.dex dex_class --address 0x1c0
+```
+
+Use `dex_info` for DEX metadata or `dex_classes` for the whole file.
+Recovered Java is an approximation. R2REA has no separate JADX, JEB,
+ILSpy, WABT, objdump, GDB or standalone Frida command.
+
+ADB and APKTool remain optional. Check their local installations with
+`r2rea inspect-adb-client` and `r2rea inspect-apktool-client`. Use
+`REA_ADB_PATH` or `REA_APKTOOL_COMMAND` to select an executable outside PATH.
+`r2rea decode-android-resources ./app.apk` uses APKTool for the manifest
+and resources. APK rebuilding still runs separately through APKTool.
+
 ## R2REA and r2mcp
 
 R2REA starts the configured radare2 executable directly. It uses r2pipe2
