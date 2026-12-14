@@ -241,8 +241,6 @@ const pathRequests: readonly [string, Record<string, unknown>][] = [
   ["recover_protobuf_descriptors", { path: nul }],
   ["inventory_managed_features", { path: nul }],
   ["inspect_oci_image_layout", { path: nul }],
-  ["inspect_yara_matches", { path: nul, rule_paths: ["/tmp/rules.yar"] }],
-  ["inspect_yara_matches", { path: "/tmp/sample.bin", rule_paths: [nul] }],
   ["inspect_erlang_beam", { path: nul }],
   ["inspect_wasm_artifact", { path: nul }],
   ["inspect_wasm_artifact", { path: "/tmp/sample.wasm", glue_paths: [nul] }],

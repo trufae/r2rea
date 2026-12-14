@@ -990,18 +990,12 @@ digest mismatches, and similar defects are findings. Env values are kept
 unless `--no-include-env-values` is selected. Directory form only. See
 [OCI image layouts](../guides/artifacts/oci-image-layout.md).
 
-Scan a local file with YARA rule files you supply, using the installed `yara`
-command:
+Check a local file with [r2yara](../guides/native/yara-matches.md).
 
-```bash
-r2rea inspect-yara-matches /absolute/path/to/sample.bin \
-  --rule-paths /absolute/path/to/packers.yar --json
+```sh
+r2rea inspect-with-radare2 ./sample.bin yara_rules
+r2rea inspect-with-radare2 ./sample.bin yara_matches
 ```
-
-The workflow reports matching rules with tags, metadata and string match
-offsets, bound to the SHA-256 of the file and of each rule file. Set
-`REA_YARA_COMMAND` when `yara` is not on `PATH`. A rule that does not compile
-is an input error naming its file. See [YARA rule matches](../guides/native/yara-matches.md).
 
 Complete `r2rea decompile --json` Evidence can be saved and inspected through
 `inspect-analysis-view` with an inline source and

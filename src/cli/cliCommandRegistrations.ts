@@ -122,10 +122,6 @@ export const CLI_COMMAND_REGISTRATIONS = {
     () => import("./ociImageLayoutCommands.js"),
     "registerOciImageLayoutCommands",
   ),
-  yara: cliRegistrarWithEnvironment(
-    () => import("./yaraCommands.js"),
-    "registerYaraCommands",
-  ),
   erlang: cliRegistrar(
     () => import("./erlangCommands.js"),
     "registerErlangCommands",
