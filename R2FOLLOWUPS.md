@@ -653,6 +653,42 @@ also passed through the CLI.
   Neither a signature record nor a CDHash proves that the binary is
   trusted or that the signed content matches.
 
+### Mach-O inventory and exact slice selection
+
+- `0ebceffe98` fixes the spurious missing-signature error from `rabin2 -Tj`
+  for a Mach-O without entitlements. In the JSON result, `signature.signing`
+  distinguishes a recognized unsigned slice from an unreported state.
+- `a422826562` adds `rabin2 -f @offset` for slices sharing an architecture
+  and bit width. Use the physical file offset from `rabin2 -Aj`. The JSON
+  `subbin` object records the selected range. A missing or ambiguous offset
+  fails. The compatibility reader checks both offset and size before
+  associating names or UUIDs with a slice.
+- `5e4ca1f459` preserves the original Mach-O import symbol in `rawname`
+  when the display name differs. For example, the Objective-C class and
+  metaclass can both appear as `NSObject`. The raw symbols remain distinct.
+  Look for `rawname` in `imports` or `rabin2 -ij` before using `name`.
+
+I compared the primary hash against the selected bytes on all three
+slices of `/bin/ls`. The UUIDs and import and export inventories also
+matched the selected ranges through the R2REA compatibility reader.
+For example, the arm64e and arm64e.x1 rows on this machine had the same
+size and distinct UUIDs. To repeat the check, substitute an offset from
+the first command into the second.
+
+```sh
+rabin2 -Aj /bin/ls
+rabin2 -f @65536 -jEiT /bin/ls
+```
+
+The public CLI and MCP views use radare2. The internal macOS report can
+supplement the symbol inventory with `dyld_info` for source libraries,
+chained bind addends and renamed re-exports. Its separate signing report
+retains `codesign` for certificate and requirement details. The typed
+plist reader uses the original bytes for binary and supported XML
+plists, preserving large integers, dates and data. It still uses
+`plutil` for legacy conversions including OpenStep. These compatibility
+paths are outside the public catalog.
+
 ## Recursive archive extraction
 
 Unblob recognizes embedded formats and recursively publishes extracted

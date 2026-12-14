@@ -116,7 +116,7 @@ export const NATIVE_MACOS_TOOL_CONTRACTS = [
   native(
     "inspect_macho",
     { ...nativeEvidenceEffects, writesFilesystem: true },
-    "Inspect Mach-O slices, load commands, linkage, build metadata, segments/sections and permissions. Returns command provenance and explicit coverage; segment and section file offsets are slice-relative, so add selected_architecture.container_file_offset for an input-file offset. detail summary retains complete Evidence for inspect_analysis_view kind macho rather than delivering large symbol lists inline. native_command_timeout_ms bounds each Xcode command, independently of output admission.",
+    "Inspect Mach-O slices, load commands, linkage, build metadata, segments/sections and permissions. Returns command provenance and explicit coverage; segment and section file offsets are slice-relative, so add selected_architecture.container_file_offset for an input-file offset. detail summary retains complete Evidence for inspect_analysis_view kind macho rather than delivering large symbol lists inline. native_command_timeout_ms bounds each rabin2 or supplemental dyld_info command independently of output admission.",
     z.object({
       detail: analysisDetailSchema
         .unwrap()
@@ -139,7 +139,7 @@ export const NATIVE_MACOS_TOOL_CONTRACTS = [
   native(
     "inspect_plist",
     { ...nativeEvidenceEffects, writesFilesystem: true },
-    "Parse Info.plist from an open binary or bundle-resource session, or select path within that session. Use open_binary or open_bundle_resources first. Returns normalized JSON from a private temporary copy of the selected plist. native_command_timeout_ms bounds each file/plutil command independently of input, decode and nesting limits. XML requires plutil validation and may be refused at a shallower depth.",
+    "Parse Info.plist from an open binary or bundle-resource session, or select path within that session. Use open_binary or open_bundle_resources first. Reads binary and XML plists from the selected bytes. Legacy formats can require plutil conversion of a private copy. native_command_timeout_ms bounds each conversion independently of input, decode and nesting limits.",
     z.object({
       path: localPathStringSchema
         .optional()

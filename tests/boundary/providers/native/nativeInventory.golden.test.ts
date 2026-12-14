@@ -619,11 +619,24 @@ it.each([
   }
 });
 
+const machoSymbols = (imports: readonly string[]) =>
+  JSON.stringify({
+    imports: imports.map((rawname) => ({
+      rawname,
+      name: rawname.replace(/^_/u, ""),
+    })),
+    exports: [
+      "_main",
+      "_fixture_weak",
+      "_fixture_export",
+      "_fixture_absolute",
+      "__mh_execute_header",
+    ].map((name) => ({ name })),
+  });
+
 it("retains native inventory facts from captured Apple tool output", async () => {
   const outputs: Record<string, string> = {};
-  for (const tool of ["nm", "dwarfdump", "vtool"])
-    outputs[tool] = await fixture(`dyld-inventory/${tool}.txt`);
-  outputs["nm:-gju"] = "_puts\n_fixture_weak\n";
+  outputs["rabin2:-jEiT"] = machoSymbols(["_puts", "_fixture_weak"]);
   outputs["dyld_info:-imports"] = await fixture("dyld-inventory/imports.txt");
   const exportsOutput = await fixture("dyld-inventory/exports.txt");
   outputs["dyld_info:-exports"] = exportsOutput;
@@ -791,10 +804,12 @@ it("retains unfamiliar and competing import boundaries as unknown", () => {
 
 it("uses independent undefined names to resolve chained producer spacing", async () => {
   const outputs: Record<string, string> = {};
-  for (const tool of ["nm", "dwarfdump", "vtool"])
-    outputs[tool] = await fixture(`dyld-inventory/${tool}.txt`);
-  outputs["nm:-gju"] =
-    "  _leading\n_literal [weak-import]\n_trailing  \n_weak\n";
+  outputs["rabin2:-jEiT"] = machoSymbols([
+    "  _leading",
+    "_literal [weak-import]",
+    "_trailing  ",
+    "_weak",
+  ]);
   // Actual forced-chained output from the same inert assembler references.
   outputs["dyld_info:-imports"] = [
     "    -imports:",
@@ -829,11 +844,9 @@ it("uses independent undefined names to resolve chained producer spacing", async
 
 it("names chained imports from the binary's import table when the symbol table omits them", async () => {
   const outputs: Record<string, string> = {};
-  for (const tool of ["nm", "dwarfdump", "vtool"])
-    outputs[tool] = await fixture(`dyld-inventory/${tool}.txt`);
   // Weak-def coalescing binds a defined symbol, and Swift images can import
-  // names that have no symbol-table entry, so nm -gju lists neither.
-  outputs["nm:-gju"] = "";
+  // names that have no symbol-table entry, so the import inventory lists neither.
+  outputs["rabin2:-jEiT"] = machoSymbols([]);
   outputs["dyld_info:-imports"] = [
     "    -imports:",
     "      0x0000  __Z3inli  (from <weak-def-coalesce>)",
@@ -867,15 +880,12 @@ it("names chained imports from the binary's import table when the symbol table o
       ],
     },
   });
-  // The binary-owned table settles the spacing without the nm inventory.
-  expect(JSON.stringify(execution.value.result)).not.toContain('"-gju"');
+  // The binary-owned table settles the spacing without the symbol inventory.
 });
 
 it("names each chained row by its ordinal when the table holds both spacing readings", async () => {
   const outputs: Record<string, string> = {};
-  for (const tool of ["nm", "dwarfdump", "vtool"])
-    outputs[tool] = await fixture(`dyld-inventory/${tool}.txt`);
-  outputs["nm:-gju"] = "_foo\n";
+  outputs["rabin2:-jEiT"] = machoSymbols(["_foo"]);
   // Ordinal 1 names " _foo"; installed dyld_info prints two spaces before it.
   outputs["dyld_info:-imports"] = [
     "    -imports:",
@@ -903,9 +913,7 @@ it("names each chained row by its ordinal when the table holds both spacing read
 
 it("records why an unusable chained import table falls back to the symbol table", async () => {
   const outputs: Record<string, string> = {};
-  for (const tool of ["nm", "dwarfdump", "vtool"])
-    outputs[tool] = await fixture(`dyld-inventory/${tool}.txt`);
-  outputs["nm:-gju"] = "__Z3inli\n";
+  outputs["rabin2:-jEiT"] = machoSymbols(["__Z3inli"]);
   outputs["dyld_info:-imports"] = [
     "    -imports:",
     "      0x0000  __Z3inli  (from libc++)",
@@ -928,7 +936,6 @@ it("records why an unusable chained import table falls back to the symbol table"
       ),
     ]),
   });
-  expect(JSON.stringify(execution.value.result)).toContain('"-gju"');
 });
 
 it("keeps a chained row unknown when its ordinal is outside the import table", () => {
@@ -1075,9 +1082,7 @@ it("keeps missing and competing undefined-name matches unknown", () => {
 
 it("reports a chained bind addend separately in native inspection", async () => {
   const outputs: Record<string, string> = {};
-  for (const tool of ["nm", "dwarfdump", "vtool"])
-    outputs[tool] = await fixture(`dyld-inventory/${tool}.txt`);
-  outputs["nm:-gju"] = "_fixture_data\n";
+  outputs["rabin2:-jEiT"] = machoSymbols(["_fixture_data"]);
   outputs["dyld_info:-imports"] =
     "-imports:\n      0x0000 _fixture_data  (from libFixture)\n      0x0001 _fixture_data+0x4  (from libFixture)\n";
   outputs["dyld_info:-exports"] = await fixture("dyld-inventory/exports.txt");
@@ -1119,14 +1124,11 @@ it("reports a chained bind addend separately in native inspection", async () => 
       ],
     },
   });
-  // The import table alone separates the addend; nm cannot.
-  expect(JSON.stringify(execution.value.result)).not.toContain('"-gju"');
+  // The import table alone separates the addend; the symbol table cannot.
 });
 
 it("keeps a chained bind addend ambiguous when the import table is unusable", async () => {
   const outputs: Record<string, string> = {};
-  for (const tool of ["nm", "dwarfdump", "vtool"])
-    outputs[tool] = await fixture(`dyld-inventory/${tool}.txt`);
   outputs["dyld_info:-imports"] =
     "-imports:\n      0x0000 _fixture_data  (from libFixture)\n      0x0001 _fixture_data+0x4  (from libFixture)\n";
   outputs["dyld_info:-exports"] = await fixture("dyld-inventory/exports.txt");
@@ -1183,7 +1185,10 @@ it("reports a renamed re-export once under its exported name", async () => {
       "dyld_info:-exports": await fixture(
         "dyld-inventory/renamed-reexports.txt",
       ),
-      nm: "_foo_renamed\n_own\n",
+      "rabin2:-jEiT": JSON.stringify({
+        imports: [],
+        exports: [{ name: "_foo_renamed" }, { name: "_own" }],
+      }),
     }),
     "darwin",
   ).createClient(await inventoryTarget());
@@ -1202,7 +1207,7 @@ it("reports a renamed re-export once under its exported name", async () => {
         { name: "_own", reexport: false, source: null },
       ],
       limitations: [
-        "Merged nm/dyld_info results may be incomplete for stripped binaries.",
+        "Export names and addresses may be incomplete for stripped binaries.",
         "Renamed re-exports are listed under their exported name; the source library's symbol name is not reported.",
       ],
     },
@@ -1370,7 +1375,7 @@ const signatureRunner = (outputs: {
 });
 
 it.each(["weak-def", "absolute", "literal suffix"])(
-  "preserves an nm-proven export name ending in [%s]",
+  "preserves a symbol table export name ending in [%s]",
   (suffix) => {
     const name = `symbol [${suffix}]`;
     expect(
@@ -1385,7 +1390,7 @@ it.each(["weak-def", "absolute", "literal suffix"])(
   },
 );
 
-it("keeps true weak annotations when nm establishes the unannotated name", () => {
+it("keeps true weak annotations when the symbol table establishes the unannotated name", () => {
   expect(
     parseDyldExports("0x120 _weak [weak-def]", null, new Set(["_weak"])),
   ).toEqual([
@@ -1457,7 +1462,7 @@ it("retains chained import suffixes as ambiguous raw text", () => {
   ).toMatchObject([{ name: "_literal+0x4", name_status: "exact" }]);
 });
 
-it("leaves an ambiguous short and literal name to the caller's nm inventory", () => {
+it("leaves an ambiguous short and literal name to the caller's symbol inventory", () => {
   expect(
     parseDyldExports(
       "0x120 symbol [weak-def]",
@@ -1481,7 +1486,7 @@ it("retains unmatched re-export rows when the known export inventory is incomple
   ]);
 });
 
-it("retains annotation parsing without nm name evidence", () => {
+it("retains annotation parsing without symbol name evidence", () => {
   expect(parseDyldExports("0x120 _weak [weak-def]", null, new Set())).toEqual([
     {
       name: "_weak",
@@ -1493,137 +1498,56 @@ it("retains annotation parsing without nm name evidence", () => {
   ]);
 });
 
-/** Replay fixtures, answering nm by whether its dyld-info pass is disabled. */
-const symbolTableRunner = (
-  outputs: Readonly<Record<string, string>>,
-  nm: { readonly symbolTable: string; readonly withDyldInfo: string },
-) => {
-  const nmArguments: (readonly string[])[] = [];
-  const replay = (output: string) =>
-    inventoryRunner({ ...outputs, nm: output });
-  const runner: NativeCommandRunner = {
-    run: (tool, arguments_) => {
-      if (tool !== "nm") return replay("").run(tool, arguments_);
-      nmArguments.push([...arguments_.slice(0, -1), "/private/fixture"]);
-      return replay(
-        arguments_.includes("--no-dyldinfo") ? nm.symbolTable : nm.withDyldInfo,
-      ).run(tool, arguments_);
-    },
-  };
-  return { runner, nmArguments };
-};
-
-/** nm arguments in provenance, which records the artifact operand as a placeholder. */
-const nmCommands = (result: unknown) =>
-  (result as { provenance: { tool: string; command: string[] }[] }).provenance
-    .filter(({ tool }) => tool === "nm")
-    .map(({ command }) => [...command.slice(1, -1), "/private/fixture"]);
-
-it("reads exports from the symbol table without llvm-nm's dyld-info pass", async () => {
-  const names = await fixture("dyld-inventory/nm.txt");
-  const { runner, nmArguments } = symbolTableRunner(
-    { "dyld_info:-exports": await fixture("dyld-inventory/exports.txt") },
-    { symbolTable: names, withDyldInfo: names },
-  );
-  const execution = await new NativeMacOSProvider({}, runner, "darwin")
-    .createClient(await inventoryTarget())
-    .execute("inspect_macho", {});
-  if (!execution.ok) throw execution.error;
-  expect(nmArguments).toEqual([
-    ["-gjU", "--no-dyldinfo", "-arch", "arm64", "/private/fixture"],
-  ]);
-  expect(nmCommands(execution.value.result)).toEqual(nmArguments);
-});
-
 it("merges exact export identities with the first available dyld facts", async () => {
   // Apple clang captures distinguish both leading spaces and a literal CR.
   const names =
-    "  _spaced\n_spaced\ntrailing\ntrailing\r\n_nmOnly\n_spaced\n_ambiguous\n_ambiguous [weak-def]\n";
-  const { runner, nmArguments } = symbolTableRunner(
-    {
-      "dyld_info:-exports": [
-        "fixture [arm64]:",
-        "    -exports:",
-        "        offset      symbol",
-        "        0x000002A0    _spaced",
-        "        0x000002A4  _spaced",
-        "        0x00000330  trailing",
-        "        0x00000328  trailing\r",
-        "        0x000002A8  _spaced",
-        "        0x00000400  _ambiguous [weak-def]",
-        "",
-      ].join("\n"),
-    },
-    { symbolTable: names, withDyldInfo: names },
-  );
+    "  _spaced\n_spaced\ntrailing\ntrailing\r\n_rabinOnly\n_spaced\n_ambiguous\n_ambiguous [weak-def]\n";
+  const runner = inventoryRunner({
+    "rabin2:-jEiT": JSON.stringify({
+      imports: [],
+      exports: names
+        .split("\n")
+        .filter(Boolean)
+        .map((name) => ({ name })),
+    }),
+    "dyld_info:-exports": [
+      "fixture [arm64]:",
+      "    -exports:",
+      "        offset      symbol",
+      "        0x000002A0    _spaced",
+      "        0x000002A4  _spaced",
+      "        0x00000330  trailing",
+      "        0x00000328  trailing\r",
+      "        0x000002A8  _spaced",
+      "        0x00000400  _ambiguous [weak-def]",
+      "",
+    ].join("\n"),
+  });
   const execution = await new NativeMacOSProvider({}, runner, "darwin")
     .createClient(await inventoryTarget())
     .execute("inspect_macho", {});
   if (!execution.ok) throw execution.error;
-  expect(nmArguments).toHaveLength(1);
   const { exports } = inspectMachoSchema.parse(execution.value.result);
   expect(exports.items).toEqual([
     expect.objectContaining({ name: "  _spaced", address: "0x1000002a0" }),
     expect.objectContaining({
       name: "_ambiguous",
       address: null,
-      source: "nm",
+      source: "rabin2",
     }),
     expect.objectContaining({
       name: "_ambiguous [weak-def]",
       address: null,
-      source: "nm",
+      source: "rabin2",
     }),
-    expect.objectContaining({ name: "_nmOnly", address: null, source: "nm" }),
+    expect.objectContaining({
+      name: "_rabinOnly",
+      address: null,
+      source: "rabin2",
+    }),
     expect.objectContaining({ name: "_spaced", address: "0x1000002a4" }),
     expect.objectContaining({ name: "trailing", address: "0x100000330" }),
     expect.objectContaining({ name: "trailing\r", address: "0x100000328" }),
-  ]);
-});
-
-it("reruns nm with its dyld-info pass when a stripped symbol table omits trie exports", async () => {
-  const trieNames = await fixture("dyld-inventory/stripped-swift-nm.txt");
-  const { runner, nmArguments } = symbolTableRunner(
-    {
-      "dyld_info:-exports": await fixture(
-        "dyld-inventory/stripped-swift-exports.txt",
-      ),
-    },
-    { symbolTable: "", withDyldInfo: trieNames },
-  );
-  const execution = await new NativeMacOSProvider({}, runner, "darwin")
-    .createClient(await inventoryTarget())
-    .execute("inspect_macho", {});
-  if (!execution.ok) throw execution.error;
-  const rerun = ["-gjU", "-arch", "arm64", "/private/fixture"];
-  expect(nmArguments).toEqual([
-    ["-gjU", "--no-dyldinfo", "-arch", "arm64", "/private/fixture"],
-    rerun,
-  ]);
-  // Provenance names the nm run whose output the exports came from.
-  expect(nmCommands(execution.value.result)).toEqual([rerun]);
-  const exported = (
-    execution.value.result as { exports: { items: { name: string }[] } }
-  ).exports.items.map(({ name }) => name);
-  expect(exported).toEqual(trieNames.trim().split("\n").sort());
-});
-
-it("reruns nm with its dyld-info pass when a dyld_info export row is unreadable", async () => {
-  const names = await fixture("dyld-inventory/nm.txt");
-  const exportsOutput = await fixture("dyld-inventory/exports.txt");
-  const { runner, nmArguments } = symbolTableRunner(
-    {
-      "dyld_info:-exports": `${exportsOutput.trimEnd()}\n        <unrecognized export row>\n`,
-    },
-    { symbolTable: names, withDyldInfo: names },
-  );
-  const execution = await new NativeMacOSProvider({}, runner, "darwin")
-    .createClient(await inventoryTarget())
-    .execute("inspect_macho", {});
-  if (!execution.ok) throw execution.error;
-  expect(nmArguments.map((arguments_) => arguments_.slice(0, 2))).toEqual([
-    ["-gjU", "--no-dyldinfo"],
-    ["-gjU", "-arch"],
   ]);
 });
 

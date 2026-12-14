@@ -116,7 +116,7 @@ describe("native_command_timeout_ms", () => {
       throw new OwnedCommandFailure("timeout", "Command deadline elapsed.");
     });
     const runner = new XcrunCommandRunner({});
-    const result = await runner.run("nm", ["-g", "/fixture/app"], {
+    const result = await runner.run("swift-demangle", ["$s4Test3fooyyF"], {
       timeoutMs: 120_000,
     });
     if (result.ok) throw new Error("expected resolution timeout");
@@ -124,7 +124,7 @@ describe("native_command_timeout_ms", () => {
     expect(calls).toEqual([
       {
         command: "/usr/bin/xcrun",
-        arguments: ["--find", "nm"],
+        arguments: ["--find", "swift-demangle"],
         timeoutMs: 120_000,
       },
     ]);
@@ -137,7 +137,7 @@ describe("native_command_timeout_ms", () => {
       throw new OwnedCommandFailure("timeout", "Command deadline elapsed.");
     });
     const runner = new XcrunCommandRunner({});
-    const result = await runner.run("file", ["--brief", "/fixture/app"], {});
+    const result = await runner.run("plutil", ["--brief", "/fixture/app"], {});
     expect(result.ok).toBe(false);
     expect(timeouts).toEqual([60_000]);
   });

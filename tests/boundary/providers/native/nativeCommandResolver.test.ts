@@ -87,7 +87,7 @@ it("keeps a realpath I/O failure primary when cancellation is observed before re
     });
   const controller = new AbortController();
   const cancellationReason = { source: "caller", phase: "tool resolution" };
-  const pending = resolveXcrunTool("file", {}, controller.signal, launcher);
+  const pending = resolveXcrunTool("plutil", {}, controller.signal, launcher);
   try {
     await realpathStart.reached(pending, "native tool realpath");
     controller.abort(cancellationReason);
@@ -125,7 +125,7 @@ it("retains exact cancellation observed after successful tool path resolution", 
     });
   const controller = new AbortController();
   const cancellationReason = { source: "caller", phase: "tool selection" };
-  const pending = resolveXcrunTool("file", {}, controller.signal, launcher);
+  const pending = resolveXcrunTool("plutil", {}, controller.signal, launcher);
   try {
     await realpathStart.reached(pending, "native tool realpath");
     controller.abort(cancellationReason);
@@ -165,7 +165,7 @@ it.skipIf(process.platform === "win32")(
       });
     const controller = new AbortController();
     const cancellationReason = { source: "caller", phase: "tool hash" };
-    const pending = resolveXcrunTool("file", {}, controller.signal, launcher);
+    const pending = resolveXcrunTool("plutil", {}, controller.signal, launcher);
     try {
       await realpathStart.reached(pending, "native tool hash selection");
       finishRealpath?.();
@@ -222,7 +222,7 @@ it.skipIf(process.platform === "win32")(
     const reads = vi.mocked(createReadStream);
     reads.mockClear();
     const check = async (content: string) => {
-      const result = await runner.run("file", [], {});
+      const result = await runner.run("plutil", [], {});
       if (!result.ok) throw result.error;
       expect(result.value).toMatchObject({
         executable: selection,
@@ -239,14 +239,16 @@ it.skipIf(process.platform === "win32")(
     await writeFile(toolB, "replacement");
     await check("replacement");
     await unlink(toolB);
-    expect(await runner.run("file", [], {})).toMatchObject({
+    expect(await runner.run("plutil", [], {})).toMatchObject({
       ok: false,
       error: { reason: "io" },
     });
     selection = toolA;
     await check("A");
     expect(reads).toHaveBeenCalledTimes(4);
-    expect(resolutions.mock.calls).toEqual(Array(6).fill([["--find", "file"]]));
+    expect(resolutions.mock.calls).toEqual(
+      Array(6).fill([["--find", "plutil"]]),
+    );
     expect(invocations.mock.calls.map(([path]) => path)).toEqual([
       link,
       link,

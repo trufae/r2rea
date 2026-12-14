@@ -33,6 +33,34 @@ export class NativeFixtureRunner implements NativeCommandRunner {
     arguments_: readonly string[],
     _options?: NativeCommandOptions,
   ) {
+    if (tool === "rabin2" && arguments_[0] === "-jEiT") {
+      const selector = arguments_.indexOf("-f");
+      const offset =
+        selector < 0 ? undefined : Number(arguments_[selector + 1]?.slice(1));
+      const discovery = JSON.parse(
+        this.overrides.rabin2 ?? (await nativeFixture("rabin2-fat.json")),
+      ) as { bins: { offset?: number; size: number }[] };
+      const slice =
+        discovery.bins.find((row) => row.offset === offset) ??
+        discovery.bins.find((row) => row.offset === undefined);
+      const inventory =
+        this.overrides["rabin2:-jEiT"] ??
+        JSON.stringify({
+          imports: [],
+          exports: [{ name: "_main" }, { name: "_$s4Test3fooyyF" }],
+        });
+      const output =
+        offset === undefined
+          ? inventory
+          : JSON.stringify({
+              subbin: { offset, size: slice?.size },
+              ...JSON.parse(inventory),
+            });
+      return ok({
+        ...capture(tool, arguments_, output),
+        exitCode: this.exitCode,
+      });
+    }
     const output =
       this.overrides[`${tool}:${arguments_[0] ?? ""}`] ??
       this.overrides[tool] ??
@@ -49,18 +77,10 @@ const outputFor = async (
   arguments_: readonly string[],
 ): Promise<string> => {
   if (tool === "rabin2") return nativeFixture("rabin2-fat.json");
-  if (tool === "nm") return "_main\n_$s4Test3fooyyF\n";
   if (tool === "dyld_info")
     return nativeFixture(
       arguments_[0] === "-imports" ? "dyld-imports.txt" : "dyld-exports.txt",
     );
-  if (tool === "dwarfdump")
-    return `UUID: 01234567-89AB-CDEF-0123-456789ABCDEF (arm64) ${arguments_.at(-1)}\n`;
-  if (tool === "file")
-    return arguments_.at(-1)?.endsWith(".plist") === true
-      ? "XML 1.0 document text\n"
-      : "Mach-O 64-bit executable arm64\n";
-  if (tool === "vtool") return "Load command 3 LC_BUILD_VERSION\n";
   if (tool === "swift-demangle") return nativeFixture("demangle.txt");
   if (tool === "plutil") return nativeFixture("plist.json");
   if (tool === "codesign") {

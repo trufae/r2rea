@@ -1406,10 +1406,10 @@ describe("native macOS provider inspection", () => {
     });
   });
 
-  it("keeps Mach-O inspection available when optional vtool is unavailable", async () => {
+  it("keeps Mach-O inspection available when supplemental dyld_info is unavailable", async () => {
     const client = new NativeMacOSProvider(
       {},
-      new VtoolFailingRunner("unavailable"),
+      new DyldFailingRunner("unavailable"),
       "darwin",
     ).createClient(await inspectionFixture());
 
@@ -1417,22 +1417,24 @@ describe("native macOS provider inspection", () => {
 
     if (!execution.ok) throw execution.error;
     expect(execution.value.limitations).toEqual(
-      expect.arrayContaining([expect.stringMatching(/vtool.*unavailable/iu)]),
+      expect.arrayContaining([
+        expect.stringMatching(/dyld_info.*unavailable/iu),
+      ]),
     );
     expect(execution.value.result).toMatchObject({
       architectures: { total: 1 },
       provenance: expect.not.arrayContaining([
-        expect.objectContaining({ tool: "vtool" }),
+        expect.objectContaining({ tool: "dyld_info" }),
       ]),
     });
   });
 
-  it("propagates optional vtool failures other than unavailability", async () => {
+  it("propagates supplemental dyld_info failures other than unavailability", async () => {
     const client = new NativeMacOSProvider(
       {},
-      new VtoolFailingRunner("io"),
+      new DyldFailingRunner("io"),
       "darwin",
-    ).createClient(machoTarget("/private/fixture"));
+    ).createClient(await inspectionFixture());
 
     const execution = await client.execute("inspect_macho", {});
 
@@ -1932,7 +1934,7 @@ class FailingRunner implements NativeCommandRunner {
   }
 }
 
-class VtoolFailingRunner implements NativeCommandRunner {
+class DyldFailingRunner implements NativeCommandRunner {
   readonly #fixture = new FixtureRunner({
     rabin2: thinArm64Bins,
   });
@@ -1940,7 +1942,7 @@ class VtoolFailingRunner implements NativeCommandRunner {
   constructor(private readonly reason: NativeCommandFailure["reason"]) {}
 
   run(tool: string, arguments_: readonly string[]) {
-    return tool === "vtool"
+    return tool === "dyld_info"
       ? Promise.resolve(err(new NativeCommandFailure(tool, this.reason)))
       : this.#fixture.run(tool, arguments_);
   }

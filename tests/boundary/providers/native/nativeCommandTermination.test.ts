@@ -48,7 +48,7 @@ it.skipIf(process.platform === "win32")(
     };
     const runner = new XcrunCommandRunner({}, undefined, launcher);
 
-    const resolution = await runner.run("file", [], {});
+    const resolution = await runner.run("plutil", [], {});
 
     expect(resolution.ok).toBe(false);
     if (resolution.ok) return;
@@ -59,7 +59,7 @@ it.skipIf(process.platform === "win32")(
     });
     expect(launches).toBe(1);
 
-    const retry = await runner.run("file", [], {});
+    const retry = await runner.run("plutil", [], {});
     expect(retry.ok).toBe(false);
     if (!retry.ok) expect(retry.error.cleanupFailures).toHaveLength(1);
     expect(launches).toBe(1);
@@ -84,7 +84,7 @@ it.skipIf(process.platform === "win32")(
     );
     environment.REA_NATIVE_SELECTED = "mutated-after-construction";
     const captured = await runner.run(
-      "file",
+      "plutil",
       [
         "-e",
         "process.stdout.write(JSON.stringify({selected:process.env.REA_NATIVE_SELECTED,ambient:process.env.REA_NATIVE_AMBIENT??null,path:process.env.PATH,locale:process.env.LC_ALL}))",
@@ -155,8 +155,8 @@ it.skipIf(process.platform === "win32")(
     );
 
     const [first, second] = await Promise.all([
-      runner.run("file", ["first"], {}),
-      runner.run("file", ["second"], {}),
+      runner.run("plutil", ["first"], {}),
+      runner.run("plutil", ["second"], {}),
     ]);
     expect(first.ok).toBe(false);
     expect(second.ok).toBe(false);
@@ -174,7 +174,7 @@ it.skipIf(process.platform === "win32")(
       ]),
     );
 
-    const blocked = await runner.run("file", ["must-not-launch"], {});
+    const blocked = await runner.run("plutil", ["must-not-launch"], {});
     expect(blocked.ok).toBe(false);
     if (blocked.ok) return;
     expect(blocked.error.cleanupFailures).toHaveLength(2);
@@ -218,13 +218,13 @@ it.skipIf(process.platform === "win32")(
         sha256,
       }),
     );
-    const exited = await runner.run("file", ["-e", "process.exit(1)"], {
+    const exited = await runner.run("plutil", ["-e", "process.exit(1)"], {
       acceptNonZero: true,
     });
     expect(exited.ok).toBe(true);
     if (exited.ok) expect(exited.value.exitCode).toBe(1);
     const killed = await runner.run(
-      "file",
+      "plutil",
       ["-e", "process.kill(process.pid, 'SIGTERM')"],
       { acceptNonZero: true },
     );
@@ -241,13 +241,13 @@ it("keeps the ownership helper prerequisite when xcrun cannot be supervised", as
     Promise.reject(inspection),
   );
 
-  const result = await runner.run("file", [], {});
+  const result = await runner.run("plutil", [], {});
 
   expect(result.ok).toBe(false);
   if (result.ok) return;
   expect(result.error.preparationFailure).toBe(inspection);
   expect(result.error).toMatchObject({
-    tool: "file",
+    tool: "plutil",
     reason: "io",
     preparationFailure: inspection,
     detail: inspection.message,

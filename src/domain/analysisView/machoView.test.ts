@@ -96,7 +96,7 @@ const coverage = <T>(items: T[], exhaustive = true) => ({
   items,
   total: exhaustive ? items.length : null,
   exhaustive,
-  limitations: exhaustive ? [] : ["nm output may omit stripped symbols."],
+  limitations: exhaustive ? [] : ["rabin2 output may omit stripped symbols."],
 });
 const report = {
   format: "mach-o",
@@ -189,8 +189,8 @@ const report = {
   ]),
   provenance: [
     {
-      tool: "nm",
-      command: ["/usr/bin/nm", "$ARTIFACT"],
+      tool: "rabin2",
+      command: ["/usr/bin/rabin2", "-jEiT", "$ARTIFACT"],
       tool_version: null,
       version_reason: "fixture",
       executable_sha256: "a".repeat(64),
@@ -199,7 +199,7 @@ const report = {
       stderr_bytes: 0,
     },
   ],
-  limitations: ["Imports and exports combine dyld_info and nm."],
+  limitations: ["Imports and exports combine rabin2 and dyld_info."],
 };
 const parent = (
   normalizedResult: unknown = report,
@@ -340,9 +340,9 @@ describe("Mach-O analysis views", () => {
       },
       coverage: { status: "complete-within-view", examined: 11, total: 11 },
       limitations: [
-        "Imports and exports combine dyld_info and nm.",
+        "Imports and exports combine rabin2 and dyld_info.",
         "Parent limitation.",
-        "nm output may omit stripped symbols.",
+        "rabin2 output may omit stripped symbols.",
       ],
       unknowns: [expect.stringContaining("exhaustive imports;")],
     });
@@ -360,7 +360,7 @@ describe("Mach-O analysis views", () => {
       coverage: { status: "page", examined: 1, total: 3, next_offset: 2 },
     });
     expect(first.value.limitations).toContain(
-      "nm output may omit stripped symbols.",
+      "rabin2 output may omit stripped symbols.",
     );
     // Rows whose keys include an earlier row shape's keys stay whole.
     for (const facet of ["architectures", "segments", "encryption"] as const) {
@@ -525,7 +525,7 @@ it("keeps raw import spelling and incomplete provenance across an oversized Mach
         next_offset: offset === 0 ? 1 : null,
       },
       limitations: expect.arrayContaining([
-        "nm output may omit stripped symbols.",
+        "rabin2 output may omit stripped symbols.",
       ]),
     });
   }

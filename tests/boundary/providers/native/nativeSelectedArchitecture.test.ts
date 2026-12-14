@@ -111,7 +111,6 @@ it("does not attribute another universal slice's UUID or segments to the selecte
   const fixture = await makeFat(["x86_64", "arm64"]);
   const runner = new NativeFixtureRunner({
     rabin2: fixture.rabin2,
-    dwarfdump: `UUID: AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA (x86_64) ${fixture.path}\nUUID: 01234567-89AB-CDEF-0123-456789ABCDEF (arm64) ${fixture.path}\n`,
   });
   const result = await inspect(
     new NativeMacOSProvider({}, runner, "darwin").createClient(fixture.target),
@@ -136,41 +135,35 @@ it.each([
     architectures: ["x86_64", "arm64e", "arm64e.x1"],
     selected: "arm64e",
     dyld: "arm64e",
-    dwarf: "arm64e",
   },
   {
     architectures: ["x86_64", "arm64e.v1"],
     selected: "arm64e",
     dyld: "arm64e.v1",
-    dwarf: "arm64e",
   },
   {
     architectures: ["arm64v8", "arm64e.v1"],
     selected: "arm64e",
     dyld: "arm64e.v1",
-    dwarf: "arm64e",
   },
   {
     architectures: ["arm64e.v1", "arm64v8"],
     selected: "arm64e",
     dyld: "arm64e.v1",
-    dwarf: "arm64e",
   },
   {
     architectures: ["x86_64", "arm64e.x1"],
     selected: "arm64e.x1",
     dyld: "arm64e.x1",
-    dwarf: "arm64e.x1",
   },
 ] as const)(
   "selects the $dyld slice of a universal target",
-  async ({ architectures, selected, dyld, dwarf }) => {
+  async ({ architectures, selected, dyld }) => {
     const fixture = await makeFat(architectures);
     const calls: { tool: string; arguments_: readonly string[] }[] = [];
     const runner = sliceSelectingRunner(
       new NativeFixtureRunner({
         rabin2: fixture.rabin2,
-        dwarfdump: `UUID: 01234567-89AB-CDEF-0123-456789ABCDEF (${dwarf}) ${fixture.path}\n`,
       }),
       selected,
       dyld,
@@ -197,53 +190,10 @@ it.each([
       true,
     );
     expect(
-      calls.find(({ tool }) => tool === "dwarfdump")?.arguments_,
-    ).toContain(`--arch=${dwarf}`);
-    expect(calls.some(({ tool }) => tool === "vtool")).toBe(
-      !selected.includes("."),
+      calls.find(({ arguments_ }) => arguments_[0] === "-jEiT")?.arguments_,
+    ).toContain(
+      "@" + String((architectures.indexOf(dyld as never) + 1) * 4096),
     );
-  },
-);
-
-it.each([
-  {
-    architecture: "arm64e.v2",
-    uuid: "FEDCBA98-7654-3210-FEDC-BA9876543210",
-    expected: "01234567-89AB-CDEF-0123-456789ABCDEF",
-  },
-  {
-    architecture: "arm64e",
-    uuid: "01234567-89ab-cdef-0123-456789abcdef",
-    expected: "01234567-89ab-cdef-0123-456789abcdef",
-  },
-])(
-  "reconciles only compatible dwarfdump row $architecture",
-  async ({ architecture, uuid, expected }) => {
-    const fixture = await makeFat(["arm64e.v1"]);
-    const runner = sliceSelectingRunner(
-      new NativeFixtureRunner({
-        rabin2: fixture.rabin2,
-        dwarfdump: `UUID: ${uuid} (${architecture}) ${fixture.path}\n`,
-      }),
-      "arm64e",
-      "arm64e.v1",
-    );
-    const result = await inspect(
-      new NativeMacOSProvider({}, runner, "darwin").createClient(
-        fixture.target,
-      ),
-    );
-    if (!result.ok) throw result.error;
-    expect(result.value.result).toMatchObject({
-      uuid: expected,
-      selected_architecture: { name: "arm64e.v1", container_file_offset: 4096 },
-    });
-    if (architecture === "arm64e.v2")
-      expect(result.value.limitations).toContainEqual(
-        expect.stringMatching(
-          /dwarfdump --uuid.*no row.*arm64e\.v1.*unambiguous.*LC_UUID/iu,
-        ),
-      );
   },
 );
 
@@ -352,7 +302,7 @@ it.each([
 it("reports the selected 32-bit slice's word size and byte order", async () => {
   const fixture = await makeFat(["x86_64", "i386"]);
   const runner = sliceSelectingRunner(
-    new NativeFixtureRunner({ rabin2: fixture.rabin2, dwarfdump: "" }),
+    new NativeFixtureRunner({ rabin2: fixture.rabin2 }),
     "i386",
     "i386",
   );

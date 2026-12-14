@@ -31,7 +31,7 @@ const native = (format: NativeFormat, path: string, decorated: boolean) => {
               address: "0x1000",
               weak: false,
               reexport: false,
-              source: "nm",
+              source: "rabin2",
             },
           ],
         },

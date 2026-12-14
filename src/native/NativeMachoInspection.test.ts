@@ -57,13 +57,34 @@ const unexpectedSliceResolution = (): never => {
   throw new Error("Unexpected FAT slice resolution");
 };
 
+// Selector tests cancel the first slice read after recording its arguments.
+const selectorContext: Parameters<
+  typeof inspectNativeMacho
+>[0]["resolveSlice"] = async (row) => {
+  const offset = row.file_offset!;
+  const size = row.size!;
+  return {
+    offset,
+    size,
+    tableEnd: 0,
+    declaration: {
+      index: 0,
+      offset,
+      size,
+      alignmentExponent: 0,
+      cpuType: row.cpu_type_code ?? 0,
+      cpuSubtype: row.cpu_subtype_code ?? 0,
+      reserved: null,
+    },
+  };
+};
 const inspect = async (rabin2: string, architecture: "x86" | "arm64") => {
   const commands: {
     readonly tool: string;
     readonly args: readonly string[];
   }[] = [];
   const result = await inspectNativeMacho({
-    resolveSlice: unexpectedSliceResolution,
+    resolveSlice: selectorContext,
     readCommandNames: inspectionReader(),
     target: {
       kind: "executable",
@@ -75,7 +96,7 @@ const inspect = async (rabin2: string, architecture: "x86" | "arm64") => {
     },
     run: (tool, args) => {
       commands.push({ tool, args });
-      if (tool === "rabin2") return Promise.resolve(ok(capture(tool, rabin2)));
+      if (args[0] === "-Aj") return Promise.resolve(ok(capture(tool, rabin2)));
       return Promise.resolve(err(new AnalysisCancelledError("inspect_native")));
     },
     invocation: () => {
@@ -99,7 +120,7 @@ describe("admitted Mach-O slice tools", () => {
       readonly args: readonly string[];
     }[] = [];
     const result = await inspectNativeMacho({
-      resolveSlice: unexpectedSliceResolution,
+      resolveSlice: selectorContext,
       readCommandNames: inspectionReader(),
       target: {
         kind: "executable",
@@ -126,7 +147,7 @@ describe("admitted Mach-O slice tools", () => {
       },
       run: (tool, args) => {
         commands.push({ tool, args });
-        if (tool === "rabin2")
+        if (args[0] === "-Aj")
           return Promise.resolve(ok(capture(tool, rabin2)));
         return Promise.resolve(
           err(new AnalysisCancelledError("inspect_native")),
@@ -140,9 +161,7 @@ describe("admitted Mach-O slice tools", () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error).toMatchObject({ _tag: "AnalysisCancelledError" });
-    expect(commands.find(({ tool }) => tool === "nm")?.args).toEqual(
-      expect.arrayContaining(["-arch", "arm64e"]),
-    );
+    expect(commands[1]?.args).toEqual(["-jEiT", "-f", "@8192", "/fixture/app"]);
   });
 });
 
@@ -454,7 +473,10 @@ describe("Mach-O chained-fixup import names", () => {
     const runner = new NativeFixtureRunner({
       rabin2: thinArm64Bins,
       "dyld_info:-imports": `/fixture/app [arm64]:\n    -imports:\n${row}\n`,
-      nm: "_literal\n",
+      "rabin2:-jEiT": JSON.stringify({
+        imports: [{ name: "literal", rawname: "_literal" }],
+        exports: [],
+      }),
     });
     const sliceReads: number[] = [];
     const result = await inspectNativeMacho({
@@ -493,110 +515,71 @@ describe("Mach-O chained-fixup import names", () => {
   });
 });
 
-describe("Mach-O UUID reconciliation", () => {
-  const validUuid = "01234567-89AB-CDEF-0123-456789ABCDEF";
-
-  const runInspection = async (
-    dwarfdump: string,
-    binaryUuids: readonly string[] = [validUuid],
-    targetPath = "/fixture/app",
-  ) => {
-    const runner = new NativeFixtureRunner({
-      dwarfdump,
+describe("Mach-O inventory and UUID reconciliation", () => {
+  const uuid = "01234567-89AB-CDEF-0123-456789ABCDEF";
+  const other = "FEDCBA98-7654-3210-FEDC-BA9876543210";
+  const inspectInventory = (override: object, uuids = [uuid]) => {
+    const runner = new NativeFixtureRunner();
+    const inventory = JSON.stringify({
+      imports: [],
+      exports: [],
+      subbin: { offset: 32768, size: 8192 },
+      ...override,
     });
-    const result = await inspectNativeMacho({
-      ...inspectionFatContext(inspectionImage({ uuids: binaryUuids })),
-      target: nativeMachoTarget(targetPath),
-      run: (tool, args) => runner.run(tool, args),
+    return inspectNativeMacho({
+      ...inspectionFatContext(inspectionImage({ uuids })),
+      target: nativeMachoTarget("/fixture/app"),
+      run: (tool, args) =>
+        args[0] === "-jEiT"
+          ? Promise.resolve(
+              ok({ ...capture(tool, inventory), arguments: args }),
+            )
+          : runner.run(tool, args),
       readEncryption: unreadEncryption,
       invocation: inspectionInvocation,
     });
-    return result;
   };
 
-  const conflictingUuid = "FEDCBA98-7654-3210-FEDC-BA9876543210";
-  const misleadingPath = `/fixture/\nUUID: ${conflictingUuid} (arm64) fake`;
-  const dwarfRow = (uuid: string, path = "/fixture/app") =>
-    `UUID: ${uuid} (arm64) ${path}\n`;
-
-  it.each<{
-    description: string;
-    dwarfdump: string;
-    binaryUuids?: readonly string[];
-    path?: string;
-    uuid: string | null;
-    limitation?: RegExp;
-  }>([
-    {
-      description: "uses the binary UUID when dwarfdump is malformed",
-      dwarfdump: dwarfRow("A"),
-      uuid: validUuid,
-      limitation:
-        /dwarfdump --uuid.*malformed UUID "A".*unambiguous.*LC_UUID/iu,
-    },
-    {
-      description: "withholds a UUID when the sources disagree",
-      dwarfdump: dwarfRow(conflictingUuid),
-      uuid: null,
-      limitation: new RegExp(
-        `dwarfdump.*${conflictingUuid}.*conflict.*LC_UUID.*${validUuid}.*unknown`,
-        "iu",
-      ),
-    },
-    {
-      description:
-        "preserves dwarfdump spelling when values differ only in case",
-      dwarfdump: dwarfRow(validUuid.toLowerCase()),
-      uuid: validUuid.toLowerCase(),
-    },
-    {
-      description: "uses the only available dwarfdump UUID",
-      dwarfdump: dwarfRow(validUuid),
-      binaryUuids: [],
-      uuid: validUuid,
-    },
-    {
-      description:
-        "reads one UUID row when the operand contains UUID-like text",
-      dwarfdump: dwarfRow(validUuid, misleadingPath),
-      binaryUuids: [],
-      path: misleadingPath,
-      uuid: validUuid,
-    },
-    {
-      description:
-        "withholds conflicting binary values despite matching dwarfdump",
-      dwarfdump: dwarfRow(validUuid),
-      binaryUuids: [validUuid, conflictingUuid],
-      uuid: null,
-      limitation: new RegExp(
-        `conflicting LC_UUID.*${validUuid}.*${conflictingUuid}`,
-        "iu",
-      ),
-    },
-    {
-      description:
-        "withholds conflicting dwarfdump rows despite a matching binary",
-      dwarfdump: dwarfRow(validUuid) + dwarfRow(conflictingUuid),
-      uuid: null,
-      limitation: /dwarfdump --uuid.*conflicting.*arm64/iu,
-    },
+  it.each([
+    { binary: [uuid], observed: undefined, expected: uuid },
+    { binary: [uuid], observed: uuid, expected: uuid },
+    { binary: [uuid], observed: other, expected: null },
+    { binary: [uuid, other], observed: uuid, expected: null },
+    { binary: [], observed: undefined, expected: null },
   ])(
-    "$description",
-    async ({ dwarfdump, binaryUuids, path, uuid, limitation }) => {
-      const result = await runInspection(dwarfdump, binaryUuids, path);
+    "compares the selected UUID with $binary",
+    async ({ binary, observed, expected }) => {
+      const result = await inspectInventory(
+        { signature: { uuid: observed?.replaceAll("-", "").toLowerCase() } },
+        binary,
+      );
       if (!result.ok) throw result.error;
-      expect(result.value.result).toMatchObject({ uuid });
-      if (limitation !== undefined)
-        expect(result.value.limitations).toContainEqual(
-          expect.stringMatching(limitation),
-        );
+      expect(result.value.result).toMatchObject({ uuid: expected });
+      if (expected === null && binary.length > 0)
+        expect(result.value.limitations.join(" ")).toMatch(/conflict/u);
     },
   );
+
+  it.each([
+    { subbin: undefined },
+    { subbin: null },
+    { subbin: { offset: 16384, size: 4096 } },
+    { signature: { uuid: "wrong" } },
+    { imports: [{}] },
+  ])("refuses a malformed or mismatched inventory %j", async (override) => {
+    const result = await inspectInventory(override);
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        _tag: "AnalysisOutputError",
+        capturedOutput: { stdout: expect.stringContaining('"exports"') },
+      },
+    });
+  });
 });
 
 describe("Mach-O slice command scheduling", () => {
-  const SLICE_TOOLS = ["nm", "dyld_info", "dyld_info", "dwarfdump"];
+  const SLICE_TOOLS = ["rabin2", "dyld_info", "dyld_info"];
 
   /** Finish later-launched slice commands first and record overlap. */
   const reorderingRunner = (failing: ReadonlySet<string> = new Set()) => {
@@ -605,7 +588,7 @@ describe("Mach-O slice command scheduling", () => {
     let maxInFlight = 0;
     let launched = 0;
     const run = async (tool: string, args: readonly string[]) => {
-      if (tool === "rabin2") return fixtures.run(tool, args);
+      if (args[0] === "-Aj") return fixtures.run(tool, args);
       const order = launched++;
       inFlight += 1;
       maxInFlight = Math.max(maxInFlight, inFlight);
@@ -632,20 +615,20 @@ describe("Mach-O slice command scheduling", () => {
     const runner = reorderingRunner();
     const result = await inspectWith(runner.run);
     if (!result.ok) throw result.error;
-    expect(runner.maxInFlight()).toBe(SLICE_TOOLS.length + 1);
+    expect(runner.maxInFlight()).toBe(SLICE_TOOLS.length);
     expect(result.value.result).toMatchObject({
-      provenance: ["rabin2", ...SLICE_TOOLS, "vtool"].map((tool) => ({
+      provenance: ["rabin2", ...SLICE_TOOLS].map((tool) => ({
         tool,
       })),
     });
   });
 
   it("reports the first failing slice command in declared order", async () => {
-    const runner = reorderingRunner(new Set(["nm", "dwarfdump"]));
+    const runner = reorderingRunner(new Set(["rabin2", "dyld_info"]));
     const result = await inspectWith(runner.run);
     expect(result.ok).toBe(false);
     if (result.ok) return;
-    expect(result.error).toMatchObject({ reason: "nm failed" });
+    expect(result.error).toMatchObject({ reason: "rabin2 failed" });
   });
 });
 

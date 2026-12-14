@@ -58,7 +58,10 @@ export const nativeMacOSCapabilities = (
           requiresRoot: false,
         }),
         limitations: Object.freeze([
-          "Availability and textual formats depend on the installed macOS/Xcode toolchain.",
+          contract.name === "inspect_macho" ||
+          contract.name === "list_architectures"
+            ? "Requires rabin2 on PATH. Universal image inspection requires support for -f @offset."
+            : "Availability and textual formats depend on the installed macOS/Xcode toolchain.",
         ]),
       });
     }),

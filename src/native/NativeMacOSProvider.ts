@@ -169,7 +169,7 @@ interface NativePrivateOperand {
   readonly sourcePath: string;
 }
 
-/** Read-only semantic provider composed from Xcode command-line utilities. */
+/** Read-only compatibility reports from rabin2, local readers and supplemental Apple metadata. */
 export class NativeMacOSProvider implements AnalysisProvider {
   readonly #capabilities: readonly CapabilityDescriptor[];
   readonly #environment: NodeJS.ProcessEnv;
@@ -1218,9 +1218,7 @@ class NativeMacOSClient implements AnalysisClient {
           "Active artifact is not Mach-O.",
         ),
       );
-    const needsPrivateOtoolOperand = /\([^/]*\)$/u.test(
-      basename(this.target.path),
-    );
+    const needsPrivateOperand = /\([^/]*\)$/u.test(basename(this.target.path));
     const inspect = (privateOperand?: string) =>
       withMachoTargetSource(
         this.target,
@@ -1303,11 +1301,11 @@ class NativeMacOSClient implements AnalysisClient {
       );
     try {
       return await this.#machoResources.run(() =>
-        needsPrivateOtoolOperand
+        needsPrivateOperand
           ? this.#withPrivateNativeOperand(
               {
                 operation: "inspect_macho",
-                label: "private otool operand",
+                label: "private Mach-O operand",
                 prefix: "rea-macho-operand-",
                 sourcePath: this.target.path,
               },

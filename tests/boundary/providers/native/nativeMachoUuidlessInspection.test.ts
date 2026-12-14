@@ -98,7 +98,6 @@ class UuidlessDyldRunner implements NativeCommandRunner {
   ) {
     this.fixture = new NativeFixtureRunner({
       rabin2: thinArm64Bins,
-      dwarfdump: "",
     });
   }
 
@@ -153,7 +152,7 @@ it.each(
     },
   ].flatMap((refusal) => [1, 0].map((exitCode) => ({ ...refusal, exitCode }))),
 )(
-  "classifies $diagnostic for Mach-O type $fileType with exit $exitCode before nm fallback",
+  "classifies $diagnostic for Mach-O type $fileType with exit $exitCode for the selected slice",
   async ({ fileType, diagnostic, exitCode }) => {
     const runner = new UuidlessDyldRunner(diagnostic, "", null, exitCode);
     const target = await makeTarget("refused-type", fileType);
@@ -180,11 +179,11 @@ it.each(
         },
       },
     });
-    expect(runner.commands.filter(({ tool }) => tool === "nm")).toEqual([
-      expect.objectContaining({
-        args: expect.arrayContaining(["--no-dyldinfo"]),
-      }),
-    ]);
+    expect(
+      runner.commands
+        .filter(({ tool }) => tool === "rabin2")
+        .map(({ args }) => args[0]),
+    ).toEqual(["-Aj", "-jEiT"]);
   },
 );
 
@@ -242,7 +241,7 @@ it.for([1, 0])(
       imports: { items: [], total: null, exhaustive: false },
       exports: {
         items: expect.arrayContaining([
-          expect.objectContaining({ name: "_main", source: "nm" }),
+          expect.objectContaining({ name: "_main", source: "rabin2" }),
         ]),
         total: null,
         exhaustive: false,
@@ -258,10 +257,10 @@ it.for([1, 0])(
       ]),
     });
     expect(result.value.limitations).toContain(
-      "dyld_info -imports reported 'missing LC_UUID load command'; import observations are unavailable.",
+      "dyld_info -imports reported 'missing LC_UUID load command'; imports include rabin2 observations only.",
     );
     expect(result.value.limitations).toContain(
-      "dyld_info -exports reported 'missing LC_UUID load command'; exports include nm symbol-table observations only.",
+      "dyld_info -exports reported 'missing LC_UUID load command'; exports include rabin2 observations only.",
     );
   },
 );
@@ -366,7 +365,7 @@ it.each([
   { diagnostic: "old arm64e bind opcodes not supported", commands: undefined },
   { diagnostic: segCountDiagnostic, commands: trailingDwarfChainedImage() },
 ])(
-  "keeps nm exports and the load table when dyld_info refuses the slice with $diagnostic",
+  "keeps rabin2 exports and the load table when dyld_info refuses the slice with $diagnostic",
   async ({ diagnostic, commands }) => {
     const target = await makeTarget("refused-slice", 2, true, commands);
     const runner = new UuidlessDyldRunner(diagnostic);
@@ -378,8 +377,8 @@ it.each([
       true,
     );
     if (!result.ok) return;
-    const importsLimitation = `dyld_info -imports reported '${diagnostic}'; import observations are unavailable.`;
-    const exportsLimitation = `dyld_info -exports reported '${diagnostic}'; exports include nm symbol-table observations only.`;
+    const importsLimitation = `dyld_info -imports reported '${diagnostic}'; imports include rabin2 observations only.`;
+    const exportsLimitation = `dyld_info -exports reported '${diagnostic}'; exports include rabin2 observations only.`;
     expect(result.value.result).toMatchObject({
       load_commands: { exhaustive: true },
       imports: {
@@ -390,7 +389,7 @@ it.each([
       },
       exports: {
         items: expect.arrayContaining([
-          expect.objectContaining({ name: "_main", source: "nm" }),
+          expect.objectContaining({ name: "_main", source: "rabin2" }),
         ]),
         total: null,
         exhaustive: false,
@@ -400,12 +399,11 @@ it.each([
     expect(result.value.limitations).toEqual(
       expect.arrayContaining([importsLimitation, exportsLimitation]),
     );
-    expect(runner.commands.filter(({ tool }) => tool === "nm")).toEqual([
-      {
-        tool: "nm",
-        args: ["-gjU", "--no-dyldinfo", "-arch", "arm64", target.path],
-      },
-    ]);
+    expect(
+      runner.commands
+        .filter(({ tool }) => tool === "rabin2")
+        .map(({ args }) => args[0]),
+    ).toEqual(["-Aj", "-jEiT"]);
     if (commands !== undefined) {
       expect(result.value.result).toMatchObject({
         load_commands: {

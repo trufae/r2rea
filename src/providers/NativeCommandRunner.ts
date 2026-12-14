@@ -453,12 +453,9 @@ export interface ResolvedTool extends ArtifactCommandPath {
 const ALLOWED_TOOLS = new Set([
   "codesign",
   "dyld_info",
-  "dwarfdump",
   "rabin2",
-  "nm",
   "plutil",
   "swift-demangle",
-  "vtool",
 ]);
 
 const statExecutable = async (

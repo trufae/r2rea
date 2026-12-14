@@ -119,7 +119,7 @@ export const parseDyldImports = (
       // Apple prints "%s %s (from %s)": even an empty weak flag has its
       // own separating spaces. Whitespace inside the name remains payload.
       // Chained rows have one space after the ordinal in current Apple source,
-      // but two in installed-tool captures. nm names establish that boundary.
+      // but two in installed-tool captures. symbol table names establish that boundary.
       const ordinal = hasChainedFixups ? /^0x[\da-f]+ /iu.exec(line) : null;
       const row = ordinal === null ? line : line.slice(ordinal[0].length);
       const readings = importReadings(row, ordinal !== null);
@@ -184,7 +184,7 @@ export const parseDyldImports = (
 };
 
 /** Apple prints two spaces after the address; one-space captures remain readable. */
-export const parseDyldExportAddressRow = (
+const parseDyldExportAddressRow = (
   line: string,
 ): { readonly address: string; readonly text: string } | null => {
   const match = /^(0x[\da-f]+)(?: {2}|[ \t])(.+)$/isu.exec(line);
@@ -194,7 +194,7 @@ export const parseDyldExportAddressRow = (
 };
 
 /** Decode one already-trimmed Apple dyld export row without re-splitting lines. */
-export const parseDyldExportLine = (
+const parseDyldExportLine = (
   line: string,
   offsets: boolean,
   imageBase: string | null,
@@ -223,8 +223,8 @@ export const parseDyldExportLine = (
   if (exported?.[1] === undefined) return null;
   const rawName = row.text;
   const literalName = knownExportNames.has(rawName);
-  // If nm establishes both interpretations, the textual row cannot bind an address or flags.
-  // Let the caller retain the exact nm names without guessing which one owns this row.
+  // If the symbol table establishes both interpretations, the textual row cannot bind an address or flags.
+  // Let the caller retain the exact symbol table names without guessing which one owns this row.
   if (
     literalName &&
     exported[2] !== undefined &&
@@ -305,7 +305,7 @@ const parseReexportRow = (
     );
     if (parsed !== null) candidates.push(parsed);
   }
-  // Exact nm identities establish a boundary even when names contain parentheses.
+  // Exact symbol identities establish a boundary even when names contain parentheses.
   // Competing known interpretations remain unknown rather than creating a new name.
   if (candidates.length > 0)
     return candidates.length === 1 ? candidates[0]! : null;

@@ -4,36 +4,13 @@ import type { NativeCommandCapture } from "../providers/NativeCommandRunner.js";
 import { withoutEchoedPathHeader } from "./parsers/echoedPath.js";
 
 /** Path the command received. Diagnostics echo this operand, not the selected subject. */
-export const nativeCommandOperand = (
+const nativeCommandOperand = (
   capture: NativeCommandCapture,
 ): string | undefined => capture.arguments.at(-1);
 
-/** Recognize vtool's sole settled container-format refusal without hiding other failures. */
-export const isVtoolContainerRefusal = (
-  capture: NativeCommandCapture,
-): boolean => {
-  const operandPath = nativeCommandOperand(capture);
-  if (
-    operandPath === undefined ||
-    capture.tool !== "vtool" ||
-    capture.exitCode !== 1 ||
-    capture.signal !== null ||
-    capture.stdout.trim() !== ""
-  )
-    return false;
-  const diagnostic = capture.stderr.trimEnd();
-  const suffix = ` error: ${operandPath} file is not mach-o`;
-  if (!diagnostic.endsWith(suffix)) return false;
-  const executable = diagnostic.slice(0, -suffix.length);
-  return (
-    !/[\r\n]/u.test(executable) &&
-    (executable === "vtool" || executable.endsWith("/vtool"))
-  );
-};
-
 const MISSING_UUID_DIAGNOSTIC = "missing LC_UUID load command";
 
-/** dyld_info refusals of a slice that nm and the load table still describe. */
+/** dyld_info refusals of a slice that rabin2 and the load table still describe. */
 const UNSUPPORTED_SLICE_DIAGNOSTICS: ReadonlySet<string> = new Set([
   "unknown platform",
   "old arm64e bind opcodes not supported",
@@ -71,7 +48,7 @@ export const isMissingUuidDyldFailure = (
   capture.stderr.trim().length === 0 &&
   dyldFailureDiagnostic(capture) === MISSING_UUID_DIAGNOSTIC;
 
-/** The sole diagnostic when dyld_info refuses the slice itself; nm and the load table still describe it. */
+/** The sole diagnostic when dyld_info refuses the slice itself; rabin2 and the load table still describe it. */
 export const dyldSliceRefusal = (
   capture: NativeCommandCapture,
 ): string | null => {
@@ -123,8 +100,8 @@ export const dyldRefusalLimitation = (
   diagnostic: string,
 ): string =>
   mode === "imports"
-    ? `dyld_info -imports reported '${diagnostic}'; import observations are unavailable.`
-    : `dyld_info -exports reported '${diagnostic}'; exports include nm symbol-table observations only.`;
+    ? `dyld_info -imports reported '${diagnostic}'; imports include rabin2 observations only.`
+    : `dyld_info -exports reported '${diagnostic}'; exports include rabin2 observations only.`;
 
 /** Preserve unrecognized nonzero command output as an inspection failure. */
 export const unusableNativeCommandOutput = (

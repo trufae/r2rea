@@ -21,18 +21,16 @@ import type { MachoSliceSelectionRefusal } from "../domain/apple/machoSliceSelec
 import type { NativeCommandCapture } from "../providers/NativeCommandRunner.js";
 import { chainedImportNames } from "../domain/apple/appleMachoFixups.js";
 import {
-  architectureBaseName,
   selectRabin2Architecture,
   type SelectedRabin2Architecture,
 } from "../domain/apple/machoArchitectureSelection.js";
-import {
-  parseDyldExportAddressRow,
-  parseDyldExportLine,
-  parseDyldExports,
-  parseDyldImports,
-} from "./parsers/dyldInfo.js";
+import { parseDyldExports, parseDyldImports } from "./parsers/dyldInfo.js";
 
-import { parseRabin2Capture } from "./parsers/rabin2.js";
+import {
+  parseRabin2Capture,
+  parseRabin2Macho,
+  type Rabin2MachoInventory,
+} from "./parsers/rabin2.js";
 import { withoutEchoedPathHeader } from "./parsers/echoedPath.js";
 import {
   projectMachoBinary,
@@ -50,15 +48,12 @@ import {
   conflictingUuidCommandEvidence,
   isMissingUuidDyldFailure,
   isUnbackedTextDyldFailure,
-  isVtoolContainerRefusal,
-  nativeCommandOperand,
   nativeMachoCapturedOutput,
   dyldRefusalLimitation,
   dyldSliceRefusal,
   parseDyldFileTypeRefusal,
   unusableNativeCommandOutput,
 } from "./NativeMachoCommandDiagnostics.js";
-import { invariantViolation } from "../domain/internalInvariant.js";
 import { NATIVE_COMMAND_OUTPUT_BUDGET_BYTES } from "../domain/native/nativeCommandOutput.js";
 import {
   rabin2DescribesCpu,
@@ -66,11 +61,6 @@ import {
 } from "../domain/apple/rabin2.js";
 
 type ParsedDyldExport = ReturnType<typeof parseDyldExports>[number];
-
-interface CoveredDyldExports {
-  readonly nmNames: ReadonlySet<string>;
-  readonly dyldExports: ParsedDyldExport[];
-}
 
 interface NativeMachoObservation {
   readonly result: JsonValue;
@@ -162,45 +152,19 @@ const readChainedImportNames = async (
 };
 
 const MH_DSYM = 10;
-const DISCOVERY_COMMANDS = [["rabin2", ["-Aj"]]] as const;
-
-// llvm-nm's default dyld-info pass fakes up symbols the symbol table lacks
-// from dyld metadata. It takes seconds on large apps (Keynote arm64: 5.8 s
-// versus 0.01 s without it), and under -gU it can only add export-trie names.
-const SYMBOL_TABLE_EXPORTS = ["nm", ["-gjU", "--no-dyldinfo"]] as const;
-const SYMBOL_TABLE_IMPORTS = ["nm", ["-gju", "--no-dyldinfo"]] as const;
-const DYLD_INFO_EXPORTS = ["nm", ["-gjU"]] as const;
-
-const REQUIRED_SLICE_COMMANDS = [
-  SYMBOL_TABLE_EXPORTS,
-  ["dyld_info", ["-imports"]],
-  ["dyld_info", ["-exports"]],
-  ["dwarfdump", ["--uuid"]],
-] as const;
-
-const OPTIONAL_VTOOL_COMMAND = ["vtool", ["-show-build"]] as const;
-const VTOOL_UNAVAILABLE_LIMITATION =
-  "vtool is unavailable; build metadata is normalized from binary load commands.";
-/** Recorded when vtool refuses the universal container and slice facts remain. */
-const VTOOL_CONTAINER_REFUSAL_LIMITATION =
-  "vtool declined the universal container as not Mach-O; build metadata is normalized from binary load commands.";
-/** Inspect one Mach-O with the required native commands and normalized output. */
+/** The public catalog uses r2 exclusively. This compatibility report can also
+ * include detailed dyld bind addends and reexports when available. */
 export const inspectNativeMacho = async (
   context: NativeMachoInspectionContext,
 ): Promise<Result<NativeMachoObservation, AnalysisError>> => {
-  const captures: NativeCommandCapture[] = [];
-  for (const [tool, prefix] of DISCOVERY_COMMANDS) {
-    const captured = await context.run(
-      tool,
-      [...prefix, context.target.path],
-      context.signal,
-    );
-    if (!captured.ok) return captured;
-    captures.push(captured.value);
-  }
-  const rabin2 = captures.find(({ tool }) => tool === "rabin2");
-  if (rabin2 === undefined) throw invariantViolation("Missing rabin2 capture");
-  const parsedRabin2 = parseRabin2Capture(rabin2, "inspect_macho");
+  const discovery = await context.run(
+    "rabin2",
+    ["-Aj", context.target.path],
+    context.signal,
+  );
+  if (!discovery.ok) return discovery;
+  const captures = [discovery.value];
+  const parsedRabin2 = parseRabin2Capture(discovery.value, "inspect_macho");
   if (!parsedRabin2.ok) return parsedRabin2;
   const { format, architectures } = parsedRabin2.value;
   const rabin2Selection = selectArchitecture(context.target, architectures);
@@ -210,69 +174,9 @@ export const inspectNativeMacho = async (
     );
   const selection = rabin2Selection.value;
   const selectedArchitecture = selection?.toolName ?? null;
-  const runSliceCommand = ([tool, prefix]: readonly [
-    string,
-    readonly string[],
-  ]) =>
-    context.run(
-      tool,
-      [
-        ...prefix,
-        ...selectedArchitectureArguments(tool, selectedArchitecture),
-        context.target.path,
-      ],
-      context.signal,
-      tool === "dyld_info"
-        ? (capture) =>
-            dyldSliceRefusal(capture) !== null ||
-            isUnbackedTextDyldFailure(capture) ||
-            parseDyldFileTypeRefusal(capture) !== null
-        : tool === "vtool" && format === "fat"
-          ? (capture) => isVtoolContainerRefusal(capture)
-          : undefined,
-    );
-  // vtool knows no variant subtypes, so no spelling selects an arm64e.x1 slice.
-  const vtoolSelectsSlice =
-    selectedArchitecture === null ||
-    !toolArchitectureName("vtool", selectedArchitecture).includes(".");
-  // Slice commands only read the selected artifact, so launch them together.
-  // Every launch settles before return; declared order fixes provenance and
-  // which failure is reported.
-  const [required, optional] = await Promise.all([
-    Promise.all(
-      REQUIRED_SLICE_COMMANDS.map((command) => runSliceCommand(command)),
-    ),
-    vtoolSelectsSlice ? runSliceCommand(OPTIONAL_VTOOL_COMMAND) : null,
-  ]);
-  for (const captured of required) {
-    if (!captured.ok) return captured;
-    if (
-      (captured.value.exitCode !== 0 || captured.value.signal !== null) &&
-      dyldSliceRefusal(captured.value) === null &&
-      !isUnbackedTextDyldFailure(captured.value) &&
-      parseDyldFileTypeRefusal(captured.value) === null
-    )
-      return err(unusableNativeCommandOutput(captured.value));
-    captures.push(captured.value);
-  }
   const limitations = architectures.flatMap(
     (architecture) => architecture.limitations,
   );
-  if (optional === null)
-    limitations.push(
-      `vtool cannot select the ${selectedArchitecture} slice; build metadata is normalized from binary load commands.`,
-    );
-  else if (optional.ok) {
-    captures.push(optional.value);
-    if (isVtoolContainerRefusal(optional.value))
-      limitations.push(VTOOL_CONTAINER_REFUSAL_LIMITATION);
-  } else if (optional.error._tag === "AnalysisCapabilityUnavailableError")
-    limitations.push(VTOOL_UNAVAILABLE_LIMITATION);
-  else return err(optional.error);
-  const nmIndex = captures.findIndex(({ tool }) => tool === "nm");
-  const dyldExports = captures.filter(({ tool }) => tool === "dyld_info")[1];
-  if (nmIndex < 0 || dyldExports === undefined)
-    throw invariantViolation("Missing nm or dyld_info export capture");
   const selected =
     selection !== null
       ? selection.architecture
@@ -298,6 +202,61 @@ export const inspectNativeMacho = async (
       "Selected slice range was derived from the Mach-O FAT table because rabin2 did not provide an interpretable complete range.",
     );
   const { offset, size } = range;
+  const dyld = (mode: string) =>
+    context.run(
+      "dyld_info",
+      [
+        mode,
+        ...(selectedArchitecture === null
+          ? []
+          : ["-arch", selectedArchitecture]),
+        context.target.path,
+      ],
+      context.signal,
+      (capture) =>
+        dyldSliceRefusal(capture) !== null ||
+        isUnbackedTextDyldFailure(capture) ||
+        parseDyldFileTypeRefusal(capture) !== null,
+    );
+  // Join every reader before returning, preserving the order of the evidence.
+  const [inventory, imports, exports] = await Promise.all([
+    context.run(
+      "rabin2",
+      [
+        "-jEiT",
+        ...(size === null ? [] : ["-f", "@" + String(offset)]),
+        context.target.path,
+      ],
+      context.signal,
+    ),
+    dyld("-imports"),
+    dyld("-exports"),
+  ]);
+  if (!inventory.ok) return inventory;
+  if (inventory.value.exitCode !== 0 || inventory.value.signal !== null)
+    return err(unusableNativeCommandOutput(inventory.value));
+  const parsed = parseRabin2Macho(inventory.value, range);
+  if (!parsed.ok) return parsed;
+  const facts = parsed.value;
+  captures.push(inventory.value);
+  for (const captured of [imports, exports]) {
+    if (!captured.ok) {
+      if (captured.error._tag === "AnalysisCapabilityUnavailableError")
+        continue;
+      return captured;
+    }
+    if (
+      (captured.value.exitCode !== 0 || captured.value.signal !== null) &&
+      dyldSliceRefusal(captured.value) === null &&
+      !isUnbackedTextDyldFailure(captured.value) &&
+      parseDyldFileTypeRefusal(captured.value) === null
+    )
+      return err(unusableNativeCommandOutput(captured.value));
+    captures.push(captured.value);
+  }
+  const dyldImports = imports.ok ? imports.value : undefined;
+  const dyldExports = exports.ok ? exports.value : undefined;
+
   const binary = await context.readCommandNames(
     offset,
     size,
@@ -355,36 +314,14 @@ export const inspectNativeMacho = async (
         segment.file_size > 0 &&
         segment.file_size <= binary.sliceSize,
     )?.vm_address ?? null;
-  // A stripped symbol table (strip -T) can omit names the export trie keeps.
-  // Only then does llvm-nm's dyld-info pass add names, and its exact names
-  // disambiguate dyld_info rows. Refusals above are not export rows.
-  let precomputedExports: CoveredDyldExports | undefined;
-  if (dyldSliceRefusal(dyldExports) === null) {
-    const coverage = analyzeExportCoverage(
-      captures[nmIndex]!.stdout,
-      dyldExports,
-      imageBase,
-    );
-    if (coverage.covered) precomputedExports = coverage;
-    else {
-      const withDyldInfo = await runSliceCommand(DYLD_INFO_EXPORTS);
-      if (!withDyldInfo.ok) return withDyldInfo;
-      captures[nmIndex] = withDyldInfo.value;
-    }
-  }
-  const dyldImports = captures.find(
-    ({ tool, arguments: arguments_ }) =>
-      tool === "dyld_info" && arguments_[0] === "-imports",
-  );
-  if (dyldImports === undefined)
-    throw invariantViolation("Missing dyld_info import capture");
+  const importOutput =
+    dyldImports === undefined || dyldSliceRefusal(dyldImports) !== null
+      ? ""
+      : sliceOutput(dyldImports);
   const hasChainedFixups = load.commands.some(
     ({ kind }) => kind === "LC_DYLD_CHAINED_FIXUPS",
   );
-  let parsedImports = parseDyldImports(
-    sliceOutput(dyldImports),
-    hasChainedFixups,
-  );
+  let parsedImports = parseDyldImports(importOutput, hasChainedFixups);
   if (parsedImports.needsNameInventory || parsedImports.needsImportTable) {
     // Chained rows print entries of the binary's own import table by ordinal.
     // Its exact names settle the ordinal spacing even for imports that the
@@ -395,7 +332,7 @@ export const inspectNativeMacho = async (
       : undefined;
     if (chainedTable?.ok === true)
       parsedImports = parseDyldImports(
-        sliceOutput(dyldImports),
+        importOutput,
         hasChainedFixups,
         undefined,
         chainedTable.value,
@@ -411,13 +348,10 @@ export const inspectNativeMacho = async (
         limitations.push(
           `The chained-fixup import table is unusable (${chainedTable.error}); chained import names are matched against the undefined symbol table instead.`,
         );
-      const importNames = await runSliceCommand(SYMBOL_TABLE_IMPORTS);
-      if (!importNames.ok) return importNames;
-      captures.push(importNames.value);
       parsedImports = parseDyldImports(
-        sliceOutput(dyldImports),
+        importOutput,
         hasChainedFixups,
-        parseNmSymbolNames(importNames.value.stdout),
+        new Set(facts.imports.map((item) => item.rawname ?? item.name)),
       );
     }
   }
@@ -467,14 +401,15 @@ export const inspectNativeMacho = async (
     load,
     imageBase,
     parsedImports.items,
-    captures[nmIndex]!,
+    facts,
     { format, architectures, encryption },
     {
       name: selectedArchitectureName,
       container_file_offset: containerOffset ?? null,
     },
     outsideEntrypoint,
-    precomputedExports,
+    dyldImports,
+    dyldExports,
   );
   return ok({
     result: {
@@ -500,7 +435,7 @@ const normalizeMacho = (
   load: BinaryMachoProjection,
   imageBase: string | null,
   parsedImports: ReturnType<typeof parseDyldImports>["items"],
-  exportNames: NativeCommandCapture,
+  facts: Rabin2MachoInventory,
   slices: {
     readonly format: "thin" | "fat";
     readonly architectures: readonly Rabin2Architecture[];
@@ -511,49 +446,53 @@ const normalizeMacho = (
     readonly container_file_offset: number | null;
   },
   outsideEntrypoint: boolean,
-  precomputedExports?: CoveredDyldExports,
+  dyldImportsCapture: NativeCommandCapture | undefined,
+  dyldExportsCapture: NativeCommandCapture | undefined,
 ) => {
   const { architectures } = slices;
   const encryption = encryptionCoverage(slices);
-  const byTool = captureLookup(captures);
-  const dyldImportsCapture = byTool("dyld_info", 0);
-  const dyldExportsCapture = byTool("dyld_info", 1);
-  const importsRefusal = dyldSliceRefusal(dyldImportsCapture);
-  const exportsRefusal = dyldSliceRefusal(dyldExportsCapture);
-  const imports =
-    importsRefusal === null ? parsedImports.map(withRuntimeName) : [];
-  const nmNames =
-    precomputedExports?.nmNames ?? parseNmSymbolNames(exportNames.stdout);
-  const dyldExports =
-    precomputedExports?.dyldExports ??
-    parseDyldExports(sliceOutput(dyldExportsCapture), imageBase, nmNames);
-  const exports = mergeMachoExports(dyldExports, nmNames).map(withRuntimeName);
-  const dwarfdump = byTool("dwarfdump");
-  const uuid = reconcileMachoUuid(
-    load.commands,
-    dwarfdump.stdout,
-    nativeCommandOperand(dwarfdump) ?? "",
-    selectedArchitecture.name === null
-      ? null
-      : {
-          name: selectedArchitecture.name,
-          dwarfdumpName: toolArchitectureName(
-            "dwarfdump",
-            selectedArchitecture.name,
-          ),
-        },
+  const importsRefusal =
+    dyldImportsCapture === undefined
+      ? "unavailable"
+      : dyldSliceRefusal(dyldImportsCapture);
+  const exportsRefusal =
+    dyldExportsCapture === undefined
+      ? "unavailable"
+      : dyldSliceRefusal(dyldExportsCapture);
+  const imports = parsedImports.map(withRuntimeName);
+  const known = new Set(imports.map((item) => item.name));
+  for (const item of facts.imports) {
+    const name = item.rawname ?? item.name;
+    if (known.has(name)) continue;
+    known.add(name);
+    imports.push(
+      withRuntimeName({
+        name,
+        name_status: "exact" as const,
+        raw_name: null,
+        addend: null,
+        address: null,
+        weak: item.bind === "WEAK" ? true : null,
+        reexport: null,
+        source: item.libname ?? null,
+      }),
+    );
+  }
+  const exportOutput =
+    dyldExportsCapture === undefined || exportsRefusal !== null
+      ? ""
+      : sliceOutput(dyldExportsCapture);
+  const exportNames = new Set(
+    facts.exports.map((item) => item.rawname ?? item.name),
   );
+  const dyldExports = parseDyldExports(exportOutput, imageBase, exportNames);
+  const exports = mergeMachoExports(dyldExports, facts.exports).map(
+    withRuntimeName,
+  );
+  const uuid = reconcileMachoUuid(load.commands, facts.signature?.uuid);
   const provenance = captures.map(toInvocation);
   const limitations = [
-    "Imports and exports combine dyld_info and nm; stripped or toolchain-hidden symbols may be absent.",
-    ...(captures.some(
-      ({ tool, exitCode, signal }) =>
-        tool === "vtool" && exitCode === 0 && signal === null,
-    )
-      ? [
-          "vtool output is retained as provenance; build metadata is normalized from binary load commands.",
-        ]
-      : []),
+    "rabin2 may omit stripped symbols. Older builds can omit original import spellings. Supplemental dyld records can supply re-exports and bind addends.",
     ...additionalLimitations,
     ...(importsRefusal === null
       ? []
@@ -562,8 +501,7 @@ const normalizeMacho = (
       ? []
       : [dyldRefusalLimitation("exports", exportsRefusal)]),
     ...uuid.limitations,
-    ...(imageBase === null &&
-    /^\s*offset\s+symbol\s*$/mu.test(sliceOutput(byTool("dyld_info", 1)))
+    ...(imageBase === null && /^\s*offset\s+symbol\s*$/mu.test(exportOutput)
       ? [
           "Export virtual addresses are unavailable because no file-backed image base was observed.",
         ]
@@ -607,7 +545,7 @@ const normalizeMacho = (
       load.dependencyLimitations,
     ),
     imports: covered(imports, false, [
-      "dyld_info textual imports may omit chained or toolchain-unsupported metadata.",
+      "Import records may omit chained bind details or source libraries.",
       ...(importsRefusal === null
         ? []
         : [dyldRefusalLimitation("imports", importsRefusal)]),
@@ -620,7 +558,7 @@ const normalizeMacho = (
     exports: covered(exports, false, [
       ...(exportsRefusal === null
         ? [
-            "Merged nm/dyld_info results may be incomplete for stripped binaries.",
+            "Export names and addresses may be incomplete for stripped binaries.",
           ]
         : [dyldRefusalLimitation("exports", exportsRefusal)]),
       ...(dyldExports.some(({ sourceSymbol }) => sourceSymbol !== undefined)
@@ -695,61 +633,6 @@ const rabin2DescribesSlice = (
 const sliceOutput = (capture: NativeCommandCapture): string =>
   withoutEchoedPathHeader(capture.stdout, capture.arguments.at(-1));
 
-const captureLookup =
-  (captures: readonly NativeCommandCapture[]) =>
-  (tool: string, occurrence = 0): NativeCommandCapture => {
-    const capture = captures.filter((item) => item.tool === tool)[occurrence];
-    if (capture === undefined)
-      throw invariantViolation(`Missing ${tool} capture`);
-    return capture;
-  };
-
-/**
- * Check whether every dyld_info export row names a symbol-table export while
- * parsing the export rows in a single pass so covered binaries reuse them.
- */
-const analyzeExportCoverage = (
-  nmOutput: string,
-  dyldExportsCapture: NativeCommandCapture,
-  imageBase: string | null,
-):
-  | ({ readonly covered: true } & CoveredDyldExports)
-  | { readonly covered: false } => {
-  const nmNames = parseNmSymbolNames(nmOutput);
-  const output = sliceOutput(dyldExportsCapture);
-  const offsets = /^\s*offset\s+symbol\s*$/mu.test(output);
-  const parsed: ParsedDyldExport[] = [];
-  const lines = output.split("\n");
-  for (let index = 0; index < lines.length; index++) {
-    // Keep a trailing carriage return: it belongs to the exported name.
-    const line = lines[index]!.trimStart();
-    if (
-      line.length === 0 ||
-      (index === 0 && line.endsWith(":")) ||
-      /^-?exports:$/u.test(line) ||
-      /^offset\s+symbol$/u.test(line)
-    )
-      continue;
-    const row = parseDyldExportLine(line, offsets, imageBase, nmNames);
-    // The parser withholds a row only when nm names both of its readings.
-    if (row === null) {
-      if (!nmNames.has(parseDyldExportAddressRow(line)?.text ?? ""))
-        return { covered: false };
-      continue;
-    }
-    if (!nmNames.has(row.name)) return { covered: false };
-    parsed.push(row);
-  }
-  return { covered: true, nmNames, dyldExports: parsed };
-};
-
-// nm -j ends each name with LF; a carriage return before it is part of the name.
-const parseNmSymbolNames = (output: string): ReadonlySet<string> => {
-  const names = new Set<string>();
-  for (const name of output.split("\n")) if (name.length !== 0) names.add(name);
-  return names;
-};
-
 const covered = <Value>(
   items: readonly Value[],
   exhaustive: boolean,
@@ -770,7 +653,7 @@ const withRuntimeName = <Value extends { readonly name: string | null }>(
 
 const mergeMachoExports = (
   dyldExports: readonly ParsedDyldExport[],
-  nmNames: ReadonlySet<string>,
+  symbols: Rabin2MachoInventory["exports"],
 ): ParsedDyldExport[] => {
   const observed = new Set<string>();
   const exports: ParsedDyldExport[] = [];
@@ -779,15 +662,23 @@ const mergeMachoExports = (
     observed.add(item.name);
     exports.push(item);
   }
-  for (const name of nmNames)
-    if (!observed.has(name))
-      exports.push({
-        name,
-        address: null,
-        weak: null,
-        reexport: null,
-        source: "nm",
-      });
+  for (const item of symbols) {
+    const name = item.rawname ?? item.name;
+    if (observed.has(name)) continue;
+    observed.add(name);
+    exports.push({
+      name,
+      address:
+        item.vaddr !== undefined &&
+        Number.isSafeInteger(item.vaddr) &&
+        item.vaddr >= 0
+          ? "0x" + item.vaddr.toString(16)
+          : null,
+      weak: item.bind === "WEAK" ? true : null,
+      reexport: null,
+      source: "rabin2",
+    });
+  }
   return exports.sort((left, right) =>
     compareUnicodeCodePoints(left.name, right.name),
   );
@@ -850,20 +741,6 @@ export const architectureLocations = (
     );
   }
   return locations;
-};
-
-const toolArchitectureName = (tool: string, architecture: string): string =>
-  tool === "dyld_info" ? architecture : architectureBaseName(architecture);
-
-const selectedArchitectureArguments = (
-  tool: string,
-  architecture: string | null,
-): string[] => {
-  if (architecture === null) return [];
-  const toolArchitecture = toolArchitectureName(tool, architecture);
-  return tool === "dwarfdump"
-    ? [`--arch=${toolArchitecture}`]
-    : ["-arch", toolArchitecture];
 };
 
 /** The rabin2 record slice tools read; null when tools read the file unfiltered. */
