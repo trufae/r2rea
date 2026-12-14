@@ -11,7 +11,8 @@ Run `REA_R2_REQUIRED=1 npm run verify:radare2` to check the radare2 CLI and
 sessions, including native headers, raw image mapping and managed CIL. The
 C# check runs when radare2 reports the pdq plugin as loaded.
 
-`npm run verify:package` checks the packed CLI and MCP with radare2 unavailable.
+`npm run verify:package` uses a local radare2 version fixture for setup. Its MCP
+smoke test opens a binary with radare2 unavailable.
 
 Each real-toolchain command must require only the host tools needed to prove
 its stated claim. Use a host-native fixture for host/provider acceptance, and
@@ -520,6 +521,12 @@ partition tables, assembles dumps with `esptool merge-bin`, writes OTA records
 with otatool through `tests/conformance/esp/flash_file_tool.py`, and compares
 REA's flash facts with `image-info`, the decoded table and
 `otatool read_otadata`. See [ESP flash images](esp-flash-image.md).
+
+### JavaScript source recovery
+
+The Linux x64 adapter tests exercise input validation, artifact publication,
+and cleanup with repository-owned fixtures. They run without the Wakaru
+executable.
 
 ### Captured website source-map lane
 

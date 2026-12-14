@@ -129,9 +129,17 @@ describe("plugin manifests", () => {
 
       expect(await readJson(path)).toMatchObject({
         version: packageJson.version,
-        ...(path.startsWith(".codex")
-          ? { mcpServers: `./${pluginServerConfig}` }
-          : {}),
+        mcpServers: path.startsWith(".codex")
+          ? `./${pluginServerConfig}`
+          : {
+              r2rea: {
+                command: "node",
+                args: [
+                  "${CLAUDE_PLUGIN_ROOT}/scripts/plugin-mcp-launcher.mjs",
+                  packageJson.version,
+                ],
+              },
+            },
       });
     },
   );

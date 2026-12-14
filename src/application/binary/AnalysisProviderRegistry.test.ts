@@ -127,7 +127,7 @@ it("reports a missing Linux ps as one candidate's unavailability and keeps the o
     inspectReadinessSnapshot: () => {
       throw new AnalysisCapabilityUnavailableError(
         "process-ownership",
-        "fixtureNative:inspection",
+        "native-fixture:inspection",
         "ps is unavailable",
         {
           cause: new LinuxOwnedProcessPrerequisiteError(
@@ -488,7 +488,7 @@ describe("analysis provider registry: rejection diagnostics", () => {
     const alpha = candidate("alpha");
     const beta = candidate("beta");
     const gamma = candidate("gamma", { available: false });
-    const fixtureNative = candidate("fixtureNative", {
+    const fixtureNative = candidate("native-fixture", {
       available: false,
       unconfigured: true,
     });
@@ -514,7 +514,7 @@ describe("analysis provider registry: rejection diagnostics", () => {
           remediation: "Repair the fixture provider.",
         },
         {
-          providerId: "fixtureNative",
+          providerId: "native-fixture",
           origin: "availability",
           code: "not_configured",
         },
@@ -526,7 +526,7 @@ describe("analysis provider registry: rejection diagnostics", () => {
         candidate_ids: ["alpha", "beta"],
         rejections: [
           { provider_id: "gamma", code: "runtime_missing" },
-          { provider_id: "fixtureNative", code: "not_configured" },
+          { provider_id: "native-fixture", code: "not_configured" },
         ],
       },
     });
@@ -854,11 +854,11 @@ describe("analysis provider registry: profile and cleanup failures", () => {
   });
 
   it("aborts automatic selection when a provider reports unconfirmed cleanup", async () => {
-    const fixtureNative = candidate("fixtureNative");
+    const fixtureNative = candidate("native-fixture");
     const alternate = candidate("hopper");
     const cleanupFailure = new ProviderCleanupError(
-      "fixtureNative",
-      ["/opt/fixtureNative/data/languages/x86.ldefs"],
+      "native-fixture",
+      ["/opt/native-fixture/data/languages/x86.ldefs"],
       { reason: "descriptor close failed" },
       { operation: "resolve_analysis_profile" },
     );
@@ -876,7 +876,7 @@ describe("analysis provider registry: profile and cleanup failures", () => {
       ok: false,
       error: {
         _tag: "ProviderAdapterError",
-        providerId: "fixtureNative",
+        providerId: "native-fixture",
         cleanupIncomplete: true,
       },
     });
@@ -1054,11 +1054,11 @@ describe("analysis provider registry: explicit profile refusals", () => {
     );
     const registry = new AnalysisProviderRegistry([
       {
-        ...candidate("fixtureNative").provider,
+        ...candidate("native-fixture").provider,
         resolveAnalysisProfile: async () => err(refusal),
       },
     ]);
-    const selected = await registry.select(DATABASE_TARGET, "fixtureNative");
+    const selected = await registry.select(DATABASE_TARGET, "native-fixture");
     if (selected.ok) throw new Error("Expected a profile refusal");
     return { refusal, failure: selected.error };
   };
@@ -1074,8 +1074,8 @@ describe("analysis provider registry: explicit profile refusals", () => {
       evidence: createEvidence(
         DATABASE_TARGET,
         {
-          id: "fixtureNative",
-          name: "fixtureNative provider",
+          id: "native-fixture",
+          name: "native-fixture provider",
           version: "1",
         },
         {
@@ -1103,11 +1103,11 @@ describe("analysis provider registry: explicit profile refusals", () => {
       },
       details: {
         selection_reason: "target_unsupported",
-        requested_provider_id: "fixtureNative",
-        candidate_ids: ["fixtureNative"],
+        requested_provider_id: "native-fixture",
+        candidate_ids: ["native-fixture"],
         rejections: [
           {
-            provider_id: "fixtureNative",
+            provider_id: "native-fixture",
             code: "target_format_unsupported",
             reason,
           },

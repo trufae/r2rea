@@ -124,11 +124,12 @@ uses `--unpack=auto`; `inspection` uses `--unpack=inspect` and can return finer,
 non-executable regions. `rewrite_level` accepts `minimal`, `standard` (default)
 and `aggressive`. Maps and provenance are requested in every operation.
 
-Structural extraction can fall back to a single file. In the real fixtures,
-webpack 5 yields two modules; the esbuild scope-hoisted fixture remains one
-unknown-format script. Returned module counts and detected formats report those
-actual outcomes. A valid report with failed transformations returns `partial`
-with original warnings and files. An unusable report, inconsistent provenance,
+Structural extraction can fall back to a single file. In earlier real-engine
+verification, the webpack 5 fixture yielded two modules and the scope-hoisted
+esbuild fixture remained one unknown-format script. Returned module counts and
+detected formats report those observed outcomes. A valid report with failed
+transformations returns `partial` with original warnings and files. An unusable
+report, inconsistent provenance,
 escaping path, symlink or missing module is an error, with owned cleanup.
 
 Evidence confidence is `derived`. Extraction ranges are half-open **UTF-8 byte
@@ -154,10 +155,8 @@ non-retryable `resource_constraint` with `resource: "file-size"` and
 valid UTF-8 is an `invalid_format` request issue. These limits apply per
 operation and do not claim aggregate host containment across concurrent callers.
 
-See [source recovery verification](../../testing-lanes.md#javascript-source-recovery) for the focused real
-Wakaru CLI/MCP lane and its source-owned compiler fixtures. Other host platforms
-and Bun/Vue recovery are not claimed by this adapter; for an unsupported-host
-workflow, see
+See [source recovery verification](../../testing-lanes.md#javascript-source-recovery)
+for local adapter test coverage. For an unsupported-host workflow, see
 [Unsupported hosts and manual recovery](#unsupported-hosts-and-manual-recovery-example-windows).
 
 ## Unsupported hosts and manual recovery (example: Windows)

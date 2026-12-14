@@ -4,6 +4,8 @@ import {
   assertVerifierFilesUnchanged,
 } from "./verifier-file-snapshots.mjs";
 
+const AGENT_SELECTION_PROMPT = "Which agents should use ";
+
 export const terminalModesRestored = (termios) => {
   if (typeof termios !== "string") return false;
   const modes = new Set(termios.trim().split(/\s+/u));
@@ -62,7 +64,7 @@ export async function verifyInteractiveSetup(options) {
     timeoutMs: 20_000,
     timeoutMessage: "packaged setup wizard timed out after output",
     onData(output, write) {
-      if (!cancelled && output.includes("Which agents should use REA?")) {
+      if (!cancelled && output.includes(AGENT_SELECTION_PROMPT)) {
         cancelled = true;
         write("\u0003");
       }
@@ -110,8 +112,7 @@ export async function verifyRedirectedStdoutSetup(options) {
     childResult?.stdinTTY !== true ||
     childResult?.stderrTTY !== true ||
     childResult?.stdoutRedirected !== true ||
-    childResult?.stdout?.includes("Which agents should use REA?") ||
-    allOutput.includes("Which agents should use REA?") ||
+    allOutput.includes(AGENT_SELECTION_PROMPT) ||
     /\u001b\[[0-9;?]*[ -/]*[@-~]/u.test(allOutput)
   )
     throw new Error(

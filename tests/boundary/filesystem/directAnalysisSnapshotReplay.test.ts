@@ -1,27 +1,3 @@
-import { RADARE2_OPERATIONS } from "../../../src/domain/radare2Operations.js";
-// Historical snapshot fixture, never registered as an engine.
-const FIXTURE_PROVIDER_IDENTITY = {
-  id: "fixtureNative",
-  name: "Native fixture",
-  version: null,
-};
-const FIXTURE_CAPABILITIES = RADARE2_OPERATIONS.map((operation) => ({
-  operation,
-  provider: FIXTURE_PROVIDER_IDENTITY,
-  available: true as const,
-  reason: null,
-  limitations: [],
-  cachePolicy: "live" as const,
-  effects: {
-    launchesProcess: true,
-    mayShowUi: false,
-    mayAccessNetwork: false,
-    mayWriteFilesystem: false,
-    mutatesArtifact: false,
-    changesPermissions: false,
-    requiresRoot: false,
-  },
-}));
 import { noProviderEffects } from "../../fixtures/analysisExecution.js";
 import { unknownTarget } from "../../../src/domain/targetIdentity.js";
 import { withVerifierCleanup } from "../../../scripts/lib/verifier-cleanup.mjs";
@@ -793,28 +769,21 @@ describe("direct analysis composed snapshot replay", () => {
   }
 });
 
-describe("Native fixture composed workflow runtime-budget admission", () => {
+describe("composed workflows backed by live provider capabilities", () => {
   it.each([
     { tool: "binary_overview", arguments: {} },
     { tool: "inspect_native_api", arguments: { procedure: "0x1000" } },
     { tool: "trace_feature", arguments: { query: "fixture" } },
   ] as const)(
-    "recomputes $tool with live fixture capabilities",
+    "recomputes $tool after loading a snapshot",
     async ({ tool, arguments: parameters }) => {
       const fixture = await createSnapshotReplayFixture(
-        "rea-fixtureNative-workflow-",
+        "rea-live-provider-workflow-",
       );
-      const profile = createAnalysisProfile(
-        { ...FIXTURE_PROVIDER_IDENTITY, version: "12.1.4" },
-        { fixture: true },
-      );
-      const provider: AnalysisProvider = {
-        ...fixture.createProvider({
-          profile,
-          identity: FIXTURE_PROVIDER_IDENTITY,
-        }),
-        capabilities: () => FIXTURE_CAPABILITIES,
-      };
+      const provider = fixture.createProvider({
+        supportedOperations: workflowProviderOperations,
+        cachePolicy: "live",
+      });
       const dependencies = fixture.dependencies(provider);
       const first = await runDirectAnalysis(
         dependencies,
@@ -830,6 +799,7 @@ describe("Native fixture composed workflow runtime-budget admission", () => {
       // admission under the runtime budgets selected for the next invocation.
       expect(snapshot.value.workflow_entries).toEqual([]);
       const initialCalls = [...fixture.calls];
+      expect(initialCalls.length).toBeGreaterThan(0);
 
       const replay = await runDirectAnalysis(
         dependencies,
@@ -841,30 +811,12 @@ describe("Native fixture composed workflow runtime-budget admission", () => {
       expect(parseEvidence(replay).normalized_result).toEqual(
         parseEvidence(first).normalized_result,
       );
-      if (tool !== "binary_overview") {
-        expect(fixture.starts).toHaveLength(2);
-        expect(fixture.calls.length).toBeGreaterThan(initialCalls.length);
-        if (tool === "inspect_native_api")
-          expect(
-            fixture.calls.filter(
-              (operation) => operation === "analyze_function",
-            ),
-          ).toHaveLength(2);
-      } else if (process.platform === "win32") {
-        // The first provider call in a new CLI session admits its source.
-        expect(fixture.starts).toHaveLength(2);
-        expect(fixture.calls.length).toBeGreaterThan(initialCalls.length);
-      } else {
-        expect(fixture.starts).toHaveLength(1);
-        expect(fixture.calls).toEqual(initialCalls);
-        expect(parseEvidence(replay).limitations).toEqual(
-          expect.arrayContaining([
-            expect.stringContaining(
-              "Loaded from a local REA analysis snapshot",
-            ),
-          ]),
-        );
-      }
+      expect(fixture.starts).toHaveLength(2);
+      expect(fixture.calls.length).toBeGreaterThan(initialCalls.length);
+      if (tool === "inspect_native_api")
+        expect(
+          fixture.calls.filter((operation) => operation === "analyze_function"),
+        ).toHaveLength(2);
     },
   );
 });

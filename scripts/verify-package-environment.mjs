@@ -14,6 +14,7 @@ export async function verifyPackageEnvironment({ workspace, evidenceRoot }) {
   const brew = join(fakeBin, "brew");
   const swVers = join(fakeBin, "sw_vers");
   const npx = join(fakeBin, "npx");
+  const radare2 = join(fakeBin, "radare2");
   const npxLog = join(workspace, "npx.log");
   await writeFile(
     brew,
@@ -24,10 +25,16 @@ export async function verifyPackageEnvironment({ workspace, evidenceRoot }) {
     npx,
     '#!/bin/sh\nexec "$REA_VERIFY_NODE" "$REA_VERIFY_NPX_SCRIPT" "$@"\n',
   );
+  // Setup checks that the selected engine is ready. Real engine calls have a separate lane.
+  await writeFile(
+    radare2,
+    '#!/bin/sh\ncase "$*" in -v|-version) echo "radare2 6.2.7";; *) exit 1;; esac\n',
+  );
   await Promise.all([
     chmod(brew, 0o755),
     chmod(swVers, 0o755),
     chmod(npx, 0o755),
+    chmod(radare2, 0o755),
   ]);
   const claudeDir = supportedClients(home, process.platform, {}).find(
     ({ name }) => name === "claude_desktop",
@@ -62,7 +69,7 @@ export async function verifyPackageEnvironment({ workspace, evidenceRoot }) {
     GEMINI_CLI_SYSTEM_DEFAULTS_PATH: undefined,
     PATH: `${fakeBin}:${process.env.PATH ?? ""}`,
     REA_ANALYSIS_PROVIDER: "auto",
-    REA_R2_COMMAND: join(fakeBin, "missing-radare2"),
+    REA_R2_COMMAND: radare2,
     REA_TARGET_PATH: undefined,
     REA_NPX_LOG: npxLog,
     REA_VERIFY_NODE: process.execPath,

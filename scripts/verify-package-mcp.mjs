@@ -203,10 +203,14 @@ export async function verifyPackageMcp({
   evidenceRoot,
   artifactArchive,
 }) {
+  const mcpEnvironment = {
+    ...environment,
+    REA_R2_COMMAND: join(dirname(artifactArchive), "missing-radare2"),
+  };
   const diagnosed = JSON.parse(
     (
       await commands.exec(process.execPath, [cli, "mcp", "doctor", "--json"], {
-        env: environment,
+        env: mcpEnvironment,
         timeout: resolveMcpStartupBudgets(environment).doctor.milliseconds,
       })
     ).stdout,
@@ -224,9 +228,7 @@ export async function verifyPackageMcp({
       join(scriptsDirectory, "plugin-mcp-launcher.mjs"),
       PRODUCT_IDENTITY.packageVersion,
     ],
-    env: {
-      ...environment,
-    },
+    env: mcpEnvironment,
     stderr: "pipe",
   });
   let mcpStderr = "";

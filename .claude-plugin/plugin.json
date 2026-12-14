@@ -21,7 +21,7 @@
       "command": "node",
       "args": [
         "${CLAUDE_PLUGIN_ROOT}/scripts/plugin-mcp-launcher.mjs",
-        "7.0.0"
+        "0.1.2"
       ]
     }
   },

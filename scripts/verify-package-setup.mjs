@@ -12,6 +12,7 @@ import { dirname, isAbsolute, join } from "node:path";
 import { parse as parseToml } from "smol-toml";
 
 import { contractsForToolFamilies } from "../dist/contracts/toolFamilies.js";
+import { PRODUCT_IDENTITY } from "../dist/identity.js";
 import { pathExists } from "./lib/verify-package-core.mjs";
 import { parse as parseJsonc } from "jsonc-parser";
 import { skillReferenceIssues } from "./lib/docs-facts.mjs";
@@ -54,7 +55,8 @@ const verifyMcpAdd = async ({ commands, cli, environment, npxLog, home }) => {
   const settings = JSON.parse(
     await readFile(join(home, ".config", "amp", "settings.json"), "utf8"),
   );
-  const registration = settings?.["amp.mcpServers"]?.rea;
+  const registration =
+    settings?.["amp.mcpServers"]?.[PRODUCT_IDENTITY.mcpServerKey];
   if (!Array.isArray(registration?.args))
     throw new Error("REA mcp add did not write the native Amp registration");
   const command = [registration.command, ...registration.args];
