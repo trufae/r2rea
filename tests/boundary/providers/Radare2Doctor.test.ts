@@ -31,7 +31,7 @@ describe("inspectRadare2Provider", () => {
         runVersion: async () => ({ ok: true, stdout: versionOutput }),
         runInventory: async (command) => {
           expect(command).toBe("/selected/r2");
-          return '[{"name":"r2flutter"},{"name":"core_hbc"},{"name":"hexpat"}]\n{"bin":[{"name":"r2unity"},{"name":"hbc.bin"},{"name":"gguf"},{"name":"lua"}]}\n[{"name":"frida"}]\n[{"name":"squashfs"}]\n{"decompilers":["pdc","pd:h"]}\n';
+          return '[{"name":"r2flutter"},{"name":"core_hbc"},{"name":"hexpat"},{"name":"yara"}]\n{"bin":[{"name":"r2unity"},{"name":"hbc.bin"},{"name":"gguf"},{"name":"lua"}]}\n[{"name":"frida"}]\n[{"name":"squashfs"}]\n{"decompilers":["pdc","pd:h"]}\n';
         },
       },
     );
@@ -43,6 +43,7 @@ describe("inspectRadare2Provider", () => {
     });
     expect(inspection.checks[0]?.details?.plugins).toMatchObject([
       { name: "r2hexpat", status: "loaded" },
+      { name: "r2yara", status: "loaded", core: true, bin: null },
       { name: "r2flutter", status: "loaded" },
       { name: "r2hermes", status: "loaded", bin: true, core: true },
       { name: "r2unity", status: "partial", bin: true, core: false },

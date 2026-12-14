@@ -30,6 +30,16 @@ compatible, trusted pattern selected by the user. Record patterns and
 companion files separately from the input digest. Missing or incompatible
 patterns leave the layout unknown.
 
+## YARA rules with r2yara
+
+Use `inspect_with_radare2` with `yara_rules` to see which rules loaded.
+For raw file matches use `yara_matches`. Only the names below
+`Matching rules` are findings. Check stderr, completion and truncation.
+Record the rule files separately. The target digest does not cover them.
+For a trusted custom ruleset, use a fresh radare2 session and run `yr-*`,
+`yr /path/to/format.yar`, `yrl` and `yrsq` in order. Close the session.
+An empty inventory gives no coverage. Large files can be scanned in chunks.
+
 ## Raw images
 
 Establish the decoder and base address from caller inputs

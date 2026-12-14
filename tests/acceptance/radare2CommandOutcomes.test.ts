@@ -34,6 +34,18 @@ const outcomes = [
   },
   { command: "q", stdout: "", stderr: "", completion: "complete" },
   {
+    command: "yrv",
+    stdout: "",
+    stderr: "ERROR: Invalid `v` subcommand, try `yr?`\n",
+    completion: "rejected",
+  },
+  {
+    command: "yrsq",
+    stdout: "",
+    stderr: "ERROR: Missing plugin. Run: r2pm -ci r2yara\n",
+    completion: "rejected",
+  },
+  {
     command: "echo diagnostic",
     stdout: "ERROR: Invalid `z` subcommand, try `z?`\n",
     stderr: "WARNING: fixture warning\n",

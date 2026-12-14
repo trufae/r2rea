@@ -195,6 +195,7 @@ Use `r2rea execute-radare2-command FILE 'COMMAND'` or ask your agent to run
 | React Native bundle or `.hbc` file | [r2hermes](https://github.com/radareorg/r2hermes) | `iIj` identifies the format. If it reports Hermes bytecode, `pd:hf` lists functions. A bundle can also contain plain JavaScript. |
 | Unity IL2CPP `global-metadata.dat` | [r2unity](https://github.com/radareorg/r2unity) | `r2unity-ij` reports the metadata version and counts. Use `r2unity-cj` for classes or `r2unity-Sj` for assemblies. |
 | Files with a known binary layout | [r2hexpat](https://github.com/radareorg/r2hexpat) | `hexpatj /path/to/format.hexpat` reads the fields described by a trusted .hexpat pattern. |
+| Local YARA rules | r2yara | Use `yara_rules` to check the loaded rules and `yara_matches` to see which ones matched. |
 | Android `classes.dex` | r2garlic | `pd:Gi` shows DEX information. |
 | Native code | r2decomp or r2zword | `pd:vd` supports x86-64 and ARM64. `pdw` gives a second pseudocode view with r2zword. |
 
@@ -208,6 +209,22 @@ For a raw image, `--base-address 0x2000` maps file offset zero at that
 address and skips format detection. Select the decoder with `--asm-arch`,
 `--asm-bits` and `--asm-cpu`. For example, check the map with
 `r2rea execute-radare2-command ./image.bin omj --base-address 0x2000 --asm-arch arm --asm-bits 32`.
+
+### Check a file with YARA
+
+Run `r2rea doctor --provider radare2` to check for r2yara. If you want
+to install it, run `r2pm -ci r2yara`. You can ask your agent to do this.
+
+```sh
+r2rea inspect-with-radare2 ./sample.bin yara_rules
+r2rea inspect-with-radare2 ./sample.bin yara_matches
+```
+
+The second command lists the rules loaded by r2yara and prints matching
+names under `Matching rules`. It reads the file as raw bytes. An empty
+rule list means nothing was checked. On large files the plugin can scan
+in chunks, so matches across chunk boundaries can be missed. The file
+digest covers the sample only. Keep a separate copy of the rules you used.
 
 ### Other r2pm packages
 

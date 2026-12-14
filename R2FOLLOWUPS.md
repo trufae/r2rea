@@ -36,6 +36,21 @@ the test can run without installing any packages. From the radare2 checkout,
 `COLORTERM=truecolor r2r -u -C test db/cmd/cmd_js db/cmd/cmd_list` passed
 all 21 tests. The color setting is for an existing palette test.
 
+## YARA plugin dispatch
+
+On radare2 6.2.7 the `yara` entry appeared in `Lcj`, but the clipboard
+command table intercepted both `yr` and `yara`. Commit `aacae5a195` on
+radare2 master delegates those prefixes to plugins, preserving the
+installation hint when the plugin is absent. Check `yrv` as well as the
+inventory on older builds. R2REA reports both rejection forms even when
+the process exits successfully.
+
+Verified with r2yara 1.5.0 and libyara 4.2.1 using an isolated rule directory.
+A rule for a text marker at offset zero matched a sample containing it
+and produced no match on `Hello.apk`. This plugin version scans mapped
+ranges in chunks of up to 16 MiB. Whole-file size, offsets and patterns
+that span chunks require independent confirmation.
+
 ## DEX plugin compatibility
 
 After radare2 moved to ABI 209, the loader skipped a local ABI 208 build

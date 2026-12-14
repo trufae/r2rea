@@ -11,6 +11,7 @@ const decompilers = z.object({ decompilers: z.array(z.string().min(1)) });
 // establish that the corresponding core commands are installed.
 const plugins = [
   ["r2hexpat", "hexpat", null, "Custom .hexpat patterns"],
+  ["r2yara", "yara", null, "YARA rule inventory and local file matches"],
   ["r2flutter", "r2flutter", null, "Flutter / Dart AOT"],
   ["r2hermes", "core_hbc", "hbc.bin", "React Native / Hermes bytecode"],
   ["r2unity", "r2unity", "r2unity", "Unity / IL2CPP"],

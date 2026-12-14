@@ -14,6 +14,8 @@ const typeTables = {
 /** Keep imported debug records separate from the merged type database. */
 const inventory = {
   file_headers: "iIj",
+  yara_rules: "yrv;yrl",
+  yara_matches: "yrv;?e Loaded rules;yrl;?e Matching rules;yrsq",
   section_headers: "iSj",
   header_fields: "iHj",
   segments: "iSSj",
@@ -59,13 +61,27 @@ export const radare2InspectionCommand = (
     input.operation === "disassemble"
       ? "aaa;pdfj" + (input.symbol === undefined ? "" : " @ " + input.symbol)
       : inventory[input.operation];
-  return radare2Command({ path: input.path, command });
+  return radare2Command({
+    path: input.path,
+    command,
+    ...(input.operation.startsWith("yara_") ? { base_address: "0x0" } : {}),
+  });
 };
 
 export const radare2InspectionLimitations = (
   input: Radare2InspectionSelection,
 ): readonly string[] => [
   "Output depends on the selected radare2 version and its loaded plugins. Check stderr and completion before interpreting missing results.",
+  ...(input.operation.startsWith("yara_")
+    ? [
+        "Requires r2yara. Check r2rea doctor --provider radare2 and yrv. Rule files are local plugin inputs outside the target digest. An empty rule list provides no coverage.",
+      ]
+    : []),
+  ...(input.operation === "yara_matches"
+    ? [
+        "Only names under Matching rules are hits. The plugin can scan the raw file in chunks. Rules spanning chunks or depending on whole-file offsets or sizes can give incomplete or repeated results.",
+      ]
+    : []),
   ...(input.operation === "maps" ||
   input.operation === "segments" ||
   input.operation === "section_headers"

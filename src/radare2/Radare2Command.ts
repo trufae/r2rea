@@ -82,8 +82,9 @@ export const radare2CommandRejection = (
     .find(
       (text) =>
         text === "ERROR: Unknown subcommand" ||
+        text === "ERROR: Missing plugin. Run: r2pm -ci r2yara" ||
         text === "ERROR: Invalid pd subcommand" ||
-        /^ERROR: Invalid `([^`]+)` subcommand, try `\1\?`$/u.test(text),
+        /^ERROR: Invalid `[^`]+` subcommand, try `[^`]+\?`$/u.test(text),
     );
   if (line === undefined) return undefined;
   return {
