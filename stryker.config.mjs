@@ -33,7 +33,7 @@ export default {
       {
         kind: "method",
         owner: "ReverseEngineeringService",
-        name: "inspectWithObjdump",
+        name: "inspectWithRadare2",
       },
       {
         kind: "method",
