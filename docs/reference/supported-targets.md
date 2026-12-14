@@ -10,6 +10,8 @@ to run that check for you.
 | ELF, PE and thin Mach-O | [Native analysis](../../README.md#native-analysis) for functions, pseudocode, strings and references | radare2 |
 | File headers and layout | [Offline binary diagnostics](../guides/native/binary-diagnostics.md) for segments, sections, symbols and relocations | radare2 |
 | Embedded files and firmware | [File regions](../../README.md#find-embedded-files-and-firmware-regions) for candidate headers at byte offsets | radare2 and its magic database |
+| UBIFS, tar and ISO9660 | [List directories and read member bytes](../../README.md#look-inside-a-filesystem-or-compressed-stream) at a known image offset | radare2 filesystem plugin, `mcj` for member reads |
+| LZ4 frames and LZMA-Alone | [Measure a stream and preview decoded bytes](../../README.md#look-inside-a-filesystem-or-compressed-stream) | radare2 with `prgj` and the corresponding `liblz4` or `liblzma` library |
 | Local YARA rule sets | [YARA checks](../../README.md#check-a-file-with-yara) for loaded rules and matching names | r2yara and trusted rules |
 | Saved Linux ELF cores | [Saved ELF cores](../guides/native/recorded-crashes.md) for mappings, thread sections and signal notes | radare2 for loader views, built-in reader for notes |
 | Debug information | [DWARF](../../README.md#file-inspection-and-dwarf) for compilation units, source lines, signatures, variables and types | radare2 and matching debug information |

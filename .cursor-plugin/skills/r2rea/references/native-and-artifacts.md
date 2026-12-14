@@ -51,6 +51,20 @@ If the output is partial, preserve the original Evidence and check the
 deadline and output budget. An empty array with a failed magic database
 load provides no coverage.
 
+For UBIFS, tar and ISO9660, pass a candidate's byte offset as `file_offset`
+to `filesystem_list`. Set `filesystem` to `ubifs`, `tar` or `iso9660`. Start
+at `/` and set `directory` for the next listing. A tar can match once per
+member. Check the listing from the archive start before counting archives.
+For `filesystem_read`, keep the image and `file_offset` fixed, select an
+absolute `member` path and continue with `member_offset` from `next_offset`.
+Verify the image digest stays the same before joining pages.
+
+Use `compressed_stream` at a candidate `file_offset` for an LZ4 frame or
+LZMA-Alone stream. A successful decode gives the input range
+`[file_offset, file_offset + consumed)`. The decoded `size` and prefix in
+`preview_hex` refer to the contents. A preview of an archive still needs
+the complete decoded bytes for mounting. Do not mount the compressed bytes.
+
 ## Raw images
 
 Establish the decoder and base address from caller inputs

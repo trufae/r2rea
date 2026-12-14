@@ -234,6 +234,35 @@ Check `completion_status`, `stderr` and `output_truncated`. Older radare2
 builds can miss tar and ISO images. See the [file comparisons](R2FOLLOWUPS.md)
 for tested versions, fixes and remaining differences.
 
+#### Look inside a filesystem or compressed stream
+
+Use the byte offset from `file_regions` as `--file-offset`. Omit it when
+the image starts at byte zero. For example, if a tar starts at byte 2318,
+list its contents and then read a file by its path inside the archive.
+
+```sh
+r2rea inspect-with-radare2 ./image.bin filesystem_list --filesystem tar --file-offset 2318 --json
+r2rea inspect-with-radare2 ./image.bin filesystem_read --filesystem tar --file-offset 2318 --member /notes.txt --json
+r2rea inspect-with-radare2 ./rootfs.img filesystem_list --filesystem ubifs --directory /etc --json
+r2rea inspect-with-radare2 ./disc.iso filesystem_list --filesystem iso9660 --json
+r2rea inspect-with-radare2 ./data.lz4 compressed_stream --json
+```
+
+The mount exists only inside radare2. `filesystem_read` returns a block
+of bytes in `hex`. If the result includes `next_offset`, repeat the same
+command with that value as `--member-offset`. Keep `--file-offset` unchanged.
+No files are extracted to disk.
+
+`compressed_stream` decodes one LZ4 frame or standalone `.lzma` stream.
+`consumed` gives its length in the input, `size` gives the decoded length,
+and `preview_hex` shows the first block. The build needs `liblz4` or
+`liblzma` for the selected format. Check `mc?` for `mcj` and `prg?` for
+`prgj` in radare2 if these commands return errors or help text.
+
+In MCP, use the same operations with `inspect_with_radare2`. For example,
+`{"operation":"filesystem_list","path":"/tmp/rootfs.img","filesystem":"ubifs","directory":"/etc"}`.
+Use `file_offset` and `member_offset` for the two byte offsets.
+
 ### Check a file with YARA
 
 Run `r2rea doctor --provider radare2` to check for r2yara. If you want

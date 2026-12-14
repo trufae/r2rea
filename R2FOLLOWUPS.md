@@ -36,18 +36,69 @@ file digests for the mixed file, APK, ISO, UBIFS, LZMA, DTB and LZ4 cases.
 
 ### Changes on radare2 master
 
-- `21fc23d54a` reads overlapping windows in magic searches. The old
+- `03ebb70ba6` reads overlapping windows in magic searches. The old
   256-byte display block missed the tar marker at 257 and ISO descriptor
   at 32768. Search results no longer depend on the display block size.
-- `c1b39e26d8` checks the ISO primary descriptor and the UBIFS superblock
+- `c4dbadc364` checks the ISO primary descriptor and the UBIFS superblock
   node type. Supplementary and terminating ISO descriptors had produced
   duplicate starts at 2048 and 4096 after the window fix.
-- `ce881d6138` recognizes flattened device trees, LZ4 and Zstandard frames,
+- `23d5e734ed` recognizes flattened device trees, LZ4 and Zstandard frames,
   and reads the LZMA dictionary from the little-endian field at byte 1.
-- `1de8f25fb1` checks ext geometry and revision, the GRUB version and
+- `1eeaf624fc` checks ext geometry and revision, the GRUB version and
   unsigned DOS relocation offsets. On the UBIFS sample the counts of
   apparent ext, GRUB and DOS headers fell from 43, 25 and 20 to 0, 0 and 1.
   The remaining DOS hit is unverified.
+
+### Checking a candidate with radare2
+
+R2REA commit `936f91708` adds three operations to `inspect_with_radare2`.
+Pass the raw offset from `file_regions` as `file_offset`. The Evidence
+identifies the whole input, even when the observation concerns one member
+or stream. The selected path is inside the mounted image. Each request
+uses a fresh radare2 process with file offset zero mapped at zero.
+
+| Operation           | Native commands | Result in `normalized_result.stdout`                                     |
+| ------------------- | --------------- | ------------------------------------------------------------------------ |
+| `filesystem_list`   | `m` and `mdj`   | Entries in one directory, starting at the root by default                |
+| `filesystem_read`   | `m` and `mcj`   | Member size, offset, bytes in hex and any continuation offset            |
+| `compressed_stream` | `prgj`          | Codec, input offset, bytes consumed, decoded size and first block in hex |
+
+- `9d4b841bfd` passes tar and ISO member sizes from directory records
+  through the GRUB filesystem reader. Previously the 500-byte `notes.txt`
+  and 16-byte ISO file `A` both showed zero. It also fixes tar directory
+  boundaries (`doc` versus `docs`), leading `./` and USTAR prefixes, and
+  identifies symlinks in UBIFS listings.
+- `725d35e84d` adds `mcj`. Both `mdj` and `mcj` accept a base64-encoded
+  virtual path so spaces and command punctuation remain data. A read at
+  EOF returns an empty page. A read past EOF reports an error.
+- `46e2f55264` adds `prgj`. Make and Meson detect optional `liblz4` and
+  `liblzma` independently. The older `prgl` command expects a raw block.
+  A framed stream needs its block headers, end marker and any checksums
+  handled by the frame decoder. The LZMA decoder uses the radare2 `bm`
+  memory limit. A missing codec or failed decode gives no verified size.
+
+### Verification and remaining limits
+
+On macOS arm64, CLI and MCP agreed on 23 live calls, including both
+successful reads and rejected operations. A five-byte prefix put all
+three filesystems at offset 5. Two UBIFS pages at member offsets 0 and
+256 reconstructed the 396-byte OpenWrt `/etc/banner`. I also checked
+the tar member at offset 2318 in the mixed input and compared the
+ISO9660 `README.MD` with an independent read of `fs/iso.img`.
+
+The same 947013-byte input produced a 50869-byte LZ4 frame and a
+47868-byte LZMA-Alone stream. Both decoders stopped before trailing
+data and returned the expected prefix. Empty streams worked and
+truncated streams were rejected. The public `other/smol.lzma` sample
+also failed to reach an end marker in both radare2 and `xz`.
+
+The mount operation expects the raw filesystem, including a UBIFS
+superblock for UBIFS. It does not reconstruct a UBI container. Use the
+start of the tar for a full listing. A later member header may yield only
+a suffix. The tar reader uses 32-bit archive offsets. The stream operation
+does not recursively mount decoded archives, concatenate frames or handle
+raw LZ4 blocks and XZ containers. Check `mLj`, `mc?` and `prg?` on other
+builds. Treat help text or an error as a failed inspection.
 
 ### Coverage limits
 
@@ -59,7 +110,7 @@ database and stderr when reproducing a result. A failed database load
 with an empty array is reported as rejected.
 
 Binwalk can group archive members, supply confidence scores and report or
-infer stream lengths. R2REA leaves lengths unknown unless a format field
+infer stream lengths. The scan leaves lengths unknown unless a format field
 or independent check supports them. It does not infer a partition from
 the next hit. The dormant Binwalk adapter remains outside the CLI and MCP
 catalog pending those differences. Neither recursive extraction nor full
@@ -104,7 +155,7 @@ all 21 tests. The color setting is for an existing palette test.
 ## YARA plugin dispatch
 
 On radare2 6.2.7 the `yara` entry appeared in `Lcj`, but the clipboard
-command table intercepted both `yr` and `yara`. Commit `aacae5a195` on
+command table intercepted both `yr` and `yara`. Commit `98a7aec94b` on
 radare2 master delegates those prefixes to plugins, preserving the
 installation hint when the plugin is absent. Check `yrv` as well as the
 inventory on older builds. R2REA reports both rejection forms even when
