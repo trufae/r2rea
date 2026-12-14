@@ -42,21 +42,12 @@ describe("WorkBuddy configuration paths", () => {
       skillDestinations("/home/a", ["workbuddy"], {}, process.platform).map(
         ({ path }) => path,
       ),
-    ).toEqual([
-      join("/home/a", ".workbuddy", "skills", "r2rea"),
-    ]);
+    ).toEqual([join("/home/a", ".workbuddy", "skills", "r2rea")]);
     expect(
       skillDestinations("C:\\Users\\a", ["workbuddy"], {}, "win32").map(
         ({ path }) => path,
       ),
-    ).toEqual([
-      win32.join(
-        "C:\\Users\\a",
-        ".workbuddy",
-        "skills",
-        "r2rea",
-      ),
-    ]);
+    ).toEqual([win32.join("C:\\Users\\a", ".workbuddy", "skills", "r2rea")]);
   });
 });
 

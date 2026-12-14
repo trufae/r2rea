@@ -531,25 +531,25 @@ status and limitations through the shared CLI and MCP inspection path.
 I checked Solidity 0.8.30 with the optimizer on and off, using the
 standard and IR pipelines. All four versions produced these candidates.
 
-| Solidity declaration | Selector | Inferred arguments | Mutability |
-| --- | --- | --- | --- |
-| `plus(uint16,uint256)` | `0x5e6f24d3` | uint16, uint256 | pure |
-| `flag(bool)` | `0xa92a4c3b` | bool | view |
-| `set(address,int32)` | `0xc71cc9f5` | address, int32 | nonpayable |
-| `pay()` | `0x1b9265b8` | none observed | payable |
-| `text(string)` | `0x174e6c98` | dynamic | pure |
+| Solidity declaration   | Selector     | Inferred arguments | Mutability |
+| ---------------------- | ------------ | ------------------ | ---------- |
+| `plus(uint16,uint256)` | `0x5e6f24d3` | uint16, uint256    | pure       |
+| `flag(bool)`           | `0xa92a4c3b` | bool               | view       |
+| `set(address,int32)`   | `0xc71cc9f5` | address, int32     | nonpayable |
+| `pay()`                | `0x1b9265b8` | none observed      | payable    |
+| `text(string)`         | `0x174e6c98` | dynamic            | pure       |
 
 A second contract exercised five more functions in the same four builds.
 All produced the following candidates. I also checked the optimized IR
 build with `r2rea inspect-with-radare2 types11 evm_interface --json`.
 
-| Solidity declaration | Selector | Inferred arguments | Mutability |
-| --- | --- | --- | --- |
-| `fixedBytes(bytes4,bytes8,bytes24)` | `0x6213857e` | bytes4, bytes8, bytes24 | pure |
-| `signed(int256,int256)` | `0x7af91e2e` | int256, int256 | pure |
-| `cast(uint8,int8,uint128)` | `0x636309bc` | uint8, int8, uint128 | pure |
-| `echo(bytes32)` | `0xb5531d21` | word | pure |
-| `time()` | `0x16ada547` | none observed | view |
+| Solidity declaration                | Selector     | Inferred arguments      | Mutability |
+| ----------------------------------- | ------------ | ----------------------- | ---------- |
+| `fixedBytes(bytes4,bytes8,bytes24)` | `0x6213857e` | bytes4, bytes8, bytes24 | pure       |
+| `signed(int256,int256)`             | `0x7af91e2e` | int256, int256          | pure       |
+| `cast(uint8,int8,uint128)`          | `0x636309bc` | uint8, int8, uint128    | pure       |
+| `echo(bytes32)`                     | `0xb5531d21` | word                    | pure       |
+| `time()`                            | `0x16ada547` | none observed           | view       |
 
 The echo method returns the input unchanged. A 32-byte value has no
 padding to check, so the bytecode leaves the declared type ambiguous.
@@ -608,12 +608,12 @@ data. A decoder may materialize a resource before paging it.
 I compared the reassembled bytes with `rabin2 -xu -o` exports from
 radare2-testbins. All four were identical.
 
-| File | Resource index | Bytes |
-| --- | ---: | ---: |
-| `pe/resource.exe` | 0 | 32 |
-| `mach0/AppIOSEntitlements.ios` | 0 | 1888 |
-| `elf/gnome-extensions` | 0 | 18632 |
-| `elf/gnome-extensions` | 1 | 2984 |
+| File                           | Resource index | Bytes |
+| ------------------------------ | -------------: | ----: |
+| `pe/resource.exe`              |              0 |    32 |
+| `mach0/AppIOSEntitlements.ios` |              0 |  1888 |
+| `elf/gnome-extensions`         |              0 | 18632 |
+| `elf/gnome-extensions`         |              1 |  2984 |
 
 ## Universal Mach-O slices
 
@@ -712,7 +712,6 @@ directory listings, member reads and individual artifact extraction.
 The internal Unblob adapter remains outside the catalog while recursive
 export, nested member provenance and partial failure reporting still
 need comparison. A signature hit alone does not establish a valid archive.
-
 
 ## Native project files
 

@@ -95,9 +95,9 @@ const lock = JSON.parse(
 );
 const libc =
   process.platform === "linux"
-    ? (process.report?.getReport?.().header?.glibcVersionRuntime
+    ? process.report?.getReport?.().header?.glibcVersionRuntime
       ? "glibc"
-      : "musl")
+      : "musl"
     : undefined;
 const dependencies = await portableDependencies(
   root,

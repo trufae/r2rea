@@ -8,18 +8,18 @@ Setup previews configuration changes and asks for approval before applying them.
 New to REA? The [step-by-step guide on rea.tools](https://rea.tools/get-started/)
 walks through setup for your computer and agent; this page is the full reference.
 
-| Task                                  | Section                                                                                                             |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Connect an agent                      | [Start setup](#start-setup), then [review changes](#review-setup-changes)                                           |
-| Run REA without registering MCP       | [One-off CLI use](#one-off-cli-use)                                                                                 |
-| Run without npm or Node.js             | [Portable downloads](#portable-downloads)                                                                            |
-| Install a Claude Code/Codex plugin    | [Agent plugins and marketplaces](#agent-plugins-and-marketplaces)                                                   |
-| Install the Cursor Marketplace plugin | [Cursor Marketplace](#cursor-marketplace)                                                                           |
-| Run unreleased code                   | [Run REA from a checkout](#run-rea-from-a-checkout)                                                                 |
-| Diagnose one task                     | [Scoped readiness checks](#check-readiness-for-your-task)                                                           |
-| Configure an analysis engine | [radare2](../../README.md#native-analysis) |
-| Update or remove REA                  | [Maintenance](#diagnose-update-and-remove)                                                                          |
-| Resolve a client-specific problem     | [Client configuration](client-configuration.md)                                                                     |
+| Task                                  | Section                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------- |
+| Connect an agent                      | [Start setup](#start-setup), then [review changes](#review-setup-changes) |
+| Run REA without registering MCP       | [One-off CLI use](#one-off-cli-use)                                       |
+| Run without npm or Node.js            | [Portable downloads](#portable-downloads)                                 |
+| Install a Claude Code/Codex plugin    | [Agent plugins and marketplaces](#agent-plugins-and-marketplaces)         |
+| Install the Cursor Marketplace plugin | [Cursor Marketplace](#cursor-marketplace)                                 |
+| Run unreleased code                   | [Run REA from a checkout](#run-rea-from-a-checkout)                       |
+| Diagnose one task                     | [Scoped readiness checks](#check-readiness-for-your-task)                 |
+| Configure an analysis engine          | [radare2](../../README.md#native-analysis)                                |
+| Update or remove REA                  | [Maintenance](#diagnose-update-and-remove)                                |
+| Resolve a client-specific problem     | [Client configuration](client-configuration.md)                           |
 
 ## One-off CLI use
 
@@ -53,12 +53,12 @@ contains R2REA, its production dependencies, the authored skill, and the
 matching official Node.js runtime. npm and a system Node.js installation are
 not required.
 
-| Host              | Asset                                  |
-| ----------------- | -------------------------------------- |
-| Linux x64         | `r2rea-VERSION-linux-x64.tar.gz`       |
-| Linux arm64       | `r2rea-VERSION-linux-arm64.tar.gz`     |
-| macOS x64         | `r2rea-VERSION-darwin-x64.tar.gz`      |
-| macOS arm64       | `r2rea-VERSION-darwin-arm64.tar.gz`    |
+| Host        | Asset                               |
+| ----------- | ----------------------------------- |
+| Linux x64   | `r2rea-VERSION-linux-x64.tar.gz`    |
+| Linux arm64 | `r2rea-VERSION-linux-arm64.tar.gz`  |
+| macOS x64   | `r2rea-VERSION-darwin-x64.tar.gz`   |
+| macOS arm64 | `r2rea-VERSION-darwin-arm64.tar.gz` |
 
 Download the archive and `SHA256SUMS` from the release, verify the archive,
 then extract it. Use `./r2rea` on Linux or macOS. The directory can be moved
@@ -459,11 +459,11 @@ Select the part you want to check:
 
 | Task                                | Readiness check                                                            |
 | ----------------------------------- | -------------------------------------------------------------------------- |
-| Static JavaScript/Electron analysis | Run `r2rea analyze-javascript-application PATH --json` directly.             |
-| One analysis engine                 | `r2rea doctor --provider radare2 --json` |
-| One agent registration              | `r2rea doctor --client codex --json` (see [client IDs](#supported-agents))   |
-| Installed workflow instructions     | `r2rea doctor --skill --json`                                                |
-| Desktop app environment builds      | `r2rea doctor --provider desktop_build --client claude_code --json`          |
+| Static JavaScript/Electron analysis | Run `r2rea analyze-javascript-application PATH --json` directly.           |
+| One analysis engine                 | `r2rea doctor --provider radare2 --json`                                   |
+| One agent registration              | `r2rea doctor --client codex --json` (see [client IDs](#supported-agents)) |
+| Installed workflow instructions     | `r2rea doctor --skill --json`                                              |
+| Desktop app environment builds      | `r2rea doctor --provider desktop_build --client claude_code --json`        |
 
 A scoped report has `scope.mode: "explicit"`. Its `scope_checks` determine
 `healthy` and the exit status. Other checks appear in `informational_checks`;

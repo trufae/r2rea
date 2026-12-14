@@ -212,27 +212,27 @@ limits still apply, and these fields do not raise parser, protocol or transport
 limits. Each operation accepts only the fields it enforces; any other key is
 rejected.
 
-| Field                 | Bounds                                                                                                                               |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `input_bytes`         | The selected input copied for the producer                                                                                           |
-| `output_bytes`        | Retained producer output: combined stdout and stderr where no `diagnostic_bytes` is offered; the reply file for EVM     |
-| `diagnostic_bytes`    | Retained diagnostics from the selected producer |
-| `command_timeout_ms`  | Wall-clock deadline for each owned command                                                                                           |
-| `address_space_bytes` | The producer's address-space ceiling                                                                                                 |
-| `file_bytes`          | The largest file the producer may write                                                                                              |
-| `cpu_seconds`         | The producer's CPU time                                                                                                              |
+| Field                 | Bounds                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `input_bytes`         | The selected input copied for the producer                                                                          |
+| `output_bytes`        | Retained producer output: combined stdout and stderr where no `diagnostic_bytes` is offered; the reply file for EVM |
+| `diagnostic_bytes`    | Retained diagnostics from the selected producer                                                                     |
+| `command_timeout_ms`  | Wall-clock deadline for each owned command                                                                          |
+| `address_space_bytes` | The producer's address-space ceiling                                                                                |
+| `file_bytes`          | The largest file the producer may write                                                                             |
+| `cpu_seconds`         | The producer's CPU time                                                                                             |
 
-| Operations                                                   | Fields and defaults                                                                                                                                                                           |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `inspect_packet_capture`, `decode_signal_recording`          | `input_bytes` 32 MiB, `output_bytes` 4 MiB, `command_timeout_ms` 30000, `address_space_bytes` 1 GiB, `file_bytes` 64 MiB, `cpu_seconds` 30                                                    |
-| `inspect_packet_fields`                                      | No `input_bytes`; `output_bytes` 32 MiB, `command_timeout_ms` 30000, `address_space_bytes` 1 GiB, `file_bytes` 64 MiB, `cpu_seconds` 30                                                       |
-| `inspect_signal_decoders`                                    | No `input_bytes`; `output_bytes` 4 MiB, `command_timeout_ms` 30000, `address_space_bytes` 1 GiB, `file_bytes` 64 MiB, `cpu_seconds` 30                                                        |
-| `inspect_evm_interface`                                      | `input_bytes` 4 MiB, `output_bytes` 16 MiB, `diagnostic_bytes` 1 MiB, `address_space_bytes` 3 GiB, `file_bytes` follows `output_bytes` (16 MiB), `cpu_seconds` 30                             |
-| `inspect_rust_binary`                                        | `input_bytes` 2 GiB, `output_bytes` 8 MiB. Dependency JSON uses `max_compressed_dependency_bytes` (1 MiB), `max_inflated_dependency_bytes` (8 MiB) and `max_dependency_inflate_ratio` (64)    |
-| `inspect_sqlite_database`                                    | `input_bytes` 2 GiB (the database and WAL copied to the private snapshot)                                                                                                                     |
-| `inspect_pcap_capture`                                       | `input_bytes` 2 GiB (the streamed capture snapshot), `output_bytes` 8 MiB of combined stdout and stderr per TShark JSON pass, at most 128 MiB (the fixed decoded-JSON allowance)              |
-| `decode_android_resources`                                   | `output_bytes` 4 MiB of retained `apktool d` stdout and stderr, at most the JavaScript string limit                                                                                           |
-| `inspect_asset_catalog`                                      | `output_bytes` 64 MiB for each assetutil stream and the JSON retained across all catalogs, at most 128 MiB (the in-process decode bound)                                                      |
+| Operations                                          | Fields and defaults                                                                                                                                                                        |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `inspect_packet_capture`, `decode_signal_recording` | `input_bytes` 32 MiB, `output_bytes` 4 MiB, `command_timeout_ms` 30000, `address_space_bytes` 1 GiB, `file_bytes` 64 MiB, `cpu_seconds` 30                                                 |
+| `inspect_packet_fields`                             | No `input_bytes`; `output_bytes` 32 MiB, `command_timeout_ms` 30000, `address_space_bytes` 1 GiB, `file_bytes` 64 MiB, `cpu_seconds` 30                                                    |
+| `inspect_signal_decoders`                           | No `input_bytes`; `output_bytes` 4 MiB, `command_timeout_ms` 30000, `address_space_bytes` 1 GiB, `file_bytes` 64 MiB, `cpu_seconds` 30                                                     |
+| `inspect_evm_interface`                             | `input_bytes` 4 MiB, `output_bytes` 16 MiB, `diagnostic_bytes` 1 MiB, `address_space_bytes` 3 GiB, `file_bytes` follows `output_bytes` (16 MiB), `cpu_seconds` 30                          |
+| `inspect_rust_binary`                               | `input_bytes` 2 GiB, `output_bytes` 8 MiB. Dependency JSON uses `max_compressed_dependency_bytes` (1 MiB), `max_inflated_dependency_bytes` (8 MiB) and `max_dependency_inflate_ratio` (64) |
+| `inspect_sqlite_database`                           | `input_bytes` 2 GiB (the database and WAL copied to the private snapshot)                                                                                                                  |
+| `inspect_pcap_capture`                              | `input_bytes` 2 GiB (the streamed capture snapshot), `output_bytes` 8 MiB of combined stdout and stderr per TShark JSON pass, at most 128 MiB (the fixed decoded-JSON allowance)           |
+| `decode_android_resources`                          | `output_bytes` 4 MiB of retained `apktool d` stdout and stderr, at most the JavaScript string limit                                                                                        |
+| `inspect_asset_catalog`                             | `output_bytes` 64 MiB for each assetutil stream and the JSON retained across all catalogs, at most 128 MiB (the in-process decode bound)                                                   |
 
 #### Session default for producer output
 

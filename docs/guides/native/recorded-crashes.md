@@ -12,13 +12,13 @@ r2rea inspect-with-radare2 ./core maps
 r2rea inspect-elf-notes ./core
 ```
 
-| Question | View | What to check |
-| --- | --- | --- |
-| What kind of file is this? | `file_headers`, `header_fields` | ELF class, architecture, endianness and file type |
-| Which ranges were saved? | `segments` | Compare the file size and memory size of each load segment |
-| Where are the thread records? | `section_headers` | Look for register section ranges on supported architectures |
-| How did radare2 map the image? | `maps` | Compare loader mappings with recorded ranges |
-| Which signal or file names were recorded? | `inspect_elf_notes` | Read the available signal fields and NT_FILE metadata |
+| Question                                  | View                            | What to check                                               |
+| ----------------------------------------- | ------------------------------- | ----------------------------------------------------------- |
+| What kind of file is this?                | `file_headers`, `header_fields` | ELF class, architecture, endianness and file type           |
+| Which ranges were saved?                  | `segments`                      | Compare the file size and memory size of each load segment  |
+| Where are the thread records?             | `section_headers`               | Look for register section ranges on supported architectures |
+| How did radare2 map the image?            | `maps`                          | Compare loader mappings with recorded ranges                |
+| Which signal or file names were recorded? | `inspect_elf_notes`             | Read the available signal fields and NT_FILE metadata       |
 
 For MCP use `inspect_with_radare2` with an absolute `path` and the selected
 `operation`. The built-in `inspect_elf_notes` reader takes the absolute

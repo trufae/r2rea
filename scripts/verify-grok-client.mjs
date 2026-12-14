@@ -50,12 +50,7 @@ const account = join(lab, "account");
 const profile = join(lab, "selected profile");
 const workspace = join(lab, "workspace");
 const configPath = join(profile, "config.toml");
-const skillDirectory = join(
-  account,
-  ".agents",
-  "skills",
-  "r2rea",
-);
+const skillDirectory = join(account, ".agents", "skills", "r2rea");
 const expectedNames = TOOL_CONTRACTS.map((tool) => "rea__" + tool.name).sort();
 let clientVersion = null;
 let expectedSkill;

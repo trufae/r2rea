@@ -70,12 +70,7 @@ const account = join(lab, "account");
 const profile = join(lab, "selected profile");
 const workspace = join(lab, "workspace");
 const configPath = join(profile, "mcp-config.json");
-const skillDirectory = join(
-  account,
-  ".agents",
-  "skills",
-  "r2rea",
-);
+const skillDirectory = join(account, ".agents", "skills", "r2rea");
 let clientVersion = null;
 let fixture;
 let passed = false;
@@ -288,8 +283,7 @@ await withVerifierCleanup(async () => {
       await writeFile(join(lab, `${name}.stdout`), result.stdout);
       await writeFile(join(lab, `${name}.stderr`), result.stderr);
       if (name === "mcp-list") assert(result.stdout.includes("rea"));
-      if (name === "skill-list")
-        assert(result.stdout.includes("r2rea"));
+      if (name === "skill-list") assert(result.stdout.includes("r2rea"));
     }
     const response = await saveVerifierCommandOutput(
       () =>

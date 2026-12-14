@@ -56,12 +56,7 @@ const workspace = join(lab, "workspace");
 const target = join(workspace, "fixture α测试");
 const profile = join(account, ".commandcode");
 const configPath = join(profile, "mcp.json");
-const skillDirectory = join(
-  account,
-  ".agents",
-  "skills",
-  "r2rea",
-);
+const skillDirectory = join(account, ".agents", "skills", "r2rea");
 const expectedNames = TOOL_CONTRACTS.map(
   (tool) => "mcp__rea__" + tool.name,
 ).sort();
@@ -177,9 +172,7 @@ await withVerifierCleanup(async () => {
           assert(
             tools
               .find((tool) => tool.name === "activate_skill")
-              ?.parameters.properties.name.enum.includes(
-                "r2rea",
-              ),
+              ?.parameters.properties.name.enum.includes("r2rea"),
           );
           inventoryChecked = true;
         }

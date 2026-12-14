@@ -74,12 +74,7 @@ const account = join(lab, "account");
 const profile = join(lab, "selected profile");
 const workspace = join(lab, "workspace");
 const configPath = join(profile, configFilename);
-const skillDirectory = join(
-  account,
-  ".agents",
-  "skills",
-  "r2rea",
-);
+const skillDirectory = join(account, ".agents", "skills", "r2rea");
 assert.equal(
   isPathWithinRoot(skillDirectory, `${skillDirectory}-sibling/AGENTS.md`),
   false,

@@ -207,9 +207,7 @@ export async function verifyPackagePack({ root, workspace, commands }) {
     );
   if (packedFiles.some((path) => path.startsWith("package/.cache/")))
     throw new Error("package included development cache or test metadata");
-  const skill = await readPackedText(
-    "package/skills/r2rea/SKILL.md",
-  );
+  const skill = await readPackedText("package/skills/r2rea/SKILL.md");
   const skillMetadata = parseSkillManifestMetadata(skill);
   if (
     !skillMetadata.ok ||
@@ -262,8 +260,7 @@ export async function verifyPackagePack({ root, workspace, commands }) {
   );
   const cursorServer = await readPackedJson("package/mcp.json");
   const cursorLogo = String(cursorManifest.logo ?? "").replace(/^\.\//u, "");
-  const cursorSkill =
-    "package/.cursor-plugin/skills/r2rea/SKILL.md";
+  const cursorSkill = "package/.cursor-plugin/skills/r2rea/SKILL.md";
   if (
     cursorManifest.version !== packedManifest.version ||
     cursorManifest.skills !== ".cursor-plugin/skills" ||

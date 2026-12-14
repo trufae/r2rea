@@ -110,15 +110,11 @@ describe("Cursor Marketplace plugin", () => {
   it("fails closed when the synced skill is missing, edited, or extended", async () => {
     const root = await createTestTempDirectory("rea-cursor-plugin-skill-");
     await authoredSkill(root, {
-      "SKILL.md":
-        "---\nname: r2rea\ndescription: Use REA\n---\n\n# REA\n",
+      "SKILL.md": "---\nname: r2rea\ndescription: Use REA\n---\n\n# REA\n",
       "references/guide.md": "# Guide\n",
     });
     await syncCursorPluginSkill({ root, check: false });
-    const skill = join(
-      root,
-      ".cursor-plugin/skills/r2rea/SKILL.md",
-    );
+    const skill = join(root, ".cursor-plugin/skills/r2rea/SKILL.md");
     expect(await readFile(skill, "utf8")).toBe(
       "---\nname: r2rea\ndescription: Use REA\n---\n\n# REA\n",
     );
@@ -131,10 +127,7 @@ describe("Cursor Marketplace plugin", () => {
     ).rejects.toMatchObject({ code: "cursor_plugin_skill_stale" });
     await syncCursorPluginSkill({ root, check: false });
     await writeFile(
-      join(
-        root,
-        ".cursor-plugin/skills/r2rea/references/extra.md",
-      ),
+      join(root, ".cursor-plugin/skills/r2rea/references/extra.md"),
       "extra\n",
     );
     await expect(

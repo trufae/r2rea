@@ -103,15 +103,7 @@ for (const [identity, entry] of [
       });
       expect(await readdir(home)).not.toContain(".claude.json.rea.backup");
       await expect(
-        readFile(
-          join(
-            home,
-            ".claude",
-            "skills",
-            "r2rea",
-            "SKILL.md",
-          ),
-        ),
+        readFile(join(home, ".claude", "skills", "r2rea", "SKILL.md")),
       ).rejects.toMatchObject({ code: "ENOENT" });
     },
   );

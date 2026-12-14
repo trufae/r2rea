@@ -276,9 +276,7 @@ cliTest(
       },
     });
     expect(await readFile(config + ".rea.backup", "utf8")).toBe(original);
-    expect(await readFile(skill, "utf8")).toContain(
-      "r2rea",
-    );
+    expect(await readFile(skill, "utf8")).toContain("r2rea");
     await expect(
       access(join(home, ".agents/skills/r2rea/SKILL.md")),
     ).rejects.toMatchObject({ code: "ENOENT" });
@@ -363,15 +361,8 @@ for (const selection of ["default", "custom", "suffix", "explicit"] as const) {
         },
       });
       expect(await readFile(`${config}.rea.backup`, "utf8")).toBe(original);
-      const skill = join(
-        profile,
-        "skills",
-        "r2rea",
-        "SKILL.md",
-      );
-      expect(await readFile(skill, "utf8")).toContain(
-        "name: r2rea",
-      );
+      const skill = join(profile, "skills", "r2rea", "SKILL.md");
+      expect(await readFile(skill, "utf8")).toContain("name: r2rea");
       if (selection === "custom") {
         const doctor = await run([
           "doctor",
@@ -405,9 +396,9 @@ for (const selection of ["default", "custom", "suffix", "explicit"] as const) {
       await expect(access(`${rootConfig}.rea.backup`)).rejects.toMatchObject({
         code: "ENOENT",
       });
-      await expect(
-        access(join(root, "skills", "r2rea")),
-      ).rejects.toMatchObject({ code: "ENOENT" });
+      await expect(access(join(root, "skills", "r2rea"))).rejects.toMatchObject(
+        { code: "ENOENT" },
+      );
     },
   );
 }
@@ -799,9 +790,7 @@ cliTest.skipIf(process.platform === "win32")(
       },
     });
     expect(await readFile(`${config}.rea.backup`, "utf8")).toBe(original);
-    expect(await readFile(skill, "utf8")).toContain(
-      "name: r2rea",
-    );
+    expect(await readFile(skill, "utf8")).toContain("name: r2rea");
     expect(
       (await run(["doctor", "--client", "hermes", "--skill", "--json"])).json,
     ).toMatchObject({

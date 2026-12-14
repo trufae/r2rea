@@ -162,11 +162,7 @@ await withVerifierCleanup(async () => {
     assert.deepEqual(JSON.parse(repeated.stdout).appliedActions, []);
     assert.equal(await readFile(configPath, "utf8"), installedConfiguration);
     assert.equal(await readFile(`${configPath}.rea.backup`, "utf8"), original);
-    assert(
-      (await readFile(skillPath, "utf8")).includes(
-        "name: r2rea",
-      ),
-    );
+    assert((await readFile(skillPath, "utf8")).includes("name: r2rea"));
     const decodeNativeAgentResult = (text) => {
       if (
         text.startsWith("<untrusted_tool_result ") &&

@@ -185,7 +185,6 @@ or the connected MCP server's tool list for the current interface.
 
 ## WebAssembly
 
-
 ## EVM contracts
 
 - [Offline EVM bytecode](guides/evm/evm-bytecode.md)

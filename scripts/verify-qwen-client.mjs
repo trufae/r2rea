@@ -185,11 +185,7 @@ await withVerifierCleanup(async () => {
       command: "unrelated-server",
       disabled: true,
     });
-    const skillFile = join(
-      sharedSkills,
-      "r2rea",
-      "SKILL.md",
-    );
+    const skillFile = join(sharedSkills, "r2rea", "SKILL.md");
     const normalizedSkill = (await readFile(skillFile, "utf8"))
       .replace(/^\uFEFF/u, "")
       .replace(/\r\n|\r/gu, "\n");

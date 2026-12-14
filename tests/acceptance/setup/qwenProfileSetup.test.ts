@@ -13,13 +13,7 @@ cliTest(
     const home = join(root, "account");
     const profile = join(root, "selected profile");
     const settings = join(profile, "settings.json");
-    const skill = join(
-      home,
-      ".agents",
-      "skills",
-      "r2rea",
-      "SKILL.md",
-    );
+    const skill = join(home, ".agents", "skills", "r2rea", "SKILL.md");
     const environment = { USERPROFILE: home, QWEN_HOME: profile };
     const original =
       '{\n  // Keep my configuration.\n  "model": {"name": "existing"},\n  "mcpServers": {"other": {"command": "other-server"}}\n}\n';
@@ -59,9 +53,7 @@ cliTest(
         },
       },
     });
-    expect(await readFile(skill, "utf8")).toContain(
-      "name: r2rea",
-    );
+    expect(await readFile(skill, "utf8")).toContain("name: r2rea");
 
     const doctor = await run(["doctor", "--client", "qwen_code", "--skill"]);
     expect(doctor.exitCode, doctor.stderr).toBe(0);

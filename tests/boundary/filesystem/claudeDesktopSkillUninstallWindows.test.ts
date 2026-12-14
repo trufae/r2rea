@@ -40,8 +40,7 @@ it.runIf(process.platform === "win32").each([true, false])(
       join(agents, "skills", "r2rea", "SKILL.md"),
       join(home, ".claude", "skills", "r2rea", "SKILL.md"),
     ];
-    const contents =
-      "---\nname: r2rea\n---\nmanaged fixture\n";
+    const contents = "---\nname: r2rea\n---\nmanaged fixture\n";
     for (const manifest of manifests) {
       await mkdir(dirname(manifest), { recursive: true });
       await writeFile(manifest, contents);

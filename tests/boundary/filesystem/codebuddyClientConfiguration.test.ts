@@ -42,9 +42,7 @@ describe("CodeBuddy configuration paths", () => {
       skillDestinations("/home/a", ["codebuddy"], {}, process.platform).map(
         ({ path }) => path,
       ),
-    ).toEqual([
-      join("/home/a", ".codebuddy", "skills", "r2rea"),
-    ]);
+    ).toEqual([join("/home/a", ".codebuddy", "skills", "r2rea")]);
   });
 });
 

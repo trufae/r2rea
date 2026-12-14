@@ -6,7 +6,6 @@ REA is a local-only reverse-engineering tool with shared CLI/MCP workflows. Dist
 
 Follow the [contribution scope](CONTRIBUTING.md#contribution-scope) and [fail-closed integration rule](CONTRIBUTING.md#fail-closed-integration), including the maintainer scope decision required before substantial implementation of a new provider or of target execution, injection, mutation, or protection recovery.
 
-
 `npx rea-agents setup` and `npx rea-agents@latest setup` are the primary onboarding path and must keep working. A setup, registration, or documentation change must not refuse, replace, or stop documenting them. When a registration they wrote goes stale, `npx rea-agents@latest setup` must repair it without manual config edits. Changing this requires a maintainer decision.
 
 REA is for everyone, not only developers. Text that people read while getting REA working (README quick starts, setup, update and doctor output, and update notices) must be understandable to someone who is not a developer. Name the one command to run next, and say when people can ask their agent to do it instead. Error remediation in tool results is for agents and stays precise; keep technical detail in reference docs and JSON fields.

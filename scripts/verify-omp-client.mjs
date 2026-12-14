@@ -49,12 +49,7 @@ const account = join(lab, "account");
 const agent = join(lab, "selected agent");
 const workspace = join(lab, "workspace");
 const configPath = join(agent, "mcp.json");
-const skillDirectory = join(
-  account,
-  ".agents",
-  "skills",
-  "r2rea",
-);
+const skillDirectory = join(account, ".agents", "skills", "r2rea");
 const expectedDevices = TOOL_CONTRACTS.map(
   (tool) => "mcp__rea_" + tool.name,
 ).sort();

@@ -19,10 +19,7 @@ cliTest.for(["root", "references"] as const)(
   "rejects a linked skill %s during planning before configuring a client",
   async (kind, { cli }) => {
     const directory = await createTestTempDirectory("rea-skill-preflight-");
-    const selected = join(
-      directory,
-      ".claude/skills/r2rea",
-    );
+    const selected = join(directory, ".claude/skills/r2rea");
     const managed = join(directory, "user-managed");
     const source = resolve("skills/r2rea");
     await mkdir(kind === "root" ? dirname(selected) : selected, {
@@ -117,10 +114,7 @@ cliTest(
   "uninstall reports retained references and preserves their ownership manifest",
   async ({ cli }) => {
     const directory = await createTestTempDirectory("rea-skill-retained-cli-");
-    const selected = join(
-      directory,
-      ".claude/skills/r2rea",
-    );
+    const selected = join(directory, ".claude/skills/r2rea");
     const managed = join(directory, "user-managed-references");
     const source = resolve("skills/r2rea");
     await mkdir(selected, { recursive: true });
@@ -169,10 +163,7 @@ cliTest(
   "skill-only setup verifies its selected client copy on install, rerun and repair",
   async ({ cli }) => {
     const directory = await createTestTempDirectory("rea-selected-skill-");
-    const selected = join(
-      directory,
-      ".claude/skills/r2rea",
-    );
+    const selected = join(directory, ".claude/skills/r2rea");
     const shared = join(directory, ".agents/skills/r2rea");
     const run = (args: readonly string[]) =>
       cli.run({
@@ -305,9 +296,7 @@ cliTest(
       },
     });
     await access(join(directory, ".codex/config.toml"));
-    await access(
-      join(directory, ".claude/skills/r2rea/SKILL.md"),
-    );
+    await access(join(directory, ".claude/skills/r2rea/SKILL.md"));
     await expect(access(join(directory, ".claude.json"))).rejects.toMatchObject(
       { code: "ENOENT" },
     );

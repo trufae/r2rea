@@ -657,9 +657,7 @@ if ($LASTEXITCODE -ne 0 -or -not $piped.healthy) { throw 'Piped doctor failed' }
   );
   assert.equal(config.mcp_servers?.r2rea, undefined);
   await assert.rejects(
-    readFile(
-      join(workspace, ".agents/skills/r2rea/SKILL.md"),
-    ),
+    readFile(join(workspace, ".agents/skills/r2rea/SKILL.md")),
     { code: "ENOENT" },
     "Portable uninstall must remove the installed skill manifest",
   );

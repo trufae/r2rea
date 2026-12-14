@@ -49,9 +49,7 @@ describe("Qoder configuration paths", () => {
       skillDestinations("/home/a", ["qoder"], {}, process.platform).map(
         ({ path }) => path,
       ),
-    ).toEqual([
-      join("/home/a", ".qoder", "skills", "r2rea"),
-    ]);
+    ).toEqual([join("/home/a", ".qoder", "skills", "r2rea")]);
     expect(
       skillDestinations(
         "/home/a",

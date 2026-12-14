@@ -17,7 +17,7 @@
     "tests/composition/reverseEngineeringAdmission.test.ts",
     "tests/composition/reverseEngineeringEdgeCases.test.ts",
     "tests/composition/reverseEngineeringCancellation.test.ts",
-    "src/process/ExecFileOutput.test.ts",
+    "src/process/ExecFileOutput.test.ts"
   ],
   "exclude": ["dist", "node_modules"]
 }

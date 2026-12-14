@@ -68,13 +68,7 @@ const account = join(lab, "account");
 const profile = join(lab, "selected profile");
 const workspace = join(lab, "workspace");
 const configPath = join(profile, ".gemini", "settings.json");
-const skillPath = join(
-  profile,
-  ".agents",
-  "skills",
-  "r2rea",
-  "SKILL.md",
-);
+const skillPath = join(profile, ".agents", "skills", "r2rea", "SKILL.md");
 let clientVersion = null;
 let fixture;
 let passed = false;

@@ -10,10 +10,7 @@ cliTest(
   "unqualified doctor checks the installed managed skill and preserves its files",
   async ({ cli }) => {
     const home = await createTestTempDirectory("rea-unqualified-doctor-skill-");
-    const skill = join(
-      home,
-      ".claude/skills/r2rea/SKILL.md",
-    );
+    const skill = join(home, ".claude/skills/r2rea/SKILL.md");
     const run = (arguments_: readonly string[]) =>
       cli.run({
         arguments: [...arguments_, "--json"],
@@ -127,10 +124,7 @@ cliTest(
     const foreignHome = await createTestTempDirectory(
       "rea-unqualified-doctor-foreign-skill-",
     );
-    const foreignSkill = join(
-      foreignHome,
-      ".claude/skills/r2rea/SKILL.md",
-    );
+    const foreignSkill = join(foreignHome, ".claude/skills/r2rea/SKILL.md");
     const foreignBytes = Buffer.from(
       "---\nname: another-skill\n---\nA caller-owned workflow.\n",
     );

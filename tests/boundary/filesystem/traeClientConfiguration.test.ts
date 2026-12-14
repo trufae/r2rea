@@ -58,21 +58,12 @@ describe("Trae configuration paths", () => {
       skillDestinations("/home/a", ["trae"], {}, process.platform).map(
         ({ path }) => path,
       ),
-    ).toEqual([
-      join("/home/a", ".trae", "skills", "r2rea"),
-    ]);
+    ).toEqual([join("/home/a", ".trae", "skills", "r2rea")]);
     expect(
       skillDestinations("C:\\Users\\a", ["trae"], {}, "win32").map(
         ({ path }) => path,
       ),
-    ).toEqual([
-      win32.join(
-        "C:\\Users\\a",
-        ".trae",
-        "skills",
-        "r2rea",
-      ),
-    ]);
+    ).toEqual([win32.join("C:\\Users\\a", ".trae", "skills", "r2rea")]);
   });
 });
 

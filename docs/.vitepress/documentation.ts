@@ -540,11 +540,7 @@ export const documentationSections = [
   {
     text: "Upstream provider references",
     items: [
-      guideAtRoute(
-        "Raw images with radare2",
-        "/raw-binary",
-        "providers/",
-      ),
+      guideAtRoute("Raw images with radare2", "/raw-binary", "providers/"),
       guideAtRoute(
         "Reverse-engineering tool integrations",
         "/reverse-engineering-tools",

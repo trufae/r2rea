@@ -43,7 +43,10 @@ it.each([
     scope: ",native,artifact,managed",
     routes: optionalRoutes,
   },
-  { scope: ",native", routes: ["open_bundle_resources", "inspect_plist", "inspect_with_radare2"] },
+  {
+    scope: ",native",
+    routes: ["open_bundle_resources", "inspect_plist", "inspect_with_radare2"],
+  },
   { scope: ",artifact", routes: ["open_bundle_resources", ...artifactRoutes] },
 ])(
   "preserves guided workflow scope with extra families '$scope'",

@@ -39,9 +39,7 @@ describe("Factory Droid configuration paths", () => {
       skillDestinations("/home/a", ["droid"], {}, process.platform).map(
         ({ path }) => path,
       ),
-    ).toEqual([
-      join("/home/a", ".factory", "skills", "r2rea"),
-    ]);
+    ).toEqual([join("/home/a", ".factory", "skills", "r2rea")]);
   });
 
   it("uses Droid's selected home for configuration, discovery, and personal skills", () => {
@@ -57,9 +55,7 @@ describe("Factory Droid configuration paths", () => {
         environment,
         process.platform,
       ).map(({ path }) => path),
-    ).toEqual([
-      join("/selected/home", ".factory", "skills", "r2rea"),
-    ]);
+    ).toEqual([join("/selected/home", ".factory", "skills", "r2rea")]);
     expect(
       droidPath("/home/a", "darwin", { FACTORY_HOME_OVERRIDE: "" }),
     ).toEqual(droidPath("/home/a", "darwin"));

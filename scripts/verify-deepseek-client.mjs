@@ -62,13 +62,7 @@ const account = join(lab, "account");
 const profile = join(lab, "selected profile");
 const workspace = join(lab, "workspace");
 const target = join(workspace, "fixture α测试");
-const skillPath = join(
-  account,
-  ".agents",
-  "skills",
-  "r2rea",
-  "SKILL.md",
-);
+const skillPath = join(account, ".agents", "skills", "r2rea", "SKILL.md");
 const cli = join(runtimeRoot, "scripts", "rea.mjs");
 const configPath = join(profile, "cordis.patch.yml");
 const verifier = createVerifierRun();

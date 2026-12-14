@@ -211,10 +211,7 @@ cliTest(
     const home = await createTestTempDirectory("rea-pi-cli-");
     const agent = join(home, "custom-agent");
     const config = join(agent, "mcp.json");
-    const skill = join(
-      home,
-      ".agents/skills/r2rea/SKILL.md",
-    );
+    const skill = join(home, ".agents/skills/r2rea/SKILL.md");
     const original =
       '{ "mcpServers": { "other": { "command": "other-server" } }, "autoEnableCodemode": false }\n';
     await mkdir(agent);
@@ -294,9 +291,7 @@ cliTest(
       autoEnableCodemode: false,
     });
     expect(await readFile(`${config}.rea.backup`, "utf8")).toBe(original);
-    expect(await readFile(skill, "utf8")).toContain(
-      "r2rea",
-    );
+    expect(await readFile(skill, "utf8")).toContain("r2rea");
 
     const doctor = await run(["doctor", "--client", "pi", "--json"]);
     expect(doctor.exitCode).toBe(0);
