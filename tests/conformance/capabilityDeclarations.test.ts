@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { providerCatalog } from "../../scripts/lib/catalog-builders.mjs";
+import {
+  providerCatalog,
+  toolFamilyCatalog,
+} from "../../scripts/lib/catalog-builders.mjs";
+import * as toolFamilies from "../../src/contracts/toolFamilies.js";
+import * as catalogIdentity from "../../src/contracts/catalog/catalogIdentity.js";
 import { ADB_PROVIDER_IDENTITY } from "../../src/adb/AdbProviderIdentity.js";
 import {
   CAPABILITY_DECLARATIONS,
@@ -31,6 +36,32 @@ const catalog = (
     toolContracts: { TOOL_CONTRACTS, TOOL_CONTRACT_GROUPS },
     capabilityDeclarations: { CAPABILITY_DECLARATIONS: declarations },
   });
+
+it("documents only the tools and providers in the default MCP catalog", () => {
+  const published = new Set<string>(
+    toolFamilies.contractsForToolFamilies(undefined).map(({ name }) => name),
+  );
+  const { families } = toolFamilyCatalog(
+    { toolFamilies, catalogIdentity },
+    published,
+  );
+  expect(new Set(families.flatMap(({ tools }) => tools))).toEqual(published);
+  expect(families.every(({ count }) => count > 0)).toBe(true);
+  const providers = providerCatalog(
+    {
+      toolContracts: { TOOL_CONTRACTS, TOOL_CONTRACT_GROUPS },
+      capabilityDeclarations: { CAPABILITY_DECLARATIONS },
+    },
+    published,
+  );
+  expect(providers.find(({ id }) => id === "radare2")?.capabilities).toContain(
+    "inspect_with_radare2",
+  );
+  for (const { capabilities } of providers) {
+    expect(capabilities.length).toBeGreaterThan(0);
+    for (const name of capabilities) expect(published.has(name)).toBe(true);
+  }
+});
 
 describe("whole canonical contract groups", () => {
   it("includes a new canonical ADB operation without editing actual provider metadata", () => {

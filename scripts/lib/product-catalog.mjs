@@ -15,8 +15,13 @@ export const createProductCatalog = async (root) => {
     cli.primary,
     sources.catalogIdentity.CLI_COMMAND_NAMES,
   );
-  const tools = toolFamilyCatalog(sources);
-  const providers = providerCatalog(sources);
+  const published = new Set(
+    sources.toolFamilies
+      .contractsForToolFamilies(undefined)
+      .map(({ name }) => name),
+  );
+  const tools = toolFamilyCatalog(sources, published);
+  const providers = providerCatalog(sources, published);
   const metadata = sources.packageMetadata.PACKAGE_METADATA;
   return {
     package: {

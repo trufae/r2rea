@@ -1,30 +1,35 @@
-import { names } from "./catalog-core.mjs";
+import { assertSameNames, names } from "./catalog-core.mjs";
 
 /** Build tool-family counts and sorted tool-name lists. */
-export const toolFamilyCatalog = (sources) => {
-  const families = sources.toolFamilies.TOOL_FAMILY_DEFINITIONS.map(
-    ({ id, surface, contracts }) => ({
-      id,
-      surface,
-      count: contracts.length,
-      tools: names(contracts),
-    }),
+export const toolFamilyCatalog = (sources, published) => {
+  const families = sources.toolFamilies.TOOL_FAMILY_DEFINITIONS.flatMap(
+    ({ id, surface, contracts }) => {
+      const tools = names(contracts.filter(({ name }) => published.has(name)));
+      return tools.length ? [{ id, surface, count: tools.length, tools }] : [];
+    },
+  );
+  assertSameNames(
+    "Published tool families",
+    families.flatMap(({ tools }) => tools),
+    [...published],
   );
   const familyTotal = families.reduce(
     (total, family) => total + family.count,
     0,
   );
   if (
-    familyTotal !== sources.toolContracts.TOOL_CONTRACTS.length ||
+    familyTotal !== published.size ||
     familyTotal !==
       sources.catalogIdentity.DEFAULT_CATALOG_IDENTITY.counts.mcp_tools
   )
-    throw new Error("Tool family inventory does not match TOOL_CONTRACTS");
+    throw new Error(
+      "Tool family inventory does not match the published catalog",
+    );
   return { total: familyTotal, families };
 };
 
 /** Derive provider capabilities from the same static declarations used by composition. */
-export const providerCatalog = (sources) => {
+export const providerCatalog = (sources, published) => {
   const contractNames = new Set(
     sources.toolContracts.TOOL_CONTRACTS.map(({ name }) => name),
   );
@@ -60,11 +65,13 @@ export const providerCatalog = (sources) => {
           throw new TypeError(
             `Provider ${identity.id} declares an unknown analyst operation: ${operation}`,
           );
-        provider.capabilities.add(operation);
+        if (!published || published.has(operation))
+          provider.capabilities.add(operation);
       }
     }
   }
   return [...providers.values()]
+    .filter(({ capabilities }) => capabilities.size > 0)
     .map(({ id, name, version, capabilities }) => ({
       id,
       name,
