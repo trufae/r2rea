@@ -686,8 +686,23 @@ chained bind addends and renamed re-exports. Its separate signing report
 retains `codesign` for certificate and requirement details. The typed
 plist reader uses the original bytes for binary and supported XML
 plists, preserving large integers, dates and data. It still uses
-`plutil` for legacy conversions including OpenStep. These compatibility
-paths are outside the public catalog.
+`plutil` for legacy conversions including OpenStep. A separate internal
+Swift name reader still uses `swift-demangle`. These compatibility paths
+are outside the public catalog.
+
+### Verification with radare2 5e4ca1f459
+
+A clean build passed 506 tests across the Mach-O, PE signature, Android
+XML, print, information JSON and rabin2 suites. The only test marked
+broken was `rabin2 -x pemixed.exe`. On `pe/pemixed.exe`, `rabin2 -Aj`
+listed one 32-bit CIL image and `-x` exited with status 1. The mixed-PE
+extractor's format check is disabled in `libr/bin/p/bin_xtr_pemixed.c`.
+Splitting a mixed image into DOS, native and managed parts remains
+outside the verified PE resource and Authenticode coverage.
+
+R2REA commit `b4567e0b2` reports a missing root Android manifest as a
+rejected read. I also checked malformed AXML and XML plists. Both errors
+can appear on stderr even when radare2 returns exit code zero.
 
 ## Recursive archive extraction
 
