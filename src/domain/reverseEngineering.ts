@@ -57,6 +57,17 @@ const commandExecutionFields = {
 const regionOperations = [
   "filesystem_list",
   "filesystem_read",
+  "filesystem_deleted",
+  "filesystem_info",
+  "filesystem_extents",
+  "filesystem_ranges",
+  "filesystem_map",
+  "filesystem_owners",
+  "filesystem_carve",
+  "filesystem_recover",
+  "filesystem_versions",
+  "filesystem_version_read",
+  "filesystem_journal",
   "compressed_stream",
 ] as const;
 
@@ -144,38 +155,242 @@ const fileOffset = z
   .describe(
     "Raw byte offset from file_regions. Defaults to the start of the input.",
   );
-const imageFields = {
+const extFormats = ["ext2", "ext3", "ext4"] as const;
+const deletedFormats = [
+  "fat",
+  ...extFormats,
+  "ntfs",
+  "hfs",
+  "hfsplus",
+] as const;
+// A directory plugin without deleted-entry support can silently return an empty list.
+const canListDeleted = (input: { filesystem: string }) =>
+  deletedFormats.some((format) => format === input.filesystem);
+const deletedError = "Deleted entries require FAT, ext, NTFS, HFS or HFS+.";
+const imageInput = radare2InspectionArtifactInputSchema.extend({
   file_offset: fileOffset,
   filesystem: z
-    .enum(["ubifs", "tar", "iso9660"])
-    .describe("Filesystem format at file_offset. Use iso9660 for ISO images."),
-};
+    .enum(["ubifs", "tar", "iso9660", ...deletedFormats, "btrfs"])
+    .describe(
+      "Format at file_offset. Use fat for FAT12/16/32, hfsplus for HFS+/HFSX and iso9660 for ISO images.",
+    ),
+  detail: commandEvidenceDetailSchema,
+});
+const isImagePath = (value: string) =>
+  value.startsWith("/") &&
+  value.trimEnd() === value &&
+  !value.split("/").some((part) => part === "." || part === "..");
 const memberPath = localPathStringSchema.refine(
-  (value) =>
-    value.startsWith("/") &&
-    value.trimEnd() === value &&
-    !value.split("/").some((part) => part === "." || part === ".."),
+  isImagePath,
   "Use an absolute path inside the image without dot segments or trailing whitespace.",
 );
-const directoryInput = radare2InspectionArtifactInputSchema.extend({
-  operation: z.literal("filesystem_list"),
-  ...imageFields,
-  directory: memberPath
-    .default("/")
-    .describe("Absolute directory inside the image."),
-});
-const memberInput = radare2InspectionArtifactInputSchema.extend({
-  operation: z.literal("filesystem_read"),
-  ...imageFields,
-  member: memberPath
-    .refine((path) => !path.endsWith("/"), "Select a file inside the image.")
-    .describe("Absolute file path inside the image."),
-  member_offset: z
+const directory = memberPath
+  .default("/")
+  .describe("Absolute directory inside the image.");
+const memberOffset = z
+  .int()
+  .nonnegative()
+  .default(0)
+  .describe("Byte offset within the member. Use next_offset to continue.");
+// Catalog and fork IDs can exceed the exact JSON number range. All ones is the absent ID.
+const isEntryId = (id: string) =>
+  /^(?:0x[0-9a-fA-F]{1,16}|0|[1-9][0-9]{0,19})$/u.test(id) &&
+  BigInt(id) < 0xffff_ffff_ffff_ffffn;
+const entry = localPathStringSchema
+  .refine(
+    (value) => isImagePath(value) || isEntryId(value),
+    "Use an absolute image path or the exact decimal or 0x entry ID as a string.",
+  )
+  .describe(
+    "Absolute path in the image or exact entry ID as a decimal or 0x string. Use an ID for recovery.",
+  );
+const recoveryMode = z
+  .enum(["chain", "contiguous"])
+  .exactOptional()
+  .describe(
+    "Default chain follows retained mappings. Contiguous is an explicit heuristic for deleted FAT or ext entries.",
+  );
+const validMode = (input: {
+  entry: string;
+  filesystem: string;
+  recovery_mode?: string;
+}) =>
+  input.recovery_mode === undefined ||
+  (isEntryId(input.entry) &&
+    (input.recovery_mode === "chain" ||
+      ["fat", ...extFormats].includes(input.filesystem)));
+const modeError =
+  "Use recovery_mode only with an entry ID. Contiguous requires FAT or ext.";
+const rangeFields = {
+  from_offset: z
     .int()
     .nonnegative()
-    .default(0)
-    .describe("Byte offset within the member. Use next_offset to continue."),
-});
+    .exactOptional()
+    .describe(
+      "First physical byte in the image to examine, including any prefix.",
+    ),
+  to_offset: z
+    .int()
+    .positive()
+    .exactOptional()
+    .describe("Exclusive physical end offset in the image."),
+};
+const validRange = (input: { from_offset?: number; to_offset?: number }) =>
+  input.to_offset === undefined ||
+  input.from_offset === undefined ||
+  input.to_offset > input.from_offset;
+const rangeError = "to_offset must exceed from_offset.";
+const allocationStates = [
+  "free",
+  "allocated",
+  "orphan",
+  "bad",
+  "unknown",
+  "unwritten",
+  "slack",
+] as const;
+const fileSystemInputs = [
+  imageInput.extend({ operation: z.literal("filesystem_list"), directory }),
+  imageInput.extend({
+    operation: z.literal("filesystem_read"),
+    member: memberPath
+      .refine((path) => !path.endsWith("/"), "Select a file inside the image.")
+      .describe("Absolute file path inside the image."),
+    member_offset: memberOffset,
+  }),
+  imageInput
+    .extend({
+      operation: z.literal("filesystem_deleted"),
+      directory,
+      directory_id: z
+        .string()
+        .refine(isEntryId, "Use the directory ID as a decimal or 0x string.")
+        .exactOptional()
+        .describe(
+          "Deleted directory or stream parent ID. On ext use 0 to scan free inodes.",
+        ),
+      depth: z
+        .int()
+        .min(1)
+        .max(64)
+        .exactOptional()
+        .describe(
+          "Recursively list deleted entries to this depth. Omit for a single directory.",
+        ),
+    })
+    .refine(canListDeleted, deletedError)
+    .refine(
+      (input) =>
+        input.directory_id === undefined ||
+        (input.directory === "/" && input.depth === undefined),
+      "Use directory_id by itself or select a directory and optional depth.",
+    ),
+  imageInput.extend({
+    operation: z.enum(["filesystem_info", "filesystem_versions"]),
+    entry,
+  }),
+  imageInput
+    .extend({
+      operation: z.literal("filesystem_extents"),
+      entry,
+      recovery_mode: recoveryMode,
+    })
+    .refine(validMode, modeError),
+  imageInput
+    .extend({
+      operation: z.literal("filesystem_recover"),
+      entry,
+      recovery_mode: recoveryMode,
+      member_offset: memberOffset,
+    })
+    .refine(
+      (input) => isEntryId(input.entry),
+      "Recovery requires the entry ID from filesystem_deleted.",
+    )
+    .refine(validMode, modeError),
+  imageInput.extend({
+    operation: z.literal("filesystem_version_read"),
+    entry,
+    member_offset: memberOffset,
+    version_index: z
+      .int()
+      .nonnegative()
+      .describe(
+        "Zero-based row in filesystem_versions for this entry and image.",
+      ),
+  }),
+  imageInput.extend({
+    operation: z.literal("filesystem_ranges"),
+    range_state: z
+      .enum([...allocationStates, "all"])
+      .describe(
+        "Allocation state. Select slack or unwritten separately from all.",
+      ),
+  }),
+  imageInput
+    .extend({
+      operation: z.literal("filesystem_carve"),
+      area: z
+        .enum([...allocationStates, "deleted"])
+        .describe("Search allocation ranges or recoverable deleted extents."),
+      pattern_hex: z
+        .string()
+        .regex(/^(?:[0-9a-fA-F]{2})+$/u)
+        .exactOptional()
+        .describe("Exact bytes in hex. Omit for file magic signatures."),
+      ...rangeFields,
+    })
+    .refine(
+      (input) => input.area !== "deleted" || canListDeleted(input),
+      deletedError,
+    )
+    .refine(validRange, rangeError),
+  imageInput
+    .extend({
+      operation: z.literal("filesystem_map"),
+      cells: z
+        .int()
+        .min(1)
+        .max(65536)
+        .default(64)
+        .describe("Maximum number of allocation and file ownership cells."),
+      ...rangeFields,
+    })
+    .refine(validRange, rangeError),
+  imageInput.extend({
+    operation: z.literal("filesystem_owners"),
+    disk_offset: z
+      .int()
+      .nonnegative()
+      .describe("Physical byte offset for live paths and deleted claims."),
+  }),
+  imageInput
+    .extend({
+      operation: z.literal("filesystem_journal"),
+      journal_view: z
+        .enum(["blocks", "inodes", "names"])
+        .default("blocks")
+        .describe(
+          "ext journal records. Select a sequence for names or to filter inodes.",
+        ),
+      sequence: z
+        .int()
+        .nonnegative()
+        .max(0xffffffff)
+        .exactOptional()
+        .describe("Journal sequence number from the blocks view."),
+    })
+    .refine(
+      (input) =>
+        extFormats.some((format) => format === input.filesystem) &&
+        (input.journal_view === "inodes" ||
+          (input.journal_view === "blocks"
+            ? input.sequence === undefined
+            : input.sequence !== undefined)),
+      "Use ext2, ext3 or ext4. Supply sequence for names or optionally for inodes. Omit for blocks.",
+    ),
+] as const;
+
 const streamInput = radare2InspectionArtifactInputSchema.extend({
   operation: z.literal("compressed_stream"),
   file_offset: fileOffset,
@@ -197,8 +412,7 @@ export const radare2InspectionInputSchema = z.discriminatedUnion("operation", [
   radare2AddressInputSchema.extend({
     detail: commandEvidenceDetailSchema,
   }),
-  directoryInput.extend({ detail: commandEvidenceDetailSchema }),
-  memberInput.extend({ detail: commandEvidenceDetailSchema }),
+  ...fileSystemInputs,
   streamInput.extend({ detail: commandEvidenceDetailSchema }),
   radare2InspectionArchitecturesInputSchema.extend({
     detail: commandEvidenceDetailSchema,
@@ -251,14 +465,9 @@ export const radiff2InputSchema = z
   })
   .strict();
 
-export type Radare2InspectionSelection =
-  | z.output<typeof radare2InspectionArtifactInputSchema>
-  | z.output<typeof radare2InspectionDisassemblyInputSchema>
-  | z.output<typeof radare2AddressInputSchema>
-  | z.output<typeof directoryInput>
-  | z.output<typeof memberInput>
-  | z.output<typeof streamInput>
-  | z.output<typeof radare2InspectionArchitecturesInputSchema>;
+export type Radare2InspectionSelection = z.output<
+  typeof radare2InspectionInputSchema
+>;
 export type Radare2Input = z.output<typeof radare2InputSchema>;
 export type Radiff2Input = z.output<typeof radiff2InputSchema>;
 

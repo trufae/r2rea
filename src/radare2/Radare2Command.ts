@@ -72,6 +72,38 @@ export const radare2Command = (input: Radare2Input): readonly string[] => [
   absoluteCallerPath(input.path),
 ];
 
+const rejectedLines = new Set([
+  "ERROR: Unknown subcommand",
+  "ERROR: Missing plugin. Run: r2pm -ci r2yara",
+  "ERROR: Cannot allocate magic search window",
+  "ERROR: Invalid path",
+  "ERROR: Invalid base64 filename",
+  "ERROR: Cannot open filesystem member",
+  "ERROR: Cannot read filesystem member",
+  "ERROR: Member offset exceeds file size",
+  "ERROR: Member offset exceeds recoverable prefix",
+  "ERROR: Cannot open a recoverable file entry",
+  "ERROR: Cannot open file",
+  "ERROR: Invalid mountpoint or disk offset",
+  "ERROR: Invalid physical range for filesystem zoom",
+  "ERROR: No filesystem mount selected (see m and fs.cwd)",
+  "ERROR: No filesystems mounted",
+  "ERROR: Cannot reopen filesystem version",
+  "ERROR: An ext2/ext3/ext4 mountpoint is required",
+  "ERROR: Filesystem range enumeration: unsupported",
+  "ERROR: Cannot read the filesystem journal",
+  "ERROR: Cannot establish the requested committed journal transaction",
+  "ERROR: Invalid pd subcommand",
+]);
+const rejectedPrefixes = [
+  "ERROR: failed r_magic_load (",
+  "ERROR: Cannot read magic search range at 0x",
+  "ERROR: prgj: ",
+  "ERROR: Cannot open filesystem version at index ",
+  "ERROR: Cannot enumerate fs.",
+  "ERROR: Unknown filesystem search mode: fs.",
+];
+
 /** An invalid subcommand can still leave radare2 with a zero exit status.
  * The diagnostic alone cannot identify the rejected input. */
 export const radare2CommandRejection = (
@@ -81,18 +113,8 @@ export const radare2CommandRejection = (
     .split(/\r?\n/u)
     .find(
       (text) =>
-        text === "ERROR: Unknown subcommand" ||
-        text === "ERROR: Missing plugin. Run: r2pm -ci r2yara" ||
-        text.startsWith("ERROR: failed r_magic_load (") ||
-        text.startsWith("ERROR: Cannot read magic search range at 0x") ||
-        text === "ERROR: Cannot allocate magic search window" ||
-        text.startsWith("ERROR: prgj: ") ||
-        text === "ERROR: Invalid path" ||
-        text === "ERROR: Invalid base64 filename" ||
-        text === "ERROR: Cannot open filesystem member" ||
-        text === "ERROR: Cannot read filesystem member" ||
-        text === "ERROR: Member offset exceeds file size" ||
-        text === "ERROR: Invalid pd subcommand" ||
+        rejectedLines.has(text) ||
+        rejectedPrefixes.some((prefix) => text.startsWith(prefix)) ||
         /^ERROR: Invalid `[^`]+` subcommand, try `[^`]+\?`$/u.test(text),
     );
   if (line === undefined) return undefined;

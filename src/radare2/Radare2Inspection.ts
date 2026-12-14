@@ -1,5 +1,9 @@
 import type { Radare2InspectionSelection } from "../domain/reverseEngineering.js";
 import { radare2Command } from "./Radare2Command.js";
+import {
+  radare2FilesystemCommand,
+  radare2FilesystemLimitations,
+} from "./Radare2Filesystem.js";
 
 // These tables can include system libraries and radare2's built-in types.
 const typeTables = {
@@ -56,22 +60,10 @@ export const radare2InspectionCommand = (
   if (input.operation === "architectures")
     return ["-N", "-q", "-e", "scr.color=0", "-c", "Laj", "-"];
   if ("file_offset" in input) {
-    const offset = "0x" + input.file_offset.toString(16);
-    let command: string;
-    if (input.operation === "compressed_stream") {
-      command = "prgj @ " + offset;
-    } else {
-      // Encode the whole virtual path. Member names can contain r2 syntax.
-      const member =
-        input.operation === "filesystem_list" ? input.directory : input.member;
-      const path =
-        "base64:" + Buffer.from("/image" + member).toString("base64");
-      const view =
-        input.operation === "filesystem_list"
-          ? "mdj " + path
-          : "mcj " + path + " " + String(input.member_offset);
-      command = "m /image " + input.filesystem + " " + offset + ";" + view;
-    }
+    const command =
+      input.operation === "compressed_stream"
+        ? "prgj @ 0x" + input.file_offset.toString(16)
+        : radare2FilesystemCommand(input);
     return radare2Command({ path: input.path, command, base_address: "0x0" });
   }
   if ("address" in input) {
@@ -101,16 +93,7 @@ export const radare2InspectionLimitations = (
         "Use a candidate offset as file_offset for filesystem_list or compressed_stream. Coverage depends on radare2's magic database. Older builds can miss headers beyond the display block. Check stderr, completion and output_truncated before interpreting an empty or partial list.",
       ]
     : []),
-  ...("filesystem" in input
-    ? [
-        "The selected filesystem is mounted inside this radare2 process only. If the lookup fails, check file_offset, filesystem, the path inside the image and the plugins in mLj. Older builds can report zero sizes for nonempty tar and ISO files.",
-      ]
-    : []),
-  ...(input.operation === "filesystem_read"
-    ? [
-        "Use a build with mcj (check mc?). It returns one block as hex. The offset and next_offset are relative to the member. Pass next_offset as member_offset with the same image, file_offset and member to continue. Check the image digest between calls.",
-      ]
-    : []),
+  ...("filesystem" in input ? radare2FilesystemLimitations(input) : []),
   ...(input.operation === "compressed_stream"
     ? [
         "prgj needs radare2 built with liblz4 for LZ4 frames or liblzma for LZMA-Alone. Check prg? if the output is help text. Only the first stream is decoded. consumed counts input bytes, size counts decoded bytes and preview_hex holds at most one block. A failed decode establishes no length.",

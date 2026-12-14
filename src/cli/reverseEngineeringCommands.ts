@@ -109,7 +109,7 @@ export const registerReverseEngineeringCommands = (
     fileInspection,
     {
       description:
-        "Inspect headers, embedded regions, filesystems, compressed streams, YARA matches, classes, code, DWARF and types with radare2",
+        "Inspect headers, embedded regions, disk images, deleted files, slack, compressed streams, YARA matches, classes, code, DWARF and types with radare2",
       inputBranches: {
         field: "operation",
         values: RADARE2_ARTIFACT_OPERATIONS,
