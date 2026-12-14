@@ -2,6 +2,9 @@
 
 # Native binary investigation
 
+> This reference includes upstream REA workflows. For R2REA, start with
+> [supported targets and setup](../../reference/supported-targets.md) and check `r2rea --help`.
+
 Use a native provider to discover functions, inspect instructions and pseudocode,
 follow references, and examine database types. Static resources and runtime
 observation complement that analysis when they answer a specific question.
@@ -19,9 +22,8 @@ the suffix as `addend`, and a row equal to that name keeps the suffix in
 expression in `raw_name`, sets `name` and `addend` to null, and marks
 `name_status: "ambiguous"`; it does not synthesize a symbol identity.
 Each import and export `name` is the exact symbol-table spelling, such as
-`_main`; `runtime_name` is the derived name LLDB and `dlsym` use, such as `main`,
-and is null when `name` is null. See [native call observation](#native-call-observation) for
-breakpoint names.
+`_main`; `runtime_name` is the derived name `dlsym` uses, such as `main`,
+and is null when `name` is null.
 
 ## Start with a function
 
@@ -62,7 +64,7 @@ one-hop shared epilogue without expanding body ownership.
 | How can I select a name beginning with a dash?               | [CLI selectors](#exact-cli-selectors)                                                  |
 | What static path connects these functions?                   | [Bounded traces](#bounded-static-traces)                                               |
 | Which UI resources or dispatch metadata are present?         | [Static inspection](#static-inspection)                                                |
-| What did the declared runtime scenario observe?              | [Desktop](#native-desktop-observation) or [call observation](#native-call-observation) |
+| What did the declared runtime scenario observe?              | [Desktop](#native-desktop-observation) |
 | What can this provider and host establish?                   | [Provider boundaries](#provider-and-verification-boundaries)                           |
 
 For large pseudocode, request `procedure_pseudo_code` with `detail: "summary"`
@@ -161,9 +163,7 @@ preserves the active database and annotations. Retry in literal mode or simplify
 the regex; successful literal searches retain complete matching strings.
 Cancelling an active read, such as a decompilation, stops that request and
 keeps the database, its annotations and the requests queued behind it, provided
-Ghidra answers the request within the cancel grace (2,000 ms by default; see
-[active request cancellation](../../providers/ghidra-provider.md#active-request-cancellation)
-for `REA_GHIDRA_CANCEL_GRACE_MS`). Cancelling an active edit, or a
+Ghidra answers the request within the cancel grace (2,000 ms by default). Cancelling an active edit, or a
 read Ghidra does not answer in time, terminates the ephemeral database and
 discards its annotations. REA then retains the selected target and imports the
 original artifact again on the next Ghidra query.
@@ -1462,16 +1462,6 @@ returned cleanly with `exited_during_sampling: true` and `coverage: "partial"`.
 
 ## Provider and verification boundaries
 
-Install a Ghidra 12.x (>=12.2) release and the 64-bit full JDK it declares, then configure REA to
-use them. Ghidra analysis supports Linux x64/arm64 and macOS x64/arm64; each installation requires
-the matching native decompiler. Experimental Windows x64 P0 admits native
-x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, [DOS MZ
-executables](../../providers/ghidra-dos.md), plus explicitly selected
-[raw NMOS 6502 images](../../providers/raw-binary.md#nmos-6502) with a caller-supplied load address,
-on fixed local NTFS/ReFS volumes. Other raw CPU families remain unsupported on Windows.
-The boundary uses bundled Job Object ownership, protected runtime DACLs, and
-handle-based path admission. See [Windows Ghidra P0](../../providers/windows-ghidra-p0.md) and
-[issue #527](https://github.com/morluto/rea/issues/527).
 On Linux and macOS, `annotate_native_function` atomically edits a function name
 and entry comments in the ephemeral database, returning refreshed analysis
 without changing executable bytes. A Ghidra address inside a function selects
@@ -1877,8 +1867,7 @@ profile or project, pattern, mask, bounds, or document is rejected without
 schema-repair guidance; the error does not claim which of those differs.
 Inspect `searched` for page coverage and skipped uninitialized blocks. A
 missing match does not establish absence from uninitialized or excluded memory.
-See [Ghidra byte search](../../providers/ghidra-provider.md#masked-byte-search) for mask and coverage
-semantics. This query never executes or modifies target bytes.
+This query never executes or modifies target bytes.
 
 ## Find code that uses a constant
 
@@ -1896,9 +1885,8 @@ window. Continue with `next_cursor` until `complete` is true; `truncated: true`
 means the instruction budget stopped the page. Only disassembled instructions
 are searched, and a constant split across instructions is not reconstructed, so
 a missing match is not proof of absence. Follow up a match with
-`inspect_native_instruction` or `analyze_function` at the returned address. See
-[Ghidra instruction search](../../providers/ghidra-provider.md#instruction-search)
-for matching and coverage semantics. This query never executes or modifies the
+`inspect_native_instruction` or `analyze_function` at the returned address.
+This query never executes or modifies the
 target.
 
 ### Name and import selectors

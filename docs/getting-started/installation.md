@@ -1,5 +1,8 @@
 # Installation and setup
 
+> This reference includes upstream REA workflows. For R2REA, start with
+> [supported targets and setup](../reference/supported-targets.md) and check `r2rea --help`.
+
 Run REA, connect your selected agents, and check the tools needed for your task.
 Setup previews configuration changes and asks for approval before applying them.
 New to REA? The [step-by-step guide on rea.tools](https://rea.tools/get-started/)
@@ -872,9 +875,7 @@ Ubuntu 24.04+, Fedora 41+, Nobara 44+, Arch Linux, CachyOS, or Omarchy. The
 official Linux packages are x86_64-only, so setup does not offer Hopper on other
 Linux architectures; configure [Ghidra](#ghidra) there instead. REA itself runs on any
 Linux distribution with a recognized apt, dnf, or pacman package family, where
-an existing Hopper launcher is selected through `HOPPER_LAUNCHER_PATH`. Ghidra
-and IDA have their own provider-specific host requirements; Windows Ghidra uses
-the [experimental P0 boundary](../providers/windows-ghidra-p0.md).
+an existing Hopper launcher is selected through `HOPPER_LAUNCHER_PATH`.
 
 Bazzite uses RPM packages, but REA does not install Hopper automatically on it.
 Setup skips the Hopper offer because Bazzite is outside the supported host list,
@@ -1420,16 +1421,6 @@ and `set_addresses_names` name a function entry or any other mapped address
 session metadata edits leave executable bytes unchanged and are discarded on close. GUI controls
 require Hopper; Windows P0 remains read-only.
 
-Windows P0 admits native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs,
-[DOS MZ executables](../providers/ghidra-dos.md), plus explicitly
-selected [raw NMOS 6502 images](../providers/raw-binary.md#nmos-6502) with a caller-supplied
-entry at file offset 0, on fixed local NTFS/ReFS volumes. Other raw CPU families remain
-unsupported on Windows.
-The npm package bundles native Job Object ownership, protected private runtime
-DACLs, and handle-based path admission; no separate addon installation is needed.
-See the [Windows Ghidra P0 guide](../providers/windows-ghidra-p0.md) for verified scope and
-limitations.
-
 Extract Ghidra and install the JDK outside REA, then export absolute paths:
 
 ```bash
@@ -1475,7 +1466,7 @@ REA skill after approval. Managed registrations use the absolute selected Node o
 Bun runtime and REA entry script, including when setup ran through a package runner. Hopper
 installation remains unavailable on Windows. Setup never installs Ghidra,
 Java, or Python. It preserves valid detected Ghidra/JDK settings in agent
-registrations. See [Windows Ghidra P0](../providers/windows-ghidra-p0.md) for provider diagnostics.
+registrations.
 
 `r2rea mcp add` registers the selected server launcher directly in client settings.
 It does not acquire a package or start the server. Omit `--command` to register
@@ -2194,52 +2185,6 @@ copying full command lines or environments into reports. Heap and affinity
 settings affect cost and latency; they are not part of REA's semantic analysis
 profile identity. See [real-provider testing](../development/testing.md) for bounded
 verification workflows.
-
-### Ghidra diagnostics and verification
-
-Unexpected request failures retain their original internal cause. CLI and MCP
-errors expose Error names, messages, and available codes under
-`details.diagnostics.failure_cause`, including bounded nested causes and explicit
-truncation markers. Darwin ownership-helper compilation failures also retain
-the compiler outcome, exit code or signal, and bounded stderr; a timed-out
-compiler remains distinguishable from a compiler that exited with an error.
-The helper compile deadline defaults to 120,000 ms; set
-`REA_SWIFTC_COMPILE_TIMEOUT_MS` to an integer between 1 and 2,147,483,647 in
-the environment that starts REA when a busy host needs longer. Restart REA to
-apply a change; the next ownership-helper compile uses the new value. A
-timeout names that effective deadline.
-On macOS, the Java prerequisite probe waits for this independently bounded
-preparation before starting its five-second command deadline. Caller cancellation
-still interrupts preparation, and failed helper cleanup remains owned for retry.
-Linux process-table preparation remains inside the command deadline.
-Other rejection values retain their primitive value or an explicit type.
-Shutdown warnings include the failure
-kind, message, and diagnostics, while process and temporary-project cleanup
-continues. These messages redact known bridge authentication tokens and
-preserve local paths and other analysis context.
-
-Run `GHIDRA_INSTALL_DIR=... npm run verify:ghidra` from a source checkout to
-compile and analyze debug and stripped host-native fixtures (ELF on Linux x64/arm64
-or Mach-O on macOS), plus a native DWARF 4 type-layout object. This lane needs a
-host C compiler and the host's GNU demangler native component in addition to
-Ghidra and its JDK; see
-[admitted function-analysis semantics](../providers/ghidra-provider.md#admitted-function-analysis-semantics).
-
-Run `GHIDRA_INSTALL_DIR=... npm run verify:ghidra:cross-format` to add AArch64
-ELF, x86-64 PE, and x86-64 Mach-O fixture coverage. This separate lane needs
-`clang`, LLD, and `lld-link` on `PATH`; `REA_CLANG` and `REA_LLD_LINK` select
-alternate command paths. Missing cross-target tooling does not block the
-host-native Ghidra acceptance lane.
-
-On a controlled Windows x64 runner, use
-`npm run verify:ghidra:windows`. The verifier generates a deterministic native
-PE fixture from source bytes and requires the Windows native authority before
-opening the provider. The controls are implemented on main; see the
-[release boundary](#released-package-and-main). The lane verifies all 27 admitted
-read-only operations, digest identity, and runtime cleanup. The separate
-`verify:ghidra:windows:package` lane checks the packed CLI/MCP boundary with an
-ordinary user. It requires the built Windows native bundle and an existing
-Ghidra/JDK installation; neither is inferred from startup alone.
 
 ## Agent plugins and marketplaces
 

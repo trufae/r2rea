@@ -1,7 +1,13 @@
 # Documentation directory
 
-Find an installation step, investigation guide, or contributor reference by task.
-The [REA website](https://rea.tools/) has worked examples and product pages.
+Start with [running R2REA from source](../README.md#run-from-source) and
+[the supported targets](reference/supported-targets.md). For ELF files, see
+[offline diagnostics](guides/native/binary-diagnostics.md) and
+[saved cores](guides/native/recorded-crashes.md).
+
+This directory also preserves upstream REA reference material. Some guides
+describe providers and commands that R2REA has retired. Check `r2rea --help`
+or the connected MCP server's tool list for the current interface.
 
 ## Getting started
 
@@ -201,16 +207,8 @@ The [REA website](https://rea.tools/) has worked examples and product pages.
 - [Process capture](guides/runtime/process-capture.md)
 - [Frida instrumentation](guides/runtime/frida-instrumentation.md)
 
-## Provider setup and formats
+## Upstream provider references
 
-- [Ghidra provider semantics](providers/ghidra-provider.md)
-- [DOS MZ and COM analysis with Ghidra](providers/ghidra-dos.md)
-- [Optional NativeAOT metadata recovery](providers/ghidra-nativeaot.md)
-- [MIPS ELF analysis through Ghidra](providers/ghidra-mips.md)
-- [PSP static ELF analysis through Ghidra](providers/ghidra-psp.md)
-- [RISC-V ELF analysis through Ghidra](providers/ghidra-riscv.md)
-- [32-bit ARM (armhf) analysis through Ghidra](providers/ghidra-arm.md)
-- [Windows Ghidra P0](providers/windows-ghidra-p0.md)
 - [Headerless raw-binary analysis with Ghidra](providers/raw-binary.md)
 - [JEB instrumentation and analysis](providers/jeb-analysis.md)
 - [GameCube DOL analysis through Ghidra](ghidra-dol.md)

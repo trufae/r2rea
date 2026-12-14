@@ -13,11 +13,10 @@ const rewrites: Record<string, string> = {
 };
 
 export default defineConfig({
-  title: "REA",
-  description:
-    "Reverse engineer binaries, applications, and runtime behavior with one CLI and MCP server.",
+  title: "R2REA",
+  description: "Inspect files with radare2 through a local CLI and MCP server.",
   lang: "en-US",
-  base: "/rea/",
+  base: "/r2rea/",
   rewrites,
   markdown: {
     config(md) {
@@ -61,6 +60,16 @@ export default defineConfig({
             )
               .split(sep)
               .join("/");
+            // The repository README and engine notes live outside the site.
+            if (source === "../README.md" || source === "../R2FOLLOWUPS.md") {
+              token.attrSet(
+                attribute,
+                "https://github.com/trufae/r2rea/blob/main/" +
+                  source.slice(3) +
+                  suffix,
+              );
+              continue;
+            }
             const rendered = relative(
               dirname(renderedPath),
               resolve(
@@ -81,7 +90,7 @@ export default defineConfig({
   srcExclude: ["readme/**"],
   themeConfig: {
     nav: [
-      { text: "Get started", link: "/installation" },
+      { text: "Get started", link: "/supported-targets" },
       { text: "Documentation", link: "/documentation" },
       { text: "Reference", link: "/mcp-contracts" },
       { text: "Issues", link: "https://github.com/trufae/r2rea/issues" },
@@ -101,10 +110,7 @@ export default defineConfig({
       })),
     ],
     search: { provider: "local" },
-    socialLinks: [
-      { icon: "github", link: "https://github.com/trufae/r2rea" },
-      { icon: "discord", link: "https://discord.gg/GkcryMnJDM" },
-    ],
+    socialLinks: [{ icon: "github", link: "https://github.com/trufae/r2rea" }],
     editLink: {
       pattern: "https://github.com/trufae/r2rea/edit/main/docs/:path",
     },

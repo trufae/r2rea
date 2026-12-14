@@ -1,5 +1,8 @@
 # CLI and Evidence
 
+> This reference includes upstream REA workflows. For R2REA, start with
+> [supported targets and setup](../reference/supported-targets.md) and check `r2rea --help`.
+
 Use the CLI for a direct inspection or a script. It uses the same application
 workflows and evidence contracts as REA's MCP server. Each CLI invocation is a
 separate process; save results when you want to use them in a later command.
@@ -1037,10 +1040,7 @@ dossier in the session for `inspect_analysis_view`.
 
 Run `r2rea --help` or a command's `--help` for arguments and output options.
 The [generated catalog](../reference/mcp-contracts.md#generated-catalog) lists all CLI commands and MCP
-tools. Provider-specific target support is described in the
-[native guide](../guides/native/native-investigation.md), [DOS guide](../providers/ghidra-dos.md),
-[raw binary guide](../providers/raw-binary.md), [GameCube DOL guide](../ghidra-dol.md), and
-[Windows Ghidra guide](../providers/windows-ghidra-p0.md).
+tools. Check the [R2REA target list](../reference/supported-targets.md) for this fork.
 
 ## Choose a provider
 

@@ -552,44 +552,8 @@ export const documentationSections = [
     ],
   },
   {
-    text: "Provider setup and formats",
+    text: "Upstream provider references",
     items: [
-      guideAtRoute(
-        "Ghidra provider semantics",
-        "/ghidra-provider",
-        "providers/",
-      ),
-      guideAtRoute(
-        "DOS MZ and COM analysis with Ghidra",
-        "/ghidra-dos",
-        "providers/",
-      ),
-      guideAtRoute(
-        "Optional NativeAOT metadata recovery",
-        "/ghidra-nativeaot",
-        "providers/",
-      ),
-      guideAtRoute(
-        "MIPS ELF analysis through Ghidra",
-        "/ghidra-mips",
-        "providers/",
-      ),
-      guideAtRoute(
-        "PSP static ELF analysis through Ghidra",
-        "/ghidra-psp",
-        "providers/",
-      ),
-      guideAtRoute(
-        "RISC-V ELF analysis through Ghidra",
-        "/ghidra-riscv",
-        "providers/",
-      ),
-      guideAtRoute(
-        "32-bit ARM (armhf) analysis through Ghidra",
-        "/ghidra-arm",
-        "providers/",
-      ),
-      guideAtRoute("Windows Ghidra P0", "/windows-ghidra-p0", "providers/"),
       guideAtRoute(
         "Headerless raw-binary analysis with Ghidra",
         "/raw-binary",

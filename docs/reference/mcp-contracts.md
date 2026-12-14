@@ -1,5 +1,8 @@
 # MCP runtime contracts
 
+> This reference includes upstream REA workflows. For R2REA, start with
+> [supported targets and setup](../reference/supported-targets.md) and check `r2rea --help`.
+
 For pairing native functions before comparing selected dossiers, see
 [native function matching](../native-function-matching.md). It operates on retained
 inventories, preserves aliases/unknowns and exposes selected fact pages.
@@ -1989,8 +1992,7 @@ lists the bound components.
 covers the target, analysis profile, query (`mnemonic`, `operand`, `scalar`,
 `scalar_mask`, `mode`, `case_sensitive`), scope (`procedure`, `start`, `end`),
 and document; `bound_to` lists `target`, `analysis_profile`, `query`, `scope`
-and `document`. Budget truncation is not an error; see
-[Ghidra instruction search](../providers/ghidra-provider.md#instruction-search).
+and `document`. Budget truncation is not an error.
 An empty query is refused as `invalid_request` before any provider call.
 
 For constructor-populated pointer or resource slots, a static zero is not proof

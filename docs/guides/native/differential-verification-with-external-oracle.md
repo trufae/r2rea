@@ -12,7 +12,7 @@ It does **not** certify any analysis, prove correctness of any tool, or replace
 REA's own verification discipline. The example targets GNU coreutils 9.10 on
 Linux x64. The standalone harness requires `gcc`, `sha256sum` and the pinned
 oracle files; the REA steps also require [REA](../../getting-started/installation.md)
-and a configured [Ghidra provider](../../providers/ghidra-provider.md).
+and the upstream Ghidra provider.
 
 The measurements below are the author's historical reports, not independent
 maintainer verification. The public corpus supports repeatable checks of the

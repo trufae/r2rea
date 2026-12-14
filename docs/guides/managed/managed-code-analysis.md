@@ -689,18 +689,6 @@ lists supported OS/architecture targets and deployment limitations, while its
 [native library guide](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/libraries)
 describes exported shared-library entry points.
 
-REA offers a built-in read-only snapshot parser for x64 PE/RTR 9.1 metadata and
-an optional Linux headless Ghidra adapter for annotations and broader recovery.
-The adapter requires a locally built `REA_GHIDRA_NATIVEAOT_JAR`; REA does not
-install it or its toolchain. The [NativeAOT guide](../../providers/ghidra-nativeaot.md) defines
-these routes, their layout/host restrictions, derived-memory provenance, and
-verification coverage.
-
-REA's experimental Windows Ghidra boundary admits native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE
-applications and DLLs for static analysis. For x64 PE NativeAOT, the read-only
-parser also runs there; the [NativeAOT guide](../../providers/ghidra-nativeaot.md) lists what a
-Windows host covers.
-
 For NativeAOT analysis, preserve the selected native artifact's path and digest
 and report recovered type data with its returned provenance. Linking those types
 to native function addresses requires verified
@@ -770,8 +758,7 @@ partial when unknown MethodDef ownership can hide a selected body.
 
 Metadata tokens are not native addresses. Native body mapping for C++/CLI,
 ReadyToRun, NativeAOT, and IL2CPP requires separately verified format and provider
-support. The managed static tools do not recover those mappings. The optional
-[Ghidra NativeAOT extension](../../providers/ghidra-nativeaot.md) has its own supported boundary.
+support. The managed static tools do not recover those mappings.
 
 Declared import inventory supports a bounded positive claim. Its absence does
 not exclude dynamic resolution, generated code, protected code, native helpers,
@@ -948,8 +935,7 @@ Target platform is not host support. The canonical parser must inspect
 Windows-produced PE/CLI bytes on REA's supported Linux and macOS hosts with the
 same result. Pinned Windows oracle jobs may provide additional conformance, but
 do not establish that the REA managed analysis workflow has been verified on a
-Windows host. The [experimental Windows Ghidra boundary](../../providers/windows-ghidra-p0.md)
-has its own host and provider verification scope. Native
+Windows host. Native
 ReadyToRun, C++/CLI, NativeAOT, or IL2CPP coverage is additionally constrained
 by the selected Hopper/Ghidra host and format matrix.
 

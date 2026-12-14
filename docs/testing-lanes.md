@@ -1,5 +1,8 @@
 # Testing lanes and provider verification
 
+> This reference includes upstream REA workflows. For R2REA, start with
+> [supported targets and setup](reference/supported-targets.md) and check `r2rea --help`.
+
 For test design and developer commands, see [Testing REA](development/testing.md).
 
 ## Real-toolchain verification lanes
@@ -385,8 +388,7 @@ with `REA_NATIVEAOT_PROOF_CAPTURE_DIR` (absolute paths).
 
 Keep builds/imports sequential on small hosts; scope `GHIDRA_HEADLESS_MAXMEM`
 (e.g. `768M`) to this command and use CPU affinity if needed. REA does not install
-or upgrade Java, Ghidra, .NET or native toolchains. See
-[the supported layout and provenance](providers/ghidra-nativeaot.md).
+or upgrade Java, Ghidra, .NET or native toolchains.
 
 ## DOS Ghidra analysis
 
@@ -399,7 +401,7 @@ cleanup. Raw p-code address-space selector tokens are reported separately from
 the stable observation comparison. Linux x64, macOS arm64 and Windows x64 are
 verified; macOS x64 remains unverified. On Windows P0 the lane checks that
 annotation edits are refused instead of exercising them. This lane is separate from host-native and optional cross-format
-verification. See [DOS analysis](providers/ghidra-dos.md).
+verification.
 
 `npm run verify:ghidra:com` uses a generated headerless fixture with no compiler,
 DOS emulator or game data. It exercises explicit admission, ComLoader import at

@@ -3,28 +3,27 @@ import { readFile, readdir, stat } from "node:fs/promises";
 import { basename, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Public route baseline before categorization, including upstream signal recordings.
+// Public route baseline, excluding retired provider guides.
 // This fixture is independent of the navigation/rewrite implementation.
 const routes = `
 adb-device-analysis android-analysis apktool-resource-analysis apple-application-analysis
 binary-diagnostics browser-observation browser-scenario-contract cli client-configuration
 client-verification electron-observation evm-bytecode firmware-analysis flutter-analysis
-frida-instrumentation ghidra-dos ghidra-mips ghidra-nativeaot ghidra-provider ghidra-psp
-ghidra-riscv go-binaries harmony-analysis http3-capture-lab ida-provider installation
+frida-instrumentation go-binaries harmony-analysis http3-capture-lab providers/ida-provider installation
 javascript-application-graph javascript-application-workflows javascript-artifact-reconstruction
 javascript-recovery javascript-runtime-observation javascript-runtime-reconciliation
 jeb-analysis managed-code-analysis mcp-contracts mcp-prompts migration-6.2
 native-investigation packet-captures pcap-analysis process-capture raw-binary reconstruction-obligation-ledgers
 reconstruction-readiness recorded-crashes releasing signal-recordings sqlite-databases
 testing tool-design wasm-artifacts web-network-captures web-runtime web-source-location
-website-module-trace website-script-export windows-ghidra-p0
+website-module-trace website-script-export
 binary-hardening desktop-application-capture desktop-application-export desktop-application-state
 desktop-application-tasks desktop-build-computer desktop-build-witness ines-containers
 design/limits-and-recovery
 `
   .trim()
   .split(/\s+/u);
-assert.equal(routes.length, 66);
+assert.equal(routes.length, 59);
 assert.equal(new Set(routes).size, routes.length);
 
 const documentation = resolve(
@@ -90,16 +89,16 @@ for (const page of htmlPages) {
     /<(?:a|img)\b[^>]*\b(?:href|src)="([^"]+)"/gu,
   )) {
     const destination = match[1].replaceAll("&amp;", "&");
-    const url = new URL(destination, origin + "/rea/" + route);
+    const url = new URL(destination, origin + "/r2rea/" + route);
     if (url.origin !== origin) continue;
     assert.ok(
-      url.pathname.startsWith("/rea/"),
+      url.pathname.startsWith("/r2rea/"),
       route + ": local link escaped site base " + destination,
     );
     const key = url.pathname + url.hash;
     if (checked.has(key)) continue;
     checked.add(key);
-    let target = decodeURIComponent(url.pathname.slice("/rea/".length));
+    let target = decodeURIComponent(url.pathname.slice("/r2rea/".length));
     if (!target || target.endsWith("/")) target += "index.html";
     else if (!basename(target).includes(".")) target += ".html";
     const physical = resolve(output, target);
@@ -127,7 +126,7 @@ for (const page of htmlPages) {
 }
 function physicalEditSource(html, route) {
   const edit = html.match(
-    /href="https:\/\/github\.com\/morluto\/rea\/edit\/main\/docs\/([^"]+)"/u,
+    /href="https:\/\/github\.com\/trufae\/r2rea\/edit\/main\/docs\/([^"]+)"/u,
   );
   assert.ok(edit, route + ": missing physical-source edit link");
   const source = resolve(documentation, decodeURIComponent(edit[1]));

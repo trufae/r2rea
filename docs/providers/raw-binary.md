@@ -1,5 +1,8 @@
 # Headerless raw-binary analysis with Ghidra
 
+> This reference includes upstream REA workflows. For R2REA, start with
+> [supported targets and setup](../reference/supported-targets.md) and check `r2rea --help`.
+
 Headerless images are covered here. GameCube/Wii DOL images have a header and
 use their own format selection; see [GameCube DOL analysis](../ghidra-dol.md).
 
@@ -227,7 +230,7 @@ Evidence it writes, together with its `evidence_id`.
 These inputs leave a load without them exactly as REA loaded it before: its
 analysis profile inputs, snapshot target and `raw-binary` load image are
 unchanged, so its saved load images stay readable. Snapshots still follow the
-[producer rule](ghidra-provider.md#admitted-function-analysis-semantics): every
+producer rule. Every
 analysis profile commits to the REA release and its packaged bridge scripts, so
 a snapshot that an earlier REA release saved is refused after an upgrade, with
 or without these inputs. Open the target again and save a fresh snapshot. A
