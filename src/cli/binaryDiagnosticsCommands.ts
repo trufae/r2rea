@@ -1,6 +1,6 @@
 import type { Logger } from "pino";
 import type { CliInstance } from "./types.js";
-import { type Evidence } from "../domain/evidence.js";
+import type { Evidence } from "../domain/evidence.js";
 import { BYTE_ENTROPY_PROVIDER } from "../domain/investigationProviders.js";
 import { ok } from "../domain/result.js";
 import { BINARY_DIAGNOSTICS_TOOL_CONTRACTS } from "../contracts/native/binaryDiagnosticsToolContracts.js";

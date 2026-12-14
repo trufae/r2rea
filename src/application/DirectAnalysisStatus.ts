@@ -1,6 +1,6 @@
 import { isR2reaTool } from "../contracts/r2reaScope.js";
 import { restrictAdvertisedCapabilities } from "./binary/BinarySessionStatus.js";
-import { type JsonValue } from "../domain/jsonValue.js";
+import type { JsonValue } from "../domain/jsonValue.js";
 import { createServerIdentity } from "../process/ServerIdentity.js";
 import { silentLogger } from "../logger.js";
 import type { Logger } from "pino";

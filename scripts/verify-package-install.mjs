@@ -87,7 +87,8 @@ export async function verifyPackageInstall({
       `packaged CLI did not degrade without the optional PTY binary: ${JSON.stringify(noOptionalCapability)}`,
     );
   await verifyInstalledPackageCanRepack(commands, prefix, environment);
-  return { cli, packageRunnerCli };
+  // The former package-runner alias is now the same r2rea command.
+  return { cli, packageRunnerCli: cli };
 }
 
 const verifyInstalledPackageCanRepack = async (

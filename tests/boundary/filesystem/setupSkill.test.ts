@@ -623,9 +623,11 @@ describe("canonical skill transaction", () => {
     );
     for (const file of files) {
       if ((await stat(new URL(file, packaged))).isFile())
-        expect(await readFile(join(installed, file))).toEqual(
-          await readFile(new URL(file, packaged)),
-        );
+        expect(
+          (await readFile(join(installed, file))).equals(
+            await readFile(new URL(file, packaged)),
+          ),
+        ).toBe(true);
     }
   });
 });

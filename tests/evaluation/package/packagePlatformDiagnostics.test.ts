@@ -24,7 +24,9 @@ const inspect = (stdout: string, exit_code = 0, output_truncated = false) =>
 it("checks radare2 file headers and rejects failed or partial observations", async () => {
   const valid = JSON.stringify({ arch: "arm" });
   await expect(inspect(valid)).resolves.toBeUndefined();
-  await expect(inspect("{}")).rejects.toThrow();
-  await expect(inspect(valid, 1)).rejects.toThrow();
-  await expect(inspect(valid, 0, true)).rejects.toThrow();
+  const unidentified =
+    "Packaged radare2 inspection did not identify the host executable";
+  await expect(inspect("{}")).rejects.toThrow(unidentified);
+  await expect(inspect(valid, 1)).rejects.toThrow(unidentified);
+  await expect(inspect(valid, 0, true)).rejects.toThrow(unidentified);
 });

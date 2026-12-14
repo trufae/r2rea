@@ -12,7 +12,7 @@ import { registerServiceTools } from "./serviceToolBindings.js";
 import type { SessionLifecycleOptions } from "./sessionLifecycle.js";
 import type { SessionStatusToolOptions } from "./sessionStatusTool.js";
 import { sessionAvailabilityPolicy } from "./sessionAvailabilityPolicy.js";
-import { type AvailabilityPolicy } from "../application/CapabilityInventory.js";
+import type { AvailabilityPolicy } from "../application/CapabilityInventory.js";
 import { withAdmittedAnalysis } from "./analysisAdmission.js";
 import { errorMessage } from "../kernel/errorMessage.js";
 import type { ArtifactPathInspectionDependencies } from "../application/artifacts/ArtifactPathInspection.js";

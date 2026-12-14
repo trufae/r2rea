@@ -266,7 +266,7 @@ it("saves native analysis state and restores it in a fresh MCP session", async (
     const original = await readFile(project);
     expect(original.subarray(0, 4).toString()).toBe("RPRJ");
     expect((await save()).isError).toBe(true);
-    expect(await readFile(project)).toEqual(original);
+    expect((await readFile(project)).equals(original)).toBe(true);
     expect(
       (await readdir(directory)).filter((name) =>
         name.startsWith(".r2rea-project-"),

@@ -1,12 +1,12 @@
 import { dirname } from "node:path";
 
 import { SetupSkillInstallError, type SkillDestination } from "./SetupSkill.js";
-import {
-  type ClientConfigurationInspection,
-  type SetupAction,
-  type SetupClientState,
-  type SetupHost,
-  type SetupProviderEnvironment,
+import type {
+  ClientConfigurationInspection,
+  SetupAction,
+  SetupClientState,
+  SetupHost,
+  SetupProviderEnvironment,
 } from "./SetupTypes.js";
 import {
   appDataRedirection,

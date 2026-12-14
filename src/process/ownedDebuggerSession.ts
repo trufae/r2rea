@@ -3,7 +3,7 @@ import {
   type DebuggerAdmissionLimit,
 } from "../config/debuggerSessionLimits.js";
 import { analysisSettingLimit } from "../domain/analysisSettingDefinitions.js";
-import { type AnalysisTimeoutRecovery } from "../domain/analysisErrorCore.js";
+import type { AnalysisTimeoutRecovery } from "../domain/analysisErrorCore.js";
 
 /** Structured limit for a debugger budget that update_analysis_settings can change. */
 export const debuggerAnalysisLimit = (admission: DebuggerAdmissionLimit) => {

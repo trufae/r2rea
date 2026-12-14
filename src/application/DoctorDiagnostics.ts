@@ -5,9 +5,9 @@ import {
 } from "../domain/runtimeVersion.js";
 import { macosMajorVersion } from "../domain/macosVersion.js";
 import type { DoctorHost } from "./Doctor.js";
-import {
-  type DoctorCheck,
-  type DoctorProviderInspection,
+import type {
+  DoctorCheck,
+  DoctorProviderInspection,
 } from "../ports/DoctorProviderInspection.js";
 import { settleConcurrent } from "./settleConcurrent.js";
 

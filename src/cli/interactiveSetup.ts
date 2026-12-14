@@ -8,13 +8,13 @@ import {
   outro,
 } from "@clack/prompts";
 
-import {
-  type SetupAction,
-  type SetupConfirmationDecision,
-  type SetupConfirmationContext,
-  type SetupClientState,
-  type SetupProgressEvent,
-  type SetupResult,
+import type {
+  SetupAction,
+  SetupConfirmationDecision,
+  SetupConfirmationContext,
+  SetupClientState,
+  SetupProgressEvent,
+  SetupResult,
 } from "../application/SetupTypes.js";
 import { clientDisplayName } from "../application/SupportedClients.js";
 import {

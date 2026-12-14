@@ -14,7 +14,7 @@ import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { parseEvidence } from "../../../dist/domain/evidence.js";
 import { javascriptRecoveryResultSchema } from "../../../dist/domain/javascript/javascriptRecovery.js";
-import { buildRecoveryFixtures } from "../../fixtures/javascript-recovery/build.mjs";
+import { stageRecoveryFixtures } from "../../fixtures/javascript-recovery/stage.mjs";
 import { mcpTextValue } from "../../lib/mcp-verifier-results.mjs";
 import { completeEvidenceClient } from "../../lib/complete-evidence.mjs";
 
@@ -65,10 +65,7 @@ let finalReport;
 rootFixture.releaseAfter(() => client.close());
 rootFixture.releaseAfter(() => transport.close());
 await withVerifierFixture(rootFixture, async () => {
-  const fixtures = await buildRecoveryFixtures(
-    root,
-    process.env.REA_JAVASCRIPT_FIXTURE_TOOLS,
-  );
+  const fixtures = await stageRecoveryFixtures(root);
   await client.connect(transport);
   for (const fixture of [...fixtures.files, fixtures.codeSplit]) {
     for (const surface of ["cli", "stdio_mcp"]) {
