@@ -136,6 +136,38 @@ describe.skipIf(version === null)(
       }
     });
 
+    it("reports missing APK members and malformed binary manifests as failed reads", async () => {
+      const apk = await writeApplicationZip("r2rea-apk-", "missing.apk", [
+        { path: "assets/file.txt", content: "test" },
+      ]);
+      const manifest = await createTestTempFile(
+        "r2rea-axml-",
+        "AndroidManifest.xml",
+        Buffer.from("bad"),
+      );
+      const service = new TestReverseEngineeringService();
+      try {
+        for (const [path, operation] of [
+          [apk, "apk_manifest"],
+          [manifest, "android_manifest"],
+        ] as const) {
+          const result = await service.inspectWithRadare2({ path, operation });
+          if (!result.ok) throw result.error;
+          const capture = commandObservationSchema.parse(
+            result.value.normalized_result,
+          );
+          expect(capture).toMatchObject({
+            completion_status: "rejected",
+            stdout: "",
+            artifact_changed: false,
+          });
+          expect(capture.stderr).toContain(capture.refusal!.line);
+        }
+      } finally {
+        await service.close();
+      }
+    });
+
     it("reports EVM calldata types and storage reads from raw runtime bytes", async (ctx) => {
       const { stdout: help } = await execFileAsync(
         "radare2",

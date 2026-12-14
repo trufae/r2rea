@@ -104,6 +104,8 @@ const rejectedLines = new Set([
   "ERROR: Invalid pd subcommand",
 ]);
 const rejectedPrefixes = [
+  "ERROR: Failed to open the archive ",
+  "ERROR: Cannot open 'zip://",
   "ERROR: failed r_magic_load (",
   "ERROR: Cannot read magic search range at 0x",
   "ERROR: prgj: ",
