@@ -17,14 +17,14 @@ offsets with radare2 6.2.7. The public fixtures below are from
 `radare2-testbins` revision `b1100ff`. The comparison used the default
 radare2 magic database before and after the fixes below.
 
-| Sample | Binwalk | Updated radare2 |
-| --- | --- | --- |
-| `dex/org.radare.radare2installer.apk` | One ZIP at 0, 127357 bytes | 21 local ZIP headers starting at 0 and an end record. These describe one archive. |
-| `fs/iso-joliet-rockridge.iso` | ISO at 0, report size 262144 but description says 0 bytes | One primary ISO descriptor at image offset 0. The sample has zeroes in both geometry fields. |
-| `fs/ubifs.img` | UBIFS at 0, 5764352 bytes | One UBIFS superblock at 0. Its 22 logical eraseblocks of 262016 bytes account for 5764352 bytes. The scan also found embedded content. |
-| `fs/ext2.img`, `fs/ext3.img`, `fs/ext4.img` | EXT at 0 | All three identified at 0 with distinct filesystem versions. Only the starting header was checked with radare2. |
-| `other/hello-world.lzma` | Dictionary size 8388608 | Same. The old value was 32768. |
-| `fs/hfsplus-forensic/hfsx.img.gz` | gzip at 0 | gzip at 0. A separate prefixed sample also matched at the unaligned offset 5. |
+| Sample                                      | Binwalk                                                   | Updated radare2                                                                                                                        |
+| ------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `dex/org.radare.radare2installer.apk`       | One ZIP at 0, 127357 bytes                                | 21 local ZIP headers starting at 0 and an end record. These describe one archive.                                                      |
+| `fs/iso-joliet-rockridge.iso`               | ISO at 0, report size 262144 but description says 0 bytes | One primary ISO descriptor at image offset 0. The sample has zeroes in both geometry fields.                                           |
+| `fs/ubifs.img`                              | UBIFS at 0, 5764352 bytes                                 | One UBIFS superblock at 0. Its 22 logical eraseblocks of 262016 bytes account for 5764352 bytes. The scan also found embedded content. |
+| `fs/ext2.img`, `fs/ext3.img`, `fs/ext4.img` | EXT at 0                                                  | All three identified at 0 with distinct filesystem versions. Only the starting header was checked with radare2.                        |
+| `other/hello-world.lzma`                    | Dictionary size 8388608                                   | Same. The old value was 32768.                                                                                                         |
+| `fs/hfsplus-forensic/hfsx.img.gz`           | gzip at 0                                                 | gzip at 0. A separate prefixed sample also matched at the unaligned offset 5.                                                          |
 
 An additional mixed file placed gzip, ZIP, XZ, Zstandard, bzip2 and a
 POSIX tar at offsets 15, 1045, 1174, 1594, 1940 and 2318. Both engines
@@ -116,6 +116,104 @@ the next hit. The dormant Binwalk adapter remains outside the CLI and MCP
 catalog pending those differences. Neither recursive extraction nor full
 Binwalk format coverage was tested.
 
+## Disk image forensics
+
+R2REA `7181eab21` adds these operations to `inspect_with_radare2`.
+Use [the CLI examples](README.md#disk-image-forensics) to get started.
+Each call opens the input read-only, mounts the selected filesystem at
+`/image` inside radare2 and closes it on exit. Give paths relative to the
+mount root, such as `/live`. Keep the same input digest, filesystem and
+`file_offset` when following up on a result. The ext2 plugin also handles
+`ext3` and `ext4`.
+
+| Operation                 | Native command                                         | What to look for                                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `filesystem_deleted`      | `mdxj`, `mdxrj`                                        | Deleted names and IDs in one directory, a recursive walk with `depth` from 1 to 64, or a `directory_id` lookup. On ext, ID `"0"` finds free inodes with synthetic names. |
+| `filesystem_info`         | `mij`                                                  | Identity, size, flags and any known disk offset for an `entry` path or ID.                                                                                               |
+| `filesystem_extents`      | `miej`                                                 | Logical file offsets and backing ranges. Use a path for a live file or a deleted ID to check recoverable mappings.                                                       |
+| `filesystem_recover`      | `mgxj`                                                 | Up to 4096 bytes of checked recovery per call, starting at `member_offset`.                                                                                              |
+| `filesystem_ranges`       | `mfuj`                                                 | Volume-relative logical offsets and physical image offsets for one `range_state`.                                                                                        |
+| `filesystem_map`          | `pzgj`                                                 | Up to `cells` buckets, default 64. Check `allocation_status` and `file_status` independently.                                                                            |
+| `filesystem_owners`       | `mfoj`                                                 | Live paths and retained deleted claims at one physical `disk_offset`.                                                                                                    |
+| `filesystem_carve`        | `/mj`, `/xj`                                           | Magic candidates at `offset` or exact `pattern_hex` hits at `addr` inside one `area`.                                                                                    |
+| `filesystem_versions`     | `mivj`                                                 | Retained versions of a path or ID, with evidence of how each matches.                                                                                                    |
+| `filesystem_version_read` | `mcvj`                                                 | A page of hex and the version selected by zero-based `version_index`.                                                                                                    |
+| `filesystem_journal`      | `m:ext2 journalj`, `journal-inodesj`, `journal-namesj` | Committed internal ext3/4 journal evidence. Use `journal_view` of `blocks` first. Supply a `sequence` for `names` or to filter `inodes`.                                 |
+
+### Interpreting a search
+
+Map and carve bounds are physical image offsets, including any prefix.
+`from_offset` is inclusive and `to_offset` is exclusive. Ranges and searches
+accept `free`, `allocated`, `orphan` (radare2 `fs.lost`), `bad`, `unknown`,
+`unwritten` and `slack`. For ranges, `all` covers the first five states.
+Ask for the last two separately. They overlap allocated storage.
+
+- `45843192d9` added `fs.slack` for live ext files and directories. Check
+  the unused tail of the final block and allocations beyond EOF. Range
+  flags 258 combine allocated (2) and slack (256).
+- `3d5f718a16` exposes the physical bytes of ext4 unwritten extents. A
+  logical read can return zeros even when those bytes contain old data.
+- `7dc408fc22` lets `fs.deleted` search later recoverable fragments on
+  ext and NTFS after a block has been reused. This search walks retained
+  directory entries with a depth and work budget. It can miss unnamed
+  inodes. Check warnings before interpreting a search with no hits.
+
+A map cell can combine unrelated ranges. Map bits 32 and 64 denote live
+and deleted claims. Check the exact byte and the individual file extents
+before inferring overlap. An orphan is allocated without a known live
+owner. A deleted claim can point at space now owned by another file.
+
+### Checked reads and history
+
+- radare2 `252db6072b` adds `mgxj`. Default `chain` recovery follows
+  retained mappings and stops at a conflict. The optional `contiguous`
+  mode on FAT or ext assumes adjacent blocks. File flags 1, 2, 4 and 8
+  denote deleted, heuristic, partial and conflict. Compare `available`
+  with `size` and check `status` and `complete` even when the process
+  succeeded. A valid partial prefix can accompany a mapping error.
+  Use `next_offset` as `member_offset` until the prefix ends.
+- radare2 `9aba5a8103` adds `mfoj` and `mcvj` and accepts encoded paths
+  in `mij` and `miej`. Native version references introduced by
+  `0dda9bddf3` expire on unmount. Each version read selects and opens
+  the row on the same mount. Recheck the returned source, object,
+  generation and transaction where available before joining pages.
+  Historical directory names may be ambiguous. No journal is replayed.
+
+Pass exact decimal or hexadecimal ID strings from the original output.
+An HFS+ ID such as `9223372036854784796` loses precision in a JavaScript
+Number. FAT IDs are volume-relative directory record offsets. Keep them
+separate from physical disk offsets.
+
+### Verification and limits
+
+The generated 64 KiB ext2 fixture starts at byte 7. A four-byte live file
+at 8199 shares a block with a deleted claim. The slack marker at 8203
+appeared in a slack scan that excluded the live bytes. A deleted-area
+scan skipped that live block and found the surviving tail at 11271.
+Checked recovery stopped at 1024 of 2052 bytes with flags 13. The test
+uses known bytes and offsets without another REA provider or a host
+filesystem utility.
+
+On macOS arm64 with radare2 6.2.7 the CLI and MCP agreed on 34 cases
+using this fixture and `radare2-testbins` revision `b1100ff`. Checks covered
+input digests, selected parameters, results and rejected requests. The
+comparison ignored only the mount-specific `ref` field in version rows.
+FAT12 chain recovery returned 512 of 522 bytes. Explicit contiguous mode
+returned 522 with the heuristic flag. NTFS recovery stopped at 2560 of
+18432 bytes while a deleted-area scan found later fragments. The ext4
+journal returned different bytes for transactions 201 and 202. The HFS+
+ID above selected a 27-byte catalog entry. A classic HFS version read
+returned 23 bytes.
+
+Check `mLj`, `mg?`, `mc?` and `e search.in=?` in the installed build.
+The plugin determines which operations it implements. For example, FAT
+rejected a slack scan. A missing journal, an unsupported range and an
+empty successful search give different results. Always check stderr,
+output truncation and the native status in `normalized_result.stdout`.
+Btrfs history is wired through the native version interface but was
+not exercised with a Btrfs image. These checks cover selected images
+and do not establish exhaustive recovery or format support.
+
 ## Decompiler discovery
 
 Fixed in the local `radare2` repository on `master`, commit
@@ -128,12 +226,12 @@ available when queried directly. The shared list in `libr/core/cconfig.c`
 only recognized a subset of plugin names.
 
 | r2pm package | Core plugin in `Lcj` | Command added to discovery |
-| --- | --- | --- |
-| `r2decomp` | `decomp` | `pd:vd` |
-| `r2hermes` | `core_hbc` | `pd:h` |
-| `r2garlic` | `r2garlic` | `pd:G` |
-| `r2revng` | `revng` | `pd:r` |
-| `pdq` | `pdq` | `pdq` |
+| ------------ | -------------------- | -------------------------- |
+| `r2decomp`   | `decomp`             | `pd:vd`                    |
+| `r2hermes`   | `core_hbc`           | `pd:h`                     |
+| `r2garlic`   | `r2garlic`           | `pd:G`                     |
+| `r2revng`    | `revng`              | `pd:r`                     |
+| `pdq`        | `pdq`                | `pdq`                      |
 
 The shared lookup now includes a command when its plugin is loaded.
 Unloading the plugin removes its entry. Listing a command does not verify
@@ -244,13 +342,13 @@ mappings and the combined type database. The same operations work with
 `r2rea inspect-with-radare2 FILE OPERATION` and MCP `inspect_with_radare2`.
 The original command output stays in `normalized_result.stdout`.
 
-| Question | R2REA operation | radare2 | How to read the result |
-| --- | --- | --- | --- |
-| What did r2 import for this file? | `dwarf` | `k anal/dwarf/*` | Text records for functions, signatures, parameters, locals, globals, types and locations. These are r2's interpretation of the entries it processed. |
-| Which source files and lines are referenced? | `dwarf_files`, `dwarf_lines` | `idxj`, `idj` | Source paths and address-to-line mappings. Local source text can appear when the referenced file is readable. |
-| What return type and parameters did r2 associate with a function? | `signatures` | `tfj` | Use `tfj NAME` for one entry. Use the imported `typed_name` when it differs from the original name. |
-| What is the layout of a type? | `structures`, `unions` | `tsj`, `tuj` | Check member types, offsets and sizes. Use `tsj NAME` for one structure. |
-| Which other types are known? | `types`, `typedefs`, `enums` | `tj`, `ttj`, `tej` | Basic types, aliases and enum values can include built-ins, library declarations and imported types. |
+| Question                                                          | R2REA operation              | radare2            | How to read the result                                                                                                                               |
+| ----------------------------------------------------------------- | ---------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What did r2 import for this file?                                 | `dwarf`                      | `k anal/dwarf/*`   | Text records for functions, signatures, parameters, locals, globals, types and locations. These are r2's interpretation of the entries it processed. |
+| Which source files and lines are referenced?                      | `dwarf_files`, `dwarf_lines` | `idxj`, `idj`      | Source paths and address-to-line mappings. Local source text can appear when the referenced file is readable.                                        |
+| What return type and parameters did r2 associate with a function? | `signatures`                 | `tfj`              | Use `tfj NAME` for one entry. Use the imported `typed_name` when it differs from the original name.                                                  |
+| What is the layout of a type?                                     | `structures`, `unions`       | `tsj`, `tuj`       | Check member types, offsets and sizes. Use `tsj NAME` for one structure.                                                                             |
+| Which other types are known?                                      | `types`, `typedefs`, `enums` | `tj`, `ttj`, `tej` | Basic types, aliases and enum values can include built-ins, library declarations and imported types.                                                 |
 
 For a specific lookup, use the original file again. For example,
 `r2rea execute-radare2-command ./program 'tfj distance'` returns one

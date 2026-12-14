@@ -193,15 +193,15 @@ For an APK or IPA, first select the file inside the app you want to inspect.
 Use `r2rea execute-radare2-command FILE 'COMMAND'` or ask your agent to run
 `execute_radare2_command` with the same path and command.
 
-| Target | Plugin | First command |
-| --- | --- | --- |
-| Flutter / Dart AOT in `libapp.so` or `App.framework/App` | [r2flutter](https://github.com/radareorg/r2flutter) | `r2flutter -jH` reads the snapshot header and version information. |
-| React Native bundle or `.hbc` file | [r2hermes](https://github.com/radareorg/r2hermes) | `iIj` identifies the format. If it reports Hermes bytecode, `pd:hf` lists functions. A bundle can also contain plain JavaScript. |
-| Unity IL2CPP `global-metadata.dat` | [r2unity](https://github.com/radareorg/r2unity) | `r2unity-ij` reports the metadata version and counts. Use `r2unity-cj` for classes or `r2unity-Sj` for assemblies. |
-| Files with a known binary layout | [r2hexpat](https://github.com/radareorg/r2hexpat) | `hexpatj /path/to/format.hexpat` reads the fields described by a trusted .hexpat pattern. |
-| Local YARA rules | r2yara | Use `yara_rules` to check the loaded rules and `yara_matches` to see which ones matched. |
-| Android `classes.dex` | r2garlic | `pd:Gi` shows DEX information. |
-| Native code | r2decomp or r2zword | `pd:vd` supports x86-64 and ARM64. `pdw` gives a second pseudocode view with r2zword. |
+| Target                                                   | Plugin                                              | First command                                                                                                                    |
+| -------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Flutter / Dart AOT in `libapp.so` or `App.framework/App` | [r2flutter](https://github.com/radareorg/r2flutter) | `r2flutter -jH` reads the snapshot header and version information.                                                               |
+| React Native bundle or `.hbc` file                       | [r2hermes](https://github.com/radareorg/r2hermes)   | `iIj` identifies the format. If it reports Hermes bytecode, `pd:hf` lists functions. A bundle can also contain plain JavaScript. |
+| Unity IL2CPP `global-metadata.dat`                       | [r2unity](https://github.com/radareorg/r2unity)     | `r2unity-ij` reports the metadata version and counts. Use `r2unity-cj` for classes or `r2unity-Sj` for assemblies.               |
+| Files with a known binary layout                         | [r2hexpat](https://github.com/radareorg/r2hexpat)   | `hexpatj /path/to/format.hexpat` reads the fields described by a trusted .hexpat pattern.                                        |
+| Local YARA rules                                         | r2yara                                              | Use `yara_rules` to check the loaded rules and `yara_matches` to see which ones matched.                                         |
+| Android `classes.dex`                                    | r2garlic                                            | `pd:Gi` shows DEX information.                                                                                                   |
+| Native code                                              | r2decomp or r2zword                                 | `pd:vd` supports x86-64 and ARM64. `pdw` gives a second pseudocode view with r2zword.                                            |
 
 For example, to check a Flutter snapshot from the checkout, run
 `node scripts/rea.mjs execute-radare2-command ./libapp.so 'r2flutter -jH' --json`.
@@ -263,6 +263,45 @@ In MCP, use the same operations with `inspect_with_radare2`. For example,
 `{"operation":"filesystem_list","path":"/tmp/rootfs.img","filesystem":"ubifs","directory":"/etc"}`.
 Use `file_offset` and `member_offset` for the two byte offsets.
 
+#### Disk image forensics
+
+Use a local image or a copy of the disk. R2REA opens it read-only and
+returns bytes in the result. It never mounts the image on your computer
+or writes a recovered file. Use the same `--file-offset` on each call
+when the filesystem sits inside a larger image.
+
+```sh
+r2rea inspect-with-radare2 ./disk.img filesystem_deleted --filesystem ext4 --depth 2 --json
+r2rea inspect-with-radare2 ./disk.img filesystem_ranges --filesystem ext4 --range-state slack --json
+r2rea inspect-with-radare2 ./disk.img filesystem_carve --filesystem ext4 --area slack --pattern-hex 504b0304 --json
+```
+
+Slack is the space left in allocated blocks after a live file ends.
+The last command looks there for a ZIP header. Omit `--pattern-hex` to
+search for file signatures. Other search areas include `free`, `orphan`
+(allocated with no known live owner), `unwritten` and `deleted`.
+A hit is a lead. Check who claims its byte offset with `filesystem_owners`.
+
+If the deleted listing shows ID 12, inspect its surviving blocks before
+reading the recoverable bytes.
+
+```sh
+r2rea inspect-with-radare2 ./disk.img filesystem_extents --filesystem ext4 --entry 12 --json
+r2rea inspect-with-radare2 ./disk.img filesystem_recover --filesystem ext4 --entry 12 --json
+```
+
+Check `available` against the original `size` in the JSON inside
+`normalized_result.stdout`. Recovery stops if a block was reused.
+A scan of the deleted area can still find later fragments. If there is a
+`next_offset`, use it as `--member-offset` to read the next page.
+
+In MCP, call `inspect_with_radare2` with the same operation. Pass IDs as
+strings, for example
+`{"operation":"filesystem_recover","path":"/tmp/disk.img","filesystem":"ext4","entry":"12"}`.
+Features vary by filesystem and radare2 build. See the
+[forensics reference](R2FOLLOWUPS.md#disk-image-forensics) for allocation
+maps, file history, journal records, required commands and tested images.
+
 ### Check a file with YARA
 
 Run `r2rea doctor --provider radare2` to check for r2yara. If you want
@@ -286,13 +325,13 @@ installed packages. The two lists can differ from what the running radare2
 loads. For example, doctor checks for the r2frida I/O plugin without opening a
 process. R2REA’s file commands take local files and do not attach to apps.
 
-| File or question | What to check |
-| --- | --- |
-| GGUF model metadata | Look for the `gguf` loader. Try `iIj` for identification and `iSj` for sections. |
-| QuickJS or Lua 5.3 bytecode | Check for `qjs` or `r2-lua53`. Use `iIj` to see which loader recognized the file. |
-| SquashFS | Check for the built-in `squashfs` or the separate `fs-squash` plugin. |
-| EWF disk images | Doctor checks for the `io-ewf` I/O plugin. The file commands accept local paths only. |
-| Other pseudocode views | `pdq` uses ESIL. `r2revng` provides `pd:r` and also needs a working rev.ng installation. |
+| File or question            | What to check                                                                            |
+| --------------------------- | ---------------------------------------------------------------------------------------- |
+| GGUF model metadata         | Look for the `gguf` loader. Try `iIj` for identification and `iSj` for sections.         |
+| QuickJS or Lua 5.3 bytecode | Check for `qjs` or `r2-lua53`. Use `iIj` to see which loader recognized the file.        |
+| SquashFS                    | Check for the built-in `squashfs` or the separate `fs-squash` plugin.                    |
+| EWF disk images             | Doctor checks for the `io-ewf` I/O plugin. The file commands accept local paths only.    |
+| Other pseudocode views      | `pdq` uses ESIL. `r2revng` provides `pd:r` and also needs a working rev.ng installation. |
 
 Use `r2pm -d PACKAGE` to read package notes. For example, `r2svd` reads
 peripheral descriptions and `r2crash` parses crash logs. Doctor checks plugin

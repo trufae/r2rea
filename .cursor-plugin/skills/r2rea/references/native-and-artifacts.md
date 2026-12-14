@@ -65,6 +65,31 @@ LZMA-Alone stream. A successful decode gives the input range
 `preview_hex` refer to the contents. A preview of an archive still needs
 the complete decoded bytes for mounting. Do not mount the compressed bytes.
 
+## Disk image forensics
+
+Keep the image digest, `filesystem` and `file_offset` fixed. Use physical
+image offsets for `filesystem_map`, `filesystem_owners` and `filesystem_carve`.
+A map cell can combine several owners. Check the exact byte with
+`disk_offset`. Compare a live path and a deleted ID using `filesystem_extents`.
+An orphan is allocated without a known live owner. Slack belongs to
+allocated blocks after EOF. An unwritten extent can read as zeros through
+the file while the underlying storage still contains data.
+
+Start with `filesystem_deleted` and retain the exact ID text. On ext,
+try `directory_id: "0"` when the directory name is gone. Keep synthetic
+names separate from recovered names. Use `filesystem_recover` with the
+ID and check the returned `status`, `flags`, `available` and `size`. Report
+a partial prefix even when the command completed. A `filesystem_carve` hit
+in `area: "deleted"` can come from beyond a gap. Never join fragments across
+that gap without independent evidence. Label contiguous recovery as heuristic.
+
+Use `filesystem_versions` before `filesystem_version_read`. Pick the row by
+`version_index` and recheck its source, identity and transaction on every
+page. Each call creates a new mount, so its native reference expires.
+For ext journal evidence, correlate `filesystem_journal` blocks, inodes
+and names by sequence. Preserve conflicting or unresolved paths and report
+any incomplete walks or unsupported views.
+
 ## Raw images
 
 Establish the decoder and base address from caller inputs
