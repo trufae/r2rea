@@ -133,25 +133,6 @@ that repair after cleanup settles. Raising producer budgets does not raise
 separate parser representations, transport buffers or external client deadlines.
 Never truncate the selected artifact to fit an input budget.
 
-## Verification
-
-```sh
-npm run build:cached
-REA_SIGROK_COMMAND=/absolute/path/to/sigrok-cli node scripts/verify-signal-recording.mjs
-```
-
-The verifier synthesizes a 9600-baud 8N1 UART VCD carrying `REA`, then checks
-actual CLI/MCP parity, advertised schemas, stored Evidence, source hashes,
-annotation filtering/autodetection, invalid decoder/input failures, missing
-channel rejection with retained partial output, and cleanup.
-An optional positional REA entrypoint verifies an installed package.
-The real-tool lane requires Linux, sigrok-cli 0.7.2 and libsigrokdecode. A separate
-kernel-limit regression checks the inherited soft/hard limits and verifies an
-oversized allocation is refused before it can consume memory. Other formats,
-decoders and physical acquisition are not established by the UART fixture.
-The workflow result must be checked before claiming a specific Linux build
-verified.
-
 One decode is admitted at a time, including acquisition and cleanup. Excess
 requests receive a retryable capacity error before acquiring another file or
 worker. Shutdown closes admission and drains accepted work; failed cleanup

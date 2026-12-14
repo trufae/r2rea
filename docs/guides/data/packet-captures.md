@@ -157,26 +157,6 @@ that repair after cleanup settles. Raising producer budgets does not raise
 separate parser representations, transport buffers or external client deadlines.
 Never truncate the selected artifact to fit an input budget.
 
-## Verification
-
-```sh
-npm run build:cached
-REA_TSHARK_COMMAND=/absolute/path/to/tshark node scripts/verify-packet-capture.mjs
-```
-
-The verifier generates its own Ethernet/IPv4/UDP/DNS and Bluetooth HCI PCAPs.
-It exercises real compiled CLI/MCP parity, advertised schemas, repeated/missing
-fields, filtering, decode-as, both pass modes, a packet limit before matching
-frames, Evidence persistence, failure diagnostics, source identity and cleanup.
-An optional positional REA entrypoint verifies an installed package.
-
-The real-tool lane requires Linux and TShark 4.x. A separate kernel-limit
-regression checks the inherited soft/hard limits and verifies an oversized
-allocation is refused before it can consume memory. The Ubuntu workflow uses
-its distribution package; check its outcome before claiming that build verified.
-Other formats (including PCAPNG),
-USB, BLE ATT and actual physical capture are not established by these fixtures.
-
 Each provider admits one inspection at a time, including acquisition and cleanup.
 An occupied provider returns a retryable capacity error before acquiring another
 file or worker. Closing the provider stops new admission and drains accepted work;
