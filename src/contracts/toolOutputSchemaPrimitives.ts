@@ -655,7 +655,7 @@ export const sessionProviderFacts = z
         release_verification: providerReleaseVerificationSchema.optional(),
       })
       .describe(
-        "Binding for the active target. Fresh matching radare2, Hopper and Ghidra observations retain this selection as provider_selection. Historical and replayed Evidence preserve their original metadata, including absence; REA-derived and other provider records are not attributed to this binding.",
+        "Binding for the active target. Fresh matching radare2 observations retain this selection as provider_selection. Historical and replayed Evidence preserve their original metadata, including absence. The binding applies only to matching observations.",
       )
       .nullable(),
     client_features: clientFeatureAvailability(),
