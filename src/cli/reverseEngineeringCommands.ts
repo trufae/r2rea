@@ -194,6 +194,10 @@ export const registerReverseEngineeringCommands = (
       fields: {
         path: { description: "Path to the local artifact to inspect." },
         operation: { description: "Select a radare2 file inspection." },
+        address: {
+          description:
+            "Method address in hex from classes for dex_method or dex_class.",
+        },
         symbol: {
           description:
             "Function address or flag for disassemble. Defaults to the initial seek.",

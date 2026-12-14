@@ -57,6 +57,10 @@ const commandExecutionFields = {
 export const RADARE2_ARTIFACT_OPERATIONS = [
   "file_headers",
   "classes",
+  "dex_info",
+  "dex_method",
+  "dex_class",
+  "dex_classes",
   "imports",
   "exports",
   "libraries",
@@ -81,7 +85,9 @@ export const RADARE2_ARTIFACT_OPERATIONS = [
 const radare2InspectionArtifactInputSchema = z
   .object({
     path: localPathStringSchema,
-    operation: z.enum(RADARE2_ARTIFACT_OPERATIONS).exclude(["disassemble"]),
+    operation: z
+      .enum(RADARE2_ARTIFACT_OPERATIONS)
+      .exclude(["disassemble", "dex_method", "dex_class"]),
     ...commandExecutionFields,
   })
   .strict();
@@ -98,6 +104,16 @@ const radare2InspectionDisassemblyInputSchema =
       .optional(),
   });
 
+const radare2DexInputSchema = radare2InspectionArtifactInputSchema.extend({
+  operation: z.enum(["dex_method", "dex_class"]),
+  address: z
+    .string()
+    .regex(/^0x[0-9a-fA-F]{1,16}$/u)
+    .describe(
+      "DEX method address in hex. Use a method's addr from classes, including when selecting its containing class.",
+    ),
+});
+
 const radare2InspectionArchitecturesInputSchema = z.strictObject({
   operation: z.literal("architectures"),
   ...commandExecutionFields,
@@ -109,6 +125,9 @@ export const radare2InspectionInputSchema = z.discriminatedUnion("operation", [
     detail: commandEvidenceDetailSchema,
   }),
   radare2InspectionDisassemblyInputSchema.extend({
+    detail: commandEvidenceDetailSchema,
+  }),
+  radare2DexInputSchema.extend({
     detail: commandEvidenceDetailSchema,
   }),
   radare2InspectionArchitecturesInputSchema.extend({
@@ -165,6 +184,7 @@ export const radiff2InputSchema = z
 export type Radare2InspectionSelection =
   | z.input<typeof radare2InspectionArtifactInputSchema>
   | z.input<typeof radare2InspectionDisassemblyInputSchema>
+  | z.input<typeof radare2DexInputSchema>
   | z.input<typeof radare2InspectionArchitecturesInputSchema>;
 export type Radare2Input = z.output<typeof radare2InputSchema>;
 export type Radiff2Input = z.output<typeof radiff2InputSchema>;

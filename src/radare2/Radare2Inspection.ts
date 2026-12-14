@@ -16,6 +16,8 @@ const inventory = {
   file_headers: "iIj",
   section_headers: "iSj",
   classes: "icj",
+  dex_info: "pd:Gi",
+  dex_classes: "pd:Ga",
   imports: "iij",
   exports: "iEj",
   symbols: "isj",
@@ -35,6 +37,13 @@ export const radare2InspectionCommand = (
 ): readonly string[] => {
   if (input.operation === "architectures")
     return ["-N", "-q", "-e", "scr.color=0", "-c", "Laj", "-"];
+  if ("address" in input) {
+    const view = input.operation === "dex_method" ? "pd:G" : "pd:Gc";
+    return radare2Command({
+      path: input.path,
+      command: view + " @ " + input.address,
+    });
+  }
   const command =
     input.operation === "disassemble"
       ? "aaa;pdfj" + (input.symbol === undefined ? "" : " @ " + input.symbol)
@@ -46,6 +55,11 @@ export const radare2InspectionLimitations = (
   input: Radare2InspectionSelection,
 ): readonly string[] => [
   "Output depends on the selected radare2 version and its loaded plugins. Check stderr and completion before interpreting missing results.",
+  ...(input.operation.startsWith("dex_")
+    ? [
+        "Requires a DEX file and the loaded r2garlic plugin. Reconstructed Java is an interpretation of the bytecode.",
+      ]
+    : []),
   ...(input.operation === "disassemble_all"
     ? ["Flat file decoding includes data. Addresses are file offsets."]
     : []),

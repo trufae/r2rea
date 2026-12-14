@@ -60,6 +60,46 @@ it.each([
   },
 );
 
+it.each([
+  ["dex_info", "pd:Gi"],
+  ["dex_method", "pd:G @ 0x1c0"],
+  ["dex_class", "pd:Gc @ 0x1c0"],
+  ["dex_classes", "pd:Ga"],
+] as const)(
+  "routes %s to r2garlic with the selected scope",
+  (operation, command) => {
+    const path = resolve("classes.dex");
+    const input = radare2InspectionInputSchema.parse({
+      operation,
+      path,
+      ...(command.includes("@") ? { address: "0x1c0" } : {}),
+    });
+    expect(radare2InspectionCommand(input).slice(-3)).toEqual([
+      "-c",
+      command,
+      path,
+    ]);
+    expect(radare2InspectionLimitations(input).join(" ")).toContain("r2garlic");
+  },
+);
+
+it.each([
+  { operation: "dex_class" },
+  { operation: "dex_method", address: "0x1c0;ij" },
+  { operation: "dex_method", address: "0x10000000000000000" },
+  { operation: "dex_classes", address: "0x1c0" },
+])(
+  "rejects ambiguous or invalid DEX selections for $operation",
+  (selection) => {
+    expect(
+      radare2InspectionInputSchema.safeParse({
+        path: "classes.dex",
+        ...selection,
+      }).success,
+    ).toBe(false);
+  },
+);
+
 it.each(["fileInspection", "radare2"] as const)(
   "recovers a bounded %s capture after the caller raises output admission",
   async (provider) => {
