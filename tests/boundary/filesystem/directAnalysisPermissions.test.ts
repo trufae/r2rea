@@ -2,7 +2,7 @@ import { projectCliAnalysisResult } from "../../../src/cli/projectCliAnalysisRes
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStubHopperProject } from "../../fixtures/hopperProjectFile.js";
+import { createNativeTargetFile } from "../../fixtures/nativeTargetFile.js";
 import { createDirectAnalysis } from "../../../src/composition/directAnalysis.js";
 
 afterEach(() => {
@@ -11,8 +11,7 @@ afterEach(() => {
 
 describe("direct analysis snapshot files", () => {
   it("forwards the CLI provider selector ahead of the environment preference", async () => {
-    const targetPath = await createStubHopperProject("rea-direct-provider-");
-    vi.stubEnv("HOPPER_LAUNCHER_PATH", process.execPath);
+    const targetPath = await createNativeTargetFile("rea-direct-provider-");
     vi.stubEnv("REA_ANALYSIS_PROVIDER", "environment-provider");
 
     await expect(

@@ -20,7 +20,7 @@ import { parseEvidence } from "../../../src/domain/evidence.js";
 import { sha256Hex } from "../../../src/kernel/sha256Hex.js";
 
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
-import { createStubHopperProject } from "../../fixtures/hopperProjectFile.js";
+import { createNativeTargetFile } from "../../fixtures/nativeTargetFile.js";
 import { phaseArrival, phaseGate } from "../../support/lifecycleHarness.js";
 import type { BinarySession } from "../../../src/application/binary/BinarySession.js";
 
@@ -38,15 +38,12 @@ import { AnalysisSnapshotMismatchError } from "../../../src/domain/evidenceError
 import { err, ok } from "../../../src/domain/result.js";
 import { AnalysisCancelledError } from "../../../src/domain/analysisErrorCore.js";
 import { ProviderAdapterError } from "../../../src/domain/providerAdapterError.js";
+import { contractsForToolFamilies } from "../../../src/contracts/toolFamilies.js";
 import { ProviderCleanupError } from "../../../src/domain/providerCleanupError.js";
-import { createApplicationMcpHarness } from "../../fixtures/applicationMcpHarness.js";
 import { silentLogger } from "../../../src/logger.js";
 import { createServer } from "../../../src/server/createServer.js";
 import { BINARY_SESSION_SUMMARY_OMITTED_FIELDS } from "../../../src/contracts/sessionStatusContract.js";
-import {
-  toolContract,
-  TOOL_CONTRACTS,
-} from "../../../src/contracts/toolContracts.js";
+import { toolContract } from "../../../src/contracts/toolContracts.js";
 import {
   analysisProviderCandidate,
   analysisProviderCandidateSummary,
@@ -403,7 +400,7 @@ const expectRefreshedExplicitBinding = async (mcp: Client): Promise<void> => {
 
 describe("provider selection over MCP", () => {
   it("keeps open_binary and binary_session binding semantics exact", async () => {
-    const target = await createStubHopperProject("rea-provider-mcp-");
+    const target = await createNativeTargetFile("rea-provider-mcp-");
     const starts: string[] = [];
     const session = composeBinarySession(
       new AnalysisProviderRegistry([
@@ -549,7 +546,7 @@ describe("provider selection over MCP", () => {
 });
 
 it("offers admitted providers and retains unconfigured rejections", async () => {
-  const target = await createStubHopperProject("rea-provider-mcp-mixed-");
+  const target = await createNativeTargetFile("rea-provider-mcp-mixed-");
   const starts: string[] = [];
   const session = composeBinarySession(
     new AnalysisProviderRegistry([
@@ -743,9 +740,9 @@ const expectSummaryKeepsDecisionFacts = (
   expect(summaryTools.groups.length).toBeLessThan(completeTools.groups.length);
   expect(toolStatus(summaryTools)).toEqual(toolStatus(completeTools));
   expect(toolStatus(summaryTools).map(({ name }) => name)).toEqual(
-    TOOL_CONTRACTS.map(({ name }) => name).toSorted((left, right) =>
-      left.localeCompare(right),
-    ),
+    contractsForToolFamilies(undefined)
+      .map(({ name }) => name)
+      .toSorted((left, right) => left.localeCompare(right)),
   );
 };
 
@@ -796,7 +793,7 @@ const expectDetailSchemas = (
 
 describe("binary_session detail over MCP", () => {
   it("defaults to a summary that keeps every decision fact and names what complete detail adds", async () => {
-    const target = await createStubHopperProject("rea-session-detail-mcp-");
+    const target = await createNativeTargetFile("rea-session-detail-mcp-");
     const starts: string[] = [];
     const alpha = candidate("alpha", starts);
     const inspectAvailability = vi.fn(alpha.inspectAvailability);
@@ -1118,89 +1115,8 @@ it("reports confirmed snapshot binding differences and keeps the active session"
   await expectRawEntryPointMismatch(call, testDirectory);
 });
 
-it.each([true, false])(
-  "offers an entry-comment handoff only when the selected provider admits it (%s)",
-  async (entryCommentAvailable) => {
-    const target = await createStubHopperProject("rea-comment-recovery-");
-    const starts: string[] = [];
-    const selected = candidate("beta", starts);
-    const identity = selected.identity();
-    const annotation = capability(identity);
-    const session = composeBinarySession(
-      new AnalysisProviderRegistry([
-        {
-          ...selected,
-          capabilities: () => [
-            capability(identity),
-            entryCommentAvailable
-              ? { ...annotation, operation: "annotate_native_function" }
-              : {
-                  ...annotation,
-                  operation: "annotate_native_function",
-                  available: false,
-                  reason: "Selected analysis is read-only.",
-                  availabilityCode: "open_options_invalid",
-                },
-          ],
-        },
-      ]),
-    );
-    const server = createServer(
-      { kind: "session", session },
-      { logger: silentLogger },
-    );
-    const mcp = new Client(
-      { name: "comment-recovery", version: "1" },
-      { jsonSchemaValidator: createMcpSchemaValidation() },
-    );
-    const [clientTransport, serverTransport] =
-      InMemoryTransport.createLinkedPair();
-    resources.push(mcp, server, { close: () => session.close() });
-    await server.connect(serverTransport);
-    await mcp.connect(clientTransport);
-    expect(
-      (
-        await mcp.callTool({
-          name: "open_binary",
-          arguments: { path: target, provider_id: "beta" },
-        })
-      ).isError,
-    ).not.toBe(true);
-    for (const [operation, field, flag] of [
-      ["set_comment", "comment", "--comment"],
-      ["set_inline_comment", "inline_comment", "--inline-comment"],
-    ] as const) {
-      const reply = await mcp.callTool({
-        name: operation,
-        arguments: { address: "0x1000", comment: "note" },
-      });
-      const error = parseMcpToolError(reply).error;
-      expect(error.code).toBe("capability_unavailable");
-      expect(error.details).toMatchObject({ provider_id: "beta", operation });
-      expect(error.remediation.action).toMatch(
-        /binary_session.*complete.*open_binary.*provider_id/u,
-      );
-      if (entryCommentAvailable) {
-        expect(error.remediation.action).toContain("annotate_native_function");
-        expect(error.remediation.action).toContain(field);
-        expect(error.remediation.action).toContain(flag);
-      } else
-        expect(error.remediation.action).not.toContain(
-          "annotate_native_function",
-        );
-    }
-    expect(starts).toEqual([]);
-    const after = structured(
-      await mcp.callTool({ name: "binary_session", arguments: {} }),
-    );
-    expect(after.result).toMatchObject({
-      analysis_provider_binding: { provider: { id: "beta" } },
-    });
-  },
-);
-
 it("keeps containing-function recovery for undeclared comment facets", async () => {
-  const target = await createStubHopperProject("rea-undeclared-comment-facet-");
+  const target = await createNativeTargetFile("rea-undeclared-comment-facet-");
   const starts: string[] = [];
   const selected = candidate("beta", starts);
   const identity = selected.identity();
@@ -1347,7 +1263,7 @@ const structured = (result: CallToolResult): Record<string, unknown> =>
 it.each(["compact"] as const)(
   "keeps provider-owned release verification bound to the selected session (%s)",
   async (profile) => {
-    const target = await createStubHopperProject("rea-provider-verification-");
+    const target = await createNativeTargetFile("rea-provider-verification-");
     const starts: string[] = [];
     const alpha = candidate("alpha", starts);
     const verification = {
@@ -1485,7 +1401,7 @@ const checkQueuedSwitchReceipt = async (
 };
 
 it("labels unbound provider observations as selection-time after a repair", async () => {
-  const target = await createStubHopperProject("rea-candidate-observation-");
+  const target = await createNativeTargetFile("rea-candidate-observation-");
   let available = false;
   const base = candidate("alpha", []);
   const session = composeBinarySession(
@@ -1577,7 +1493,7 @@ it("labels unbound provider observations as selection-time after a repair", asyn
 });
 
 it("preserves the bound client when a candidate refresh is cancelled during finalization", async () => {
-  const target = await createStubHopperProject("rea-candidate-refresh-cancel-");
+  const target = await createNativeTargetFile("rea-candidate-refresh-cancel-");
   const starts: string[] = [];
   const base = candidate("alpha", starts);
   let hold = false;
@@ -1667,7 +1583,7 @@ it("preserves the bound client when a candidate refresh is cancelled during fina
 });
 
 it("orders a provider switch after an in-flight candidate refresh", async () => {
-  const target = await createStubHopperProject("rea-candidate-refresh-switch-");
+  const target = await createNativeTargetFile("rea-candidate-refresh-switch-");
   const starts: string[] = [];
   const alpha = candidate("alpha", starts);
   let hold = false;
@@ -1751,7 +1667,7 @@ it("orders a provider switch after an in-flight candidate refresh", async () => 
 });
 
 it("does not cancel an already admitted prompt lookup for a candidate refresh", async () => {
-  const target = await createStubHopperProject("rea-refresh-prompt-");
+  const target = await createNativeTargetFile("rea-refresh-prompt-");
   const base = candidate("alpha", []);
   const promptLookup = phaseGate();
   const session = composeBinarySession(
@@ -1818,9 +1734,7 @@ it("does not cancel an already admitted prompt lookup for a candidate refresh", 
 });
 
 it("retains failed candidate-refresh cleanup while preserving the selected binding", async () => {
-  const target = await createStubHopperProject(
-    "rea-candidate-refresh-cleanup-",
-  );
+  const target = await createNativeTargetFile("rea-candidate-refresh-cleanup-");
   const starts: string[] = [];
   const beta = candidate("beta", starts);
   let fail = false;
@@ -1898,7 +1812,7 @@ it("retains failed candidate-refresh cleanup while preserving the selected bindi
 });
 
 it("retains attributed mixed profile cleanup through registered MCP calls and partial retry", async () => {
-  const path = await createStubHopperProject("rea-profile-completion-mcp-");
+  const path = await createNativeTargetFile("rea-profile-completion-mcp-");
   const starts: string[] = [];
   const released = new Set<string>();
   const failures = {

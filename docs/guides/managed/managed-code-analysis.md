@@ -673,8 +673,8 @@ Tokens are always remapped through observed structure. A caller cannot carry
 
 NativeAOT removes the ordinary CIL method bodies, so a CIL decompiler cannot
 reconstruct those bodies as C# source. The executable remains a native target
-for Hopper or Ghidra, where decompilation produces pseudocode and analyst
-inference. This is a different route from ordinary managed member inspection.
+for radare2. Use native disassembly and treat decompiled pseudocode as an
+interpretation of the machine code.
 
 NativeAOT is not limited to Windows `.exe` files. The native image can be PE,
 ELF, or Mach-O, and NativeAOT can also publish shared libraries (PE DLL, ELF
@@ -933,7 +933,7 @@ same result. Pinned Windows oracle jobs may provide additional conformance, but
 do not establish that the REA managed analysis workflow has been verified on a
 Windows host. Native
 ReadyToRun, C++/CLI, NativeAOT, or IL2CPP coverage is additionally constrained
-by the selected Hopper/Ghidra host and format matrix.
+by the formats and architectures supported by the installed radare2 plugins.
 
 ## Conformance verification
 

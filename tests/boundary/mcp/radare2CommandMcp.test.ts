@@ -32,6 +32,13 @@ it("publishes the radare2 workflows without exposing retired tools through famil
   expect(contractsForToolFamilies(new Set(["native", "frida"]))).toEqual(
     contractsForToolFamilies(new Set(["native"])),
   );
+  for (const operation of [
+    "set_comment",
+    "set_inline_comment",
+    "annotate_native_function",
+  ]) {
+    expect(names).not.toContain(operation);
+  }
   expect(CLI_COMMAND_NAMES).toContain("decompile");
   expect(CLI_COMMAND_NAMES).toContain("execute-radare2-command");
   const retired =

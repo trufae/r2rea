@@ -5,8 +5,8 @@ import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { z } from "zod";
 
+import { createNativeTargetFile } from "../../fixtures/nativeTargetFile.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
-import { createStubHopperProject } from "../../fixtures/hopperProjectFile.js";
 import { phaseArrival, phaseGate } from "../../support/lifecycleHarness.js";
 
 import {
@@ -47,7 +47,7 @@ it("rejects provider identity and operation-family collisions at composition", (
 
 describe("target-bound provider routing", () => {
   it("binds one overlapping provider, preserves provenance, and never falls back", async () => {
-    const target = await databaseTarget();
+    const target = await createNativeTargetFile("rea-provider-binding-");
     const alpha = deepProvider("alpha");
     const beta = deepProvider("beta");
     const auxiliary = auxiliaryProvider();
@@ -87,7 +87,7 @@ describe("target-bound provider routing", () => {
         subject: {
           sha256: expect.any(String),
           path: target,
-          format: "analysis-database",
+          format: "elf",
         },
       });
     expect(alpha.clients).toHaveLength(1);
@@ -132,7 +132,7 @@ describe("target-bound provider routing", () => {
   });
 
   it("preserves the active client when a provider switch is cancelled with a call in flight", async () => {
-    const target = await databaseTarget();
+    const target = await createNativeTargetFile("rea-provider-binding-");
     const alpha = deepProvider("alpha");
     const beta = deepProvider("beta");
     const call = phaseGate<void, ReturnType<typeof successfulExecution>>();
@@ -231,7 +231,7 @@ it("preserves bundle-root identity for artifact inventory operations", async () 
 
 describe("selected provider capability provenance", () => {
   it("labels selected-provider capabilities with the resolved identity", async () => {
-    const target = await databaseTarget();
+    const target = await createNativeTargetFile("rea-provider-binding-");
     const alpha = deepProvider("alpha");
     const session = selectableSession([alpha.provider], auxiliaryProvider());
 
@@ -418,11 +418,6 @@ const capability = (
   },
   limitations: [],
 });
-
-const databaseTarget = async (): Promise<string> => {
-  const path = await createStubHopperProject("rea-provider-binding-");
-  return path;
-};
 
 const bindingStatus = async (session: BinarySession) =>
   z

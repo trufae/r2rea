@@ -19,7 +19,7 @@ import { projectAnalysisError } from "../../../src/domain/analysisErrorProjectio
 import { ProviderCleanupError } from "../../../src/domain/providerCleanupError.js";
 import type { EngineCloseReport } from "../../../src/domain/engineCloseReport.js";
 import type { ProviderRequestCallerState } from "../../../src/domain/providerOperationHealth.js";
-import { createStubHopperProject } from "../../fixtures/hopperProjectFile.js";
+import { createNativeTargetFile } from "../../fixtures/nativeTargetFile.js";
 
 const target: BinaryTarget = {
   path: "/fixture",
@@ -32,21 +32,24 @@ const target: BinaryTarget = {
 describe("composite analysis provider", () => {
   it("routes disjoint operations and does not start children during health", async () => {
     const starts: string[] = [];
-    const hopper = provider("hopper", "address_name", starts);
+    const symbols = provider("symbols", "address_name", starts);
     const native = provider("native", "analyze_function", starts);
-    const composite = new CompositeProvider([hopper, native]);
+    const composite = new CompositeProvider([symbols, native]);
     const client = composite.createClient(target);
 
     expect(await client.execute("health", {})).toMatchObject({
       ok: true,
-      value: { result: null, provider: { id: "composite:hopper+native" } },
+      value: { result: null, provider: { id: "composite:native+symbols" } },
     });
     expect(starts).toEqual([]);
     expect(await client.execute("address_name", {})).toEqual({
       ok: true,
-      value: createAnalysisExecution("hopper:address_name", hopper.identity()),
+      value: createAnalysisExecution(
+        "symbols:address_name",
+        symbols.identity(),
+      ),
     });
-    expect(starts).toEqual(["hopper"]);
+    expect(starts).toEqual(["symbols"]);
     expect(await client.execute("analyze_function", {})).toEqual({
       ok: true,
       value: createAnalysisExecution(
@@ -58,7 +61,7 @@ describe("composite analysis provider", () => {
       ok: false,
       error: { _tag: "AnalysisCapabilityUnavailableError" },
     });
-    expect(starts).toEqual(["hopper", "native"]);
+    expect(starts).toEqual(["symbols", "native"]);
   });
 
   it("reports a child's released-unsaved edits on the close that a sibling's cleanup fails", async () => {
@@ -70,17 +73,17 @@ describe("composite analysis provider", () => {
       },
     };
     const starts: string[] = [];
-    const ghidra = provider("ghidra", "analyze_function", starts, [
+    const functions = provider("functions", "analyze_function", starts, [
       ok(discarded),
     ]);
-    const sibling = provider("hopper", "address_name", starts, [
+    const sibling = provider("symbols", "address_name", starts, [
       err(
-        new ProviderCleanupError("hopper", ["hopper-document"], {
+        new ProviderCleanupError("symbols", ["symbols-document"], {
           reason: "controlled sibling cleanup failure",
         }),
       ),
     ]);
-    const client = new CompositeProvider([ghidra, sibling]).createClient(
+    const client = new CompositeProvider([functions, sibling]).createClient(
       target,
     );
     await client.execute("analyze_function", {});
@@ -95,18 +98,18 @@ describe("composite analysis provider", () => {
   });
 
   it("rejects ambiguous provider routes", () => {
-    const hopper = provider("hopper", "address_name", []);
+    const symbols = provider("symbols", "address_name", []);
     expect(
       () =>
         new CompositeProvider([
-          hopper,
+          symbols,
           provider("duplicate", "address_name", []),
         ]),
     ).toThrow(/Multiple providers declare operation address_name/u);
   });
 
   it("retains lineage snapshots from two lazily started dynamic providers", async () => {
-    const targetPath = await createStubHopperProject("rea-composite-lineage-");
+    const targetPath = await createNativeTargetFile("rea-composite-lineage-");
     const first = dynamicProvider("first", "address_name", 100);
     const second = dynamicProvider(
       "second",

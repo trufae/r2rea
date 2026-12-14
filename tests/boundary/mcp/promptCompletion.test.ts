@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
-import { createStubHopperProject } from "../../fixtures/hopperProjectFile.js";
+import { createNativeTargetFile } from "../../fixtures/nativeTargetFile.js";
 
 import {
   createAnalysisExecution,
@@ -54,7 +54,7 @@ describe("guided prompt completion from live analysis", () => {
           ),
       },
     );
-    const target = await createStubHopperProject("rea-prompt-completion-");
+    const target = await createNativeTargetFile("rea-prompt-completion-");
     expect((await session.open(target)).ok).toBe(true);
     const completion = createPromptCompletionSource(session, session);
     expect(await completion.complete("document", "app")).toEqual([]);
