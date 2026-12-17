@@ -13,11 +13,13 @@ import { err, ok } from "../domain/result.js";
 import type {
   AnalysisProfileResolutionOptions,
   AnalysisProviderCandidate,
+  AnalysisProviderInspectionOptions,
   CapabilityDescriptor,
   ProviderAvailability,
   ProviderTargetSupport,
 } from "../ports/AnalysisProvider.js";
 import { HOST_PLATFORM } from "../platform/HostPlatform.js";
+import { lookupExecutable } from "../process/ExecutableLookup.js";
 import { resolveProviderExecutable } from "../process/resolveWindowsProviderExecutable.js";
 import { RADARE2_PROVIDER_IDENTITY } from "./Radare2Command.js";
 import { inspectRadare2Provider } from "./Radare2Doctor.js";
@@ -38,28 +40,54 @@ export class Radare2Provider implements AnalysisProviderCandidate {
     return RADARE2_PROVIDER_IDENTITY;
   }
 
-  inspectAvailability(): ProviderAvailability {
+  async inspectAvailability({
+    signal,
+  }: AnalysisProviderInspectionOptions = {}): Promise<ProviderAvailability> {
     const command = this.environment.REA_R2_COMMAND ?? "radare2";
-    const lookup = resolveProviderExecutable(
+    const selected = resolveProviderExecutable(
       command,
       this.environment,
       HOST_PLATFORM.platform,
     );
-    return lookup.ok
-      ? {
-          status: "available",
-          code: null,
-          reason: null,
-          diagnostics: { command: lookup.value, version_probed: false },
-        }
-      : {
-          status: "unavailable",
-          code: "executable_missing",
-          reason: "Cannot resolve the selected radare2 executable.",
-          remediation:
-            "Set REA_R2_COMMAND to the radare2 executable and run r2rea doctor --provider radare2.",
-          diagnostics: { command, lookup: lookup.error.kind },
-        };
+    const lookup = selected.ok
+      ? await lookupExecutable(
+          selected.value,
+          () => process.cwd(),
+          this.environment.PATH,
+          { signal },
+        )
+      : { status: selected.error.kind };
+    if (lookup.status === "found")
+      return {
+        status: "available",
+        code: null,
+        reason: null,
+        diagnostics: { command, path: lookup.path, version_probed: false },
+      };
+    if (lookup.status === "interrupted" && signal?.aborted)
+      throw cancelledBy("binary_session", signal);
+    const missing =
+      lookup.status === "not_found" ||
+      (lookup.status === "missing" && !lookup.deniedAt && !lookup.stoppedAt);
+    return {
+      status: "unavailable",
+      code: missing ? "executable_missing" : "runtime_unavailable",
+      reason: "Cannot resolve the selected radare2 command to a runnable file.",
+      remediation:
+        "Check the path and execute permission for REA_R2_COMMAND and run r2rea doctor --provider radare2.",
+      diagnostics: {
+        command,
+        lookup: lookup.status,
+        ...(lookup.status === "missing" && lookup.deniedAt
+          ? { denied_at: lookup.deniedAt.candidate }
+          : {}),
+      },
+    };
+  }
+
+  async inspectReadinessSnapshot(options?: AnalysisProviderInspectionOptions) {
+    const availability = await this.inspectAvailability(options);
+    return { availability, capabilities: this.capabilities(availability) };
   }
 
   inspectTargetSupport(target: BinaryTarget): ProviderTargetSupport {
@@ -79,8 +107,9 @@ export class Radare2Provider implements AnalysisProviderCandidate {
     return { status: "supported", code: null, reason: null, diagnostics };
   }
 
-  capabilities(): readonly CapabilityDescriptor[] {
-    const availability = this.inspectAvailability();
+  capabilities(
+    availability?: ProviderAvailability,
+  ): readonly CapabilityDescriptor[] {
     return RADARE2_OPERATIONS.map((operation) => ({
       operation,
       provider: this.identity(),
@@ -97,7 +126,7 @@ export class Radare2Provider implements AnalysisProviderCandidate {
       limitations: [
         "radare2 discovers functions and references statically. Missing entries do not establish absence.",
       ],
-      ...(availability.status === "available"
+      ...(availability?.status !== "unavailable"
         ? { available: true, reason: null }
         : {
             available: false,
