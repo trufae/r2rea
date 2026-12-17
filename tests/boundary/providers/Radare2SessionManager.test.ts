@@ -867,6 +867,56 @@ describe("Radare2SessionManager r2pipe2 protocol failures", () => {
     await manager.closeAll();
   });
 
+  it.each(["malformed", "timeout", "exit"] as const)(
+    "reports byte truncation and invalid UTF-8 in a partial %s reply",
+    async (mode) => {
+      const prefix = "界".repeat(1365);
+      const { spawnProcess } = createInjectedProcess({
+        startup: (control) => control.output("\0"),
+        onWrite: (_text, control) =>
+          queueMicrotask(() => {
+            control.output(prefix + "界");
+            control.output(Buffer.from([0xff]));
+            if (mode === "exit") control.exit(1);
+            if (mode === "malformed") control.output("\0");
+          }),
+      });
+      const manager = new Radare2SessionManager(
+        {},
+        {
+          spawnProcess,
+          platform: "linux",
+          frameTimeoutMs: 100,
+          stopProcess: async () => ({ status: "verified-cleanup" }),
+        },
+      );
+      try {
+        const started = await manager.start({ path: "/tmp/f" });
+        if (!started.ok) throw started.error;
+        const executed = await manager.execute(
+          started.value.session_id,
+          "aflj",
+        );
+        if (executed.ok) throw new Error("expected an incomplete command");
+        expect(executed.error.partialObservation).toMatchObject({
+          raw_result: {
+            output: prefix,
+            output_truncated: true,
+            output_invalid_utf8: true,
+            completion_status: "unknown",
+          },
+        });
+        expect(executed.error.capturedOutput).toMatchObject({
+          stdout: prefix,
+          truncated: true,
+          stdout_invalid_utf8: true,
+        });
+      } finally {
+        await manager.closeAll();
+      }
+    },
+  );
+
   it("treats a reply whose error flag is not boolean as a protocol failure", async () => {
     const { spawnProcess } = createInjectedProcess({
       startup: (control) => {

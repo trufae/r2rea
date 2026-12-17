@@ -25,7 +25,7 @@ import { AnalysisCleanupRelease } from "../domain/analysisCleanupRelease.js";
 import { currentAnalysisOperationSnapshot } from "../domain/analysisOperationSnapshot.js";
 import { unknownTarget } from "../domain/targetIdentity.js";
 import { createEvidence, type Evidence } from "../domain/evidence.js";
-import { ellipsisExcerpt } from "../domain/excerpt.js";
+import { utf8HeadExcerpt } from "../domain/utf8HeadExcerpt.js";
 import { utf8TailExcerpt } from "../domain/utf8Excerpt.js";
 import { HOST_PLATFORM } from "../platform/HostPlatform.js";
 import { absoluteCallerPath } from "../filesystem/callerPath.js";
@@ -211,40 +211,43 @@ interface Radare2Session {
   stopAttempt: Promise<StopOutcome> | undefined;
 }
 
-class Radare2ProcessExitError extends Error {
+class Radare2FrameFailure extends Error {
+  readonly frame: Radare2Frame;
+
   constructor(
-    readonly partialOutput: string,
-    readonly outputInvalidUtf8 = false,
-    message = "The owned Radare2 process exited.",
+    readonly kind: "exit" | "timeout" | "malformed",
+    message: string,
+    frame: Radare2Frame,
   ) {
     super(message);
+    const { text, truncated } = utf8HeadExcerpt(
+      frame.text,
+      MAX_FAILURE_FRAME_BYTES,
+    );
+    this.frame = {
+      text,
+      truncated: truncated || frame.truncated,
+      invalidUtf8: frame.invalidUtf8,
+    };
   }
 }
 
-class Radare2FrameTimeoutError extends Error {
-  constructor() {
-    super("Timed out waiting for the next Radare2 NUL frame.");
-  }
-}
-
-class Radare2CommandTimeoutError extends AnalysisTimeoutError {
-  constructor(
-    readonly partialOutput: string,
-    timeoutMs: number,
-    deadline: DebuggerAdmissionLimit,
-    readonly outputInvalidUtf8 = false,
-  ) {
-    super("radare2_command", timeoutMs, {
-      ...configurableDeadlineGuidance("The Radare2 command", deadline),
-      capturedOutput: {
-        stdout: partialOutput,
-        stderr: "",
-        truncated: false,
-        ...(outputInvalidUtf8 ? { stdoutInvalidUtf8: true } : {}),
-      },
-    });
-  }
-}
+/** Validate the received bytes, including any invalid bytes beyond the excerpt. */
+const incompleteFrame = (session: Radare2Session, kind: "exit" | "timeout") => {
+  const bytes = Buffer.concat(session.frameChunks, session.bufferedFrameBytes);
+  return new Radare2FrameFailure(
+    kind,
+    kind === "exit"
+      ? "The owned Radare2 process exited."
+      : "Timed out waiting for the next Radare2 NUL frame.",
+    {
+      // Include a full code point past the budget before trimming the decoded text.
+      text: bytes.toString("utf8", 0, MAX_FAILURE_FRAME_BYTES + 4),
+      truncated: bytes.length > MAX_FAILURE_FRAME_BYTES,
+      invalidUtf8: !isUtf8(bytes),
+    },
+  );
+};
 
 interface Radare2SessionManagerOptions {
   /** @internal Test seam; overrides the launch command deadline for a fast test. */
@@ -555,30 +558,16 @@ export class Radare2SessionManager {
       // A process that exits mid-frame leaves a correlation-less tail. Report it
       // as partial output instead of dropping the only bytes that arrived. The
       // buffers stay intact so startup diagnostics can still include the tail.
-      const buffered = Buffer.concat(
-        session.frameChunks,
-        session.bufferedFrameBytes,
-      );
-      const partialOutput = buffered
-        .subarray(0, MAX_FAILURE_FRAME_BYTES)
-        .toString("utf8");
-      const partialInvalidUtf8 = buffered.length > 0 && !isUtf8(buffered);
-      for (const waiter of session.frameWaiters)
-        waiter.reject(
-          new Radare2ProcessExitError(partialOutput, partialInvalidUtf8),
-        );
+      if (session.frameWaiters.length === 0) return;
+      const failure = incompleteFrame(session, "exit");
+      for (const waiter of session.frameWaiters) waiter.reject(failure);
       session.frameWaiters.length = 0;
     });
     try {
       await waitForFrame(session, this.#startupTimeoutMs, signal);
       await new Promise<void>((resolve) => setImmediate(resolve));
       if (signal?.aborted) throw cancelledBy("start_radare2_session", signal);
-      if (session.exited)
-        throw new Radare2ProcessExitError(
-          "",
-          false,
-          "Radare2 exited during startup.",
-        );
+      if (session.exited) throw incompleteFrame(session, "exit");
       if (session.protocolError !== undefined)
         throw new Error(session.protocolError);
       session.ready = true;
@@ -616,7 +605,7 @@ export class Radare2SessionManager {
             { cause, capturedOutput },
           ),
         );
-      if (cause instanceof Radare2ProcessExitError)
+      if (cause instanceof Radare2FrameFailure && cause.kind === "exit")
         return err(
           new AnalysisCapabilityUnavailableError(
             "radare2",
@@ -756,21 +745,10 @@ export class Radare2SessionManager {
       if (session.protocolError !== undefined)
         throw new Error(session.protocolError);
       session.commandCaptureActive = true;
-      const reply = await waitForFrame(
-        session,
-        acceptedDeadline.value,
-        signal,
-        () =>
-          new Radare2CommandTimeoutError(
-            bufferedFrameText(session),
-            acceptedDeadline.value,
-            acceptedDeadline,
-          ),
-      );
+      const reply = await waitForFrame(session, acceptedDeadline.value, signal);
       if (signal?.aborted) throw cancelledBy("radare2_command", signal);
       let cleanupFailure: string | undefined;
       let parsedReply: R2Pipe2Reply | undefined;
-      let outputTruncated = false;
       let cancellationDuringCleanup: AbortSignal | undefined;
       if (reply.truncated) {
         const stopped = await this.#stopAndRetire(session);
@@ -778,56 +756,20 @@ export class Radare2SessionManager {
         // Cleanup can outlast the last cancellation check; the caller must not
         // read a cancelled command as a completed observation.
         if (signal?.aborted === true) cancellationDuringCleanup = signal;
-        outputTruncated = true;
       } else {
         parsedReply = parseR2Pipe2Reply(reply.text);
-        if (parsedReply === undefined) {
-          session.protocolError =
-            "Radare2 returned a frame that is not a r2pipe2 JSON reply; the session was stopped because the protocol no longer holds.";
-          const cause = new Error(session.protocolError);
-          const partialEvidence = this.#commandEvidence(
-            session,
-            command,
-            {
-              command,
-              output: boundedText(reply.text),
-              output_truncated: false,
-              completion_status: "unknown",
-              command_error: false,
-              command_code: null,
-              command_logs: [],
-            },
-            [
-              "The reply frame was not valid r2pipe2 JSON; retained frame text is partial and command completion is unknown.",
-              "The owned Radare2 session was stopped because the protocol no longer holds.",
-              "The command is unrestricted and may access local files, the shell, network, or mutate files.",
-            ],
+        if (parsedReply === undefined)
+          throw new Radare2FrameFailure(
+            "malformed",
+            "Radare2 returned a frame that is not a r2pipe2 JSON reply; the session was stopped because the protocol no longer holds.",
+            reply,
           );
-          const stopped = await this.#stopAndRetire(session);
-          if (stopped.status === "incomplete")
-            return err(
-              this.#retainCleanupFailure(
-                session,
-                "radare2_command",
-                stopped.reason,
-                { cause, partialObservation: partialEvidence },
-              ),
-            );
-          return err(
-            new AnalysisCapabilityUnavailableError(
-              "radare2",
-              "radare2_command",
-              session.protocolError,
-              { cause, partialObservation: partialEvidence },
-            ),
-          );
-        }
       }
       const result: Radare2CommandResult = {
         command,
         output: parsedReply === undefined ? reply.text : parsedReply.res,
-        output_truncated: outputTruncated,
-        completion_status: outputTruncated ? "unknown" : "complete",
+        output_truncated: reply.truncated,
+        completion_status: reply.truncated ? "unknown" : "complete",
         command_error: parsedReply === undefined ? false : parsedReply.error,
         command_code: parsedReply === undefined ? null : parsedReply.code,
         command_logs: parsedReply === undefined ? [] : parsedReply.logs,
@@ -839,7 +781,7 @@ export class Radare2SessionManager {
       };
       const evidence = this.#commandEvidence(session, command, result, [
         "Radare2 command output is the `res` field of one r2pipe2 JSON reply, empty when the reply failed before producing output; radare2 reports many command failures with error:false and the reason in `logs`, which is preserved in command_logs.",
-        ...(outputTruncated
+        ...(reply.truncated
           ? [
               `The Radare2 command exceeded the output or frame limit. Retained output is partial and command completion is unknown.${cleanupFailure === undefined ? " The owned Radare2 session was stopped." : ` The owned Radare2 session remains retained because cleanup could not be verified: ${cleanupFailure}`}`,
             ]
@@ -892,75 +834,49 @@ export class Radare2SessionManager {
           );
         return err(cancelledBy("radare2_command", cancellation));
       }
-      if (cause instanceof Radare2CommandTimeoutError) {
-        session.protocolError =
-          "A Radare2 command timed out; the owned session was stopped because command output can no longer be correlated safely.";
-        const partialEvidence = this.#commandEvidence(
-          session,
-          command,
-          {
-            command,
-            output: cause.capturedOutput?.stdout ?? "",
-            output_truncated: false,
-            completion_status: "unknown",
-            command_error: false,
-            command_code: null,
-            command_logs: [],
-            ...(cause.outputInvalidUtf8
-              ? { output_invalid_utf8: true as const }
-              : {}),
-          },
-          [
-            "The Radare2 command timed out; collected frame output is partial and command completion is unknown.",
-            "The owned Radare2 session was stopped because command output can no longer be correlated safely.",
-            "The command is unrestricted and may access local files, the shell, network, or mutate files.",
-          ],
-        );
-        const stopped = await this.#stopAndRetire(session);
-        if (stopped.status === "incomplete")
-          return err(
-            this.#retainCleanupFailure(
-              session,
-              "radare2_command",
-              stopped.reason,
-              { cause, partialObservation: partialEvidence },
-            ),
-          );
-        return err(
-          new AnalysisTimeoutError("radare2_command", acceptedDeadline.value, {
-            cause,
-            partialObservation: partialEvidence,
-            ...configurableDeadlineGuidance(
-              "The Radare2 command",
-              acceptedDeadline,
-            ),
-          }),
-        );
-      }
-      if (cause instanceof Radare2ProcessExitError) {
-        const partialEvidence =
-          cause.partialOutput.length === 0
-            ? undefined
-            : this.#commandEvidence(
-                session,
-                command,
-                {
-                  command,
-                  output: cause.partialOutput,
-                  output_truncated: false,
-                  completion_status: "unknown",
-                  command_error: false,
-                  command_code: null,
-                  command_logs: [],
-                  ...(cause.outputInvalidUtf8
-                    ? { output_invalid_utf8: true as const }
+      if (cause instanceof Radare2FrameFailure) {
+        const { kind, frame } = cause;
+        if (kind !== "exit") session.protocolError = cause.message;
+        const reason =
+          kind === "timeout"
+            ? "The Radare2 command timed out"
+            : kind === "exit"
+              ? "The owned Radare2 process exited before the r2pipe2 reply arrived"
+              : "The reply frame was not valid r2pipe2 JSON";
+        const partial: AnalysisErrorOptions =
+          kind === "exit" && frame.text.length === 0
+            ? { cause }
+            : {
+                cause,
+                capturedOutput: {
+                  stdout: frame.text,
+                  stderr: "",
+                  truncated: frame.truncated,
+                  ...(frame.invalidUtf8
+                    ? { stdout_invalid_utf8: true as const }
                     : {}),
                 },
-                [
-                  "The owned Radare2 process exited before the r2pipe2 reply arrived; retained frame output is partial and command completion is unknown.",
-                  "The command is unrestricted and may access local files, the shell, network, or mutate files.",
-                ],
-              );
+                partialObservation: this.#commandEvidence(
+                  session,
+                  command,
+                  {
+                    command,
+                    output: frame.text,
+                    output_truncated: frame.truncated,
+                    completion_status: "unknown",
+                    command_error: false,
+                    command_code: null,
+                    command_logs: [],
+                    ...(frame.invalidUtf8
+                      ? { output_invalid_utf8: true as const }
+                      : {}),
+                  },
+                  [
+                    `${reason}. Retained frame output is partial and command completion is unknown.`,
+                    "The command is unrestricted and may access local files, the shell, network, or mutate files.",
+                  ],
+                ),
+              };
         const stopped = await this.#stopAndRetire(session);
         if (stopped.status === "incomplete")
           return err(
@@ -968,38 +884,28 @@ export class Radare2SessionManager {
               session,
               "radare2_command",
               stopped.reason,
-              {
-                cause,
-                ...(partialEvidence === undefined
-                  ? {}
-                  : { partialObservation: partialEvidence }),
-              },
+              partial,
             ),
           );
         return err(
-          new AnalysisCapabilityUnavailableError(
-            "radare2",
-            "radare2_command",
-            "The owned Radare2 process exited before the command completed.",
-            {
-              cause,
-              ...(cause.partialOutput.length === 0
-                ? {}
-                : {
-                    capturedOutput: {
-                      stdout: cause.partialOutput,
-                      stderr: "",
-                      truncated: false,
-                      ...(cause.outputInvalidUtf8
-                        ? { stdoutInvalidUtf8: true }
-                        : {}),
-                    },
-                  }),
-              ...(partialEvidence === undefined
-                ? {}
-                : { partialObservation: partialEvidence }),
-            },
-          ),
+          kind === "timeout"
+            ? new AnalysisTimeoutError(
+                "radare2_command",
+                acceptedDeadline.value,
+                {
+                  ...partial,
+                  ...configurableDeadlineGuidance(
+                    "The Radare2 command",
+                    acceptedDeadline,
+                  ),
+                },
+              )
+            : new AnalysisCapabilityUnavailableError(
+                "radare2",
+                "radare2_command",
+                cause.message,
+                partial,
+              ),
         );
       }
       return err(await this.#errorAfterProtocolFailure(session, cause));
@@ -1342,7 +1248,7 @@ export class Radare2SessionManager {
     const overRecentFrameLimit =
       frameBytes > MAX_RECENT_FRAME_BYTES || frame.truncated;
     const historyFrame = overRecentFrameLimit
-      ? `${ellipsisExcerpt(frame.text, MAX_RECENT_FRAME_BYTES)}[recent frame truncated]`
+      ? `${utf8HeadExcerpt(frame.text, MAX_RECENT_FRAME_BYTES).text}[recent frame truncated]`
       : frame.text;
     if (overRecentFrameLimit) session.historyTruncated = true;
     session.history.push(historyFrame);
@@ -1481,20 +1387,13 @@ export class Radare2SessionManager {
     const protocolOutput = [...session.history, partialFrame]
       .filter((frame) => frame.length > 0)
       .join("\n");
-    const protocolBytes = Buffer.from(protocolOutput, "utf8");
-    let stdoutBytes = Math.min(protocolBytes.length, MAX_DIAGNOSTIC_BYTES);
-    while (
-      stdoutBytes > 0 &&
-      stdoutBytes < protocolBytes.length &&
-      (protocolBytes[stdoutBytes]! & 0xc0) === 0x80
-    )
-      stdoutBytes -= 1;
+    const excerpt = utf8HeadExcerpt(protocolOutput, MAX_DIAGNOSTIC_BYTES);
     return {
-      stdout: protocolBytes.subarray(0, stdoutBytes).toString("utf8"),
+      stdout: excerpt.text,
       stderr: output.stderr.text,
       truncated:
         session.historyTruncated ||
-        protocolBytes.length > stdoutBytes ||
+        excerpt.truncated ||
         output.diagnosticTruncated === true,
     };
   }
@@ -1534,7 +1433,6 @@ const waitForFrame = (
   session: Radare2Session,
   timeoutMs: number,
   signal?: AbortSignal,
-  timeoutError?: () => Error,
 ): Promise<Radare2Frame> => {
   if (signal?.aborted)
     return Promise.reject(cancelledBy("radare2_command", signal));
@@ -1543,7 +1441,7 @@ const waitForFrame = (
     session.queuedFrameBytes -= queued.queueChargeBytes;
     return Promise.resolve(queued.frame);
   }
-  if (session.exited) return Promise.reject(new Radare2ProcessExitError(""));
+  if (session.exited) return Promise.reject(incompleteFrame(session, "exit"));
   return new Promise((resolve, reject) => {
     const cleanup = (): void => {
       clearTimeout(timer);
@@ -1557,7 +1455,7 @@ const waitForFrame = (
     };
     const timer = setTimeout(() => {
       cleanup();
-      reject(timeoutError?.() ?? new Radare2FrameTimeoutError());
+      reject(incompleteFrame(session, "timeout"));
     }, timeoutMs);
     const waiter = {
       resolve: (frame: Radare2Frame): void => {
@@ -1593,13 +1491,6 @@ const waitForTurn = (
     });
   });
 };
-
-/** Bounded partial frame text for failure diagnostics (never unbounded). */
-const boundedText = (value: string): string =>
-  ellipsisExcerpt(value, MAX_FAILURE_FRAME_BYTES);
-
-const bufferedFrameText = (session: Radare2Session): string =>
-  boundedFrameBytes(session).toString("utf8");
 
 /**
  * Refuse to spawn when the configured name never became a path. Windows would
@@ -1642,11 +1533,4 @@ const recentStderrText = (session: Radare2Session): string => {
   return excerpt.truncated || session.recentStderrTruncated
     ? `…${excerpt.text}`
     : excerpt.text;
-};
-
-const boundedFrameBytes = (session: Radare2Session): Buffer => {
-  const bytes = Buffer.concat(session.frameChunks, session.bufferedFrameBytes);
-  return bytes.length > MAX_FAILURE_FRAME_BYTES
-    ? bytes.subarray(0, MAX_FAILURE_FRAME_BYTES)
-    : bytes;
 };
