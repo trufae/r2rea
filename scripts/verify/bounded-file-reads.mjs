@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Default upper bound on concurrent file reads for repository-wide verification
  * scans so large checkouts stay well below Windows UCRT (8192) and macOS/Linux

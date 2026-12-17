@@ -1,3 +1,4 @@
+// @ts-check
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { authenticateParsedEvidenceBundle } from "#dist/domain/evidenceBundle.js";

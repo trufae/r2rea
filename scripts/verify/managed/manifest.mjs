@@ -1,3 +1,4 @@
+// @ts-check
 import { basename, dirname, isAbsolute, resolve } from "node:path";
 import {
   readManagedSnapshot,

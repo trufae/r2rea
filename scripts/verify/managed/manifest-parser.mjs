@@ -1,3 +1,4 @@
+// @ts-check
 import { isRecord } from "#dist/kernel/isRecord.js";
 
 /** @typedef {ReturnType<typeof parseManagedAppManifest>} ManagedAppManifest */

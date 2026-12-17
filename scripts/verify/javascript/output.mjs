@@ -1,3 +1,4 @@
+// @ts-check
 import { sha256File } from "../../lib/verifier-file-sha256.mjs";
 import assert from "node:assert/strict";
 import { constants } from "node:buffer";

@@ -1,3 +1,4 @@
+// @ts-check
 import { createEvidence } from "#dist/domain/evidence.js";
 import { unknownTarget } from "#dist/domain/targetIdentity.js";
 

@@ -1,3 +1,4 @@
+// @ts-check
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";

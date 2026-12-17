@@ -1,3 +1,4 @@
+// @ts-check
 import { ArtifactResourceScope } from "#dist/resources/ArtifactResourceScope.js";
 
 /** A failed close retains the scope that can retry all of its owners. */

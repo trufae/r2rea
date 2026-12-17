@@ -1,3 +1,4 @@
+// @ts-check
 import { statSync } from "node:fs";
 import * as nodeModule from "node:module";
 import { extname, isAbsolute, relative, sep } from "node:path";

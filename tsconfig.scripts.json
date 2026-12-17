@@ -1,12 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "allowJs": true,
-    "checkJs": true,
-    "noEmit": true,
-    "paths": {
-      "#dist/*": ["./src/*"]
-    }
+    "noEmit": true
   },
   "files": [
     "scripts/fixtures/managed/function-dossier.mjs",
@@ -16,6 +11,7 @@
     "scripts/lib/mcp-verifier-results.mjs",
     "scripts/lib/verifier-artifact-scope.mjs",
     "scripts/lib/verifier-cleanup.mjs",
+    "scripts/lib/verifier-file-sha256.mjs",
     "scripts/lib/verifier-fixture.mjs",
     "scripts/lib/verifier-run.mjs",
     "scripts/lib/verifier-source-loader.mjs",
@@ -32,6 +28,5 @@
     "scripts/verify/managed/oracles.mjs",
     "scripts/verify/managed/support.mjs",
     "scripts/verify/typed-script-declarations-guard.mjs"
-  ],
-  "include": []
+  ]
 }

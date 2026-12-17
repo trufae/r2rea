@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { findTypedScriptSiblingDeclarations } from "../../../scripts/verify/typed-script-declarations-guard.mjs";
+import { typedScriptFailures } from "../../../scripts/verify/typed-script-declarations-guard.mjs";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { writeFixtureFiles } from "../../support/workspace/writeFixtureFiles.js";
 
@@ -12,22 +12,25 @@ it.each([
   const root = await createTestTempDirectory("rea-typed-script-guard-");
   await writeFixtureFiles(root, {
     "tsconfig.scripts.json": JSON.stringify({ files: [scriptPath] }),
-    [scriptPath]: "export const value = 1;\n",
+    [scriptPath]: "// @ts-check\nexport const value = 1;\n",
     [declarationPath]: "export declare const value: number;\n",
   });
 
-  await expect(findTypedScriptSiblingDeclarations(root)).resolves.toEqual([
-    declarationPath,
+  await expect(typedScriptFailures(root)).resolves.toEqual([
+    expect.stringContaining(declarationPath),
   ]);
 });
 
-it("accepts a typed script with no sibling declaration file", async () => {
+it.each([
+  ["// @ts-check\n", 0],
+  ["#!/usr/bin/env node\n// @ts-check\n", 0],
+  ["", 1],
+])("checks a script beginning with %j", async (prefix, count) => {
   const root = await createTestTempDirectory("rea-typed-script-guard-");
   const scriptPath = "scripts/lib/example.mjs";
   await writeFixtureFiles(root, {
     "tsconfig.scripts.json": JSON.stringify({ files: [scriptPath] }),
-    [scriptPath]: "export const value = 1;\n",
+    [scriptPath]: prefix + "export const value = 1;\n",
   });
-
-  await expect(findTypedScriptSiblingDeclarations(root)).resolves.toEqual([]);
+  await expect(typedScriptFailures(root)).resolves.toHaveLength(count);
 });

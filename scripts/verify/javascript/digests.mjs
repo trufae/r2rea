@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-check
 
 import assert from "node:assert/strict";
 import { constants } from "node:buffer";

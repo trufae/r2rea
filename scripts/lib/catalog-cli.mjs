@@ -1,3 +1,4 @@
+// @ts-check
 import { z } from "zod";
 
 /** @typedef {import("../../src/cli/commandRegistry.js").CliCommandEntry} CliCommandEntry */

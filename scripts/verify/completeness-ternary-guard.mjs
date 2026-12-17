@@ -1,3 +1,4 @@
+// @ts-check
 import { tokenize } from "./source-tokens.mjs";
 
 // CI runs architecture-guards.mjs before `npm ci`, so this guard must use the

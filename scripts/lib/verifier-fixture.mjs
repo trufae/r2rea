@@ -1,3 +1,4 @@
+// @ts-check
 import { rm } from "node:fs/promises";
 
 import { createCanonicalTemporaryDirectory } from "./canonical-temporary-directory.mjs";

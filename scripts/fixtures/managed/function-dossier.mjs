@@ -1,3 +1,4 @@
+// @ts-check
 import { functionDossierSchema } from "#dist/domain/native/functionDossier.js";
 
 /**

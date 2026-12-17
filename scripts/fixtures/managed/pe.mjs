@@ -1,3 +1,4 @@
+// @ts-check
 import { Buffer } from "node:buffer";
 
 /**

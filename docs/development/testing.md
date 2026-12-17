@@ -53,12 +53,13 @@ that invoke PowerShell themselves remain subject to their own policy checks.
 | `npm run verify:docs:routes`      | Build the VitePress site and verify rendered local routes, anchors, images, and physical edit targets                   |
 
 `typecheck` also checks the JavaScript verification scripts listed in
-`tsconfig.scripts.json` (`checkJs`, with the main compiler options). Those
+`tsconfig.scripts.json` in the same compiler pass as the source. Those
 scripts import built modules through the package-private `#dist/*` alias, which
 Node resolves to `./dist/*` at run time and the check resolves to `./src/*`, so a
 domain signature change that breaks a listed script fails `check:fast` without a
 build. To add a script, switch its `../dist/` imports and those of the local
-modules it loads to `#dist/`, add it to the list, and fix what the check
+modules it loads to `#dist/`, add `// @ts-check` at the top of each checked
+script and list it in the configuration. Fix what the check
 reports with JSDoc types. Name tool results with the
 `scripts/lib/mcp-verifier-results.mjs` typedefs (`ToolName`,
 `VerifierOperationResult<N>`) so a result reads with its named contract's
