@@ -994,12 +994,34 @@ export class ReverseEngineeringService {
           this.#inspectionResources,
           operation,
         );
+      const cancelled = commandCancelled(signal, cause, code);
+      const interrupted = (
+        capturedOutput?: AnalysisErrorOptions["capturedOutput"],
+      ) => {
+        const details = {
+          ...ownedCleanupOptions(cause),
+          ...(capturedOutput === undefined ? {} : { capturedOutput }),
+        };
+        if (cancelled)
+          return cancelledBy(
+            operation,
+            carriedReason(callerCancellationCause(signal, cause)),
+            details,
+          );
+        if (code === "ETIMEDOUT")
+          return new AnalysisTimeoutError(operation, timeoutMs, {
+            cause,
+            ...details,
+            ...reverseCommandTimeoutGuidance(provider, timeoutMs),
+          });
+        return undefined;
+      };
       const controlFailure = runtimeControlPreparationError(cause);
       if (
         earlyFailure === undefined &&
         controlFailure !== undefined &&
         code !== "ETIMEDOUT" &&
-        !commandCancelled(signal, cause, code)
+        !cancelled
       ) {
         const remediation =
           controlFailure.remediationAction === undefined
@@ -1041,19 +1063,8 @@ export class ReverseEngineeringService {
           code === "EPERM" ||
           code === "ERR_PROVIDER_LAUNCH")
       ) {
-        if (commandCancelled(signal, cause, code))
-          earlyFailure = cancelledBy(
-            operation,
-            carriedReason(callerCancellationCause(signal, cause)),
-            { ...ownedCleanupOptions(cause) },
-          );
-        else if (code === "ETIMEDOUT")
-          earlyFailure = new AnalysisTimeoutError(operation, timeoutMs, {
-            cause,
-            ...ownedCleanupOptions(cause),
-            ...reverseCommandTimeoutGuidance(provider, timeoutMs),
-          });
-        else {
+        earlyFailure = interrupted();
+        if (earlyFailure === undefined) {
           const { provider, remediationAction } = profile.repair;
           // This provider's repair names the configured executable; the
           // shared launch owner supplies the errno and syscall facts.
@@ -1108,32 +1119,12 @@ export class ReverseEngineeringService {
           exitCode = null;
           completionStatus = "unknown";
         }
-        const capturedOutput = {
-          stdout,
-          stderr,
-          truncated: outputTruncated,
-          stdout_bytes: stdoutBytes,
-          stderr_bytes: stderrBytes,
-          exit_code:
-            !capture.collectionFailure && typeof capture.code === "number"
-              ? capture.code
-              : null,
-          signal: capture.signal,
-          ...capturedInvalidUtf8(capture),
-        };
-        if (commandCancelled(signal, cause, code))
-          failure = cancelledBy(
-            operation,
-            carriedReason(callerCancellationCause(signal, cause)),
-            { capturedOutput, ...ownedCleanupOptions(cause) },
-          );
-        else if (code === "ETIMEDOUT")
-          failure = new AnalysisTimeoutError(operation, timeoutMs, {
-            cause,
-            capturedOutput,
-            ...ownedCleanupOptions(cause),
-            ...reverseCommandTimeoutGuidance(provider, timeoutMs),
-          });
+        const capturedOutput = execFileFailureCapturedOutput({
+          ...capture,
+          stdoutBytes,
+          stderrBytes,
+        });
+        failure = interrupted(capturedOutput);
         if (
           cause instanceof OwnedOutputFailure &&
           cause.cleanup !== undefined
