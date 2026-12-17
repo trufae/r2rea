@@ -1,5 +1,5 @@
 import { initializeClientVerifierRepository } from "./verify/clients/workspace.mjs";
-import { clientCatalogFixture } from "./verify/clients/catalog.mjs";
+import { clientCatalogFixture, serverKey } from "./verify/clients/catalog.mjs";
 import assert from "node:assert/strict";
 import { verifyClientSetupAndReadSkillBody } from "./verify/clients/setup.mjs";
 import { createHash } from "node:crypto";
@@ -137,14 +137,14 @@ await withVerifierCleanup(async () => {
           { type: "tool_use", id: `toolu_rea_${requestIndex}`, name, input },
         ];
         const analysis = tools.find((t) =>
-          t.name.endsWith("analyze_javascript_application"),
+          t.name.endsWith(catalogFixture.discoveryTool),
         );
         if (
           mode === "scoped-chat" &&
           tools.some((tool) => tool.name === "ToolSearch")
         ) {
           // Claude advertises deferred names in its own reminder before loading schemas.
-          const prefix = "mcp__rea__";
+          const prefix = `mcp__${serverKey}__`;
           const names = new Set(
             tools
               .map(({ name }) => name)
@@ -179,11 +179,11 @@ await withVerifierCleanup(async () => {
             "Claude must expose REA tools or its native pending-server wait",
           );
           pendingServerWaits++;
-          return call(wait.name, { servers: ["rea"] });
+          return call(wait.name, { servers: [serverKey] });
         }
         const prefix = analysis.name.slice(
           0,
-          -"analyze_javascript_application".length,
+          -catalogFixture.discoveryTool.length,
         );
         const reaTools = catalogFixture.check(tools, prefix);
         catalogSize = reaTools.length;
@@ -337,8 +337,10 @@ await withVerifierCleanup(async () => {
                 allow: [
                   "Skill",
                   "WaitForMcpServers",
-                  "mcp__rea__analyze_javascript_application",
-                  ...(mode === "call" ? ["mcp__rea__binary_session"] : []),
+                  `mcp__${serverKey}__${catalogFixture.discoveryTool}`,
+                  ...(mode === "call"
+                    ? [`mcp__${serverKey}__binary_session`]
+                    : []),
                 ],
               },
             }),

@@ -7,11 +7,11 @@ const selection = process.env.REA_MCP_TOOL_FAMILIES;
 const state =
   selection === undefined
     ? "absent"
-    : selection === "electron,javascript-runtime"
+    : selection === process.argv[2]
       ? "selected"
       : "unexpected";
 const tool = `probe_environment_${state}`;
-const receipt = process.argv[2];
+const receipt = process.argv[3];
 const server = new McpServer({ name: "rea-environment-probe", version: "1" });
 server.registerTool(
   tool,

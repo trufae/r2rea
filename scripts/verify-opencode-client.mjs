@@ -1,5 +1,5 @@
 import { initializeClientVerifierRepository } from "./verify/clients/workspace.mjs";
-import { clientCatalogFixture } from "./verify/clients/catalog.mjs";
+import { clientCatalogFixture, serverKey } from "./verify/clients/catalog.mjs";
 import assert from "node:assert/strict";
 import { verifyClientSetupAndReadSkillBody } from "./verify/clients/setup.mjs";
 import { createHash } from "node:crypto";
@@ -144,7 +144,7 @@ await withVerifierCleanup(async () => {
         if (tools.length === 0)
           return { role: "assistant", content: "REA fixture title" };
         const analysis = tools.find((t) =>
-          t.name.endsWith("analyze_javascript_application"),
+          t.name.endsWith(catalogFixture.discoveryTool),
         );
         if (
           !analysis &&
@@ -156,7 +156,7 @@ await withVerifierCleanup(async () => {
             return toolCallMessage("call_rea_catalog", "execute", {
               code: `const paths = []; let offset = 0;
                 do {
-                  const page = await search({ namespace: "rea", offset });
+                  const page = await search({ namespace: ${JSON.stringify(serverKey)}, offset });
                   paths.push(...page.items.map(item => item.path));
                   if (!page.next) break;
                   if (page.next.offset <= offset) throw Error("OpenCode catalog cursor did not advance");
@@ -173,7 +173,10 @@ await withVerifierCleanup(async () => {
             result,
             "OpenCode must return its native REA namespace search results",
           );
-          catalogFixture.assertNames(result.reaCatalogPaths, "tools.rea.");
+          catalogFixture.assertNames(
+            result.reaCatalogPaths,
+            `tools.${serverKey}.`,
+          );
           catalogSize = result.reaCatalogPaths.length;
           finalSeen = true;
           return { role: "assistant", content: "REA_CLIENT_COMPATIBILITY_OK" };
@@ -181,7 +184,7 @@ await withVerifierCleanup(async () => {
         assert(analysis, "OpenCode must expose the REA analysis tool");
         const prefix = analysis.name.slice(
           0,
-          -"analyze_javascript_application".length,
+          -catalogFixture.discoveryTool.length,
         );
         const reaTools = catalogFixture.check(tools, prefix);
         catalogSize = reaTools.length;
@@ -312,8 +315,8 @@ await withVerifierCleanup(async () => {
           // placed them directly under `mcp`.
           mcp:
             dialect === "v2"
-              ? { servers: { other: unrelatedServer, rea: reaServer } }
-              : { other: unrelatedServer, rea: reaServer },
+              ? { servers: { other: unrelatedServer, [serverKey]: reaServer } }
+              : { other: unrelatedServer, [serverKey]: reaServer },
         },
         null,
         2,

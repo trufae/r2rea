@@ -15,7 +15,11 @@ import {
   VerifierFixture,
   withVerifierFixture,
 } from "./lib/verifier-fixture.mjs";
-import { clientCatalogFixture } from "./verify/clients/catalog.mjs";
+import {
+  clientCatalogFixture,
+  serverKey,
+  scopedFamilies,
+} from "./verify/clients/catalog.mjs";
 import { readClientVersion } from "./verify/clients/version.mjs";
 
 const native = process.env.REA_VERIFY_CODEX_COMMAND ?? "codex";
@@ -42,8 +46,11 @@ await withVerifierFixture(
       PATH: process.env.PATH,
       LANG: "en_US.UTF-8",
     };
-    const command = { command: process.execPath, args: [probe] };
-    const env = { REA_MCP_TOOL_FAMILIES: "electron,javascript-runtime" };
+    const command = {
+      command: process.execPath,
+      args: [probe, scopedFamilies],
+    };
+    const env = { REA_MCP_TOOL_FAMILIES: scopedFamilies };
     await writeFile(
       join(config, "config.toml"),
       stringify({
@@ -157,14 +164,14 @@ await withVerifierFixture(
           name,
         );
       assert.deepEqual(servers.get("control"), ["probe_environment_absent"]);
-      const tools = servers.get("rea");
+      const tools = servers.get(serverKey);
       assert(tools, "Codex must launch the REA registration");
       fixture.assertNames(tools);
       process.stdout.write(
         JSON.stringify({
           client: version,
           catalogSize: tools.length,
-          checked: ["plain", "structured", "control", "rea"],
+          checked: ["plain", "structured", "control", serverKey],
         }) + "\n",
       );
     } catch (cause) {

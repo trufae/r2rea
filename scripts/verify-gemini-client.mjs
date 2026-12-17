@@ -1,5 +1,5 @@
 import { initializeClientVerifierRepository } from "./verify/clients/workspace.mjs";
-import { clientCatalogFixture } from "./verify/clients/catalog.mjs";
+import { clientCatalogFixture, serverKey } from "./verify/clients/catalog.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -245,12 +245,12 @@ await withVerifierCleanup(async () => {
       directory: lab,
       onRequest: async ({ body, tools }) => {
         const analysis = tools.find((t) =>
-          t.name.endsWith("analyze_javascript_application"),
+          t.name.endsWith(catalogFixture.discoveryTool),
         );
         assert(analysis, "Gemini must expose the REA analysis tool");
         const prefix = analysis.name.slice(
           0,
-          -"analyze_javascript_application".length,
+          -catalogFixture.discoveryTool.length,
         );
         const reaTools = catalogFixture.check(tools, prefix);
         catalogSize = reaTools.length;
@@ -348,7 +348,7 @@ await withVerifierCleanup(async () => {
             "--approval-mode",
             mode !== "call" ? "default" : "yolo",
             "--allowed-mcp-server-names",
-            "rea",
+            serverKey,
             "--output-format",
             "stream-json",
             "-p",

@@ -150,7 +150,7 @@ for precedence and lifetime.
 ## Client tool names and discovery
 
 REA advertises canonical names such as `binary_session`. The MCP host decides
-how to expose them to its model: a name such as `mcp__rea__binary_session` is a
+how to expose them to its model: a name such as `mcp__r2rea__binary_session` is a
 client convention, not a prefix REA can enforce. Use the active client's tool
 listing and server association to find the operation. A valid registration or
 installed skill does not prove that those tools reached the model. Doctor reports
@@ -187,7 +187,7 @@ count). Some apps limit how many tools a model can see at once:
 
 If your app limits tools, or answers get worse with many tools, give REA fewer
 tools. Either rerun setup with only the tool families you need, for example
-`r2rea setup --client <id> --tool-families electron,javascript-runtime`
+`r2rea setup --client codex --tool-families native,session --dry-run`
 (this sets `REA_MCP_TOOL_FAMILIES`; see
 [tool family scope](../reference/mcp-contracts.md#tool-family-advertising-scope)),
 or use a [hot/cold catalog](#hotcold-catalogs) if your app refreshes its tool
@@ -806,7 +806,7 @@ REA paths from your registration, then open a fresh Work window in that project.
 [mcp_servers.r2rea]
 command = "/usr/bin/env"
 args = [
-  "REA_MCP_TOOL_FAMILIES=electron,javascript-runtime",
+  "REA_MCP_TOOL_FAMILIES=native,session",
   "/absolute/path/to/node",
   "/absolute/path/to/rea.mjs",
   "mcp",

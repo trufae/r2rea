@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
-import { contractsForToolFamilies } from "../../../dist/contracts/toolFamilies.js";
+import { contractsForToolFamilies } from "#dist/contracts/toolFamilies.js";
+import { PRODUCT_IDENTITY } from "#dist/identity.js";
 
-const scopedFamilies = ["electron", "javascript-runtime"];
+export const scopedFamilies = "native,session";
+export const serverKey = PRODUCT_IDENTITY.mcpServerKey;
 
 /** Only setup receives the family selection. The native client must load it
  * from its registration and forward exactly that catalog to the model. */
@@ -11,7 +13,10 @@ export function clientCatalogFixture(
 ) {
   const scoped = mode === "scoped-chat";
   const all = readContracts(undefined);
-  const expected = scoped ? readContracts(new Set(scopedFamilies)) : all;
+  const expected = scoped
+    ? readContracts(new Set(scopedFamilies.split(",")))
+    : all;
+  assert(expected.length > 0, "The selected client catalog must contain tools");
   const assertNames = (names, prefix = "") => {
     assert.deepEqual(
       [...names].sort(),
@@ -20,7 +25,9 @@ export function clientCatalogFixture(
     );
   };
   return {
-    setupArguments: scoped ? ["--tool-families", scopedFamilies.join(",")] : [],
+    setupArguments: scoped ? ["--tool-families", scopedFamilies] : [],
+    discoveryTool:
+      mode === "call" ? "analyze_javascript_application" : "binary_session",
     assertNames,
     check(tools, prefix) {
       const known = new Set(all.map(({ name }) => prefix + name));

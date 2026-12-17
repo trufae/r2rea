@@ -161,7 +161,7 @@ it("checks native client fixture Evidence, provenance, and every result observat
 
 it("uses the selected contract reader for full and scoped client catalogs", () => {
   const selected = [
-    toolContract("analyze_javascript_application"),
+    toolContract("inspect_byte_entropy"),
     toolContract("binary_session"),
   ];
   const readContracts: NonNullable<
@@ -169,18 +169,23 @@ it("uses the selected contract reader for full and scoped client catalogs", () =
   > = (families) =>
     families === undefined
       ? selected
-      : selected.filter(
-          ({ name }) => name === "analyze_javascript_application",
-        );
+      : selected.filter(({ name }) => name === "binary_session");
   const full = clientCatalogFixture("call", readContracts);
   expect(() =>
-    full.assertNames(["binary_session", "analyze_javascript_application"]),
+    full.assertNames(["binary_session", "inspect_byte_entropy"]),
   ).not.toThrow();
   const scoped = clientCatalogFixture("scoped-chat", readContracts);
-  expect(() =>
-    scoped.assertNames(["analyze_javascript_application"]),
-  ).not.toThrow();
-  expect(() => scoped.assertNames(["binary_session"])).toThrow(
+  expect(() => scoped.assertNames(["binary_session"])).not.toThrow();
+  expect(() => scoped.assertNames(["inspect_byte_entropy"])).toThrow(
     "The native client must expose exactly the configured REA catalog",
+  );
+});
+
+it("requires the scoped client fixture to select a nonempty shipped catalog", () => {
+  const scoped = clientCatalogFixture("scoped-chat");
+  expect(scoped.setupArguments).toEqual(["--tool-families", "native,session"]);
+  expect(() => scoped.assertNames([])).toThrow();
+  expect(() => clientCatalogFixture("scoped-chat", () => [])).toThrow(
+    "must contain tools",
   );
 });
