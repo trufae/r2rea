@@ -659,7 +659,7 @@ it("checks the live merged PR and exact Git snapshot before either publication r
       ref: "release-please--branches--main--components--r2rea",
       repo: { full_name: "fixture/r2rea" },
     },
-    labels: [{ name: "r2rea:release-notes-finalized" }],
+    labels: [{ name: "rea:release-notes-finalized" }],
   };
   const prFile = join(f.directory, ".git/release-pr.json");
   await writeFile(prFile, JSON.stringify(pr));

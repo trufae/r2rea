@@ -399,7 +399,7 @@ function pluginMetadataWithoutVersions(path, text) {
     if (Array.isArray(manifest.plugins))
       for (const plugin of manifest.plugins)
         if (
-          plugin?.name === "rea" &&
+          plugin?.name === "r2rea" &&
           plugin?.source?.source === "npm" &&
           plugin.source.package === "r2rea" &&
           typeof plugin.source.version === "string"
