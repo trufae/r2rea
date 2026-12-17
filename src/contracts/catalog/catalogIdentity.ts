@@ -251,8 +251,11 @@ export const catalogIdentityForToolFamilies = (
   advertisedToolFamilies === undefined
     ? DEFAULT_CATALOG_IDENTITY
     : createCatalogIdentity({
-        compactPresentation: { budgetBytes: compactPresentation.budgetBytes },
+        compactPresentation,
         contracts: contractsForToolFamilies(advertisedToolFamilies),
         outputSchemaProfile,
-        promptContracts: promptsForToolFamilies(advertisedToolFamilies),
+        promptContracts:
+          advertisedToolFamilies === undefined
+            ? undefined
+            : promptsForToolFamilies(advertisedToolFamilies),
       });

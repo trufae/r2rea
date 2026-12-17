@@ -251,7 +251,7 @@ describe("production MCP doctor", () => {
         "--eval",
         `
         import assert from "node:assert/strict";
-        import { createCatalogIdentity, createCatalogDigests } from "./dist/contracts/catalog/catalogIdentity.js";
+        import { catalogIdentityForToolFamilies, createCatalogIdentity, createCatalogDigests } from "./dist/contracts/catalog/catalogIdentity.js";
         import { RECORDED_CATALOG_DIGEST_PROFILES as profiles } from "./dist/contracts/catalog/recordedCatalogDigests.js";
         import { COMPACT_INPUT_SCHEMA_BUDGET_BYTES as budgetBytes } from "./dist/contracts/mcpSchemaPresentation.js";
         assert.ok(Object.isFrozen(profiles));
@@ -260,6 +260,8 @@ describe("production MCP doctor", () => {
           const identity = createCatalogIdentity({ outputSchemaProfile: output });
           assert.equal(identity.digests, profiles[output]);
           assert.ok(Object.isFrozen(identity.digests));
+          assert.equal(catalogIdentityForToolFamilies({ budgetBytes }, output, undefined).digests, profiles[output]);
+          assert.notEqual(catalogIdentityForToolFamilies({ budgetBytes }, output, new Set(["native"])).digests, profiles[output]);
         }
         const selection = { budgetBytes: 1 };
         const custom = createCatalogIdentity({compactPresentation: selection, outputSchemaProfile: "off"});
