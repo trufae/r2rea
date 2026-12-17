@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { access } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { SELECTED_REGISTRATION_SETTINGS } from "../../../dist/application/SetupRegistrationEnvironment.js";
+import { SELECTED_REGISTRATION_SETTINGS } from "#dist/application/SetupRegistrationEnvironment.js";
 import {
   clientProjectConfigurationPaths,
   openCodeManagedPreferencePaths,
   openCodeSystemConfigPaths,
-} from "../../../dist/application/SupportedClientLocations.js";
-import { currentUser } from "../../../dist/application/OpenCodeManagedPreferences.js";
-import { AGENT_RESULT_BUDGET_ENVIRONMENT } from "../../../dist/domain/agentResultBudget.js";
+} from "#dist/application/SupportedClientLocations.js";
+import { currentUser } from "#dist/application/OpenCodeManagedPreferences.js";
+import { AGENT_RESULT_BUDGET_ENVIRONMENT } from "#dist/domain/agentResultBudget.js";
 
 /** Redirect client state and remove inherited configuration and REA test seeds. */
 export function openCodeVerificationEnvironment({
