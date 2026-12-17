@@ -62,7 +62,7 @@ it.each([
     "a registration with no environment map",
     undefined,
     {
-      unrecorded: ["REA_RADIFF2_COMMAND", "JAVA_HOME"],
+      unrecorded: ["JAVA_HOME", "REA_RADIFF2_COMMAND"],
       differing: [],
       unresolved: [],
     },
@@ -145,7 +145,7 @@ it("retains the comparison on a stale launcher, which setup can still repair", a
   );
   expect(status).toMatchObject({
     state: "stale",
-    provider_settings: { unrecorded: ["REA_RADIFF2_COMMAND", "JAVA_HOME"] },
+    provider_settings: { unrecorded: ["JAVA_HOME", "REA_RADIFF2_COMMAND"] },
   });
 });
 
@@ -289,7 +289,7 @@ it("folds recorded environment names on Windows", () => {
   expect(
     recordedProviderSettings(parsed, undefined, selected, "linux"),
   ).toEqual({
-    unrecorded: ["REA_RADIFF2_COMMAND", "JAVA_HOME"],
+    unrecorded: ["JAVA_HOME", "REA_RADIFF2_COMMAND"],
     differing: [],
     unresolved: [],
   });
@@ -336,7 +336,7 @@ it("does not treat a map it could not read as absent", () => {
   ).toEqual({
     unrecorded: [],
     differing: [],
-    unresolved: ["REA_RADIFF2_COMMAND", "JAVA_HOME"],
+    unresolved: ["JAVA_HOME", "REA_RADIFF2_COMMAND"],
   });
 });
 

@@ -184,7 +184,9 @@ it("uses the selected contract reader for full and scoped client catalogs", () =
 it("requires the scoped client fixture to select a nonempty shipped catalog", () => {
   const scoped = clientCatalogFixture("scoped-chat");
   expect(scoped.setupArguments).toEqual(["--tool-families", "native,session"]);
-  expect(() => scoped.assertNames([])).toThrow();
+  expect(() => scoped.assertNames([])).toThrow(
+    "must expose exactly the configured REA catalog",
+  );
   expect(() => clientCatalogFixture("scoped-chat", () => [])).toThrow(
     "must contain tools",
   );
