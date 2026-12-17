@@ -15,9 +15,6 @@ export const equalSelectorGuidance =
   "Equal values are accepted; conflicts fail.";
 
 /** Data type selectors stay optional in the options schema; exactly one is required. */
-export const dataTypeSelectorGuidance =
-  "Supply exactly one of --type or --address.";
-
 /**
  * How two spellings of one selector agree: `text` only when identical,
  * `native` also when both are the same native address.

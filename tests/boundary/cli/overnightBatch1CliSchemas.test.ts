@@ -13,7 +13,7 @@ import { ok } from "../../../src/domain/result.js";
 import { registerAdbCommands } from "../../../src/cli/adbCommands.js";
 import { registerApktoolCommands } from "../../../src/cli/apktoolCommands.js";
 import { registerCoreBinaryCommands } from "../../../src/cli/coreBinaryCommands.js";
-import { registerSqliteCommands } from "../../../src/cli/sqliteCommands.js";
+import { registerSqliteCommands } from "../../../src/cli/sqliteCommands.fixture.js";
 import { cliCommands } from "../../../src/cli/commandRegistry.js";
 import { silentLogger } from "../../../src/logger.js";
 

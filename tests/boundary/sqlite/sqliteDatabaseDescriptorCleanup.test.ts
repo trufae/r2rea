@@ -9,7 +9,7 @@ import { expect, it, onTestFinished, vi } from "vitest";
 import { SqliteDatabaseService } from "../../../src/application/sqlite/SqliteDatabaseService.js";
 import { ArtifactFileCleanupFailure } from "../../../src/resources/ArtifactFileOperation.js";
 import { ArtifactResourceScope } from "../../../src/resources/ArtifactResourceScope.js";
-import { registerSqliteCommands } from "../../../src/cli/sqliteCommands.js";
+import { registerSqliteCommands } from "../../../src/cli/sqliteCommands.fixture.js";
 import { createSqliteDatabaseService } from "../../../src/composition/sqlite.js";
 import { projectAnalysisError } from "../../../src/domain/analysisErrorProjection.js";
 import { ProviderCleanupError } from "../../../src/domain/providerCleanupError.js";

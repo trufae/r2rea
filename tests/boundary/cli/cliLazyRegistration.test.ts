@@ -79,6 +79,9 @@ describe("lazy CLI registration", () => {
   });
 
   it("records every top-level command under the one registrar that defines it", () => {
+    expect(new Set(Object.values(recorded))).toEqual(
+      new Set(Object.keys(CLI_COMMAND_REGISTRATIONS)),
+    );
     expect(Object.keys(recorded).sort()).toEqual(
       [...topLevelNames(complete)].sort(),
     );
@@ -146,13 +149,9 @@ describe("lazy CLI execution", () => {
             },
           },
         );
-      const lazy = await run([
-        "--format=json",
-        "execute-radare2-command",
-        "--timings=false",
-      ]);
+      const lazy = await run(["--format=json", "config", "--timings=false"]);
       expect(lazy.exitCode, lazy.stderr).toBe(0);
-      expect(JSON.parse(lazy.stdout)).toMatchObject({ sessions: [] });
+      expect(JSON.parse(lazy.stdout)).toMatchObject({ settings: {} });
       expect(lazy.stderr).not.toContain(COMPLETE_CLI_IMPORT);
       const version = await run(["--version"]);
       expect(version.exitCode, version.stderr).toBe(0);
@@ -175,7 +174,7 @@ describe("lazy CLI execution", () => {
   processTest(
     "falls back to the complete CLI when the recorded registrar is unavailable",
     async ({ processes }) => {
-      const name = "execute-radare2-command";
+      const name = "config";
       const hook = monitorCompleteCli({ [name]: "removed-registrar" });
       const home = await createTestTempDirectory("rea-cli-stale-recording-");
       const result = await processes.run(
@@ -186,7 +185,7 @@ describe("lazy CLI execution", () => {
         },
       );
       expect(result.exitCode, result.stderr).toBe(0);
-      expect(JSON.parse(result.stdout)).toMatchObject({ sessions: [] });
+      expect(JSON.parse(result.stdout)).toMatchObject({ settings: {} });
       expect(result.stderr).toContain(COMPLETE_CLI_IMPORT);
     },
   );
@@ -272,7 +271,7 @@ const assertRootHelp = (stdout: string): void => {
 };
 
 const llmsCommandRows = (stdout: string): readonly string[] =>
-  stdout.split("\n").filter((line) => line.startsWith("| `rea "));
+  stdout.split("\n").filter((line) => line.startsWith("| `r2rea "));
 
 const KNOWN_COMMAND_DISCOVERY_CASES: readonly LazyDiscoveryCase[] = [
   {
@@ -294,7 +293,11 @@ const KNOWN_COMMAND_DISCOVERY_CASES: readonly LazyDiscoveryCase[] = [
         options: { type: "object" },
         globals: { properties: { timings: { type: "boolean" } } },
       });
-      expect(Object.keys(schema).sort()).toEqual(["globals", "options"]);
+      expect(Object.keys(schema).sort()).toEqual([
+        "args",
+        "globals",
+        "options",
+      ]);
     },
   },
   {
@@ -303,7 +306,9 @@ const KNOWN_COMMAND_DISCOVERY_CASES: readonly LazyDiscoveryCase[] = [
     assertOutput: (stdout) => {
       const rows = llmsCommandRows(stdout);
       expect(rows).toHaveLength(1);
-      expect(rows[0]).toContain("`r2rea execute-radare2-command`");
+      expect(rows[0]).toContain(
+        "`r2rea execute-radare2-command <path> <command>`",
+      );
     },
   },
   {
@@ -312,7 +317,7 @@ const KNOWN_COMMAND_DISCOVERY_CASES: readonly LazyDiscoveryCase[] = [
     assertOutput: (stdout) => {
       const headings = stdout
         .split("\n")
-        .filter((line) => line.startsWith("# rea "));
+        .filter((line) => line.startsWith("# r2rea "));
       expect(headings).toEqual(["# r2rea execute-radare2-command"]);
     },
   },

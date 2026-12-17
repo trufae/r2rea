@@ -11,7 +11,7 @@ import type { JavaScriptRuntimeTargetLocation } from "../../src/domain/javascrip
 import { javascriptRuntimeReconciliationResultSchema } from "../../src/domain/javascript/javascriptRuntimeReconciliationSchemas.js";
 import { startFakeV8Inspector } from "../fixtures/inspector/fakeV8Inspector.js";
 import { createTestTempDirectory } from "../fixtures/temporaryDirectory.js";
-import { registerJavaScriptRuntimeObservationCommands } from "../../src/cli/javascriptRuntimeCommands.js";
+import { registerJavaScriptRuntimeObservationCommands } from "../../src/cli/javascriptRuntimeCommands.fixture.js";
 import { ProviderCleanupError } from "../../src/domain/providerCleanupError.js";
 import { ok } from "../../src/domain/result.js";
 import { silentLogger } from "../../src/logger.js";

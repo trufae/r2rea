@@ -1,6 +1,5 @@
 import {
   addressOrProcedureGuidance,
-  dataTypeSelectorGuidance,
   equalSelectorGuidance,
 } from "./analysisSelector.js";
 import type { DirectAnalysis } from "../composition/directAnalysis.js";
@@ -23,122 +22,13 @@ const noDocument = {
     "The CLI opens one target per invocation. Use the target path to select a document.",
 } as const;
 
-/** Register native load-image, memory, and annotation CLI commands. */
+/** Register native load-image, memory, and procedure CLI commands. */
 export const registerCoreNativeCommands = (
   cli: CliInstance,
   logger: Logger,
   runDirectAnalysis: DirectAnalysis["runDirectAnalysis"],
 ): void => {
   const run = runDirectOnTarget(runDirectAnalysis, logger);
-  registerContractCommand(
-    cli,
-    logger,
-    contractNamed(OFFICIAL_TOOL_CONTRACTS, "annotate_native_function"),
-    {
-      description: "Edit function annotations and return refreshed analysis.",
-      sessionTarget: executable,
-      positionals: ["procedure"],
-      fields: {
-        procedure: {
-          description: "Function name or address",
-        },
-        name: { description: "Analyst function name" },
-        comment: { description: "Regular entry comment; empty text clears it" },
-        inline_comment: {
-          name: "inline-comment",
-          description: "Inline entry comment; empty text clears it",
-        },
-        signature: {
-          description:
-            "C prototype using existing database types; its function name is a placeholder",
-        },
-      },
-    },
-    run,
-  );
-  registerContractCommand(
-    cli,
-    logger,
-    contractNamed(OFFICIAL_TOOL_CONTRACTS, "define_native_data_types"),
-    {
-      description:
-        "Add C struct, union, enum and typedef definitions to the analysis database.",
-      sessionTarget: executable,
-      positionals: ["declarations"],
-      fields: {
-        declarations: {
-          description: "C type definitions; existing type names are refused",
-        },
-      },
-    },
-    run,
-  );
-  registerContractCommand(
-    cli,
-    logger,
-    contractNamed(OFFICIAL_TOOL_CONTRACTS, "search_bytes"),
-    {
-      description:
-        "Find masked bytes; unbounded searches skip unloaded blocks and overlays",
-      sessionTarget: executable,
-      positionals: ["pattern"],
-      omit: noDocument,
-      fields: {
-        start: {
-          description:
-            "Inclusive start address; use an overlay address space to search it",
-        },
-        end: {
-          description:
-            "Inclusive end address; use an overlay address space to search it",
-        },
-        cursor: {
-          description: "Continuation from the same query's next_cursor",
-        },
-        limit: { description: "Maximum matches on this page" },
-      },
-    },
-    run,
-  );
-  registerContractCommand(
-    cli,
-    logger,
-    contractNamed(OFFICIAL_TOOL_CONTRACTS, "search_instructions"),
-    {
-      description:
-        "Find analyzed instructions by mnemonic, operand text or immediate value; only disassembled instructions are searched",
-      sessionTarget: executable,
-      omit: noDocument,
-      fields: {
-        mnemonic: {
-          description: "Instruction mnemonic; literal compares it whole",
-        },
-        operand: { description: "Text inside one operand" },
-        mode: {
-          description: "Match mnemonic and operand as literal text or a regex",
-        },
-        scalar: {
-          description: "Immediate value, decimal or 0x hexadecimal",
-        },
-        scalar_mask: {
-          description: "0x hexadecimal mask applied before comparing scalar",
-        },
-        case_sensitive: {
-          description: "Match mnemonic and operand case",
-        },
-        procedure: {
-          description: "Search only this procedure's body; excludes bounds",
-        },
-        start: { description: "Inclusive start address" },
-        end: { description: "Inclusive end address" },
-        cursor: {
-          description: "Continuation from the same query's next_cursor",
-        },
-        limit: { description: "Maximum matches on this page" },
-      },
-    },
-    run,
-  );
   registerContractCommand(
     cli,
     logger,
@@ -209,25 +99,6 @@ export const registerCoreNativeCommands = (
       requireSourceEvidence: true,
     }),
   );
-  registerContractCommand(
-    cli,
-    logger,
-    contractNamed(OFFICIAL_TOOL_CONTRACTS, "inspect_native_data_type"),
-    {
-      description: `Inspect one recovered database type or typed data object. ${dataTypeSelectorGuidance}`,
-      sessionTarget: nativeApplication,
-      omit: noDocument,
-      fields: {
-        type: {
-          description: `Exact database type category path. ${dataTypeSelectorGuidance}`,
-        },
-        address: {
-          description: `Exact native address. ${dataTypeSelectorGuidance}`,
-        },
-      },
-    },
-    run,
-  );
   for (const [command, operation, description] of [
     [
       cliCommandFor("inspect_native_instruction"),
@@ -254,53 +125,6 @@ export const registerCoreNativeCommands = (
       },
       run,
     );
-  const evidenceTarget = "Target path used to bind the result evidence";
-  registerContractCommand(
-    cli,
-    logger,
-    contractNamed(ENHANCED_TOOL_CONTRACTS, "trace_native_ui_action"),
-    {
-      description:
-        "Trace a compiled UI action selector to its native handler and direct callees",
-      sessionTarget: nativeTarget(evidenceTarget),
-      positionals: ["action"],
-      fields: {
-        action: {
-          description:
-            "A unique compiled UI action selector or interface object ID",
-        },
-        max_depth: { description: "Maximum relationship depth" },
-        max_nodes: { description: "Maximum returned graph nodes" },
-        max_edges: { description: "Maximum returned graph edges" },
-      },
-    },
-    run,
-  );
-  registerContractCommand(
-    cli,
-    logger,
-    contractNamed(ENHANCED_TOOL_CONTRACTS, "inspect_native_dispatch_metadata"),
-    {
-      description: "Inspect typed Objective-C and Swift dispatch metadata",
-      sessionTarget: nativeTarget(
-        evidenceTarget,
-        "Load or update the local analysis snapshot",
-      ),
-      fields: {
-        max_records: { description: "Maximum symbol records to inspect" },
-        objc_class_import_addresses: {
-          name: "objcClassImportAddress",
-          description:
-            "Exact pointer-slot address from the selected name inventory, used to report decoded Objective-C class import bindings (repeatable)",
-        },
-        objc_class_import_addresses_complete: {
-          description:
-            "The addresses include every selected class-label row; otherwise binding coverage stays partial when the record budget truncates the scan",
-        },
-      },
-    },
-    run,
-  );
 };
 
 /**

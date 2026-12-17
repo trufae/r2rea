@@ -1,6 +1,6 @@
 import { expect, it, onTestFinished, vi } from "vitest";
 import { createCommandCli } from "../support/cli/commandCli.js";
-import { registerDesktopCaptureCommands } from "../../src/cli/desktopCaptureCommands.js";
+import { registerDesktopCaptureCommands } from "../../src/cli/desktopCaptureCommands.fixture.js";
 import { AnalysisError } from "../../src/domain/analysisErrorBase.js";
 import { createEvidence } from "../../src/domain/evidence.js";
 import { ProviderCleanupError } from "../../src/domain/providerCleanupError.js";

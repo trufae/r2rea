@@ -6,7 +6,7 @@ import { join } from "node:path";
 import pino from "pino";
 import { expect, it, vi } from "vitest";
 
-import { registerWebScriptCommands } from "../../../src/cli/webScriptCommands.js";
+import { registerWebScriptCommands } from "../../../src/cli/webScriptCommands.fixture.js";
 import * as webScriptExport from "../../../src/application/WebScriptExportService.js";
 import { cliCommandFor } from "../../../src/contracts/cliCommandNames.js";
 import { AnalysisCancelledError } from "../../../src/domain/analysisErrorCore.js";

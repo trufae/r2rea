@@ -10,7 +10,7 @@ import { TsharkCaptureProvider } from "../../../src/captures/TsharkCaptureProvid
 import { PacketCaptureService } from "../../../src/application/captures/PacketCaptureService.js";
 import { packetCaptureSchema } from "../../../src/domain/captures/packetCapture.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
-import { registerCaptureCommands } from "../../../src/cli/captureCommands.js";
+import { registerCaptureCommands } from "../../../src/cli/captureCommands.fixture.js";
 import { silentLogger } from "../../../src/logger.js";
 import { analysisErrorRemediationAction } from "../../../src/domain/analysisErrorPresentation.js";
 import { parseEvidence } from "../../../src/domain/evidence.js";

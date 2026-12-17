@@ -22,7 +22,6 @@ import {
   MAX_SELECTED_LOCALES,
 } from "../../../src/domain/apktool/apktoolResourceAnalysis.js";
 import { presentOmittableDefaults } from "../../../src/cli/omittableDefaults.js";
-import { dataTypeSelectorGuidance } from "../../../src/cli/analysisSelector.js";
 
 type CliInstance = ReturnType<typeof createCli>;
 
@@ -1069,7 +1068,7 @@ const selectorDiscovery: readonly SelectorDiscovery[] = [
   },
   {
     command: "inspect-native-data-type",
-    guidance: dataTypeSelectorGuidance,
+    guidance: "Supply exactly one of --type or --address.",
     choice: "exactly one",
     fields: [
       { group: "options", name: "type", preserved: DATA_TYPE_OPTIONS },

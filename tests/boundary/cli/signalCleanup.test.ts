@@ -1,7 +1,7 @@
 import { createCommandCli } from "../../support/cli/commandCli.js";
 import { unknownTarget } from "../../../src/domain/targetIdentity.js";
 import { expect, it } from "vitest";
-import { registerSignalCommands } from "../../../src/cli/signalCommands.js";
+import { registerSignalCommands } from "../../../src/cli/signalCommands.fixture.js";
 import { silentLogger } from "../../../src/logger.js";
 import { createEvidence } from "../../../src/domain/evidence.js";
 import { ProviderCleanupError } from "../../../src/domain/providerCleanupError.js";

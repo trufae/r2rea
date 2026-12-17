@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { registerCaptureCommands } from "../../../src/cli/captureCommands.js";
-import { registerSignalCommands } from "../../../src/cli/signalCommands.js";
-import { registerSqliteCommands } from "../../../src/cli/sqliteCommands.js";
+import { registerCaptureCommands } from "../../../src/cli/captureCommands.fixture.js";
+import { registerSignalCommands } from "../../../src/cli/signalCommands.fixture.js";
+import { registerSqliteCommands } from "../../../src/cli/sqliteCommands.fixture.js";
 import { silentLogger } from "../../../src/logger.js";
 import {
   createCommandCli,

@@ -24,19 +24,13 @@ const createStatusCli = (
   readConfiguration = () => parseConfig({}),
 ) => {
   const cli = createCommandCli();
-  registerUtilityCommands(
-    cli,
-    silentLogger,
-    {},
-    {
-      runSessionStatus: () =>
-        runSessionStatus({
-          readConfiguration,
-          createBinarySession: () => session,
-        }),
-      runProviderAnalysis: async () => ({ ok: false, error: null }),
-    },
-  );
+  registerUtilityCommands(cli, silentLogger, {
+    runSessionStatus: () =>
+      runSessionStatus({
+        readConfiguration,
+        createBinarySession: () => session,
+      }),
+  });
   return cli;
 };
 

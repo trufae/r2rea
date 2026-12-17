@@ -1,6 +1,6 @@
 import { createCommandCli } from "../support/cli/commandCli.js";
 import { expect, it, onTestFinished, vi } from "vitest";
-import { registerFlutterCommands } from "../../src/cli/flutterCommands.js";
+import { registerFlutterCommands } from "../../src/cli/flutterCommands.fixture.js";
 import { FlutterBuildProvider } from "../../src/flutter/FlutterBuildProvider.js";
 import { silentLogger } from "../../src/logger.js";
 import {

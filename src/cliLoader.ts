@@ -2,6 +2,7 @@ import type { CliGlobalArguments } from "./cliBuiltinArguments.js";
 import { RECORDED_CLI_COMMAND_REGISTRATIONS } from "./recordedCliCommandRegistrations.js";
 import {
   CLI_COMMAND_REGISTRATIONS,
+  loadCliRegistrations,
   type CliCommandRegistrationId,
 } from "./cli/cliCommandRegistrations.js";
 import type { CliResultOutput } from "./cli/cliResultOutput.js";
@@ -87,9 +88,7 @@ export const loadCliRuntime = async (
   // registrars; other commands keep their recorded module graph.
   const javascriptAnalysis =
     options.finalizeJavaScriptAnalysis === true &&
-    (ids === undefined ||
-      ids.includes("coreAnalysis") ||
-      ids.includes("javaScriptApplication"))
+    (ids === undefined || ids.includes("coreAnalysis"))
       ? new (
           await import("./cli/javascriptApplicationAnalysis.js")
         ).CliJavaScriptAnalysisHost("invocation")
@@ -117,11 +116,10 @@ export const loadCliRuntime = async (
       closeCliResources: retainInvocationOwner(closeCliResources),
     };
   }
-  const selected = ids.map((id) => CLI_COMMAND_REGISTRATIONS[id]);
-  const [modules, { createCliShell }, analysis] = await Promise.all([
-    Promise.all(selected.map((registration) => registration.load())),
+  const [registrations, { createCliShell }, analysis] = await Promise.all([
+    loadCliRegistrations(ids),
     import("./cli/cliShell.js"),
-    selected.some((registration) => registration.analysis)
+    ids.some((id) => CLI_COMMAND_REGISTRATIONS[id].analysis)
       ? import("./composition/directAnalysis.js")
       : undefined,
   ]);
@@ -132,10 +130,7 @@ export const loadCliRuntime = async (
         savedDefaults,
         resultOutput,
         javascriptAnalysis,
-        registrations: selected.map((registration, index) => ({
-          registration,
-          module: modules[index],
-        })),
+        registrations,
         ...(analysis === undefined
           ? {}
           : { createAnalysis: analysis.createDirectAnalysis }),

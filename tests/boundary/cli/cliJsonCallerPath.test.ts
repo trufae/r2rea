@@ -14,9 +14,9 @@ import { expect, it } from "vitest";
 
 import type { BrowserScenarioCapturePort } from "../../../src/ports/BrowserScenarioCapturePort.js";
 import type { ElectronActiveObservationPort } from "../../../src/ports/javascript/ElectronActiveObservationPort.js";
-import { registerBrowserScenarioCommands } from "../../../src/cli/browserScenarioCommands.js";
+import { registerBrowserScenarioCommands } from "../../../src/cli/browserScenarioCommands.fixture.js";
 import { registerAnalysisViewCommands } from "../../../src/cli/analysisViewCommands.js";
-import { registerElectronCommands } from "../../../src/cli/electronCommands.js";
+import { registerElectronCommands } from "../../../src/cli/electronCommands.fixture.js";
 import { AnalysisCapabilityUnavailableError } from "../../../src/domain/analysisErrorCore.js";
 import { parseEvidence } from "../../../src/domain/evidence.js";
 import { err } from "../../../src/domain/result.js";

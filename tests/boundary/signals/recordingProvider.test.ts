@@ -21,7 +21,7 @@ import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { analysisErrorRemediationAction } from "../../../src/domain/analysisErrorPresentation.js";
 import { createApplicationMcpHarness } from "../../fixtures/applicationMcpHarness.js";
 import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
-import { registerSignalCommands } from "../../../src/cli/signalCommands.js";
+import { registerSignalCommands } from "../../../src/cli/signalCommands.fixture.js";
 import { silentLogger } from "../../../src/logger.js";
 
 const producerSource = (mode: string, snapshotName: string): string =>

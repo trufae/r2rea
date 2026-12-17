@@ -21,7 +21,7 @@ import { writeJsonOutput } from "../../../src/cli/jsonOutput.js";
 import { parseCliOutputArguments } from "../../../src/cli/cliOutput.js";
 import { createCliResultOutput } from "../../../src/cli/cliResultOutput.js";
 import { logCliCommand } from "../../../src/cliLogging.js";
-import { registerManagedCommands } from "../../../src/cli/managedCommands.js";
+import { registerManagedCommands } from "../../../src/cli/managedCommands.fixture.js";
 import { analysisErrorProjectionSchema } from "../../../src/domain/analysisErrorProjectionSchema.js";
 import { silentLogger } from "../../../src/logger.js";
 

@@ -1,7 +1,7 @@
 import { createCommandCli } from "./commandCli.js";
 import pino from "pino";
 
-import { registerProcessCommands } from "../../../src/cli/processCommands.js";
+import { registerProcessCommands } from "../../../src/cli/processCommands.fixture.js";
 import { serveInProcessCli } from "./serveInProcessCli.js";
 
 /**

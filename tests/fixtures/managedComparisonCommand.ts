@@ -1,4 +1,4 @@
-import { registerManagedCommands } from "../../src/cli/managedCommands.js";
+import { registerManagedCommands } from "../../src/cli/managedCommands.fixture.js";
 import { cliCommand } from "../../src/cli/commandRegistry.js";
 import { cliCommandFor } from "../../src/contracts/cliCommandNames.js";
 import { createDirectAnalysis } from "../../src/composition/directAnalysis.js";

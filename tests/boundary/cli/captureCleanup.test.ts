@@ -1,7 +1,7 @@
 import { createCommandCli } from "../../support/cli/commandCli.js";
 import { unknownTarget } from "../../../src/domain/targetIdentity.js";
 import { expect, it } from "vitest";
-import { registerCaptureCommands } from "../../../src/cli/captureCommands.js";
+import { registerCaptureCommands } from "../../../src/cli/captureCommands.fixture.js";
 import { silentLogger } from "../../../src/logger.js";
 import { createEvidence } from "../../../src/domain/evidence.js";
 import { ProviderCleanupError } from "../../../src/domain/providerCleanupError.js";

@@ -33,7 +33,6 @@
   "src/browser/history/playwrightTrace/TraceStream.ts": 1,
   "src/cli/cliJsonInput.ts": 2,
   "src/cli/cliResultOutput.ts": 2,
-  "src/cli/environmentCommands.ts": 1,
   "src/cli/jsonLinesOutput.ts": 1,
   "src/composition/javascriptAnalysisWorkerProcess.ts": 2,
   "src/config/capturePacketJsonExpansion.ts": 1,
