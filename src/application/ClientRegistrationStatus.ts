@@ -69,7 +69,7 @@ import type { ProviderRequestBudgetResolver } from "./ClientRegistrationEnvironm
 import type {
   OwnedProviderSetting,
   RecordedProviderSettings,
-} from "../ports/DesktopBuildHost.js";
+} from "../ports/RecordedProviderSettings.js";
 import type { ArtifactResourceScope } from "../resources/index.js";
 
 import {

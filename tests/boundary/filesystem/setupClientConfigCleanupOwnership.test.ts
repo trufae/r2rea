@@ -23,10 +23,7 @@ import { ArtifactResourceScope } from "../../../src/resources/ArtifactResourceSc
 import { ok } from "../../../src/domain/result.js";
 import type { DoctorHost } from "../../../src/application/Doctor.js";
 import { ConfigurationError } from "../../../src/domain/configurationErrors.js";
-import {
-  filterClientsNeedingConfigure,
-  systemSetupHost,
-} from "../../../src/application/SetupHost.js";
+import { systemSetupHost } from "../../../src/application/SetupHost.js";
 import { RegularFileCleanupFailure } from "../../../src/filesystem/OwnedRegularFile.js";
 import { configureDetectedClients } from "../../../src/application/SetupClients.js";
 import { configureClientConfiguration } from "../../../src/application/SetupClientConfiguration.js";
@@ -799,12 +796,9 @@ describe("setup client configuration cleanup ownership", () => {
       const configure = vi.spyOn(host, "configureClient");
 
       try {
-        const failure = await filterClientsNeedingConfigure(
-          host,
-          [client],
-          { providerEnvironment: {} },
-          ["npx", "-y", "r2rea@6.6.0", "mcp"],
-        )
+        const failure = await host
+          .clientNeedsConfigure(client, {}, ["npx", "-y", "r2rea@6.6.0", "mcp"])
+          .then((needsConfigure) => (needsConfigure ? [client] : []))
           .then((detectedClients) =>
             configureDetectedClients({
               host,

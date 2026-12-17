@@ -1,26 +1,10 @@
 import type { execFileOutput } from "../process/ExecFileOutput.js";
 import type { ArtifactResourceScope } from "../resources/index.js";
 
-/**
- * The desktop build host contract: what doctor and `r2rea setup --desktop-build`
- * read from, and ask of, the host that runs Docker, uv and agentenv. The
- * desktop provider implements it; application workflows consume it.
- */
-
-/** Setting names a registration does not carry as the value selected here. */
-export interface RecordedProviderSettings {
-  /** Selected here and absent from the registration's recorded environment. */
-  readonly unrecorded: readonly string[];
-  /** Recorded with text other than the value selected here. */
-  readonly differing: readonly string[];
-  /** Recorded as an expression, or in a map REA could not read. */
-  readonly unresolved: readonly string[];
-  /** Recorded with a value the caller owns, as an archive setup packed for another version. */
-  readonly owned?: readonly string[];
-}
-
-/** Whether a recorded value is the caller's own, which it may replace; the value never leaves the reader. */
-export type OwnedProviderSetting = (name: string, value: string) => boolean;
+import type {
+  RecordedProviderSettings,
+  OwnedProviderSetting,
+} from "./RecordedProviderSettings.js";
 
 /**
  * The registration facts a desktop build host reads for one client: setting

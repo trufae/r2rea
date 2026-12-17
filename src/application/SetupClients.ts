@@ -5,7 +5,6 @@ import type {
   SetupProgressEvent,
 } from "./SetupTypes.js";
 import type { SetupClient } from "./SupportedClients.js";
-import { clientEnvironment } from "./SetupPlan.js";
 import { assertSetupActive } from "../domain/setupCancellation.js";
 
 export const failedConfigurationMessage = (
@@ -62,9 +61,6 @@ export const configureDetectedClients = async (options: {
   readonly host: SetupHost;
   readonly detectedClients: readonly SetupClient[];
   readonly providerEnvironment: SetupProviderEnvironment;
-  readonly clientEnvironments?:
-    | Readonly<Record<string, SetupProviderEnvironment>>
-    | undefined;
   readonly command: readonly string[];
   readonly clients: Record<string, ClientConfigurationResult>;
   readonly appliedActions: string[];
@@ -79,7 +75,7 @@ export const configureDetectedClients = async (options: {
     options.onProgress?.({ actionId, label, state: "started" });
     const result = await options.host.configureClient(
       client,
-      clientEnvironment(options, client.name),
+      options.providerEnvironment,
       options.command,
     );
     options.clients[client.name] = result;

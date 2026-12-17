@@ -1,3 +1,4 @@
+import { DOCTOR_PROVIDER_IDS } from "../domain/doctorProviderIds.js";
 import { HOST_PLATFORM } from "../platform/HostPlatform.js";
 import { withCommandCancellation } from "./commandCancellation.js";
 import { z } from "zod";
@@ -146,7 +147,7 @@ const registerDoctorCommand = (
         .default([])
         .describe("Agent registration whose readiness is required; repeatable"),
       provider: z
-        .array(z.literal("radare2"))
+        .array(z.enum(DOCTOR_PROVIDER_IDS))
         .default([])
         .describe("Check the local radare2 installation"),
       skill: z

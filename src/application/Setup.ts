@@ -35,8 +35,6 @@ import type {
   SetupSkillInstallError,
   SkillInstallResult,
 } from "./SetupSkill.js";
-import { planDesktopBuild } from "./SetupDesktopBuild.js";
-import { DESKTOP_BUILD_PROVIDER_ID } from "../domain/doctorProviderIds.js";
 
 /** Completed setup facts retained if a later step is cancelled. */
 interface SetupProgress {
@@ -44,7 +42,6 @@ interface SetupProgress {
   appliedActions: string[];
   clients: Record<string, ClientConfigurationResult>;
   clientStates: readonly SetupClientState[];
-  desktopFailure?: string | undefined;
   skill?: SkillInstallResult | undefined;
 }
 
@@ -55,9 +52,6 @@ const setupProgressFacts = (progress: SetupProgress) => {
     appliedActions: progress.appliedActions,
     clients: progress.clients,
     clientStates: progress.clientStates,
-    ...(progress.desktopFailure === undefined
-      ? {}
-      : { desktopFailure: progress.desktopFailure }),
     ...(skill === undefined
       ? {}
       : {
@@ -311,12 +305,6 @@ const runSetupWorkflow = async (
     installSkill = skillSelected && skillNeedsInstall;
     selectedSkillClientIds = selectedClientIds;
   }
-  const desktop = await planDesktopBuild(
-    host.desktopBuild,
-    options,
-    selectedClientIds,
-  );
-  if (desktop.blocker !== undefined) return fail(desktop.blocker);
   const planned = await planSetupActions({
     discovery,
     host,
@@ -325,9 +313,8 @@ const runSetupWorkflow = async (
     clientIds: selectedClientIds,
     skillClientIds: selectedSkillClientIds,
     installSkill,
-    clientEnvironments: desktop.clientEnvironments,
   });
-  plannedActions = [...desktop.actions, ...planned.plannedActions];
+  plannedActions = planned.plannedActions;
   progress.plannedActions = plannedActions;
   if (planned.blocker !== undefined) return fail(planned.blocker);
   const planSelection = {
@@ -340,13 +327,9 @@ const runSetupWorkflow = async (
   readinessScope = resolvedReadinessScope(
     options.readinessScope,
     planSelection,
-    desktop.selected,
   );
 
-  const manualRemediation = combineRemediation(
-    manualClientsRemediation(planned.selectedClients),
-    desktop.remediation,
-  );
+  const manualRemediation = manualClientsRemediation(planned.selectedClients);
   if (skillSelected) {
     const admission = await host.validateSkillDirectories(
       selectedSkillClientIds,
@@ -413,21 +396,10 @@ const runSetupWorkflow = async (
     if (!admission.ok) return failSkill(admission.error);
   }
   assertSetupActive(options.signal);
-  const desktopFailure = await desktop.apply(
-    appliedActions,
-    options.onProgress,
-    options.signal,
-  );
-  progress.desktopFailure = desktopFailure;
-  assertSetupActive(options.signal);
-  let selectedClients: readonly SetupClient[] =
-    planSelection.clientsToConfigure;
-  assertSetupActive(options.signal);
   const clientFailure = await configureDetectedClients({
     host,
-    detectedClients: selectedClients,
+    detectedClients: planSelection.clientsToConfigure,
     providerEnvironment,
-    clientEnvironments: desktop.clientEnvironments,
     command: host.registrationCommand,
     clients,
     appliedActions,
@@ -454,11 +426,9 @@ const runSetupWorkflow = async (
   }
   const doctor = summarizeDoctor(await host.doctor(readinessScope));
   const remediation = combineRemediation(
-    desktopFailure,
-    desktop.readinessRemediation(doctor.healthy) ??
-      (doctor.healthy
-        ? undefined
-        : "Run r2rea doctor and follow the reported steps."),
+    doctor.healthy
+      ? undefined
+      : "Run r2rea doctor and follow the reported steps.",
     manualRemediation,
   );
   return {
@@ -572,15 +542,9 @@ const resolvedReadinessScope = (
     readonly skillSelected?: boolean;
     readonly selectedSkillClientIds: readonly string[];
   },
-  desktopBuild: boolean,
 ): DoctorScope => ({
   clients: selection.selectedClients.map(({ name }) => name),
-  providers: [
-    ...new Set([
-      ...(requested?.providers ?? []),
-      ...(desktopBuild ? [DESKTOP_BUILD_PROVIDER_ID] : []),
-    ]),
-  ],
+  providers: [...new Set(requested?.providers)],
   skill: selection.skillSelected === true || requested?.skill === true,
   ...(selection.skillSelected === true || requested?.skill === true
     ? { skillClients: selection.selectedSkillClientIds }

@@ -1076,11 +1076,8 @@ invalid existing registration; they do not establish target support. `target`
 entries record a refused kind, format, architecture, or role. An availability-only
 message describes the recorded rejections without claiming that every provider
 is unconfigured or that target support is known.
-For radare2, run
-`r2rea doctor --provider ID --json` to diagnose the selected engine;
-`--provider desktop_build` checks the desktop application build host instead of
-an analysis engine. Other adapters report their configuration requirements directly and are
-not accepted by `doctor --provider`. See
+Run `r2rea doctor --provider radare2 --json` to check the local engine.
+You can also ask your agent to run it and explain the result. See
 [task readiness](installation.md#check-readiness-for-your-task) and
 [provider selection](../reference/mcp-contracts.md#identity-and-discovery).
 

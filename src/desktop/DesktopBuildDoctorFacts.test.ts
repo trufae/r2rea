@@ -14,12 +14,12 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 
 import { expect, it, vi } from "vitest";
-import { scopeChecksOf } from "../application/Doctor.fixture.js";
 
 import { commandOutput } from "../../tests/fixtures/commandOutput.js";
 import { createTestTempDirectory } from "../../tests/fixtures/temporaryDirectory.js";
-import { runDoctor, systemDoctorHost } from "../application/Doctor.js";
-import { readDesktopBuildFacts } from "./DesktopBuildDoctorFacts.js";
+import { execFileOutput } from "../process/ExecFileOutput.js";
+import { systemDoctorHost } from "../application/Doctor.js";
+import { readDesktopBuildFacts } from "./DesktopBuildDoctorFacts.fixture.js";
 import { ArtifactFileCleanupFailure } from "../resources/ArtifactFileOperation.js";
 import { ArtifactResourceScope } from "../resources/ArtifactResourceScope.js";
 import type { ClientRegistrationStatus } from "../application/ClientRegistrationStatus.js";
@@ -64,17 +64,32 @@ const buildHost = async (prefix: string) => {
 const readFacts = async (
   environment: NodeJS.ProcessEnv,
   clientIds: readonly string[],
+  run = execFileOutput,
+  platform: NodeJS.Platform = "linux",
 ) => {
-  const host = systemDoctorHost({
-    environment,
-    platform: "linux",
-    architecture: "x64",
-    desktopBuildFacts: readDesktopBuildFacts,
-  });
+  const resources = new ArtifactResourceScope();
+  const host = systemDoctorHost({ environment, platform, architecture: "x64" });
+  const signal = new AbortController().signal;
   try {
-    return await host.desktopBuildFacts!(clientIds);
+    return await readDesktopBuildFacts({
+      environment,
+      platform,
+      resources,
+      signal,
+      clientIds,
+      run: (command, args, options) =>
+        run(command, args, {
+          ...options,
+          signal,
+          timeout: 10_000,
+          maxBuffer: 64 * 1024,
+          stopSignal: "SIGTERM",
+        }),
+      registrations: host.clientRegistrations!,
+    });
   } finally {
     await host.close?.();
+    await resources.close();
   }
 };
 
@@ -405,22 +420,16 @@ it.skipIf(process.platform === "win32")(
 );
 
 it.skipIf(process.platform === "win32")(
-  "reports an endpoint query timeout as unknown under doctor's owned deadline",
+  "reports an endpoint query timeout as unknown when probing the host",
   async () => {
     const root = await createTestTempDirectory("rea-doctor-endpoint-timeout-");
     const runner = join(root, "agent-env");
     await configRunner(runner);
-    let deadline: number | undefined;
-    let stopSignal: NodeJS.Signals | undefined;
-    const host = systemDoctorHost({
-      environment: { HOME: root, PATH: "", REA_AGENT_ENV_COMMAND: runner },
-      platform: "linux",
-      architecture: "x64",
-      desktopBuildFacts: readDesktopBuildFacts,
-      execFileOutput: async (_command, args, options) => {
+    const facts = await readFacts(
+      { HOME: root, PATH: "", REA_AGENT_ENV_COMMAND: runner },
+      [],
+      async (_command, args) => {
         if (args[0] === "config") {
-          deadline = options?.timeout;
-          stopSignal = options?.stopSignal;
           throw Object.assign(new Error("timed out"), { code: "ETIMEDOUT" });
         }
         return {
@@ -430,14 +439,8 @@ it.skipIf(process.platform === "win32")(
           stderrBytes: 0,
         };
       },
-    });
-    try {
-      expect((await host.desktopBuildFacts!([])).solveEndpoint).toBeNull();
-      expect(deadline).toBe(10_000);
-      expect(stopSignal).toBe("SIGTERM");
-    } finally {
-      await host.close?.();
-    }
+    );
+    expect(facts.solveEndpoint).toBeNull();
   },
 );
 
@@ -488,25 +491,6 @@ it.skipIf(process.platform === "win32")(
         )
       ).registrations[0]?.differing,
     ).toContain("REA_AGENT_ENV_COMMAND");
-    const host = systemDoctorHost({
-      environment,
-      platform: "linux",
-      architecture: "x64",
-      desktopBuildFacts: readDesktopBuildFacts,
-    });
-    try {
-      const report = await runDoctor(undefined, host, {
-        providers: ["desktop_build"],
-        clients: ["claude_code"],
-      });
-      expect(
-        scopeChecksOf(report).find(
-          ({ name }) => name === "desktop_build-agent-env",
-        ),
-      ).toMatchObject({ ok: true });
-    } finally {
-      await host.close?.();
-    }
     await program(runner, 'echo "agent-env 0.9.1400"');
     expect(
       (await readFacts(environment, ["claude_code"])).registrations[0],
@@ -594,15 +578,15 @@ it.skipIf(process.platform === "win32")(
       return { stdout, stderr: "", stdoutBytes: stdout.length, stderrBytes: 0 };
     });
     // Project registrations are read only for the platform REA runs on.
-    const host = systemDoctorHost({
-      environment: { HOME: home, USERPROFILE: home, PATH: "" },
-      platform: process.platform,
-      architecture: "x64",
-      execFileOutput: probe,
-      desktopBuildFacts: readDesktopBuildFacts,
-    });
+    const inspect = () =>
+      readFacts(
+        { HOME: home, USERPROFILE: home, PATH: "" },
+        ["opencode"],
+        probe,
+        process.platform,
+      );
     try {
-      const projectFacts = await host.desktopBuildFacts?.(["opencode"]);
+      const projectFacts = await inspect();
       expect.soft(projectFacts?.registrations[0]).toMatchObject({
         client: "opencode",
         registered: true,
@@ -617,13 +601,12 @@ it.skipIf(process.platform === "win32")(
         JSON.stringify({ mcp: { servers: { r2rea: row } } }),
       );
       probe.mockClear();
-      await host.desktopBuildFacts?.(["opencode"]);
+      await inspect();
       expect(probe.mock.calls.map(([path]) => path)).toEqual(
         expect.arrayContaining([runner, docker]),
       );
     } finally {
       cwd.mockRestore();
-      await host.close?.();
     }
   },
 );

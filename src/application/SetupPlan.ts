@@ -114,10 +114,6 @@ export const planSetupActions = async (input: {
   readonly clientIds: readonly string[];
   readonly skillClientIds: readonly string[];
   readonly installSkill: boolean;
-  /** Settings added to one client's registration only, by client id. */
-  readonly clientEnvironments?:
-    | Readonly<Record<string, SetupProviderEnvironment>>
-    | undefined;
 }): Promise<{
   readonly plannedActions: readonly SetupAction[];
   readonly selectedClients: readonly SetupClient[];
@@ -169,7 +165,6 @@ export const planSetupActions = async (input: {
     skillDestinations,
     clients: clientPlans,
     providerEnvironment: input.providerEnvironment,
-    clientEnvironments: input.clientEnvironments,
     command: input.command,
   });
   const blocker =
@@ -204,7 +199,7 @@ const inspectSelectedClients = async (
       client,
       inspection: await input.host.inspectClientConfiguration(
         client,
-        clientEnvironment(input, client.name),
+        input.providerEnvironment,
         input.command,
       ),
     })),
@@ -218,20 +213,6 @@ const inspectSelectedClients = async (
       }
     : inspections;
 };
-
-/** A client's registration settings: the shared ones, then its own. */
-export const clientEnvironment = (
-  input: {
-    readonly providerEnvironment: SetupProviderEnvironment;
-    readonly clientEnvironments?:
-      | Readonly<Record<string, SetupProviderEnvironment>>
-      | undefined;
-  },
-  client: string,
-): SetupProviderEnvironment => ({
-  ...input.providerEnvironment,
-  ...input.clientEnvironments?.[client],
-});
 
 /** Selected clients whose registration setup writes, with the disclosed operation. */
 const plannedClientWrites = (inspections: ClientInspections) =>
@@ -261,9 +242,6 @@ const setupPlan = (input: {
     readonly backupPath?: string;
   }[];
   readonly providerEnvironment: SetupProviderEnvironment;
-  readonly clientEnvironments?:
-    | Readonly<Record<string, SetupProviderEnvironment>>
-    | undefined;
   readonly command: readonly string[];
 }): readonly SetupAction[] => [
   ...input.clients
@@ -278,7 +256,7 @@ const setupPlan = (input: {
         detail: clientConfigurationDetail(
           client,
           input.command,
-          clientEnvironment(input, client.name),
+          input.providerEnvironment,
         ),
         external: false,
         operation,

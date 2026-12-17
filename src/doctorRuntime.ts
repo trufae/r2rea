@@ -5,7 +5,6 @@ import {
   type DoctorProviderConfiguration,
 } from "./application/Doctor.js";
 import type { DoctorProviderInspection } from "./ports/DoctorProviderInspection.js";
-import { readDesktopBuildFacts } from "./desktop/DesktopBuildDoctorFacts.js";
 import {
   RADARE2_DOCTOR_SETTINGS,
   inspectRadare2Provider,
@@ -546,6 +545,5 @@ export const createSystemDoctorHost = (
         ),
       ];
     },
-    desktopBuildFacts: readDesktopBuildFacts,
   });
 };

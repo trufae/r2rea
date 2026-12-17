@@ -365,10 +365,6 @@ const reviewTitle = (action: SetupAction): string => {
       return action.id === "install_skill:claude_code"
         ? "Add r2rea's guide for Claude Code"
         : "Add r2rea's guide for your AI agents";
-    case "install_agentenv":
-      return `Install ${action.label}`;
-    case "pack_build_runtime":
-      return "Create r2rea's build-computer archive";
   }
 };
 

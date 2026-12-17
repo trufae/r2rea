@@ -12,7 +12,7 @@ import { resolveProgram } from "./ProgramLookup.js";
 /** One of the build computer's settings. */
 export type BuildComputerSetting = (typeof BUILD_COMPUTER_SETTINGS)[number];
 
-/** The REA-owned folder `r2rea setup --desktop-build` packs runtime archives into. */
+/** The REA-owned folder for versioned runtime archives. */
 export const buildComputerArchiveDirectory = (
   environment: Readonly<NodeJS.ProcessEnv>,
   platform: NodeJS.Platform,

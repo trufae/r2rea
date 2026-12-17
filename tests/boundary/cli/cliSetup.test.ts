@@ -944,16 +944,6 @@ describe("setup review", () => {
           "Quit Claude Desktop fully before you approve (closing its window isn't enough), then start it again after setup.",
       },
       { ...actions[1] },
-      {
-        id: "pack_build_runtime",
-        kind: "pack_build_runtime",
-        label: "r2rea build-computer runtime",
-        target: "/isolated/rea-runtime.tar.xz",
-        detail: "Pack this r2rea checkout.",
-        external: true,
-        operation: "create",
-        commands: ["npm run pack:build-computer-runtime"],
-      },
     ];
     const { stderr } = await execute(
       process.execPath,
@@ -973,9 +963,6 @@ describe("setup review", () => {
       "│     Changes /isolated/claude_desktop_config.json",
     ]);
     expect(stderr).toContain(`Adds or updates ${actions[1].target}`);
-    expect(stderr).toContain("Create r2rea's build-computer archive");
-    expect(stderr).toContain("Adds /isolated/rea-runtime.tar.xz");
-    expect(stderr).not.toContain("Install r2rea build-computer runtime");
   });
 });
 

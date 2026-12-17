@@ -1,3 +1,4 @@
+import type { OwnedProviderSetting } from "../ports/RecordedProviderSettings.js";
 import { HOST_PLATFORM } from "../platform/HostPlatform.js";
 import { projectAnalysisError } from "../domain/analysisErrorProjection.js";
 import { AnalysisError } from "../domain/analysisErrorBase.js";
@@ -75,12 +76,6 @@ import {
   type DoctorProviderState,
   type DoctorScopeReport,
 } from "./DoctorScope.js";
-import { selectedDesktopBuildChecks } from "./DesktopBuildDoctor.js";
-import type {
-  DesktopBuildFacts,
-  DesktopBuildFactsInput,
-  OwnedProviderSetting,
-} from "../ports/DesktopBuildHost.js";
 import { errorMessage } from "../kernel/errorMessage.js";
 import { settleConcurrent } from "./settleConcurrent.js";
 import {
@@ -140,8 +135,6 @@ export interface DoctorHost {
     ownedProviderSetting?: OwnedProviderSetting,
     observeProbeSetting?: (client: string, name: string, value: string) => void,
   ): Promise<readonly ClientRegistrationStatus[]>;
-  /** Desktop build host facts; read only when that scope is selected. */
-  desktopBuildFacts?(clientIds: readonly string[]): Promise<DesktopBuildFacts>;
 }
 
 /** Structured result returned by the read-only doctor workflow. */
@@ -324,7 +317,6 @@ const collectDoctorFacts = async (
         identity.value.registrations,
         selections,
       ),
-      ...(await selectedDesktopBuildChecks(host, scope, identity.value.skill)),
     ],
     identity: identity.value,
     skillIdentity: identity.skillIdentity,
@@ -900,9 +892,6 @@ export interface SystemDoctorHostOptions {
     configuration: DoctorProviderConfiguration,
   ) => Promise<readonly DoctorProviderInspection[]>;
   readonly resolveProviderRequestBudget?: RetainedProviderRequestBudgetResolver;
-  readonly desktopBuildFacts?: (
-    input: DesktopBuildFactsInput,
-  ) => Promise<DesktopBuildFacts>;
 }
 
 const runInChildResourceScope = <T>(
@@ -1038,7 +1027,7 @@ export const systemDoctorHost = (
       configuration,
     );
 
-  const host: DoctorHost = {
+  return {
     ...(options.signal === undefined ? {} : { signal: options.signal }),
     platform,
     architecture,
@@ -1184,24 +1173,6 @@ export const systemDoctorHost = (
         }),
       ),
   };
-  const readFacts = options.desktopBuildFacts;
-  return readFacts === undefined
-    ? host
-    : {
-        ...host,
-        desktopBuildFacts: (clientIds) =>
-          runInChildResourceScope(resources, "desktop-build-facts", (child) =>
-            readFacts({
-              environment,
-              platform,
-              signal: inspectionSignal,
-              resources: child,
-              run: hostExecFileOutput,
-              clientIds,
-              registrations: host.clientRegistrations!,
-            }),
-          ),
-      };
 };
 
 const readMacosVersion = async (

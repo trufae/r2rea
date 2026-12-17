@@ -2,11 +2,6 @@ import { uniqueSorted } from "../domain/canonicalOrdering.js";
 import { blocksProcessStart } from "../config/processStart.js";
 import type { ClientRegistrationStatus } from "./ClientRegistrationStatus.js";
 import { manualRegistrationRemediation } from "./SupportedClients.js";
-import { isDesktopBuildInformationalCheck } from "./DesktopBuildDoctor.js";
-import {
-  DESKTOP_BUILD_PROVIDER_ID,
-  isDesktopBuildCheck,
-} from "../domain/doctorProviderIds.js";
 import type { DoctorScope, DoctorSkillState } from "./Doctor.js";
 import type {
   DoctorCheck,
@@ -167,7 +162,7 @@ export const doctorHealthy = (
 ): boolean => {
   const { providerInspections } = providers;
   const requiredChecksPass = checks.every(({ name, ok }) => {
-    if (isDesktopBuildCheck(name) || ok) return true;
+    if (ok) return true;
     // Validate the supplied setting independently of provider discovery.
     if (
       providerInspections === undefined ||
@@ -215,9 +210,7 @@ export const scopeDoctorChecks = (
     ? [selectedSkillCheck(input.skillState, input.checks)]
     : [];
   const selectedProviderChecks = input.scope.providers.flatMap((providerId) =>
-    providerId === DESKTOP_BUILD_PROVIDER_ID
-      ? requiredDesktopBuildChecks(input.checks)
-      : selectedProviderChecksFor(providerId, providerChecks, input.providers),
+    selectedProviderChecksFor(providerId, providerChecks, input.providers),
   );
   const blocksMcpStartup = (check: DoctorCheck): boolean =>
     check.name.startsWith("runtime-configuration:");
@@ -301,28 +294,6 @@ const selectedProviderChecksFor = (
       remediation: `Configure the ${providerId} provider, then rerun r2rea doctor.`,
     },
   ];
-};
-
-/** Informational desktop build checks stay outside the scope that decides health. */
-const requiredDesktopBuildChecks = (
-  checks: readonly DoctorCheck[],
-): readonly DoctorCheck[] => {
-  const required = checks.filter(
-    ({ name }) =>
-      isDesktopBuildCheck(name) && !isDesktopBuildInformationalCheck(name),
-  );
-  return required.length > 0
-    ? required
-    : [
-        {
-          name: `provider:${DESKTOP_BUILD_PROVIDER_ID}`,
-          ok: false,
-          classification: "unknown",
-          detail: "This doctor host does not check desktop build hosts.",
-          remediation:
-            "Run r2rea doctor --provider desktop_build from the CLI.",
-        },
-      ];
 };
 
 const undetectedRegistrationCheck = (client: string): DoctorCheck => {

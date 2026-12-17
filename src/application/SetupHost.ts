@@ -58,8 +58,6 @@ import type {
 import { SetupCleanupOwner } from "./SetupCleanupOwner.js";
 import { bindRegularFileCleanup } from "../process/RegularFileRead.js";
 import { CURRENT_ENTRYPOINT_PATH } from "../process/CurrentEntrypointPath.js";
-import { systemDesktopBuildSetupHost } from "../desktop/DesktopBuildSetupHost.js";
-import { clientEnvironment } from "./SetupPlan.js";
 import { errorMessage } from "../kernel/errorMessage.js";
 
 /**
@@ -85,24 +83,6 @@ const setupRegistration = (
   return registrationCommandBlocker === undefined
     ? { registrationCommand }
     : { registrationCommand, registrationCommandBlocker };
-};
-
-export const filterClientsNeedingConfigure = async (
-  host: SetupHost,
-  detectedClients: readonly SetupClient[],
-  environment: Parameters<typeof clientEnvironment>[0],
-  command: readonly string[],
-): Promise<readonly SetupClient[]> => {
-  const needs = await Promise.all(
-    detectedClients.map((client) =>
-      host.clientNeedsConfigure(
-        client,
-        clientEnvironment(environment, client.name),
-        command,
-      ),
-    ),
-  );
-  return detectedClients.filter((_, index) => needs[index]);
 };
 
 /** Refuse a Node.js runtime REA does not support before any setup work. */
@@ -202,21 +182,8 @@ export const systemSetupHost = (
         resources,
       ),
     doctor: (scope) => runDoctor(undefined, doctorHost, scope),
-    desktopBuild: desktopBuildHost(doctorHost, environment, resources),
   };
 };
-
-const desktopBuildHost = (
-  doctorHost: DoctorHost,
-  environment: Readonly<NodeJS.ProcessEnv>,
-  resources: ArtifactResourceScope,
-) =>
-  systemDesktopBuildSetupHost(
-    environment,
-    doctorHost.platform,
-    doctorHost.clientRegistrations,
-    resources,
-  );
 
 const clientConfigurationOperations = (
   resources: ArtifactResourceScope,

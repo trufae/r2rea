@@ -8,7 +8,7 @@ import type {
   DesktopBuildCommand,
   DesktopBuildFacts,
   DesktopBuildFactsInput,
-} from "../ports/DesktopBuildHost.js";
+} from "../ports/DesktopBuildHost.fixture.js";
 import {
   AnalysisCancelledError,
   cancelledBy,

@@ -15,7 +15,7 @@ import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { PRODUCT_IDENTITY } from "../../../src/identity.js";
-import { readDesktopBuildFacts } from "../../../src/desktop/DesktopBuildDoctorFacts.js";
+import { readDesktopBuildFacts } from "../../../src/desktop/DesktopBuildDoctorFacts.fixture.js";
 import { defaultBuildComputerArchive } from "../../../src/desktop/BuildComputerEnvironment.js";
 import { ArtifactResourceScope } from "../../../src/resources/index.js";
 import {

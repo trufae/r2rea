@@ -10,7 +10,7 @@ import { providerSnapshot } from "../../tests/support/reverseEngineeringComposit
 import * as owned from "../process/OwnedCommand.js";
 import { systemDoctorHost } from "../application/Doctor.js";
 import { PRODUCT_IDENTITY } from "../identity.js";
-import { systemDesktopBuildSetupHost } from "./DesktopBuildSetupHost.js";
+import { systemDesktopBuildSetupHost } from "./DesktopBuildSetupHost.fixture.js";
 import { ArtifactResourceScope } from "../resources/ArtifactResourceScope.js";
 import { DESKTOP_EXPORT_FRAMEWORK_VERSION } from "../domain/desktop/appExport.js";
 import { AnalysisCancelledError } from "../domain/analysisErrorCore.js";

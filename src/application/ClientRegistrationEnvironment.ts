@@ -1,7 +1,7 @@
 import type {
   OwnedProviderSetting,
   RecordedProviderSettings,
-} from "../ports/DesktopBuildHost.js";
+} from "../ports/RecordedProviderSettings.js";
 import {
   validateRegistrationEnvironment,
   type ValidatedRegistrationEnvironment,

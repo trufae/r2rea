@@ -4,8 +4,8 @@ import { expect, it, vi } from "vitest";
 import { createTestTempDirectory } from "../../tests/fixtures/temporaryDirectory.js";
 import { ArtifactResourceScope } from "../resources/ArtifactResourceScope.js";
 import * as owned from "../process/OwnedCommand.js";
-import { runDesktopBuildOwnedCommand } from "./DesktopBuildOwnedCommand.js";
-import { systemDesktopBuildSetupHost } from "./DesktopBuildSetupHost.js";
+import { runDesktopBuildOwnedCommand } from "./DesktopBuildOwnedCommand.fixture.js";
+import { systemDesktopBuildSetupHost } from "./DesktopBuildSetupHost.fixture.js";
 import {
   AnalysisCancelledError,
   AnalysisOutputError,

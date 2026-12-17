@@ -266,8 +266,6 @@ export const ENTRY_FILES = Object.freeze(
         "AgentEnvProviderIdentity.ts",
         "BuildComputerEnvironment.ts",
         "DconfDatabaseReader.ts",
-        "DesktopBuildDoctorFacts.ts",
-        "DesktopBuildSetupHost.ts",
         "DesktopCaptureProvider.ts",
         "DesktopSessionRequests.ts",
         // Build-computer workflows in src/application/desktop drive these owners.

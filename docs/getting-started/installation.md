@@ -459,11 +459,9 @@ Select the part you want to check:
 
 | Task                                | Readiness check                                                            |
 | ----------------------------------- | -------------------------------------------------------------------------- |
-| Static JavaScript/Electron analysis | Run `r2rea analyze-javascript-application PATH --json` directly.           |
 | One analysis engine                 | `r2rea doctor --provider radare2 --json`                                   |
 | One agent registration              | `r2rea doctor --client codex --json` (see [client IDs](#supported-agents)) |
 | Installed workflow instructions     | `r2rea doctor --skill --json`                                              |
-| Desktop app environment builds      | `r2rea doctor --provider desktop_build --client claude_code --json`        |
 
 A scoped report has `scope.mode: "explicit"`. Its `scope_checks` determine
 `healthy` and the exit status. Other checks appear in `informational_checks`;
@@ -743,8 +741,7 @@ r2rea setup --skill-client claude_code --dry-run --json
 
 Then apply the reviewed changes with `r2rea setup --skill-client claude_code --yes --json`.
 Substitute the relevant skill client; use the checkout's
-`node /absolute/path/to/rea/scripts/rea.mjs` form if `rea` is not linked. For desktop builds, also pack the [build computer's runtime
-archive](../desktop-build-computer.md#requirements) again.
+`node /absolute/path/to/rea/scripts/rea.mjs` form if `r2rea` is not linked.
 
 ## Skill-only installation
 

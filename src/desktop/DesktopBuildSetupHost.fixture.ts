@@ -17,7 +17,7 @@ import type {
   DesktopBuildRegistrationReader,
   DesktopBuildSetupFacts,
   DesktopBuildSetupHost,
-} from "../ports/DesktopBuildHost.js";
+} from "../ports/DesktopBuildHost.fixture.js";
 import { DESKTOP_EXPORT_FRAMEWORK_VERSION } from "../domain/desktop/appExport.js";
 import {
   execFileOutput,
@@ -33,7 +33,7 @@ import { BUILD_COMPUTER_SETTINGS } from "../domain/desktop/buildComputerSettings
 import {
   desktopBuildOwnedCommandReason,
   runDesktopBuildOwnedCommand,
-} from "./DesktopBuildOwnedCommand.js";
+} from "./DesktopBuildOwnedCommand.fixture.js";
 import { errorMessage } from "../kernel/errorMessage.js";
 
 const PACK_SCRIPT = fileURLToPath(
@@ -234,7 +234,7 @@ const readSetupFacts = async (
       ? {}
       : {
           packBlocker:
-            "Packing REA's build-computer runtime needs a REA checkout: run r2rea setup --desktop-build from one (see docs/getting-started/installation.md#run-rea-from-a-checkout), or pack an archive yourself and set REA_BUILD_COMPUTER_REA_ARCHIVE.",
+            "Supply a runtime archive using REA_BUILD_COMPUTER_REA_ARCHIVE.",
         }),
     ...(agentEnv === undefined
       ? {}

@@ -1,63 +1,8 @@
 # Desktop build computer
 
-A build computer is a local agentenv computer that an agent drives while it
-builds a desktop app environment. Claude Code cannot attach a new MCP server
-in the middle of a session, so REA keeps the computer up and forwards the
-agent's computer-use actions to it through three MCP tools:
-
-| Tool                    | What it does                                                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------ |
-| `start_build_computer`  | Starts a computer from a request or a bundle folder; returns its id and a first screenshot |
-| `act_on_build_computer` | Sends one action to the computer's driver and returns the driver's answer, images included |
-| `close_build_computer`  | Tears the computer down, by agentenv's teardown or by removing its sandbox's containers    |
-
-The tools are MCP-only, like the debugger sessions: the computer lives as long
-as the REA MCP server that started it, or until it is closed. Capturing the
-app, exporting its bundle and witnessing the task on such a computer are in
-[Building and witnessing an environment](desktop-build-witness.md), and REA's
-skill for doing all of it from a request is
-[desktop builds](https://github.com/morluto/rea/blob/main/.agents/skills/reverse-engineer-anything/references/desktop-build.md).
-
-## Set up a build host
-
-On a Linux host with Node.js and Docker, from a REA
-[checkout](getting-started/installation.md#run-rea-from-a-checkout):
-
-```bash
-rea setup --client claude_code --desktop-build --install-agentenv
-rea doctor --provider desktop_build --client claude_code
-```
-
-Setup shows its plan and asks before it changes anything; `--dry-run` only
-prints it and `--yes` approves it. It packs REA's runtime archive into
-`~/.cache/rea/build-computer/rea-<version>.tar.xz` (under `$XDG_CACHE_HOME`
-when set, `~/Library/Caches` on macOS), and packs again once REA's version
-changes; an archive `REA_BUILD_COMPUTER_REA_ARCHIVE` already names is
-recorded instead. It records `REA_AGENT_ENV_COMMAND`, `REA_DOCKER_COMMAND` and
-`REA_BUILD_COMPUTER_REA_ARCHIVE` as absolute paths in that client's REA
-registration, keeping a value the registration already has other than an
-archive setup packed for an earlier REA version, and refreshes the skill.
-`--install-agentenv` runs `uv tool install agentenv-framework==0.9.1485`
-when `uv` is on `PATH`, and otherwise prints the command. Setup never
-installs Docker or Node.js and never runs `sudo`. Restart the client
-afterwards.
-
-Doctor is read-only and checks, in order: a Linux amd64 or arm64 host,
-Node.js, procps `ps`, the Docker CLI, a Docker daemon reachable without
-`sudo`, 20 GB free where Docker keeps images, agentenv-framework 0.9.1485,
-the runtime archive of this REA version, the build settings in the
-registration or the environment, and the skill. Each failure names its fix.
-Doctor reads the selected runtime archive without extracting it. The archive
-must supply one launcher at `scripts/rea.mjs` under a visible top folder.
-When doctor can identify the intended folder, it reports its declared package
-version even if the launcher is unusable.
-It also reports, without counting them against `healthy`, whether a model
-endpoint for solver runs is configured and which agentenv containers
-earlier builds left. Pass `--json` for the full report.
-
-When a setting is unset where the server starts, REA uses `agent-env` and
-`docker` on `PATH` and the archive setup packed for this REA version. The
-rest of this page is the same setup by hand.
+This page describes the upstream REA workflow. The r2rea distribution does
+not include desktop build tools or host setup. For the supported workflows,
+see [installation and readiness checks](getting-started/installation.md#check-readiness-for-your-task).
 
 ## Requirements
 
@@ -96,64 +41,6 @@ rest of this page is the same setup by hand.
 
 Set these where the MCP server starts; a shell export does not reach a server
 that is already running.
-
-## Claude Code
-
-Without `--desktop-build`, `rea setup --client claude_code` registers REA
-without these variables. Either
-export them in the shell that starts `claude`, which starts REA's server with
-its environment:
-
-```bash
-export REA_AGENT_ENV_COMMAND="$HOME/.local/bin/agent-env"
-export REA_DOCKER_COMMAND="$(command -v docker)"
-export REA_BUILD_COMPUTER_REA_ARCHIVE="$HOME/rea-runtime/rea-prod.tar.xz"
-claude
-```
-
-or set them, as absolute paths, in the `env` of the `mcpServers.rea` entry
-setup wrote, such as in `~/.claude.json`:
-
-```json
-{
-  "mcpServers": {
-    "rea": {
-      "command": "/absolute/path/to/node",
-      "args": ["/absolute/path/to/rea/scripts/rea.mjs", "mcp"],
-      "env": {
-        "REA_AGENT_ENV_COMMAND": "/home/ada/.local/bin/agent-env",
-        "REA_DOCKER_COMMAND": "/usr/bin/docker",
-        "REA_BUILD_COMPUTER_REA_ARCHIVE": "/home/ada/rea-runtime/rea-prod.tar.xz"
-      }
-    }
-  }
-}
-```
-
-`measure_build_task` runs solves through agentenv, which refuses them without
-a model endpoint: export `LITELLM_BASE_URL` and `LITELLM_API_KEY` in the shell
-that starts `claude`, whose REA server inherits them, or set `base_url` and
-`api_key` under `[model]` in `.agentenv/config.toml`. REA passes them on to
-agentenv and never reads the key.
-
-Claude Code asks before each MCP tool call its permission settings do not
-allow, and a build makes dozens of `act_on_build_computer` calls. You can
-allow REA's tools in those settings' `permissions.allow` list:
-`mcp__rea__act_on_build_computer` allows that tool, and `mcp__rea` allows all
-of REA's.
-
-A headless run, `claude -p`, ends when the skill asks its upfront questions,
-and refuses the tool calls its permission settings do not allow. Put the
-answers in the request: the install source when the app is not in the Ubuntu
-archive, a synthetic seed or the file to start from, whether to review the
-task before it is measured, and the model and budget to measure it with, or
-none:
-
-```bash
-claude -p 'Build me a Gnote environment where the agent adds olive oil to the
-shopping list note. Make a synthetic note. Then measure it with <model>,
-at most $4 in all, without a review first.'
-```
 
 ## Start a computer
 
