@@ -34,3 +34,15 @@ it.each([
   });
   await expect(typedScriptFailures(root)).resolves.toHaveLength(count);
 });
+
+it("keeps local JavaScript imports in the checked script set", async () => {
+  const root = await createTestTempDirectory("rea-typed-script-guard-");
+  await writeFixtureFiles(root, {
+    "tsconfig.scripts.json": JSON.stringify({ files: ["scripts/main.mjs"] }),
+    "scripts/main.mjs": '// @ts-check\nimport "./helper.mjs";\n',
+    "scripts/helper.mjs": "export const value = 1;\n",
+  });
+  await expect(typedScriptFailures(root)).resolves.toEqual([
+    expect.stringContaining("scripts/helper.mjs"),
+  ]);
+});
