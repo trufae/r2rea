@@ -15,7 +15,6 @@
     "src/browser/history/NodeCaptureProcess.ts!",
     "src/javascript/sourceMaps/SourceMapCodecProcess.ts!",
     "scripts/rea.mjs!",
-    "scripts/rea-android-workspace-guardian.mjs!",
     "scripts/electron-active-hook.cjs!",
     "scripts/prepack.mjs!",
     "scripts/prepare.mjs!",

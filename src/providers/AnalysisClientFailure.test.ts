@@ -11,7 +11,6 @@ import {
 } from "../domain/analysisErrorCore.js";
 import { analysisSettingLimit } from "../domain/analysisSettingDefinitions.js";
 import { ProviderCleanupError } from "../domain/providerCleanupError.js";
-import type { FileOffsetPartialObservation } from "../domain/native/fileOffsetPartialObservation.js";
 import { analysisClientFailureForOperation } from "./AnalysisClientFailure.js";
 import { projectAnalysisError } from "../domain/analysisErrorProjection.js";
 import { regexMatchingDeadlineError } from "../process/RegexMatcher.js";
@@ -24,7 +23,7 @@ import {
 } from "../domain/analysisErrorBase.js";
 import { releaseOwnedCleanup } from "../../tests/support/cleanupRelease.js";
 
-const observation: FileOffsetPartialObservation = {
+const observation = {
   operation: "address_to_file_offset",
   address: "0x1000",
   provider_file_offset: 32,

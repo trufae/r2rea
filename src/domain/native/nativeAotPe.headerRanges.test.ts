@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import {
   parseNativeAotPe,
   NATIVE_AOT_MAX_REPORT_BYTES,
-} from "./nativeAotPe.js";
+} from "./nativeAotPe.fixture.js";
 import {
   nativeAotPeHeaderIndirectionFixture,
   nativeAotPeOptionalHeaderFixture,

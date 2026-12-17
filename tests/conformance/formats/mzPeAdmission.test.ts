@@ -8,7 +8,7 @@ import { createWindowsNativeManifest } from "../../../src/domain/windowsNativeAr
 import {
   NATIVE_AOT_MAX_REPORT_BYTES,
   parseNativeAotPe,
-} from "../../../src/domain/native/nativeAotPe.js";
+} from "../../../src/domain/native/nativeAotPe.fixture.js";
 import { inspectDesktopFile } from "../../../src/artifacts/DesktopFileInspection.js";
 import type { DesktopFile } from "../../../src/domain/desktopApplication.js";
 import { readManagedPeLayout } from "../../../src/domain/managed/managedPeReader.js";

@@ -9,7 +9,7 @@ import type { BinarySessionPort } from "../../../src/application/binary/BinarySe
 import {
   loadOptionalObservationProviders,
   type OptionalObservationFactories,
-} from "../../../src/composition/optionalObservationProviders.js";
+} from "../../../src/composition/optionalObservationProviders.fixture.js";
 import {
   TOOL_CONTRACTS,
   toolContract,

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ProcessOwnershipInspectionCancelled } from "../../../src/process/ProcessInspectionCancellation.js";
-import { PendingOperations } from "../../../src/process/PendingOperations.js";
+import { PendingOperations } from "../../../src/process/PendingOperations.fixture.js";
 import { PrivateRuntimeRoot } from "../../../src/process/PrivateRuntimeRoot.js";
 import { ProviderStartupDeadline } from "../../../src/process/ProviderDeadline.js";
 import { cleanupOwnedProcessGroup } from "../../../src/process/ProcessOwnership.js";

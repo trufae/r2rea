@@ -5,7 +5,7 @@ import { V8_INSPECTOR_PROVIDER_IDENTITY } from "../../src/inspector/providerIden
 import { createBrowserScenarioProvider } from "../../src/composition/browserScenario.js";
 import { createElectronObservationProvider } from "../../src/composition/electronObservation.js";
 import { createElectronScenarioProvider } from "../../src/composition/electronScenario.js";
-import type { OptionalObservationFactories } from "../../src/composition/optionalObservationProviders.js";
+import type { OptionalObservationFactories } from "../../src/composition/optionalObservationProviders.fixture.js";
 import { AnalysisCapabilityUnavailableError } from "../../src/domain/analysisErrorCore.js";
 import { err, ok } from "../../src/domain/result.js";
 

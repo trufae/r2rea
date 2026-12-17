@@ -3,7 +3,7 @@ import { nativeMetadataRecoverySummarySchema } from "./nativeMetadataRecovery.js
 import {
   NATIVE_AOT_MAX_REPORT_BYTES,
   parseNativeAotPe,
-} from "./nativeAotPe.js";
+} from "./nativeAotPe.fixture.js";
 import {
   nativeAotPeDigest,
   nativeAotPeFixture,

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   NATIVE_AOT_MAX_REPORT_BYTES,
   parseNativeAotPe,
-} from "./nativeAotPe.js";
+} from "./nativeAotPe.fixture.js";
 import {
   NATIVE_AOT_HYDRATION_BASE,
   NATIVE_AOT_HYDRATION_CAPACITY,

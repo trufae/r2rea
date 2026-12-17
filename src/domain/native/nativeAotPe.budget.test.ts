@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { NativeAotParserLimits } from "./nativeAotPe.js";
+import type { NativeAotParserLimits } from "./nativeAotPe.fixture.js";
 import { AnalysisResourceConstraintError } from "../analysisErrorCore.js";
 import {
   DEFAULT_NATIVE_AOT_PARSER_LIMITS,
@@ -8,7 +8,7 @@ import {
   NATIVE_AOT_MAX_SOURCE_BYTES,
   nativeAotParserLimitsFor,
   parseNativeAotPe,
-} from "./nativeAotPe.js";
+} from "./nativeAotPe.fixture.js";
 import {
   nativeAotPeDigest,
   nativeAotPeFixture,

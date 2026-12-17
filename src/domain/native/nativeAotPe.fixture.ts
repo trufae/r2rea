@@ -21,7 +21,7 @@ import {
   NativeAotPeImage as PeImage,
   fileBackedVirtualExtent,
   virtualExtent,
-} from "./nativeAotPeImage.js";
+} from "./nativeAotPeImage.fixture.js";
 import { sha256Hex } from "../../kernel/sha256Hex.js";
 
 const RTR_SIGNATURE = 0x00525452;

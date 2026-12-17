@@ -50,7 +50,6 @@
   "src/domain/apiContract/parseGraphqlContract.ts": 1,
   "src/domain/explicitSensitiveFailure.ts": 1,
   "src/domain/javascript/javascriptSemanticWorkAllowance.ts": 1,
-  "src/domain/native/nativeAotPe.ts": 1,
   "src/domain/pngVisualDiff.ts": 1,
   "src/dotnet/ManagedSnapshot.ts": 1,
   "src/erlang/BeamProvider.ts": 1,
