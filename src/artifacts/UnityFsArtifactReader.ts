@@ -1,5 +1,5 @@
 import { readerCoverageFromLimitations } from "./ArtifactTraversalObservation.js";
-import { ArtifactPreparation } from "./ArtifactPreparation.js";
+import { artifactFilePreparation } from "./ArtifactPreparation.js";
 import { Budget } from "../domain/budget.js";
 import { artifactExpansionBudgetBytes } from "../domain/artifactExpansionBudget.js";
 import type { FileHandle } from "node:fs/promises";
@@ -64,10 +64,8 @@ export class UnityFsArtifactReader implements ArtifactReader {
     CHUNK_BYTES,
   );
   readonly #source: ArtifactFileSource;
-  readonly #preparation = new ArtifactPreparation(
-    (signal) => this.#prepare(signal),
-    (signal) => this.#assertOpen(signal),
-  );
+  readonly prepareContainer;
+  readonly #readSource;
   #header: UnityFsMetadata | undefined;
   #blocks: readonly UnityFsBlock[] = [];
   #dataStart = 0;
@@ -78,32 +76,25 @@ export class UnityFsArtifactReader implements ArtifactReader {
 
   constructor(path: string, admitted?: StableRegularFileDescriptor) {
     this.#source = new ArtifactFileSource(path, "UnityFS bundle", admitted);
+    const file = artifactFilePreparation(
+      this.#scope,
+      this.#source,
+      (signal) => this.#prepare(signal),
+      (signal) => this.#assertOpen(signal),
+    );
+    this.prepareContainer = file.prepareContainer;
+    this.#readSource = file.read;
   }
 
   formatMetadata(): UnityFsMetadata | undefined {
     return this.#header === undefined ? undefined : { ...this.#header };
   }
 
-  async prepareContainer(
-    expectedSha256: string,
-    signal?: AbortSignal,
-  ): Promise<void> {
-    await this.#scope.run(async () => {
-      this.#assertOpen(signal);
-      await this.#source.bindSha256(expectedSha256, signal);
-    });
-  }
-
   async *entries(
     signal?: AbortSignal,
     options?: ArtifactTraversalOptions,
   ): AsyncIterable<ArtifactEntry> {
-    const { initial } = await this.#scope.run(async () => {
-      this.#assertOpen(signal);
-      await this.#preparation.run(signal);
-      return this.#source.read(signal);
-    });
-    this.#assertOpen(signal);
+    const { initial } = await this.#readSource(signal);
     // Members come from the declared bundle extent, so bytes past it belong to none.
     const bundleEnd = this.#header?.declared_size;
     const trailingBytes =

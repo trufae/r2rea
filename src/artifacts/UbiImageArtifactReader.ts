@@ -1,4 +1,4 @@
-import { ArtifactPreparation } from "./ArtifactPreparation.js";
+import { artifactFilePreparation } from "./ArtifactPreparation.js";
 import { Readable } from "node:stream";
 import type { FileHandle } from "node:fs/promises";
 import { setImmediate } from "node:timers/promises";
@@ -53,40 +53,31 @@ export class UbiImageArtifactReader implements ArtifactReader {
   readonly #entries = new Map<string, UbiEntry>();
   readonly #lifecycle = new ArtifactStreamLifecycle(LABEL);
   readonly #source: ArtifactFileSource;
-  readonly #preparation = new ArtifactPreparation(
-    (signal) => this.#prepare(signal),
-    (signal) => this.#assertOpen(signal),
-  );
+  readonly prepareContainer;
+  readonly #readSource;
   #image: UbiImage | undefined;
 
   constructor(path: string, admitted?: StableRegularFileDescriptor) {
     this.#source = new ArtifactFileSource(path, LABEL, admitted);
+    const file = artifactFilePreparation(
+      this.#scope,
+      this.#source,
+      (signal) => this.#prepare(signal),
+      (signal) => this.#assertOpen(signal),
+    );
+    this.prepareContainer = file.prepareContainer;
+    this.#readSource = file.read;
   }
 
   formatMetadata(): UbiImageMetadata | undefined {
     return this.#image === undefined ? undefined : toMetadata(this.#image);
   }
 
-  async prepareContainer(
-    expectedSha256: string,
-    signal?: AbortSignal,
-  ): Promise<void> {
-    await this.#scope.run(async () => {
-      this.#assertOpen(signal);
-      await this.#source.bindSha256(expectedSha256, signal);
-    });
-  }
-
   async *entries(
     signal?: AbortSignal,
     options?: ArtifactTraversalOptions,
   ): AsyncIterable<ArtifactEntry> {
-    await this.#scope.run(async () => {
-      this.#assertOpen(signal);
-      await this.#preparation.run(signal);
-      await this.#source.read(signal);
-    });
-    this.#assertOpen(signal);
+    await this.#readSource(signal);
     options?.onCoverage?.({
       status:
         this.#image?.volumeTable.copiesAgree === false ? "unknown" : "complete",

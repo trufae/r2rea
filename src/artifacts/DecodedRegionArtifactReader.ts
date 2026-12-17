@@ -1,4 +1,4 @@
-import { ArtifactPreparation } from "./ArtifactPreparation.js";
+import { artifactFilePreparation } from "./ArtifactPreparation.js";
 import { Readable } from "node:stream";
 import { setImmediate } from "node:timers/promises";
 
@@ -83,10 +83,8 @@ export class DecodedRegionArtifactReader<Image> implements ArtifactReader {
   readonly #streams = new Set<Readable>();
   readonly #source: ArtifactFileSource;
   readonly #decoding: RegionDecoding<Image>;
-  readonly #preparation = new ArtifactPreparation(
-    (signal) => this.#prepare(signal),
-    (signal) => this.#assertOpen(signal),
-  );
+  readonly prepareContainer;
+  readonly #readSource;
   /** Whole-file facts only; the region map is the sole owner of region bytes. */
   #described: Omit<DecodedRegions, "regions"> | undefined;
   #closing = false;
@@ -106,6 +104,14 @@ export class DecodedRegionArtifactReader<Image> implements ArtifactReader {
   ) {
     this.#decoding = decoding;
     this.#source = new ArtifactFileSource(path, decoding.label, admitted);
+    const file = artifactFilePreparation(
+      this.#scope,
+      this.#source,
+      (signal) => this.#prepare(signal),
+      (signal) => this.#assertOpen(signal),
+    );
+    this.prepareContainer = file.prepareContainer;
+    this.#readSource = file.read;
   }
 
   formatMetadata(): ArtifactFormatMetadata | undefined {
@@ -118,26 +124,11 @@ export class DecodedRegionArtifactReader<Image> implements ArtifactReader {
     return integrity === undefined ? undefined : { ...integrity };
   }
 
-  async prepareContainer(
-    expectedSha256: string,
-    signal?: AbortSignal,
-  ): Promise<void> {
-    await this.#scope.run(async () => {
-      this.#assertOpen(signal);
-      await this.#source.bindSha256(expectedSha256, signal);
-    });
-  }
-
   async *entries(
     signal?: AbortSignal,
     options?: ArtifactTraversalOptions,
   ): AsyncIterable<ArtifactEntry> {
-    await this.#scope.run(async () => {
-      this.#assertOpen(signal);
-      await this.#preparation.run(signal);
-      await this.#source.read(signal);
-    });
-    this.#assertOpen(signal);
+    await this.#readSource(signal);
     const coverage = this.#described?.coverage;
     if (coverage !== undefined)
       options?.onCoverage?.({

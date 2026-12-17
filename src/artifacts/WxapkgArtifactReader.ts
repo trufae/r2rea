@@ -1,5 +1,5 @@
 import { readerCoverageFromLimitations } from "./ArtifactTraversalObservation.js";
-import { ArtifactPreparation } from "./ArtifactPreparation.js";
+import { artifactFilePreparation } from "./ArtifactPreparation.js";
 import { artifactExpansionBudgetBytes } from "../domain/artifactExpansionBudget.js";
 import type { FileHandle } from "node:fs/promises";
 import { setImmediate } from "node:timers/promises";
@@ -55,10 +55,8 @@ export class WxapkgArtifactReader implements ArtifactReader {
     CHUNK_BYTES,
   );
   readonly #source: ArtifactFileSource;
-  readonly #preparation = new ArtifactPreparation(
-    (signal) => this.#prepare(signal),
-    (signal) => this.#assertOpen(signal),
-  );
+  readonly prepareContainer;
+  readonly #readSource;
   #header: WxapkgMetadata | undefined;
   #coverageLimitations: readonly string[] = [];
   #remainingReadOperations = 0;
@@ -72,32 +70,25 @@ export class WxapkgArtifactReader implements ArtifactReader {
     private readonly expandedBytes?: number,
   ) {
     this.#source = new ArtifactFileSource(path, "wxapkg package", admitted);
+    const file = artifactFilePreparation(
+      this.#scope,
+      this.#source,
+      (signal) => this.#prepare(signal),
+      (signal) => this.#assertOpen(signal),
+    );
+    this.prepareContainer = file.prepareContainer;
+    this.#readSource = file.read;
   }
 
   formatMetadata(): WxapkgMetadata | undefined {
     return this.#header === undefined ? undefined : { ...this.#header };
   }
 
-  async prepareContainer(
-    expectedSha256: string,
-    signal?: AbortSignal,
-  ): Promise<void> {
-    await this.#scope.run(async () => {
-      this.#assertOpen(signal);
-      await this.#source.bindSha256(expectedSha256, signal);
-    });
-  }
-
   async *entries(
     signal?: AbortSignal,
     options?: ArtifactTraversalOptions,
   ): AsyncIterable<ArtifactEntry> {
-    await this.#scope.run(async () => {
-      this.#assertOpen(signal);
-      await this.#preparation.run(signal);
-      await this.#source.read(signal);
-    });
-    this.#assertOpen(signal);
+    await this.#readSource(signal);
     if (this.#header?.directory_status === "encrypted") {
       options?.onCoverage?.({
         status: "unknown",

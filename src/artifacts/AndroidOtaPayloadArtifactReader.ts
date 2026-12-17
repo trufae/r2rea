@@ -1,4 +1,4 @@
-import { ArtifactPreparation } from "./ArtifactPreparation.js";
+import { artifactFilePreparation } from "./ArtifactPreparation.js";
 import { Readable, Transform } from "node:stream";
 import { setImmediate } from "node:timers/promises";
 
@@ -58,10 +58,8 @@ export class AndroidOtaPayloadArtifactReader implements ArtifactReader {
   readonly #entries = new Map<string, AndroidOtaEntry>();
   readonly #streams = new Set<Readable>();
   readonly #source: ArtifactFileSource;
-  readonly #preparation = new ArtifactPreparation(
-    (signal) => this.#prepare(signal),
-    (signal) => this.#assertOpen(signal),
-  );
+  readonly prepareContainer;
+  readonly #readSource;
   #payload: AndroidOtaPayload | undefined;
   #coverageStatus: "complete" | "unknown" = "complete";
   #limitations: string[] = [];
@@ -69,32 +67,25 @@ export class AndroidOtaPayloadArtifactReader implements ArtifactReader {
 
   constructor(path: string, admitted?: StableRegularFileDescriptor) {
     this.#source = new ArtifactFileSource(path, LABEL, admitted);
+    const file = artifactFilePreparation(
+      this.#scope,
+      this.#source,
+      (signal) => this.#prepare(signal),
+      (signal) => this.#assertOpen(signal),
+    );
+    this.prepareContainer = file.prepareContainer;
+    this.#readSource = file.read;
   }
 
   formatMetadata(): AndroidOtaPayloadMetadata | undefined {
     return this.#payload === undefined ? undefined : toMetadata(this.#payload);
   }
 
-  async prepareContainer(
-    expectedSha256: string,
-    signal?: AbortSignal,
-  ): Promise<void> {
-    await this.#scope.run(async () => {
-      this.#assertOpen(signal);
-      await this.#source.bindSha256(expectedSha256, signal);
-    });
-  }
-
   async *entries(
     signal?: AbortSignal,
     options?: ArtifactTraversalOptions,
   ): AsyncIterable<ArtifactEntry> {
-    await this.#scope.run(async () => {
-      this.#assertOpen(signal);
-      await this.#preparation.run(signal);
-      await this.#source.read(signal);
-    });
-    this.#assertOpen(signal);
+    await this.#readSource(signal);
     options?.onCoverage?.({
       status: this.#coverageStatus,
       limitations: [...this.#limitations],

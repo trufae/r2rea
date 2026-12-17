@@ -1,4 +1,8 @@
-import { artifactReadCancelledBy } from "../resources/index.js";
+import {
+  artifactReadCancelledBy,
+  type ArtifactFileSource,
+  type ArtifactResourceScope,
+} from "../resources/index.js";
 
 /** Share one preparation while allowing another caller to retry its cancellation. */
 export class ArtifactPreparation {
@@ -43,4 +47,30 @@ export class ArtifactPreparation {
   clear(): void {
     this.#pending = undefined;
   }
+}
+
+/** Each traversal rechecks the file even when its inventory was prepared earlier. */
+export function artifactFilePreparation(
+  scope: ArtifactResourceScope,
+  source: ArtifactFileSource,
+  prepare: (signal?: AbortSignal) => Promise<void>,
+  assertOpen: (signal?: AbortSignal) => void,
+) {
+  const preparation = new ArtifactPreparation(prepare, assertOpen);
+  return {
+    prepareContainer: (sha256: string, signal?: AbortSignal) =>
+      scope.run(() => {
+        assertOpen(signal);
+        return source.bindSha256(sha256, signal);
+      }),
+    async read(signal?: AbortSignal) {
+      const file = await scope.run(async () => {
+        assertOpen(signal);
+        await preparation.run(signal);
+        return source.read(signal);
+      });
+      assertOpen(signal);
+      return file;
+    },
+  };
 }

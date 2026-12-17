@@ -29,7 +29,7 @@ import {
 import type { StableRegularFileDescriptor } from "../filesystem/RegularFile.js";
 import { readFileHandleChunks } from "../filesystem/readFileHandleChunks.js";
 import { readArtifactFileBytes } from "./ArtifactFileRange.js";
-import { ArtifactPreparation } from "./ArtifactPreparation.js";
+import { artifactFilePreparation } from "./ArtifactPreparation.js";
 import {
   ArtifactEntryContentUnavailable,
   ArtifactFileSource,
@@ -263,10 +263,8 @@ export class MacosPkgArtifactReader implements ArtifactReader {
   readonly #refusedContent = new Map<string, string>();
   readonly #streams = new Set<Readable>();
   readonly #source: ArtifactFileSource;
-  readonly #preparation = new ArtifactPreparation(
-    (signal) => this.#prepare(signal),
-    (signal) => this.#assertOpen(signal),
-  );
+  readonly prepareContainer;
+  readonly #readSource;
   readonly #expandedBytes: number | undefined;
   #expansionBudgetBytes = 0;
   #metadata: MacosPkgMetadata = emptyMetadata();
@@ -287,32 +285,25 @@ export class MacosPkgArtifactReader implements ArtifactReader {
       "macOS installer package",
       admitted,
     );
+    const file = artifactFilePreparation(
+      this.#scope,
+      this.#source,
+      (signal) => this.#prepare(signal),
+      (signal) => this.#assertOpen(signal),
+    );
+    this.prepareContainer = file.prepareContainer;
+    this.#readSource = file.read;
   }
 
   formatMetadata(): MacosPkgMetadata | undefined {
     return structuredClone(this.#metadata);
   }
 
-  async prepareContainer(
-    expectedSha256: string,
-    signal?: AbortSignal,
-  ): Promise<void> {
-    await this.#scope.run(async () => {
-      this.#assertOpen(signal);
-      await this.#source.bindSha256(expectedSha256, signal);
-    });
-  }
-
   async *entries(
     signal?: AbortSignal,
     options?: ArtifactTraversalOptions,
   ): AsyncIterable<ArtifactEntry> {
-    await this.#scope.run(async () => {
-      this.#assertOpen(signal);
-      await this.#preparation.run(signal);
-      await this.#source.read(signal);
-    });
-    this.#assertOpen(signal);
+    await this.#readSource(signal);
     options?.onCoverage?.({
       ...this.#coverage,
       limitations: [...this.#coverage.limitations],
