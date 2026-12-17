@@ -918,7 +918,7 @@ const parseElfDependenciesCore = function* (
   const type = header.type;
   if (type === ET_REL)
     fail(
-      "Relocatable ELF objects are not a loadable dynamic-dependency inventory. Use inspect_kernel_module for Linux kernel modules.",
+      "Relocatable ELF objects have no load-time dependency inventory. Select an ET_EXEC or ET_DYN image.",
     );
   if (type === ET_CORE)
     fail(

@@ -60,6 +60,11 @@ import { peImageBaseHex } from "./peAddressSpace.js";
 type Artifact = NativeExports["artifact"];
 
 const OPERATION = "inspect_native_exports";
+const unsupportedImage = () =>
+  new BinaryFormatFailure(
+    "unsupported",
+    "Only PE and ELF images are supported. For Mach-O use inspect_with_radare2 with operation=exports.",
+  );
 const SHT_STRTAB = 3;
 const SHT_DYNSYM = 11;
 const SHT_GNU_VERDEF = 0x6ffffffd;
@@ -585,10 +590,7 @@ export function* parseNativeExportsSteps(
     );
   if (bytes.subarray(0, 2).equals(Buffer.from("MZ")))
     return yield* parsePeExports(bytes, artifact, budgets);
-  throw new BinaryFormatFailure(
-    "unsupported",
-    "Only PE and ELF images are supported; inspect Mach-O exports with inspect_macho",
-  );
+  throw unsupportedImage();
 }
 
 /** Synchronous callers use exactly the same parsed facts and resource bounds. */
@@ -1474,8 +1476,5 @@ export const parseNativeExportsFromHandle = async (
     return parseElfExportsFromHandle(source, artifact, pause, budgets);
   if (magic.length >= 2 && magic[0] === 0x4d && magic[1] === 0x5a)
     return parsePeExportsFromHandle(source, artifact, pause, budgets);
-  throw new BinaryFormatFailure(
-    "unsupported",
-    "Only PE and ELF images are supported; inspect Mach-O exports with inspect_macho",
-  );
+  throw unsupportedImage();
 };

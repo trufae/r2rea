@@ -552,7 +552,11 @@ describe("native export encoding and failures", () => {
     });
     expect(await failure({ path: macho })).toMatchObject({
       _tag: "AnalysisTargetFailureError",
-      failure: { detail: expect.stringContaining("inspect_macho") },
+      failure: {
+        detail: expect.stringContaining(
+          "inspect_with_radare2 with operation=exports",
+        ),
+      },
     });
     expect(await failure({ path, max_file_bytes: 64 })).toMatchObject({
       _tag: "AnalysisResourceConstraintError",

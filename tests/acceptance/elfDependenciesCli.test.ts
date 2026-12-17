@@ -140,7 +140,7 @@ cliTest(
       arguments: ["inspect-elf-dependencies", path, "--json"],
     });
     expect(result.exitCode).toBe(1);
-    expect(JSON.stringify(result.json)).toContain("inspect_kernel_module");
+    expect(JSON.stringify(result.json)).toContain("ET_EXEC or ET_DYN");
   },
 );
 
