@@ -34,8 +34,7 @@ const ioPlugins = [
 
 // Older engines may omit an optional listing or print usage text. Keep
 // observations from the other registries when that happens.
-function optionalListing(line?: string): unknown {
-  if (line === undefined) return null;
+function optionalListing(line: string): unknown {
   try {
     return JSON.parse(line);
   } catch {
@@ -91,11 +90,15 @@ export const inspectRadare2Plugins = async (
     const [core, { bin }, io] = inventory.parse(
       lines.slice(0, 3).map((line): unknown => JSON.parse(line)),
     );
-    const fourth = optionalListing(lines[3]);
-    const filesystems = modules.safeParse(fourth);
-    const commands = decompilers.safeParse(
-      lines.length === 4 ? fourth : optionalListing(lines[4]),
-    );
+    const optional = lines.slice(3).map(optionalListing);
+    const unique = <T>(schema: z.ZodType<T>) => {
+      const matches = optional
+        .map((value) => schema.safeParse(value))
+        .filter((match) => match.success);
+      return matches.length === 1 ? matches[0]?.data : undefined;
+    };
+    const filesystems = unique(modules);
+    const commands = unique(decompilers);
     const corePlugins = plugins.map(([name, command, loader, target]) => {
       const coreLoaded = core.some((item) => item.name === command);
       const binLoaded =
@@ -129,9 +132,8 @@ export const inspectRadare2Plugins = async (
         };
       }),
       ...(["squash", "squashfs"] as const).map((plugin) => {
-        const loaded = filesystems.success
-          ? filesystems.data.some((item) => item.name === plugin)
-          : null;
+        const loaded =
+          filesystems?.some((item) => item.name === plugin) ?? null;
         return {
           name: plugin === "squash" ? "fs-squash" : "squashfs",
           target: "SquashFS filesystems",
@@ -148,7 +150,7 @@ export const inspectRadare2Plugins = async (
         entries.map(({ name, status }) => name + " " + status).join(", "),
       details: {
         plugins: entries,
-        decompilers: commands.success ? commands.data.decompilers : null,
+        decompilers: commands?.decompilers ?? null,
       },
     };
   } catch {

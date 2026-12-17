@@ -99,9 +99,16 @@ describe("inspectRadare2Provider", () => {
     expect(inspection.checks[0]?.details?.decompilers).toEqual(["pdc", "pd:h"]);
   });
 
-  it.each(["", "bad fs list\nunknown command", '{"decompilers":["pdc"]}'])(
-    "preserves plugin facts from older engines with incomplete optional listings (%s)",
-    async (suffix) => {
+  it.each([
+    ["", null],
+    ["bad fs list\nunknown command", null],
+    ['{"decompilers":["pdc"]}', ["pdc"]],
+    ['usage\nunknown command\n{"decompilers":["pdc"]}', ["pdc"]],
+    ['[]\n[]\n{"decompilers":["pdc"]}', ["pdc"]],
+    ['{"decompilers":["pdc"]}\n{"decompilers":[]}', null],
+  ] as const)(
+    "preserves independent optional registry facts (%s)",
+    async (suffix, decompilers) => {
       const result = await inspectRadare2Provider(
         { REA_R2_COMMAND: "/selected/r2" },
         {
@@ -116,7 +123,7 @@ describe("inspectRadare2Provider", () => {
           expect.objectContaining({ name: "io-ewf", status: "loaded" }),
           expect.objectContaining({ name: "fs-squash", status: "unknown" }),
         ]),
-        decompilers: suffix.startsWith("{") ? ["pdc"] : null,
+        decompilers,
       });
     },
   );
