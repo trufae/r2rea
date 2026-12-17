@@ -176,21 +176,29 @@ describe("inspectRadare2Provider", () => {
     });
   });
 
-  it("flags a version below the r2pipe2 floor as config drift", async () => {
-    const inspection = await inspectRadare2Provider(
-      {},
-      {
-        platform: "linux",
-        runVersion: async () => ({ ok: true, stdout: "radare2 5.8.9\n" }),
-      },
-    );
-    expect(inspection.available).toBe(true);
-    expect(inspection.checks[0]).toMatchObject({
-      name: "radare2-r2pipe2",
-      ok: false,
-      classification: "config_drift",
-    });
-  });
+  it.each([
+    ["radare2 5.8.9", "version_below_r2pipe2_floor", "config_drift", "Upgrade"],
+    ["unknown banner", "version_unresolved", "unknown", "radare2 -version"],
+  ])(
+    "diagnoses %s without guessing protocol support",
+    async (stdout, code, classification, advice) => {
+      const inspection = await inspectRadare2Provider(
+        {},
+        {
+          platform: "linux",
+          runVersion: async () => ({ ok: true, stdout }),
+        },
+      );
+      expect(inspection.available).toBe(true);
+      expect(inspection.checks[0]).toMatchObject({
+        name: "radare2-r2pipe2",
+        ok: false,
+        code,
+        classification,
+        remediation: expect.stringContaining(advice),
+      });
+    },
+  );
 });
 
 describe("radare2 doctor settings", () => {

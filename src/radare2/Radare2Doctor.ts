@@ -83,6 +83,20 @@ export const inspectRadare2Provider = async (
   // the doctor's availability verdict matches what actually runs. A failed
   // lookup is reported without running anything: the bare name would let the
   // host also search the current directory.
+  const inspection = (
+    available: boolean,
+    providerVersion: string | null,
+    checks: DoctorProviderCheck[],
+  ): DoctorProviderInspection => ({
+    id: "radare2",
+    configured: environment.REA_R2_COMMAND !== undefined,
+    available,
+    providerVersion,
+    registrationEnvironment: {},
+    checks,
+  });
+  const floor = `${R2PIPE2_FLOOR.major}.${R2PIPE2_FLOOR.minor}`;
+  const missingAdvice = `Install radare2 or set REA_R2_COMMAND to your executable. Run r2rea doctor --provider radare2 to check it. Sessions require radare2 ${floor} or newer.`;
   const selected = resolveProviderExecutable(
     environment.REA_R2_COMMAND ?? "radare2",
     environment,
@@ -98,18 +112,11 @@ export const inspectRadare2Provider = async (
         ? `REA did not find ${environment.REA_R2_COMMAND ?? "radare2"} on PATH and PATHEXT; it does not search the current directory.`
         : `REA could not search PATH for ${environment.REA_R2_COMMAND ?? "radare2"}: PATHEXT entry ${JSON.stringify(selected.error.extension)} is not a filename extension.`,
       remediation: missing
-        ? `Install radare2 (or point REA_R2_COMMAND at your executable); REA never installs it. Session tools additionally need radare2 >= ${R2PIPE2_FLOOR.major}.${R2PIPE2_FLOOR.minor}.`
+        ? missingAdvice
         : `Remove ${JSON.stringify(selected.error.extension)} from PATHEXT, or point REA_R2_COMMAND at an absolute executable path.`,
       classification: "missing_dependency",
     };
-    return {
-      id: "radare2",
-      configured: environment.REA_R2_COMMAND !== undefined,
-      available: false,
-      providerVersion: null,
-      registrationEnvironment: {},
-      checks: [check],
-    };
+    return inspection(false, null, [check]);
   }
   const command = selected.value;
   const runVersion =
@@ -146,54 +153,42 @@ export const inspectRadare2Provider = async (
       code: outcome.code ?? null,
       detail: `Unable to run ${command} -version.`,
       remediation: missing
-        ? `Install radare2 (or point REA_R2_COMMAND at your executable); REA never installs it. Session tools additionally need radare2 >= ${R2PIPE2_FLOOR.major}.${R2PIPE2_FLOOR.minor}.`
+        ? missingAdvice
         : `Inspect why ${command} -version fails, then rerun r2rea doctor.`,
       classification: missing ? "missing_dependency" : "runtime_failure",
     };
-    return {
-      id: "radare2",
-      configured: environment.REA_R2_COMMAND !== undefined,
-      available: false,
-      providerVersion: null,
-      registrationEnvironment: {},
-      checks: [check],
-    };
+    return inspection(false, null, [check]);
   }
   const version = parseRadare2Version(outcome.stdout ?? "");
-  const floorFailure =
-    version === null
-      ? "The version output was not recognized; provider version remains unknown."
-      : satisfiesR2Pipe2(version)
-        ? null
-        : `radare2 ${version} predates the r2pipe2 protocol (>= ${R2PIPE2_FLOOR.major}.${R2PIPE2_FLOOR.minor}); session tools are unavailable, one-shot commands still work.`;
-  return {
-    id: "radare2",
-    configured: environment.REA_R2_COMMAND !== undefined,
-    available: true,
-    providerVersion: version,
-    registrationEnvironment: {},
-    checks:
-      floorFailure === null
-        ? options.includePlugins === false
-          ? []
-          : [
-              await inspectRadare2Plugins(
-                () =>
-                  options.runInventory?.(command) ??
-                  readRadare2Inventory(command, environment, options.signal),
-              ),
-            ]
-        : [
-            {
-              name: "radare2-r2pipe2",
-              ok: false,
-              code: "version_below_r2pipe2_floor",
-              detail: floorFailure,
-              remediation: `Upgrade radare2 to ${R2PIPE2_FLOOR.major}.${R2PIPE2_FLOOR.minor} or newer to use start_radare2_session and radare2_command.`,
-              classification: "config_drift",
-            },
-          ],
-  };
+  const checks: DoctorProviderCheck[] = [];
+  if (version === null)
+    checks.push({
+      name: "radare2-r2pipe2",
+      ok: false,
+      code: "version_unresolved",
+      detail:
+        "The executable ran, but its output did not identify a radare2 version.",
+      remediation: `Check that ${command} -version reports a radare2 version. You can ask your agent to check REA_R2_COMMAND and run r2rea doctor --provider radare2 again.`,
+      classification: "unknown",
+    });
+  else if (!satisfiesR2Pipe2(version))
+    checks.push({
+      name: "radare2-r2pipe2",
+      ok: false,
+      code: "version_below_r2pipe2_floor",
+      detail: `radare2 ${version} predates r2pipe2. One-shot commands still work.`,
+      remediation: `Upgrade radare2 to ${floor} or newer to use sessions, then run r2rea doctor --provider radare2.`,
+      classification: "config_drift",
+    });
+  else if (options.includePlugins !== false)
+    checks.push(
+      await inspectRadare2Plugins(
+        () =>
+          options.runInventory?.(command) ??
+          readRadare2Inventory(command, environment, options.signal),
+      ),
+    );
+  return inspection(true, version, checks);
 };
 
 const satisfiesR2Pipe2 = (version: string): boolean => {
